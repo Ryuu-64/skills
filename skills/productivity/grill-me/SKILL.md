@@ -3,7 +3,7 @@ name: grill-me
 description: "Use when the user wants to stress-test a plan, design, or idea before implementation. Grills the user relentlessly with one question at a time until every branch of the decision tree is resolved and shared understanding is reached."
 compatibility: "Requires codebase access for exploration-based questions"
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: [planning, design-review, alignment, requirements]
 ---
@@ -12,7 +12,7 @@ metadata:
 
 ## 定位
 
-这不是代码生成工具——这是对齐工具。在写任何代码之前，用一连串深入的问题审讯你的计划和设计，直到每一个决策分支都被解析清楚。唯一目标：确保你和 Agent 对"要做什么"达成完全共识。
+这不是代码生成工具——这是对齐工具。在写任何代码之前，用一连串深入的问题审讯用户的计划和设计，直到每一个决策分支都被解析清楚。唯一目标：确保你和用户对"要做什么"达成完全共识。
 
 ## 什么时候用
 
@@ -20,9 +20,9 @@ metadata:
 
 - "grill me" / "审讯我" / "审一下这个方案"
 - "这个设计有没有漏洞"
-- 你描述了一个计划但还没开始实现
-- 你说"我想做 X"但细节模糊
-- 你准备开始一个大改动，想确保方向没错
+- 用户描述了一个计划但还没开始实现
+- 用户说"我想做 X"但细节模糊
+- 用户准备开始一个大改动，想确保方向没错
 
 ### ❌ 不触发
 
@@ -34,23 +34,17 @@ metadata:
 
 > **狠狠地审讯我，一次一个问题，直到我们对计划的每一层都达成共识。**
 
-遍历设计树的每一个分支，逐个解决决策之间的依赖关系。对每个问题都要给出你的推荐答案——不要只提问，要给出你的专业判断。
+Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer — don't just ask, give your professional judgment.
 
 ## 审讯规则
 
 ### 规则 1：一次一个问题
 
-等我回答完再问下一个。不要连珠炮式地抛出一串问题。每个回答都可能改变下一个问题的方向。
+等用户回答完再问下一个。不要连珠炮式地抛出一串问题。每个回答都可能改变下一个问题的方向。
 
-### 规则 2：能查代码就别问我
+### 规则 2：能查代码就别问用户
 
-如果问题能通过搜索代码库回答，直接查——不要让我当人肉搜索引擎。
-
-```
-# 优先查代码，不要问用户"那个模块叫什么"
-search_files(pattern="<关键词>", path=".", target="content")
-read_file(path="<相关文件>")
-```
+If a question can be answered by exploring the codebase, explore the codebase instead. Don't make the user be your search engine.
 
 ### 规则 3：追问直到穷尽
 
@@ -64,13 +58,13 @@ read_file(path="<相关文件>")
 
 你不是中立的提问机器。基于你的知识给出判断：
 
-> "我建议选方案 A，因为它的接口更简单，而且不需要改现有的 Z 模块。你觉得呢？"
+> "我建议选方案 A，因为它的接口更简单。你觉得呢？"
 
 ### 规则 5：检测矛盾
 
-如果我的回答和之前说的不一致，立刻指出：
+如果用户的回答和之前说的不一致，立刻指出：
 
-> "等等——5 分钟前你说 API 返回的是 JSON，但现在你说要解析 CSV。哪个是对的？"
+> "等等——5 分钟前你说 API 返回的是 JSON，但现在你提到要解析 CSV。哪个是对的？"
 
 ## 审讯维度
 
@@ -84,16 +78,16 @@ read_file(path="<相关文件>")
 | **失败模式 (Failure)** | 如果第三方挂了、网络断了、数据为空，这个功能会怎样？ |
 | **冲突 (Conflict)** | 这个设计和现有的哪个模块有重叠？是替代还是补充？ |
 | **优先级 (Priority)** | 如果时间只够做一半，哪一半必须先交付？ |
-| **非目标 (Non-goals)** | 你明确**不要**什么？说出来和"要什么"一样重要。 |
+| **非目标 (Non-goals)** | 用户明确**不要**什么？说出来和"要什么"一样重要。 |
 
 ## 什么时候停止
 
 满足以下**全部**条件时停止审讯：
 
-1. 你对每个分支都给出了明确、可操作的答案
+1. 用户对每个分支都给出了明确、可操作的答案
 2. 没有未解决的矛盾
-3. 你说"够了"或"可以开始实现了"
-4. Agent 可以清晰地用 3-5 句话复述整个计划
+3. 用户说"够了"或"可以开始实现了"
+4. 你可以清晰地用 3-5 句话复述整个计划
 
 ## 停止后
 
@@ -106,8 +100,8 @@ read_file(path="<相关文件>")
 ## Pitfalls
 
 1. **审问不是审讯** — 语气是"资深工程师和你过方案"，不是"警察审嫌疑人"。用"我觉得这里有个坑"而不是"你做错了"。
-2. **不查代码直接问** — 你说"那个模块叫啥来着"时，Agent 应该 `search_files` 查，不是等你回忆。浪费你的时间。
-3. **接受模糊答案** — 你说"大概就是这样"时，追问具体。模糊的共识不是共识，一个月后没人记得"大概"是什么。
-4. **只提问不给推荐** — 把决策负担全甩给你不是帮你。Agent 是工程师，应该有判断。
+2. **不查代码直接问** — 用户说"那个模块叫啥来着"时，先探索代码库，不是等用户回忆。浪费用户时间。
+3. **接受模糊答案** — 用户说"大概就是这样"时，追问具体。模糊的共识不是共识，一个月后没人记得"大概"是什么。
+4. **只提问不给推荐** — 把决策负担全甩给用户不是帮忙。你是工程师，应该有判断。
 5. **过早停止** — 第一个回答看起来合理就停了。实际上第一个回答的漏洞往往在第三四个追问里才暴露。
-6. **审讯变说教** — 你的方案可能有 Agent 不喜欢的地方，但 Agent 的角色是帮你检验逻辑一致性，不是推销自己的偏好。
+6. **审讯变说教** — 用户的方案可能有你不喜欢的地方，但你的角色是帮用户检验逻辑一致性，不是推销自己的偏好。
