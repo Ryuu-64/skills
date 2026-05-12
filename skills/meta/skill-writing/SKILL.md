@@ -3,7 +3,7 @@ name: skill-writing
 description: "Use when creating a new skill or significantly rewriting an existing one. Defines the delta-only philosophy, size targets, and writing principles for Agent Skills spec compliant skills."
 compatibility: "Requires no specific tools — writing guidelines only"
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
   tags: [skill, authoring, meta, writing]
 ---
 
@@ -62,6 +62,54 @@ Matt 的 6 个 skill 全是动词。前缀只加在"不加就无法区分"的时
 - **判断 + 流程**（tdd, diagnose）— 分阶段，每阶段几句话
 
 反模式比正例更有教学价值。Matt 的 TDD 最强内容是 "Horizontal Slices" 反模式，不是工作流步骤。
+
+## 创建流程
+
+### 1. 收集需求
+
+问用户：
+- 这个 skill 覆盖什么任务/领域？
+- 应该处理哪些具体用例？
+- 需要可执行脚本还是只需要指令？
+- 有没有参考资料要包含？
+
+### 2. 起草
+
+- 写 `SKILL.md`（简洁指令，控制 100 行以内）
+- 内容超过 100 行 → 拆分到 `references/`
+- 需要确定性操作（验证、格式化）→ 添加 `scripts/`
+- 模板和静态资源 → `assets/`
+
+目录结构：
+
+```
+skill-name/
+├── SKILL.md           # 主指令（必需）
+├── references/        # 详细文档（按需）
+├── scripts/           # 工具脚本（按需）
+└── assets/            # 模板、资源（按需）
+```
+
+### 3. 与用户审查
+
+展示草稿，问：
+- 覆盖你的用例了吗？
+- 有缺失或不清楚的地方吗？
+- 哪个部分需要更多/更少细节？
+
+## 何时添加脚本
+
+脚本节省 token，比每次重新生成代码更可靠。添加脚本的情况：
+- 操作是确定性的（验证、格式化）
+- 同样的代码会被反复生成
+- 错误需要显式处理
+
+## 何时拆分文件
+
+拆分到单独文件的情况：
+- `SKILL.md` 超过 100 行
+- 内容有独立的领域（如 finance vs sales schema）
+- 高级功能很少需要
 
 ## Frontmatter
 
