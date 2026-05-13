@@ -5,7 +5,7 @@ compatibility: "Requires terminal access to run verification commands"
 metadata:
   version: "1.0.0"
   source: "Adapted from obra/superpowers (MIT)"
-  tags: [verification, quality, discipline, engineering]
+  tags: "verification, quality, discipline, engineering"
 ---
 
 # Verification Before Completion

@@ -5,7 +5,7 @@ compatibility: "Requires codebase access"
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [testing, tdd, code-quality, workflow]
+  tags: "testing, tdd, code-quality, workflow"
 ---
 
 ## 哲学

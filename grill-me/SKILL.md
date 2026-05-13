@@ -5,7 +5,7 @@ compatibility: "Requires codebase access for exploration-based questions"
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [planning, design-review, alignment]
+  tags: "planning, design-review, alignment"
 ---
 
 狠狠审讯我关于这个计划的每一个方面，直到我们达成共识。遍历设计树的每一个分支，逐个解决决策之间的依赖关系。对每个问题，给出你的推荐答案。

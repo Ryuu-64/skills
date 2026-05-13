@@ -1,11 +1,11 @@
 ---
 name: diagnose
 description: "Use when the user says 'diagnose this', 'debug this', reports a bug, says something is broken/throwing/failing, or describes a performance regression. Disciplined diagnosis loop for hard bugs and performance regressions: reproduce → minimise → hypothesise → instrument → fix → regression-test."
-compatibility: "Requires codebase access and ability to run the system locally"
+compatibility: "Requires codebase access, local execution, and a shell capable of running scripts such as scripts/hitl-loop.template.sh when human-in-the-loop reproduction is needed."
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [debugging, diagnosis, performance, troubleshooting]
+  tags: "debugging, diagnosis, performance, troubleshooting"
 ---
 
 仅在有明确理由时才跳过某个阶段。探索代码库时始终参考项目的领域术语表和 ADR。

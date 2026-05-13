@@ -5,7 +5,7 @@ compatibility: "Requires subagent/delegation capability. Not available on all pl
 metadata:
   version: "1.0.0"
   source: "Adapted from obra/superpowers (MIT)"
-  tags: [workflow, delegation, quality, engineering]
+  tags: "workflow, delegation, quality, engineering"
 ---
 
 # Subagent-Driven Development

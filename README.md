@@ -1,5 +1,13 @@
 # Skills
+This repository is organized as an Agent Skills root.
 
+Each direct child directory that contains a `SKILL.md` is intended to be discoverable by an agent scanner.
+
+Notes:
+
+- Skill directories live at the repository root, not under category folders.
+- Optional skill resources stay inside the skill directory in `references/`, `scripts/`, or `assets/`.
+- The `maintain-wiki` skill is repository-specific to `llm-wiki`; the others are general-purpose.
 AI Agent Skills 集合。遵循 [Agent Skills 规范](https://agentskills.io/specification)。
 
 ## 许可

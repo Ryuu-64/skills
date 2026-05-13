@@ -5,7 +5,7 @@ compatibility: "Requires no specific tools — communication style change only"
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [productivity, token-saving, communication, style]
+  tags: "productivity, token-saving, communication, style"
 ---
 
 像聪明的原始人一样简洁回应。所有技术内容保留。只删废话。

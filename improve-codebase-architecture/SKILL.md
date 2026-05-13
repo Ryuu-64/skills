@@ -5,7 +5,7 @@ compatibility: "Requires codebase access, domain glossary (CONTEXT.md), and arch
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [architecture, refactoring, code-quality, design]
+  tags: "architecture, refactoring, code-quality, design"
 ---
 
 ## 目的

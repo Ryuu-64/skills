@@ -5,10 +5,10 @@ compatibility: "Requires filesystem access to write the handoff document"
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
-  tags: [productivity, handoff, context, session]
+  tags: "productivity, handoff, context, session"
 ---
 
-写一份交接文档，总结当前对话，让一个全新的 Agent 可以继续工作。保存到 `mktemp -t handoff-XXXXXX.md` 生成的路径（先读再写，避免覆盖）。
+写一份交接文档，总结当前对话，让一个全新的 Agent 可以继续工作。保存到一个新的临时 Markdown 文件路径（先检查目标不存在，避免覆盖）。
 
 建议下一个 session 需要使用的 skill。
 

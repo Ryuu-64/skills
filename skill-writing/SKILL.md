@@ -4,7 +4,7 @@ description: "Use when creating a new skill or significantly rewriting an existi
 compatibility: "Requires no specific tools — writing guidelines only"
 metadata:
   version: "4.0.0"
-  tags: [skill, authoring, meta, writing]
+  tags: "skill, authoring, meta, writing"
 ---
 
 # Skill Writing
@@ -163,7 +163,7 @@ description: "Use when the user asks to <action> or mentions <keywords>."
 compatibility: "Requires <environment>"
 metadata:
   version: "1.0.0"
-  tags: [tag1, tag2]
+  tags: "tag1, tag2"
 ---
 ```
 
