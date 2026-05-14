@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and documented decisions, and the session should write stable conclusions back into project docs. Prefer this over grill-me when the outcome should include terminology, ADR, feature, architecture, or review doc updates."
+description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and documented decisions. Prefer this over grill-me when the outcome should include terminology, ADR, feature, architecture, or review doc updates, and prefer this over project-docs-sync when the main need is still interrogating the plan rather than merely syncing docs."
 compatibility: "Requires codebase access for exploration and documentation updates"
 metadata:
   version: "1.0.0"
@@ -27,14 +27,16 @@ metadata:
 
 所有操作即时执行，不攒批。
 
-- 术语和边界冲突：按 [DDD-MODELING.md](references/DDD-MODELING.md) 审讯、澄清、统一。
-- 文档落点和 ADR：按 [DOCS-FIRST.md](references/DOCS-FIRST.md) 决定写到哪里。
+- 术语和边界冲突：调用 `project-docs-writing` 收紧术语、边界和文档表达。
+- 文档落点和 ADR：调用 `project-docs-sync` 决定写到哪里并完成同步。
 - 如果某个问题可以通过探索代码库回答，直接去代码里验证，不要把可验证问题留给用户。
 - 一次只推进一个问题，直到当前分支得到清晰答案。
 
 ## 文档输出契约
 
 在本轮审讯结束前，必须做一次文档检查：
+
+- 稳定结论先写入项目文档，再开始编码实现。
 
 1. 术语、定义、边界是否有稳定更新？
 2. 是否形成了值得记录的 ADR？
@@ -48,5 +50,5 @@ metadata:
 
 ## Related
 
-- `references/DOCS-FIRST.md`
-- `references/DDD-MODELING.md`
+- `../project-docs-sync/SKILL.md`
+- `../project-docs-writing/SKILL.md`

@@ -84,4 +84,4 @@ docs/
 
 ## Related
 
-- `DDD-MODELING.md`
+- `../../project-docs-writing/references/DDD-MODELING.md`

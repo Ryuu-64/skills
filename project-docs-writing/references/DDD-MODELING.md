@@ -47,4 +47,4 @@
 
 ## Related
 
-- `DOCS-FIRST.md`
+- `../../project-docs-sync/references/DOCS-FIRST.md`
