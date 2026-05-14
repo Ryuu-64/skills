@@ -1,8 +1,8 @@
 # ADR 格式
 
-ADR 存放在 `docs/adr/`，使用顺序编号：`0001-slug.md`、`0002-slug.md`，以此类推。
+ADR 存放在 `docs/decisions/adrs/`，使用顺序编号：`0001-slug.md`、`0002-slug.md`，以此类推。
 
-延迟创建 `docs/adr/` 目录——只在第一个 ADR 需要时才创建。
+延迟创建 `docs/decisions/adrs/` 目录——只在第一个 ADR 需要时才创建。
 
 ## 模板
 
@@ -33,7 +33,7 @@ ADR 存放在 `docs/adr/`，使用顺序编号：`0001-slug.md`、`0002-slug.md`
 
 ## 编号
 
-扫描 `docs/adr/` 找到最高编号，加一。
+扫描 `docs/decisions/adrs/` 找到最高编号，加一。
 
 ## 什么时候提供 ADR
 

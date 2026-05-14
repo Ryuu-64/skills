@@ -1,4 +1,8 @@
-# CONTEXT.md 格式
+# 术语文档格式
+
+如果项目使用 docs-first 结构，默认术语文档路径是 `docs/references/terminology.md`。
+
+如果项目已经采用 DDD / context-map 风格，也可以继续使用 `CONTEXT.md`。
 
 ```
 # {Context 名称}
@@ -37,7 +41,9 @@
 
 ## 单 Context vs 多 Context
 
-**单 Context（大多数仓库）：** 仓库根目录一个 `CONTEXT.md`。
+**Docs-first（默认）：** `docs/references/terminology.md`。
+
+**单 Context（DDD 风格）：** 仓库根目录一个 `CONTEXT.md`。
 
 **多 Context：** 仓库根目录的 `CONTEXT-MAP.md` 列出所有 context、它们的位置以及它们之间的关系：
 
@@ -58,8 +64,17 @@
 ```
 
 Skill 推断适用哪种结构：
+- 如果仓库已有 `docs/references/terminology.md` 或同类术语文档，沿用它
 - 如果 `CONTEXT-MAP.md` 存在，读取它来找到所有 context
-- 如果只有根目录的 `CONTEXT.md`，单 context
-- 如果两者都不存在，在第一个术语被敲定时延迟创建根目录的 `CONTEXT.md`
+- 如果只有根目录的 `CONTEXT.md`，按单 context 处理
+- 如果两者都不存在，在第一个术语被敲定时默认延迟创建 `docs/references/terminology.md`
 
 当存在多个 context 时，推断当前话题属于哪个。如果不确定，询问用户。
+
+相关的项目文档落点：
+
+- 术语和命名边界：`docs/references/terminology.md`
+- 已定案的关键取舍：`docs/decisions/adrs/`
+- 功能流程和规则：`docs/features/`
+- 架构解释：`docs/architecture/`
+- 评审结论：`docs/reviews/`
