@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
-description: "Use when the user wants to improve architecture, find refactoring opportunities, consolidate tightly-coupled modules, or make a codebase more testable and AI-navigable. Find deepening opportunities informed by the domain language in CONTEXT.md and the decisions in docs/adr/."
-compatibility: "Requires codebase access, domain glossary (CONTEXT.md), and architecture decision records (docs/adr/)"
+description: "Use when the user wants to improve architecture, find refactoring opportunities, consolidate tightly-coupled modules, or make a codebase more testable and AI-navigable. Finds deepening opportunities informed by the project's existing terminology and recorded decisions. Prefer this over project-docs-sync and project-docs-writing when the main need is architecture analysis and refactoring direction rather than documentation work."
+compatibility: "Requires codebase access and, when relevant, access to the project's existing documentation and recorded decisions"
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -31,13 +31,13 @@ metadata:
 - **接口就是测试面。**
 - **一个适配器 = 假设的接缝。两个适配器 = 真实的接缝。**
 
-此 skill 以项目的领域模型为依据。领域术语表给好的接缝命名；ADR 记录了不应重新讨论的决策。
+此 skill 以项目的已有术语和已记录决策为依据。它消费这些 docs 事实源，但不拥有它们。
 
 ## 流程
 
 ### 1. 探索
 
-1. 先读项目的领域术语表（CONTEXT.md）和相关 ADR。
+1. 如果当前分析依赖项目文档上下文，先调用 `project-docs-sync` 读取相关术语、架构文档和已记录决策。
 2. 有机地遍历代码库，注意摩擦点：
    - 理解一个概念需要在很多小模块之间跳转。
    - 浅模块——接口几乎和实现一样复杂。
@@ -56,9 +56,9 @@ metadata:
 - **收益** — 用局部性、杠杆和测试改进来解释
 
 **语言纪律：**
-- 用 CONTEXT.md 的词汇表达领域术语。
+- 用项目现有术语表达领域概念。
 - 用 LANGUAGE.md 的词汇表达架构。
-- 如果某个候选与现有 ADR 冲突，只在摩擦值得重新审视 ADR 时才提出。明确标注。
+- 如果某个候选与已记录决策冲突，只在摩擦值得重新审视 ADR 时才提出。明确标注。
 
 **先不要提出具体的接口。** 结束时问："你想探索哪一个？"
 
@@ -66,11 +66,11 @@ metadata:
 
 用户选择候选后，进行一次审讯对话来遍历设计树：约束、依赖、深化后模块的形态、新接缝背后放什么、哪些测试会保留。
 
-**副作用在决策结晶时即时发生：**
+**当决策结晶时，把文档沉淀当成显式步骤：**
 
-1. **用 CONTEXT.md 中没有的概念命名模块？** — 把术语加入 CONTEXT.md。如文件不存在则延迟创建。
-2. **对话中打磨了模糊的领域术语？** — 当场更新 CONTEXT.md。
-3. **用户以不可动摇的理由拒绝了某个候选？** — 提供 ADR："要我把它记录为 ADR 吗？这样未来的架构审查不会再提出。"只在对未来的探索者真正需要时提供。
+1. **出现新的架构术语、模块命名或边界定义？** — 调用 `project-docs-sync` 决定应该同步到哪份项目文档；目标文档已明确但内容还不清楚时，再调用 `project-docs-writing`。
+2. **对话中打磨了模糊的领域术语？** — 调用 `project-docs-writing` 把术语、边界和表述写清楚。
+3. **用户以不可动摇的理由拒绝了某个候选？** — 只在对未来的探索者真正需要时提出 ADR；需要记录时，调用 `project-docs-sync` / `project-docs-writing` 完成沉淀。
 
 ### 4. 实现
 
@@ -81,3 +81,9 @@ metadata:
 3. 更新调用者使用新接口。
 4. 运行测试——它们应该在不修改的情况下通过（接口被保留）。
 5. 提交。
+
+## Related
+
+- `../project-docs-sync/SKILL.md`
+- `../project-docs-writing/SKILL.md`
+- `references/LANGUAGE.md`
