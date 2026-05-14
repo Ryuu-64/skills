@@ -8,7 +8,7 @@ metadata:
   tags: "debugging, diagnosis, performance, troubleshooting"
 ---
 
-仅在有明确理由时才跳过某个阶段。探索代码库时始终参考项目的领域术语表和 ADR。
+仅在有明确理由时才跳过某个阶段。项目已有 docs 会影响问题理解时，先调用 `project-docs-sync` 补齐相关上下文；探索代码库时始终参考项目术语和已记录的决策。
 
 ---
 
@@ -82,6 +82,10 @@ metadata:
 **然后问：什么能阻止这个 bug？**
 如果答案涉及架构变更（没有好的测试接缝、纠缠的调用者、隐藏的耦合），在修复上线后移交给 `improve-codebase-architecture` skill。
 
+如果这次诊断产出了稳定的故障模式、限制、运行规则、性能结论或值得保留的排障记录：
+- 调用 `project-docs-sync` 决定应该同步到哪份项目文档。
+- 目标文档已明确但内容还不清楚时，再调用 `project-docs-writing` 把它写成可复用的项目文档。
+
 > "你现在拥有比开始时更多的信息。"
 
 ## Related
@@ -90,3 +94,5 @@ metadata:
 - `references/non-deterministic-bugs.md`
 - `references/performance-regressions.md`
 - `references/hitl-loop.md`
+- `../project-docs-sync/SKILL.md`
+- `../project-docs-writing/SKILL.md`
