@@ -4,6 +4,8 @@ description: "Use when maintaining the llm-wiki knowledge base in this repositor
 compatibility: "Repository-specific skill for llm-wiki workflows. Requires access to the target llm-wiki repository and its existing wiki structure."
 metadata:
   version: "0.1.0"
+  author: "Ryuu"
+  source: "Original by Ryuu"
   scope: "llm-wiki"
   status: "migrated-back placeholder"
 ---

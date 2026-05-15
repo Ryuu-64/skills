@@ -4,6 +4,8 @@ description: "Use when project docs already have a clear target location, but th
 compatibility: "Requires codebase access and permission to read and update the target project's docs/"
 metadata:
   version: "1.0.0"
+  author: "Ryuu"
+  source: "Original by Ryuu"
   tags: "documentation, writing, project-docs"
 ---
 

@@ -4,6 +4,8 @@ description: "Use when creating a new skill or substantially restructuring an ex
 compatibility: "Requires no specific tools — writing and review guidance only"
 metadata:
   version: "5.0.0"
+  author: "Ryuu"
+  source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, writing"
 ---
 

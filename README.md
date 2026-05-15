@@ -1,50 +1,41 @@
 # Skills
-This repository is organized as an Agent Skills root.
 
-Each direct child directory that contains a `SKILL.md` is intended to be discoverable by an agent scanner.
+AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/specification)。
 
-Notes:
+这个仓库本身就是一个 skills root。每个直接子目录如果包含 `SKILL.md`，就应当能被 agent 扫描并发现。
 
-- Skill directories live at the repository root, not under category folders.
-- Optional skill resources stay inside the skill directory in `references/`, `scripts/`, or `assets/`.
-- The `maintain-wiki` skill is repository-specific to `llm-wiki`; the others are general-purpose.
-AI Agent Skills 集合。遵循 [Agent Skills 规范](https://agentskills.io/specification)。
+## 仓库结构
 
-## 许可
+- 技能目录直接放在仓库根目录，不再按 `meta/`、`engineering/` 之类的分类目录嵌套。
+- 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
+- `maintain-wiki` 是面向 `llm-wiki` 工作流的仓库定制技能，其余大多是通用技能。
 
-MIT License。本项目中的技能改编自 [mattpocock/skills](https://github.com/mattpocock/skills)，原作者 Matt Pocock，MIT 许可。
+## 许可与来源
 
-改编内容：中文翻译、Agent Skills spec 合规 frontmatter、部分结构和措辞调整。每个技能的 `SKILL.md` frontmatter 中标注了来源。
+本仓库整体使用 [MIT License](./LICENSE)。
+
+本仓库包含三类内容：改编自 [mattpocock/skills](https://github.com/mattpocock/skills) 的技能、改编自 [obra/superpowers](https://github.com/obra/superpowers) 的技能，以及由 Ryuu64 编写的原创技能。
+
+本仓库的改编主要包括：中文翻译、Agent Skills spec 合规 frontmatter、结构整理，以及针对 Codex 工作流的措辞调整。每个技能的 `SKILL.md` frontmatter 都会单独标注来源信息；改编技能标注上游来源，原创技能标注作者或借鉴关系。
 
 ## 技能列表
 
-### 元技能（Meta）
-| 技能 | 说明 |
-|------|------|
-| [skill-writing](skills/meta/skill-writing/SKILL.md) | 写技能的核心哲学：delta-only、大小、命名 |
-| [write-a-skill](skills/meta/write-a-skill/SKILL.md) | 写技能的操作流程：收集需求 → 起草 → 审查 |
-
-### 生产力（Productivity）
-| 技能 | 说明 |
-|------|------|
-| [grill-me](skills/productivity/grill-me/SKILL.md) | 需求深度审讯，一次一个问题直到对齐 |
-| [caveman](skills/productivity/caveman/SKILL.md) | 超压缩通信模式，砍掉 ~75% token |
-| [handoff](skills/productivity/handoff/SKILL.md) | 对话压缩为交接文档，新 Agent 可直接接手 |
-
-### 工程（Engineering）
-| 技能 | 说明 |
-|------|------|
-| [grill-with-docs](skills/engineering/grill-with-docs/SKILL.md) | 审讯 + 构建领域术语表 + ADR |
-| [zoom-out](skills/engineering/zoom-out/SKILL.md) | 跳出代码细节，给出高层次系统视角 |
-| [improve-codebase-architecture](skills/engineering/improve-codebase-architecture/SKILL.md) | 发现深化机会，防止代码变泥球 |
-| [tdd](skills/engineering/tdd/SKILL.md) | 红绿重构循环 + 反模式教学 |
-| [diagnose](skills/engineering/diagnose/SKILL.md) | 6 阶段严谨调试循环：先建反馈循环 |
-
-### 研究（Research）
-| 技能 | 说明 |
-|------|------|
-| [maintain-wiki](skills/research/maintain-wiki/README.md) | → 入口在 llm-wiki 仓库 `skills/maintain-wiki/SKILL.md` |
+| 技能 | 说明 | 来源 |
+|------|------|------|
+| [caveman](./caveman/SKILL.md) | 超压缩通信模式，减少无效 token 开销 | mattpocock/skills |
+| [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
+| [grill-with-docs](./grill-with-docs/SKILL.md) | 审讯方案，并把稳定结论落回项目文档 | mattpocock/skills |
+| [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
+| [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
+| [maintain-wiki](./maintain-wiki/SKILL.md) | 维护 `llm-wiki` 风格知识库的专用流程 | Ryuu（原创） |
+| [project-docs-sync](./project-docs-sync/SKILL.md) | 决定文档应该写到哪里，并完成同步 | Ryuu（原创） |
+| [project-docs-writing](./project-docs-writing/SKILL.md) | 将稳定结论写成可复用、可维护的项目文档 | Ryuu（原创） |
+| [skill-writing](./skill-writing/SKILL.md) | 约束技能的边界、描述和可执行性 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
+| [subagent-driven-development](./subagent-driven-development/SKILL.md) | 用子代理并行推进已拆解好的实现任务 | obra/superpowers |
+| [tdd](./tdd/SKILL.md) | 用红绿重构循环实现功能或修复缺陷 | mattpocock/skills |
+| [verification-before-completion](./verification-before-completion/SKILL.md) | 在宣称完成前强制做验证闭环 | obra/superpowers |
+| [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢
 
-核心技能设计来自 [Matt Pocock](https://github.com/mattpocock) 的 [skills](https://github.com/mattpocock/skills) 仓库（71K+ stars）。感谢 Matt 将个人 `.claude` 目录开源为公共资产。
+感谢 [mattpocock/skills](https://github.com/mattpocock/skills) 与 [obra/superpowers](https://github.com/obra/superpowers) 的公开分享。这两个项目共同构成了本仓库当前技能体系的主要上游来源。

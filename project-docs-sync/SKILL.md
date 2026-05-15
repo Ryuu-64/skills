@@ -4,6 +4,8 @@ description: "Use when a task depends on the project's existing docs, or when st
 compatibility: "Requires codebase access and permission to read and update the target project's docs/"
 metadata:
   version: "1.0.0"
+  author: "Ryuu"
+  source: "Original by Ryuu"
   tags: "documentation, project-docs, context, sync"
 ---
 
