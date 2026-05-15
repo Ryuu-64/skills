@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and documented decisions. Prefer this over grill-me when the outcome should include terminology, ADR, feature, architecture, or review doc updates, and prefer this over project-docs-sync when the main need is still interrogating the plan rather than merely syncing docs."
+description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and documented decisions. Interrogates the design one branch at a time, then syncs stable terminology, ADR, feature, architecture, or review conclusions back into project docs. Prefer this over project-docs-sync when the main need is still interrogating the plan rather than merely syncing docs."
 compatibility: "Requires codebase access for exploration and documentation updates"
 metadata:
   version: "1.0.0"
