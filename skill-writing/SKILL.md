@@ -1,6 +1,6 @@
 ---
 name: skill-writing
-description: "Use when creating a new skill or substantially restructuring an existing skill. Defines how to narrow a skill to one responsibility, write a precise description, keep the main SKILL.md executable, and move detail into references."
+description: "Use when creating, reviewing, or substantially restructuring a skill. Focuses the skill on one responsibility, precise routing, executable SKILL.md content, and reference-backed detail."
 compatibility: "Requires no specific tools — writing and review guidance only"
 metadata:
   version: "5.0.0"

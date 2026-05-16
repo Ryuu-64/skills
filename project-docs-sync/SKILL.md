@@ -1,6 +1,6 @@
 ---
 name: project-docs-sync
-description: "Use when a task depends on the project's existing docs, or when stable conclusions should be synced back into project docs. Loads the relevant project docs context and syncs stable conclusions into the right project documents. Prefer this over grill-with-docs when the main need is syncing documentation rather than interrogating a plan, and prefer this over project-docs-writing when the main need is placement and synchronization rather than improving the writing itself."
+description: "Use when a task depends on project docs context, or when stable conclusions need a docs home. Prefer this over grill-with-docs for sync/placement, and over project-docs-writing when the target document is not yet clear."
 compatibility: "Requires codebase access and permission to read and update the target project's docs/"
 metadata:
   version: "1.0.0"

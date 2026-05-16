@@ -1,6 +1,6 @@
 ---
 name: project-docs-writing
-description: "Use when project docs already have a clear target location, but the content needs to be written or rewritten into clear, reusable project documentation. Turns stable conclusions into docs with consistent terminology, explicit boundaries, and durable structure. Prefer this over project-docs-sync when the main need is improving the document itself rather than choosing placement or syncing context."
+description: "Use when the target project doc is already clear and the content needs to become durable documentation. Prefer this over project-docs-sync when the main need is writing quality, not placement."
 compatibility: "Requires codebase access and permission to read and update the target project's docs/"
 metadata:
   version: "1.0.0"

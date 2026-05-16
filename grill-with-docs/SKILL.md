@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and documented decisions. Interrogates the design one branch at a time, then syncs stable terminology, ADR, feature, architecture, or review conclusions back into project docs. Prefer this over project-docs-sync when the main need is still interrogating the plan rather than merely syncing docs."
+description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and recorded decisions. Prefer this over project-docs-sync when the main need is interrogating the plan before syncing docs."
 compatibility: "Requires codebase access for exploration and documentation updates"
 metadata:
   version: "1.0.0"
@@ -14,7 +14,7 @@ metadata:
 
 如果某个问题可以通过探索代码库来回答，直接探索代码库，不要问我。
 
-这个 skill 的目标是把经过审讯后稳定下来的结论，按项目文档结构写回正确位置。
+这个 skill 的目标是审清计划；如果审讯后产生稳定结论，再按项目文档结构写回正确位置。
 
 审讯期间主动搜索仓库中已有的文档。
 
@@ -29,9 +29,7 @@ metadata:
 
 ## 文档输出契约
 
-在本轮审讯结束前，必须做一次文档检查：
-
-- 稳定结论先写入项目文档，再开始编码实现。
+在本轮审讯结束前，必须做一次文档检查。只有出现稳定结论时，才先写入项目文档再开始编码实现。
 
 1. 术语、定义、边界是否有稳定更新？
 2. 是否形成了值得记录的 ADR？

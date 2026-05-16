@@ -1,6 +1,6 @@
 ---
 name: maintain-wiki
-description: "Use when maintaining the llm-wiki knowledge base in this repository family: adding or revising pages, preserving its directory conventions, updating indexes, and enforcing its redaction rules."
+description: "Use when maintaining the llm-wiki repository family: adding or revising pages, preserving directory conventions, updating indexes, and enforcing redaction rules."
 compatibility: "Repository-specific skill for llm-wiki workflows. Requires access to the target llm-wiki repository and its existing wiki structure."
 metadata:
   version: "0.1.0"
@@ -26,3 +26,9 @@ metadata:
 4. 在输出前复查脱敏规则，确认没有把不应公开的内容写入 wiki。
 
 如果仓库里已经存在更具体的维护说明、模板或脚本，优先遵循那些仓库内规则。
+
+最终汇报：
+
+- 更新了哪些页面。
+- 同步了哪些索引、交叉链接、来源记录或变更日志。
+- 做了哪些脱敏/发布约束检查。

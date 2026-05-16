@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: "Use as the final verification gate before claiming work is complete, fixed, or passing, and before committing or creating PRs. Requires running the relevant verification commands and confirming their output. Prefer this over broader implementation skills when the main question is whether completion claims are actually backed by fresh evidence."
+description: "Use before claiming work is complete, fixed, passing, committed, or PR-ready. Prefer this when the main question is whether a status claim has fresh verification evidence."
 compatibility: "Requires terminal access to run verification commands"
 metadata:
   version: "1.0.0"
@@ -36,7 +36,7 @@ metadata:
 
 ## 何时应用
 
-**在以下情况之前，总是：**
+在以下情况之前，总是执行验证协议：
 - 任何形式的成功/完成断言
 - 任何满意表达
 - 任何关于工作状态的正面陈述
@@ -44,26 +44,7 @@ metadata:
 - 进入下一个任务
 - 委托 Agent
 
-**规则适用于：**
-- 精确措辞
-- 同义改写
-- 暗示成功
-- 任何暗示完成/正确的沟通
-
-## 红旗
-
-- 使用“应该”“大概”“似乎”
-- 验证之前就表达满意
-- 未验证就要 commit、push 或开 PR
-- 信任 Agent 的成功报告
-- 依赖部分验证
-- 疲劳时想跳过最后一步
-
-## 底线
-
-**验证没有捷径。**
-
-跑命令。读输出。然后再断言结果。
+常见断言和验证方式见 `references/assertion-matrix.md`。常见借口和红旗见 `references/rationalizations.md`。
 
 ## Related
 
