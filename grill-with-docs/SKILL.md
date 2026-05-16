@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: "Use when the user wants to stress-test a plan against the project's language, existing docs, and recorded decisions. Prefer this over project-docs-sync when the main need is interrogating the plan before syncing docs."
+description: "Use when the user wants to stress-test a plan and preserve stable conclusions in project documentation. Prefer this over grill when terminology, ADR, feature, architecture, or review docs need updates."
 compatibility: "Requires codebase access for exploration and documentation updates"
 metadata:
   version: "1.0.0"
@@ -8,24 +8,18 @@ metadata:
   tags: "planning, design-review, domain-modeling, documentation"
 ---
 
-狠狠审讯我关于这个计划的每一个方面，直到我们达成共识。遍历设计树的每一个分支，逐个解决决策之间的依赖关系。对每个问题，给出你的推荐答案。
-
-一次只问一个问题，等我反馈后再继续。
-
-如果某个问题可以通过探索代码库来回答，直接探索代码库，不要问我。
-
-这个 skill 的目标是审清计划；如果审讯后产生稳定结论，再按项目文档结构写回正确位置。
+这个 skill 只负责编排：先用 `grill` 审清计划，再把稳定结论按项目文档结构写回正确位置。
 
 审讯期间主动搜索仓库中已有的文档。
 
-## 审讯指南
+## 工作流
 
 所有操作即时执行，不攒批。
 
-- 术语和边界冲突：调用 `project-docs-writing` 收紧术语、边界和文档表达。
-- 文档落点和 ADR：调用 `project-docs-sync` 决定写到哪里并完成同步。
-- 如果某个问题可以通过探索代码库回答，直接去代码里验证，不要把可验证问题留给用户。
-- 一次只推进一个问题，直到当前分支得到清晰答案。
+1. 遵循 `../grill/SKILL.md` 的审讯协议。
+2. 审讯期间同步读取项目现有文档和记录决策。
+3. 稳定结论涉及术语、定义或边界时，调用 `project-docs-writing` 收紧表达。
+4. 稳定结论涉及文档落点、ADR、feature、architecture 或 review 记录时，调用 `project-docs-sync` 决定写到哪里并完成同步。
 
 ## 文档输出契约
 
@@ -43,5 +37,6 @@ metadata:
 
 ## Related
 
+- `../grill/SKILL.md`
 - `../project-docs-sync/SKILL.md`
 - `../project-docs-writing/SKILL.md`

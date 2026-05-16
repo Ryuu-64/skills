@@ -24,7 +24,8 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 |------|------|------|
 | [caveman](./caveman/SKILL.md) | 超压缩通信模式，减少无效 token 开销 | mattpocock/skills |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
-| [grill-with-docs](./grill-with-docs/SKILL.md) | 审讯方案，并把稳定结论落回项目文档 | mattpocock/skills |
+| [grill](./grill/SKILL.md) | 用一次一个问题的方式审讯方案并收敛决策 | mattpocock/skills |
+| [grill-with-docs](./grill-with-docs/SKILL.md) | 编排 `grill`，并把稳定结论落回项目文档 | mattpocock/skills |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [maintain-wiki](./maintain-wiki/SKILL.md) | 维护 `llm-wiki` 风格知识库的专用流程 | Ryuu（原创） |
