@@ -1,6 +1,6 @@
 ---
 name: grill
-description: "Use when the user wants to stress-test a plan, design, or implementation approach through one-question-at-a-time interrogation. Prefer this over grill-with-docs when the outcome does not need project documentation updates."
+description: "Use when the user wants to stress-test a plan, design, or implementation approach through one-question-at-a-time interrogation. Prefer this over grill-then-docs when the user does not want the combined docs workflow."
 compatibility: "Requires codebase access when claims can be verified locally"
 metadata:
   version: "1.0.0"

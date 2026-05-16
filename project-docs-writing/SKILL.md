@@ -37,7 +37,7 @@ metadata:
 ## 边界
 
 - 需要先决定文档应该落在哪、或先加载项目 docs 上下文时，用 `project-docs-sync`
-- 需要先把方案审清楚、逐条拷问设计树时，用 `grill-with-docs`
+- 需要先把方案审清楚、逐条拷问设计树，而且用户明确想把这轮结论顺手沉淀进项目文档时，用 `grill-then-docs`
 
 ## Related
 

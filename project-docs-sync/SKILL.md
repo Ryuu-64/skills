@@ -1,6 +1,6 @@
 ---
 name: project-docs-sync
-description: "Use when a task depends on project docs context, or when stable conclusions need a docs home. Prefer this over grill-with-docs for sync/placement, and over project-docs-writing when the target document is not yet clear."
+description: "Use when a task depends on project docs context, or when stable conclusions need a docs home. Prefer this over grill-then-docs for docs sync/placement without the combined interrogation flow, and over project-docs-writing when the target document is not yet clear."
 compatibility: "Requires codebase access and permission to read and update the target project's docs/"
 metadata:
   version: "1.0.0"
@@ -38,7 +38,7 @@ metadata:
 
 ## 边界
 
-- 需要先把方案审清楚、逐条拷问设计树时，用 `grill-with-docs`
+- 需要先把方案审清楚、逐条拷问设计树，而且用户明确想把这轮结论顺手沉淀进项目文档时，用 `grill-then-docs`
 - 需要把现有稳定结论同步进项目 docs、或先补项目文档上下文时，用这个 skill
 - 需要把目标文档写得更清楚、更稳、更像正式项目文档时，用 `project-docs-writing`
 

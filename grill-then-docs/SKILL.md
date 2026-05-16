@@ -1,6 +1,6 @@
 ---
-name: grill-with-docs
-description: "Use when the user wants to stress-test a plan and preserve stable conclusions in project documentation. Prefer this over grill when terminology, ADR, feature, architecture, or review docs need updates."
+name: grill-then-docs
+description: "Use when the user explicitly wants to stress-test a plan and then preserve stable conclusions in project documentation. Prefer this over grill when the user wants that combined workflow in one pass."
 compatibility: "Requires codebase access for exploration and documentation updates"
 metadata:
   version: "1.0.0"
@@ -8,9 +8,16 @@ metadata:
   tags: "planning, design-review, domain-modeling, documentation"
 ---
 
-这个 skill 只负责编排：先用 `grill` 审清计划，再把稳定结论按项目文档结构写回正确位置。
+这个 skill 是用户显式调用的组合入口：先用 `grill` 审清计划，再把稳定结论按项目文档结构写回正确位置。
 
 审讯期间主动搜索仓库中已有的文档。
+
+## 何时使用
+
+- 用户明确想要“边审方案，边把稳定结论沉淀进项目文档”
+- 用户明确要求把 `grill` 和项目文档同步当成同一轮组合流程执行
+
+如果用户没有要求这种组合流程，就分别使用 `grill`、`project-docs-sync`、`project-docs-writing`。
 
 ## 工作流
 
