@@ -8,7 +8,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 - 技能目录直接放在仓库根目录，不再按 `meta/`、`engineering/` 之类的分类目录嵌套。
 - 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
-- `maintain-wiki` 是面向 `llm-wiki` 工作流的仓库定制技能，其余大多是通用技能。
+- `llm-wiki` 是面向 `llm-wiki` 工作流的仓库定制技能，其余大多是通用技能。
 
 ## 许可与来源
 
@@ -29,7 +29,6 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [llm-wiki](./llm-wiki/SKILL.md) | 维护 llm-wiki 知识库的单一入口，覆盖查询、接入资料、质量检查、脱敏和 git 同步 | Ryuu（原创） |
-| [maintain-wiki](./maintain-wiki/SKILL.md) | 维护 `llm-wiki` 风格知识库的专用流程 | Ryuu（原创） |
 | [project-docs-sync](./project-docs-sync/SKILL.md) | 决定文档应该写到哪里，并完成同步 | Ryuu（原创） |
 | [project-docs-writing](./project-docs-writing/SKILL.md) | 将稳定结论写成可复用、可维护的项目文档 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 约束技能的边界、描述和可执行性 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
