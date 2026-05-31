@@ -1,7 +1,6 @@
 ---
 name: diagnose
-description: "Use when a real bug, failure, or performance regression has an unknown root cause. Prefer this over tdd when finding the cause is harder than implementing a known fix."
-compatibility: "Requires codebase access, local execution, and a shell capable of running scripts such as scripts/hitl-loop.template.sh when human-in-the-loop reproduction is needed."
+description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Forces evidence-first debugging: establish a feedback loop, reproduce, rank falsifiable hypotheses, instrument or probe predictions, then fix only after evidence identifies the cause. Prefer this over tdd when finding the cause is harder than implementing a known fix."
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -12,7 +11,23 @@ metadata:
 
 用可复现信号驱动诊断：反馈循环 -> 重现 -> 假设 -> 探针 -> 修复 -> 回归测试 -> 清理。
 
+需要代码库访问、本地执行能力，以及在 HITL 重现时可运行 `scripts/hitl-loop.template.sh` 这类脚本的 shell。
+
 项目 docs 会影响问题理解时，先调用 `project-docs-sync` 补齐相关上下文。仅在有明确理由时跳过阶段。
+
+## Non-Negotiable Protocol
+
+把“定位根因”和“修改修复”分成两个明确阶段。除非已经有新鲜证据证明根因，否则先诊断，不修改业务逻辑。
+
+修复前必须满足全部门禁：
+
+1. 有可运行的 pass/fail 反馈循环，或明确说明为什么只能用 HITL / 外部证据。
+2. 已重现报告的问题，或对 flaky 问题建立了足够高的重现率。
+3. 已列出 3-5 个可证伪假设及其预测。
+4. 已用日志、debugger、REPL、trace、断点、profiling、二分或其他定向探针验证至少一个预测。
+5. 已记录探针结果，并说明它如何排除其他假设或指向根因。
+
+如果探针结果没有区分假设，继续加探针；不要开始修复。
 
 ## Phase 1 — 建立反馈循环
 
@@ -38,14 +53,23 @@ metadata:
 
 ## Phase 4 — Instrument
 
-每个探针必须映射到一个具体预测，一次只改变一个变量。
+每个探针必须映射到一个具体预测，一次只改变一个变量。探针先于修复；探针不是可选步骤。
 
 优先用 debugger / REPL 检查；需要日志时，用能区分假设的定向日志，并加唯一前缀，例如 `[DEBUG-a4f2]`。
 
 积极使用日志，只要日志对应具体预测、范围小、容易 grep 清理，它就是有效探针。
 
+探针输出要回答三个问题：
+
+1. 观察到了什么？
+2. 这个观察支持或否定哪个假设？
+3. 下一步是继续插桩、调整假设，还是可以进入修复？
+
+只有当探针结果把根因收敛到一个具体代码路径、状态转换、数据形状、时序条件或资源瓶颈时，才进入 Phase 5。
 
 ## Phase 5 — 修复 + 回归测试
+
+修复范围必须对应 Phase 4 证明的根因。不要顺手重构、换方案、改相邻逻辑来“可能修好”。
 
 有正确测试接缝时：
 
@@ -61,9 +85,11 @@ metadata:
 宣布完成前：
 
 1. grep 并移除所有 `[DEBUG-...]` 日志。
-2. 追问什么能阻止这个 bug。
-3. 架构问题移交 `improve-codebase-architecture`。
-4. 稳定的故障模式、限制、运行规则、性能结论或排障记录，用 `project-docs-sync` / `project-docs-writing` 沉淀。
+2. 复跑用于重现的反馈循环。
+3. 复跑相关测试或性能检查。
+4. 追问什么能阻止这个 bug。
+5. 架构问题移交 `improve-codebase-architecture`。
+6. 稳定的故障模式、限制、运行规则、性能结论或排障记录，用 `project-docs-sync` / `project-docs-writing` 沉淀。
 
 ## Related
 
