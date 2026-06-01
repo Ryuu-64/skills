@@ -1,9 +1,9 @@
 ---
 name: subagent-driven-development
-description: "Use when executing an already-approved implementation plan with independent tasks in the current session. Dispatches a fresh subagent per task, with spec compliance review before code quality review after each task. Prefer this over handoff when the work stays in the current session."
+description: "Use when executing an already-approved implementation plan with independent tasks in the current session, or when a batch plan has multiple independent files/subsystems and Codex should proactively propose subagent delegation. Dispatches a fresh subagent per task after user authorization, with spec compliance review before code quality review after each task. Prefer this over handoff when the work stays in the current session."
 compatibility: "Requires subagent/delegation capability. Not available on all platforms — check before using."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: "Adapted from obra/superpowers (MIT)"
   tags: "workflow, delegation, quality, engineering"
 ---
@@ -14,13 +14,19 @@ metadata:
 
 ## 何时使用
 
+主动建议入口：
+
+- 当任务已有用户批准的分批/实现计划，且下一批包含多个相对独立的文件、模块、子系统或验收点时，主动向用户建议使用 subagent 并行/委托处理。
+- 在 Codex 中，除非用户已经在当前线程授予持续使用 subagent 的许可，否则只建议并等待确认；确认后再派生子 Agent。
+- 用户确认一次“这批/这个计划可以用 subagent”后，可按本 skill 的连续执行规则推进，不必在同一计划的每个任务之间重复询问。
+
 只在同时满足这些条件时使用：
 
 1. 已有实现计划。
 2. 计划中的任务基本独立。
 3. 工作留在当前会话内。
 4. 当前平台有子 Agent / 委托能力。
-5. 当前平台规则允许委托；在 Codex 中，用户必须明确要求使用 sub-agent / delegation / parallel agent work。
+5. 当前平台规则允许委托；在 Codex 中，用户必须明确确认使用 sub-agent / delegation / parallel agent work，或已在当前线程授予持续许可。
 
 如果任务紧耦合，手动执行。跨会话交接时用 `handoff`。
 
