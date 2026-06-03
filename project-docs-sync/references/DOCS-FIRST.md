@@ -7,6 +7,8 @@
 ```text
 docs/
   references/
+    conventions.md
+    terminology.md
   decisions/
     adrs/
   features/
@@ -17,6 +19,7 @@ docs/
 ## 落点规则
 
 - 术语、命名边界、定义：`docs/references/terminology.md`
+- 跨模块开发约定、命名格式、文件格式、schema / config / DSL 书写规范：`docs/references/conventions.md`
 - 已定案的关键取舍：`docs/decisions/adrs/`
 - 功能流程、规则、边界、状态相关稳定结论：`docs/features/`
 - 架构解释、模块边界、设计取舍：`docs/architecture/`
@@ -26,9 +29,36 @@ docs/
 
 1. 先问这条信息将来主要是“给谁查”的。
 2. 术语和定义优先归到 `references/`。
-3. 已接受的架构决策优先归到 `decisions/adrs/`。
-4. 功能级稳定事实不要塞进 ADR。
-5. 过程产物和审查结论不要冒充永久设计文档。
+3. 开发约定如果主要回答“代码、配置、schema、DSL 应该怎么写”，优先归到 `references/conventions.md`。
+4. 已接受的架构决策优先归到 `decisions/adrs/`。
+5. 功能级稳定事实不要塞进 ADR。
+6. 过程产物和审查结论不要冒充永久设计文档。
+
+## Conventions
+
+### 什么时候写
+
+稳定结论主要约束开发者写法，而不是定义业务词汇、解释功能流程或记录一次架构取舍时，写 conventions。
+
+典型内容：
+
+- 文件后缀、目录命名、代码生成产物命名
+- schema、YAML、JSON、配置文件、DSL 的字段命名和格式
+- 跨模块共享的编码约定、测试命名约定、导入顺序约定
+- 需要未来开发者反复查阅的项目本地规则
+
+### 放哪里
+
+默认放 `docs/references/conventions.md`。
+
+当 conventions 已经按主题膨胀到单文件难以扫描时，才拆成 `docs/references/conventions/{topic}.md`，并在 `docs/references/conventions.md` 保留索引。
+
+### 不要放进 conventions
+
+- 业务术语、领域定义、命名边界：放 `docs/references/terminology.md`
+- 功能流程、业务规则、状态变化：放 `docs/features/`
+- 难以回滚且缺上下文会令人惊讶的关键取舍：放 `docs/decisions/adrs/`
+- 某次 review、审查、诊断的阶段性结论：放 `docs/reviews/`
 
 ## ADR
 

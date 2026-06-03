@@ -21,7 +21,7 @@ metadata:
 ## 何时使用
 
 - 目标文档已经明确，但内容还不像正式项目文档
-- 你需要把稳定结论写成 feature / architecture / review / decision 文档
+- 你需要把稳定结论写成 feature / architecture / review / decision / conventions 文档
 - 文档内容需要收紧结构、统一术语、补清边界或流程
 - 你不是缺“写到哪里”，而是缺“这一页怎么写清楚”
 

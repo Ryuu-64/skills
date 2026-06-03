@@ -19,14 +19,14 @@ metadata:
 
 ## 何时使用
 
-- 任务明显依赖现有 feature / architecture / review / decision 文档
+- 任务明显依赖现有 feature / architecture / review / decision / terminology / conventions 文档
 - 其他 skill 已经产出了稳定结论，但还没写回项目 docs
 - 你反复需要“先去看看项目文档怎么写的”
 - 你需要决定一条新结论该写到 `docs/` 的哪个位置
 
 ## 最小流程
 
-1. 先定位项目文档入口：`docs/README.md`，以及当前任务相关的 feature / architecture / review / decision / terminology 文档
+1. 先定位项目文档入口：`docs/README.md`，以及当前任务相关的 feature / architecture / review / decision / terminology / conventions 文档
 2. 只加载当前任务必需的文档，不做无关全量扫描
 3. 判定这条稳定结论应该写回哪个项目文档
 4. 检查写回内容是否和现有项目术语一致
