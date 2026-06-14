@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Forces evidence-first debugging: establish a feedback loop, reproduce, rank falsifiable hypotheses, instrument or probe predictions, then report the proven root cause and proposed fix. Do not edit code unless the user explicitly asks for implementation after the diagnosis. Prefer this over tdd when finding the cause is harder than implementing a known fix."
+description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Forces evidence-calibrated debugging: establish a feedback loop, reproduce, rank falsifiable hypotheses, probe discriminating predictions, track evidence strength, then report only the root cause confidence that the facts support. Do not edit code unless the user explicitly asks for implementation after the diagnosis. Prefer this over tdd when finding the cause is harder than implementing a known fix."
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -21,15 +21,38 @@ metadata:
 
 把“定位根因”和“修改修复”分成两个明确阶段。除非已经有新鲜证据证明根因，并且用户已经明确授权修改，否则先诊断，不修改业务逻辑。
 
+不能把代码阅读、经验判断、错误栈相似、或“这个看起来显然有问题”当作根因证明。这些只能登记为假设或可疑点，必须通过能区分假设的运行时证据、状态检查、trace、日志、debugger、REPL、profiling、二分或回归信号升级。
+
 请求用户授权修复前，必须满足全部门禁：
 
 1. 有可运行的 pass/fail 反馈循环，或明确说明为什么只能用 HITL / 外部证据。
 2. 已重现报告的问题，或对 flaky 问题建立了足够高的重现率。
 3. 已列出 3-5 个可证伪假设及其预测。
-4. 已用日志、debugger、REPL、trace、断点、profiling、二分或其他定向探针验证至少一个预测。
-5. 已记录探针结果，并说明它如何排除其他假设或指向根因。
+4. 已为排名最高的可行假设至少执行一个能区分竞争解释的探针；如果跳过某个高排名假设，必须说明原因。
+5. 已记录探针结果、证据强度和置信度变化，并说明它如何排除其他假设或指向根因。
 
 如果探针结果没有区分假设，继续加探针；不要开始修复。
+
+## Evidence Calibration
+
+每次形成判断时都维护一个小型证据账本。每条假设必须标注当前级别：
+
+| 级别 | 含义 | 允许说法 |
+| --- | --- | --- |
+| Guess | 来自代码阅读、经验、相似错误或直觉，尚未被当前问题事实验证 | “可疑”“可能”“下一步验证” |
+| Correlated | 与错误栈、日志、数据样本或复现现象吻合，但还不能排除竞争假设 | “支持该假设”“需要区分探针” |
+| Discriminated | 一个定向探针的结果符合该假设预测，并排除了至少一个竞争假设 | “更可能”“当前最佳解释” |
+| Proven enough | 复现信号、定向探针和代码路径连成闭环，修复预测清晰，并且主要竞争假设已被排除或降权 | “已定位根因”“可以请求授权修复” |
+
+报告根因时必须写出置信度：`低 / 中 / 高`。没有达到 `Proven enough` 时，最终回复只能给“当前最佳假设 + 下一步探针”，不能给确定修复方案。
+
+当你感到“我知道怎么修”时，先自检：
+
+1. 哪个事实只能由这个根因解释？
+2. 哪个探针让至少一个竞争假设变弱？
+3. 如果这个修复无效，最可能被忽略的假设是什么？
+
+答不上来，就继续诊断，不要宣布可修复。
 
 ## Phase 1 — 建立反馈循环
 
@@ -53,9 +76,21 @@ metadata:
 
 测试前把排名列表展示给用户；用户 AFK 时按你的排名继续。
 
+假设列表必须包含证据级别和下一步探针：
+
+```text
+H1 [Guess/Correlated/Discriminated]: ...
+已知事实：...
+可证伪预测：...
+下一步探针：...
+会排除/降权的竞争假设：H2, H3
+```
+
 ## Phase 4 — Instrument
 
 每个探针必须映射到一个具体预测，一次只改变一个变量。探针先于修复；探针不是可选步骤。
+
+优先选择能区分两个以上假设的探针，而不是只证明某段代码“可能有问题”的探针。一次探针结束后，必须更新假设排名和证据级别。
 
 优先用 debugger / REPL 检查；需要日志时，用能区分假设的定向日志，并加唯一前缀，例如 `[DEBUG-a4f2]`。
 
@@ -65,7 +100,9 @@ metadata:
 
 1. 观察到了什么？
 2. 这个观察支持或否定哪个假设？
-3. 下一步是继续插桩、调整假设，还是可以进入修复？
+3. 哪些竞争假设被排除、降权或仍然同样可能？
+4. 证据级别和置信度如何变化？
+5. 下一步是继续插桩、调整假设，还是可以进入根因报告？
 
 只有当探针结果把根因收敛到一个具体代码路径、状态转换、数据形状、时序条件或资源瓶颈时，才进入 Phase 5。
 
@@ -74,10 +111,11 @@ metadata:
 没有用户明确授权时，到这里停止，不编辑文件。最终回复必须包含：
 
 1. 复现方式或反馈循环，以及当前 pass/fail 结果。
-2. 已验证的根因，指向具体代码路径、状态转换、数据形状、时序条件或资源瓶颈。
-3. 关键探针结果，以及它们如何排除其他假设。
-4. 建议修复方案、预期影响、风险和建议的回归测试。
-5. 是否需要用户授权进入实现阶段。
+2. 当前结论的置信度：低 / 中 / 高，以及对应的证据级别。
+3. 已验证的根因，或尚未证明时的当前最佳假设；指向具体代码路径、状态转换、数据形状、时序条件或资源瓶颈。
+4. 关键探针结果，以及它们如何排除、降权或保留其他假设。
+5. 建议修复方向、预期影响、风险和建议的回归测试；置信度低或中时，必须同时给出下一步探针。
+6. 是否需要用户授权进入实现阶段。
 
 不要把“我已经知道怎么改”当作授权。不要为了验证猜想而顺手改业务逻辑；需要实验性改动时，优先用临时探针、REPL、debugger、日志或最小可回滚的实验，并在最终报告中说明。
 
