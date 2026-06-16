@@ -9,28 +9,28 @@ metadata:
   tags: "documentation, project-docs, context, sync"
 ---
 
-给当前任务补齐项目文档上下文，并把稳定结论同步回项目 `docs/`。它不负责审讯方案，也不负责打磨文档措辞，只负责读取相关文档、决定落点、更新项目事实源。
+给当前任务补齐项目文档上下文，并把计划记录或稳定结论同步回项目 `docs/`。它不负责审讯方案，也不负责打磨文档措辞，只负责读取相关文档、决定落点、更新项目事实源。
 
 ## 核心原则
 
 - 只读和当前任务相关的文档，不要把整个 docs 目录全量灌进上下文。
-- 稳定结论形成后，尽快同步回项目文档。
+- 计划记录或稳定结论形成后，尽快同步回项目文档。
 - 先决定该写到哪份文档，再考虑具体写法。
 
 ## 何时使用
 
-- 任务明显依赖现有 feature / architecture / review / decision / terminology / conventions 文档
-- 其他 skill 已经产出了稳定结论，但还没写回项目 docs
+- 任务明显依赖现有 plan / feature / architecture / review / decision / terminology / conventions 文档
+- 其他 skill 已经产出了计划记录或稳定结论，但还没写回项目 docs
 - 你反复需要“先去看看项目文档怎么写的”
 - 你需要决定一条新结论该写到 `docs/` 的哪个位置
 
 ## 最小流程
 
-1. 先定位项目文档入口：`docs/README.md`，以及当前任务相关的 feature / architecture / review / decision / terminology / conventions 文档
+1. 先定位项目文档入口：`docs/README.md`，以及当前任务相关的 plan / feature / architecture / review / decision / terminology / conventions 文档
 2. 只加载当前任务必需的文档，不做无关全量扫描
-3. 判定这条稳定结论应该写回哪个项目文档
+3. 判定这条计划记录或稳定结论应该写回哪个项目文档
 4. 检查写回内容是否和现有项目术语一致
-5. 把稳定结论写回正确文档；目标文件不存在时，只在有内容可写时创建
+5. 把计划记录或稳定结论写回正确文档；目标文件不存在时，只在有内容可写时创建
 6. 最终汇报：
    - 更新了哪些文档
    - 新建了哪些文档

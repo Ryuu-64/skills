@@ -7,7 +7,7 @@ metadata:
   tags: "planning, design-review, domain-modeling, documentation"
 ---
 
-这个 skill 是用户显式调用的组合入口：先用 `grill` 审查方案并收敛关键决策，再把稳定结论按项目文档结构写回正确位置。
+这个 skill 是用户显式调用的组合入口：先用 `grill` 审查方案并收敛关键决策，再把计划过程和稳定结论按项目文档结构写回正确位置。
 
 决策收敛期间主动搜索仓库中已有的文档。
 
@@ -24,16 +24,19 @@ metadata:
 
 1. 遵循 `../grill/SKILL.md` 的决策协议。
 2. 决策收敛期间同步读取项目现有文档和记录决策。
-3. 稳定结论涉及术语、定义或边界时，调用 `project-docs-writing` 收紧表达。
-4. 稳定结论涉及文档落点、ADR、feature、architecture 或 review 记录时，调用 `project-docs-sync` 决定写到哪里并完成同步。
+3. `grill` 直接产生的计划、问题、候选、推荐、短期取舍和待确认细节，先写入 `docs/plan/`。
+4. 只有经过提炼、可长期复用的功能事实，才进入 `docs/features/`。
+5. 稳定结论涉及术语、定义或边界时，调用 `project-docs-writing` 收紧表达。
+6. 稳定结论涉及文档落点、ADR、feature、architecture 或 review 记录时，调用 `project-docs-sync` 决定写到哪里并完成同步。
 
 ## 文档输出契约
 
-准备结束决策收敛并写入文档前，必须做一次文档检查。只有出现稳定结论时，才先写入项目文档再开始编码实现。
+准备结束决策收敛并写入文档前，必须做一次文档检查。出现计划记录或稳定结论时，先写入项目文档再开始编码实现。
 
 1. 术语、定义、边界是否有稳定更新？
 2. 是否形成了值得记录的 ADR？
-3. 是否形成了 feature / architecture / review 层的稳定结论？
+3. 是否形成了应先写入 `docs/plan/` 的计划过程、开放问题或短期细节？
+4. 是否形成了可从 `docs/plan/` 提炼到 feature / architecture / review 层的稳定结论？
 
 最终回复必须汇报：
 
