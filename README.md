@@ -22,6 +22,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 | 技能 | 说明 | 来源 |
 |------|------|------|
+| [article-writing](./article-writing/SKILL.md) | 起草、改写和审稿文章、博客、电子通讯、观点文和长篇公开写作 | Ryuu（原创） |
 | [caveman](./caveman/SKILL.md) | 超压缩通信模式，减少无效 token 开销 | mattpocock/skills |
 | [code-comments](./code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu（原创） |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu（原创） |

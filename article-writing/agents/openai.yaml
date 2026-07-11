@@ -1,0 +1,4 @@
+interface:
+  display_name: "文章写作"
+  short_description: "起草和修订可发布的长篇文章"
+  default_prompt: "使用 $article-writing 根据我的笔记起草一篇清楚的博客文章。"
