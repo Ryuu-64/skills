@@ -1,0 +1,4 @@
+interface:
+  display_name: "目标创建"
+  short_description: "把模糊任务改写成可验证的 agent 目标。"
+  default_prompt: "使用 $goal-crafter 把这个请求改写成范围清楚、可验证的目标。"
