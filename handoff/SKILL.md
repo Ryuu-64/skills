@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: "Use when the user wants to hand off the current conversation to another agent session. Compact the current conversation into a handoff document so a fresh agent can continue the work without losing context."
+description: "Use when the user wants to hand off the current conversation to another agent session, explicitly split follow-up work into independent handoff tracks, or preserve handoff notes in project docs. Compact the current conversation into a scoped handoff document so a fresh agent can continue without losing context; create multiple handoffs only when explicitly requested."
 compatibility: "Requires filesystem access to write the handoff document"
 metadata:
   version: "1.0.0"
@@ -10,7 +10,7 @@ metadata:
 
 # Handoff
 
-写一份交接文档，让全新的 Agent 能接续当前工作。保存到新的临时 Markdown 文件路径；写入前先确认目标不存在，避免覆盖。
+写一份交接文档，让全新的 Agent 能接续当前工作。默认保存到新的临时 Markdown 文件路径；写入前先确认目标不存在，避免覆盖。只有用户明确要求并行拆分时，才创建多份 handoff。用户要求项目内持久保存时，先识别项目现有 docs 结构，再写入合适的 planning handoff 目录。
 
 ## 最小流程
 
@@ -19,6 +19,10 @@ metadata:
 3. 引用已有产出物，不重复复制 PRD、plan、ADR、issue、commit 或 diff。
 4. 记录关键路径、相关文件、命令输出结论和未验证风险。
 5. 建议下个 session 应该使用的 skill。
+
+## 按需参考
+
+用户明确要求并行拆分、拆成多份 handoff 或分给多个 agent 时，读取 `references/parallel-splitting.md`。
 
 ## 输出契约
 
