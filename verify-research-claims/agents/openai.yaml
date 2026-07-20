@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Research Claims"
+  short_description: "SIFT-backed source checks for research claims."
+  default_prompt: "Use $verify-research-claims to evaluate and cross-check this research claim before adding it to my notes."
