@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goal Framer"
+  short_description: "Frame fuzzy requests as scoped, verifiable agent goals."
+  default_prompt: "Use $goal-framer to rewrite this request into a scoped, verifiable goal."

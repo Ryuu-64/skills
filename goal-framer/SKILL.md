@@ -1,9 +1,9 @@
 ---
-name: goal-crafter
+name: goal-framer
 description: "当模糊请求、长任务、handoff、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的具体目标时使用。主要需求是目标成形而不是设计权衡时，优先于 grill 使用。"
 ---
 
-# 目标创建
+# Goal Framer
 
 把模糊意图改写成边界清楚、可验证、可停止的目标合约。只产出目标文本；不要执行任务、不要创建项目计划、不要管理持久 goal 状态，也不要声称目标已经完成。
 
