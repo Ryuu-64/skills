@@ -36,7 +36,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [project-docs-sync](./project-docs-sync/SKILL.md) | 决定文档应该写到哪里，并完成同步 | Ryuu（原创） |
 | [project-docs-writing](./project-docs-writing/SKILL.md) | 将稳定结论写成可复用、可维护的项目文档 | Ryuu（原创） |
-| [review-service-change-risk](./review-service-change-risk/SKILL.md) | 审查服务端入口和 API 变更的业务门禁、边界、幂等、并发、攻击面与测试充分性 | Ryuu（原创） |
+| [review-service-change-risk](./review-service-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 约束技能的边界、描述和可执行性 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
 | [subagent-driven-development](./subagent-driven-development/SKILL.md) | 用子代理并行推进已拆解好的实现任务 | obra/superpowers |
 | [tdd](./tdd/SKILL.md) | 用红绿重构循环实现功能或修复缺陷 | mattpocock/skills |
