@@ -41,7 +41,6 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [subagent-driven-development](./subagent-driven-development/SKILL.md) | 用子代理并行推进已拆解好的实现任务 | obra/superpowers |
 | [tdd](./tdd/SKILL.md) | 用红绿重构循环实现功能或修复缺陷 | mattpocock/skills |
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 在宣称完成前强制做验证闭环 | obra/superpowers |
-| [verify-research-claims](./verify-research-claims/SKILL.md) | 用 SIFT 对研究主张做来源调查、交叉核验和证据追溯 | Ryuu（原创，采用 SIFT） |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢
