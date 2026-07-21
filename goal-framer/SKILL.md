@@ -1,6 +1,6 @@
 ---
 name: goal-framer
-description: "当模糊请求、长任务、handoff、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的具体目标时使用。主要需求是目标成形而不是设计权衡时，优先于 grill 使用。"
+description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的具体目标时使用。只产出目标合约；当主要问题是方案取舍而不是目标成形时，使用 grill。"
 ---
 
 # Goal Framer
@@ -11,7 +11,7 @@ description: "当模糊请求、长任务、handoff、subagent 任务或 Codex G
 
 强目标是一份完成合约：它说明完成后必须出现什么可观察结果，哪些内容在范围内，哪些内容不做，如何验证完成，以及 agent 何时必须停止、等待输入或报告 blocked。
 
-使用本 skill 产出目标合约，然后把执行交给用户、Codex Goal、handoff、subagent 或相邻的任务型 skill。
+本 skill 的唯一产物是目标合约。
 
 ## 最小流程
 
@@ -37,7 +37,6 @@ description: "当模糊请求、长任务、handoff、subagent 任务或 Codex G
 上下文边界：
 停止 / blocked 条件：
 风险门：
-交接目标：
 ```
 
 保持每一项简洁。只有在某一项确实不适用时才省略。若请求太模糊，无法安全写出目标合约，提出最小必要澄清问题；否则做保守假设，并显式标注这些假设。
@@ -50,14 +49,14 @@ description: "当模糊请求、长任务、handoff、subagent 任务或 Codex G
 - 哪些内容不能触碰或扩展进去？
 - 哪些证据能证明完成？
 - 哪些预算、阻塞或风险会停止自动继续？
-- 一个全新的 agent 能否只凭这份合约继续，而不依赖隐藏上下文？
+- 目标是否无需隐藏前提即可被执行和验收？
 
 若有任何答案缺失，先修订目标合约再返回。
 
 ## 相邻 Skill 边界
 
 - 当真正的问题是方案取舍或设计权衡时，使用 `grill`。
-- 当目标已经存在，用户想把当前状态交给另一个 session 时，使用 `handoff`。
+- 当用户需要在 session 之间交接当前工作和上下文时，使用 `handoff`。
 - 当独立执行任务已经被批准时，使用 `subagent-driven-development`。
 - 当目标需要测试先行实现时，使用 `tdd`。
 - 当要声称目标已经满足时，先使用 `verification-before-completion`。

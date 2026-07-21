@@ -1,8 +1,8 @@
 ---
 name: handoff
-description: "Use when the user wants a portable handoff package or document for another agent session, explicitly split follow-up work into independent handoff tracks, or preserve handoff notes in project docs. Compact the current conversation into inline or Markdown handoff material without creating or messaging Codex tasks. Prefer codex-task-dispatch when the requested outcome includes actually creating a new top-level Codex task."
+description: "Use when the user wants to transfer the current session's work and context to another agent session, split that continuation into independent handoff tracks, or preserve session handoff notes in project docs. Produces a portable session handoff without redefining the task goal or creating and managing Codex tasks. Prefer codex-task-dispatch when a new top-level Codex task must actually be created."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: "productivity, handoff, context, session"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 ## 最小流程
 
-1. 明确下个 session 要继续的目标；用户传了参数时，以参数作为焦点。
+1. 记录下个 session 要继续的既定目标；用户传了参数时，以参数作为交接焦点。
 2. 总结当前状态、已完成工作、未完成工作和阻塞。
 3. 引用已有产出物，不重复复制 PRD、plan、ADR、issue、commit 或 diff。
 4. 记录关键路径、相关文件、命令输出结论和未验证风险。
@@ -30,7 +30,7 @@ metadata:
 
 交接文档包含：
 
-- **目标**：下个 session 要完成什么。
+- **目标**：下个 session 要继续完成的既定目标。
 - **当前状态**：已经做了什么，仓库/分支/文件处于什么状态。
 - **关键上下文**：必须知道的约束、决策和术语。
 - **引用**：相关文件路径、URL、commit、PR、计划或文档。
