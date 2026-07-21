@@ -29,6 +29,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [code-naming](./code-naming/SKILL.md) | 为类、方法、变量、测试等代码标识符命名或改名 | Ryuu（原创） |
 | [codex-task-dispatch](./codex-task-dispatch/SKILL.md) | 把当前工作作为交接包派发到新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
+| [goal-framer](./goal-framer/SKILL.md) | 将模糊请求整理为包含范围、非目标、完成条件、验证方式和停止条件的目标合约 | Ryuu（原创） |
 | [grill](./grill/SKILL.md) | 用一次一个问题的方式审讯方案并收敛决策 | mattpocock/skills |
 | [grill-then-docs](./grill-then-docs/SKILL.md) | 用户显式触发的组合流程：先 `grill`，再把稳定结论落回项目文档 | mattpocock/skills |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
