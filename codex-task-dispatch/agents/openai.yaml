@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Task Dispatch"
+  short_description: "Create a user-owned Codex task from a scoped handoff."
+  default_prompt: "Use $codex-task-dispatch to create a separate top-level Codex task and send this work to it."

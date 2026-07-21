@@ -1,7 +1,6 @@
 ---
 name: handoff
-description: "Use when the user wants to hand off the current conversation to another agent session, explicitly split follow-up work into independent handoff tracks, or preserve handoff notes in project docs. Compact the current conversation into a scoped handoff document so a fresh agent can continue without losing context; create multiple handoffs only when explicitly requested."
-compatibility: "Requires filesystem access to write the handoff document"
+description: "Use when the user wants a portable handoff package or document for another agent session, explicitly split follow-up work into independent handoff tracks, or preserve handoff notes in project docs. Compact the current conversation into inline or Markdown handoff material without creating or messaging Codex tasks. Prefer codex-task-dispatch when the requested outcome includes actually creating a new top-level Codex task."
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -10,7 +9,7 @@ metadata:
 
 # Handoff
 
-写一份交接文档，让全新的 Agent 能接续当前工作。默认保存到新的临时 Markdown 文件路径；写入前先确认目标不存在，避免覆盖。只有用户明确要求并行拆分时，才创建多份 handoff。用户要求项目内持久保存时，先识别项目现有 docs 结构，再写入合适的 planning handoff 目录。
+生成一份让全新 Agent 能接续当前工作的交接包。默认保存到新的临时 Markdown 文件；当用户或入口 skill 要求 inline 时，直接返回交接内容，不写文件。只有用户明确要求并行拆分时，才生成多份 handoff。
 
 ## 最小流程
 
@@ -19,6 +18,9 @@ metadata:
 3. 引用已有产出物，不重复复制 PRD、plan、ADR、issue、commit 或 diff。
 4. 记录关键路径、相关文件、命令输出结论和未验证风险。
 5. 建议下个 session 应该使用的 skill。
+6. 按请求输出 inline 内容或 Markdown 文档；写文件前确认目标不存在，避免覆盖。
+
+用户要求项目内持久保存时，先识别项目现有 docs 结构，再写入合适的 planning handoff 目录。本 skill 不创建、等待或管理 Codex 任务。
 
 ## 按需参考
 

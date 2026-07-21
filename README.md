@@ -27,6 +27,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [code-comments](./code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu（原创） |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu（原创） |
 | [code-naming](./code-naming/SKILL.md) | 为类、方法、变量、测试等代码标识符命名或改名 | Ryuu（原创） |
+| [codex-task-dispatch](./codex-task-dispatch/SKILL.md) | 把当前工作作为交接包派发到新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [grill](./grill/SKILL.md) | 用一次一个问题的方式审讯方案并收敛决策 | mattpocock/skills |
 | [grill-then-docs](./grill-then-docs/SKILL.md) | 用户显式触发的组合流程：先 `grill`，再把稳定结论落回项目文档 | mattpocock/skills |
