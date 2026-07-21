@@ -30,7 +30,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [codex-task-dispatch](./codex-task-dispatch/SKILL.md) | 把当前工作作为交接包派发到新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [goal-framer](./goal-framer/SKILL.md) | 将模糊请求整理为包含范围、非目标、完成条件、验证方式和停止条件的目标合约 | Ryuu（原创） |
-| [grill](./grill/SKILL.md) | 用一次一个问题的方式审讯方案并收敛决策 | mattpocock/skills |
+| [grill](./grill/SKILL.md) | 审讯方案并收敛关键决策；默认逐个推进，可小批量处理互不阻塞的低风险决策 | mattpocock/skills |
 | [grill-then-docs](./grill-then-docs/SKILL.md) | 用户显式触发的组合流程：先 `grill`，再把稳定结论落回项目文档 | mattpocock/skills |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
@@ -41,6 +41,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [subagent-driven-development](./subagent-driven-development/SKILL.md) | 用子代理并行推进已拆解好的实现任务 | obra/superpowers |
 | [tdd](./tdd/SKILL.md) | 用红绿重构循环实现功能或修复缺陷 | mattpocock/skills |
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 在宣称完成前强制做验证闭环 | obra/superpowers |
+| [verify-research-claims](./verify-research-claims/SKILL.md) | 用 SIFT 对研究主张做来源调查、交叉核验和证据追溯 | Ryuu（原创，采用 SIFT） |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢
