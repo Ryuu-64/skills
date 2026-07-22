@@ -7,7 +7,7 @@ import argparse
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
@@ -35,7 +35,9 @@ EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "cases"}
 CASE_KEYS = {"id", "kind", "critical", "prompt", "expected"}
 EXPECTED_KEYS = {"activation", "assertions"}
 ASSERTION_KEYS = {"id", "statement", "grader", "critical"}
+ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 FRONTMATTER_RE = re.compile(
     r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)",
     re.DOTALL,
@@ -67,7 +69,7 @@ def yaml_module() -> Any:
 
 def load_yaml(path: Path, yaml: Any, label: str) -> Any:
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     except OSError as exc:
         raise ValueError(f"Cannot read {label} {path}: {exc}") from exc
     except yaml.YAMLError as exc:
@@ -77,7 +79,7 @@ def load_yaml(path: Path, yaml: Any, label: str) -> Any:
 def parse_skill(root: Path, yaml: Any) -> tuple[dict[str, Any], str, str]:
     path = root / "SKILL.md"
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise ValueError(f"Cannot read {path}: {exc}") from exc
     match = FRONTMATTER_RE.match(text)
@@ -161,12 +163,39 @@ def markdown_target(raw: str) -> str:
     return value.split(maxsplit=1)[0]
 
 
+def local_target_error(target: str) -> tuple[str, str] | None:
+    windows_path = PureWindowsPath(target)
+    if windows_path.is_absolute() or windows_path.drive or WINDOWS_DRIVE_RE.match(target):
+        return (
+            "path.local_absolute",
+            "uses a local absolute or drive-qualified path",
+        )
+    if PurePosixPath(target).is_absolute():
+        return ("path.local_absolute", "uses a POSIX absolute path")
+
+    parsed = urlsplit(target)
+    if parsed.scheme:
+        if parsed.scheme in ALLOWED_EXTERNAL_SCHEMES:
+            return None
+        if parsed.scheme == "file":
+            return ("path.file_uri", "uses a local file URI")
+        return (
+            "path.unsupported_scheme",
+            f"uses unsupported URI scheme {parsed.scheme!r}",
+        )
+    if parsed.netloc:
+        return ("path.unsupported_netloc", "uses a scheme-relative URL or UNC-style authority")
+    return None
+
+
 def resolve_local(raw: str, source: Path, root: Path, root_relative: bool = False) -> Path | None:
     target = markdown_target(raw)
     if not target or target.startswith("#") or any(char in target for char in "*{}$<>"):
         return None
+    if local_target_error(target) is not None:
+        return None
     parsed = urlsplit(target)
-    if parsed.scheme or parsed.netloc or not parsed.path:
+    if parsed.scheme in ALLOWED_EXTERNAL_SCHEMES or not parsed.path:
         return None
     base = root if root_relative else source.parent
     return (base / unquote(parsed.path)).resolve()
@@ -200,13 +229,24 @@ def add_integrity_findings(
     direct = direct_references(root, skill_text)
     for source in sorted(root.rglob("*.md")):
         try:
-            text = source.read_text(encoding="utf-8")
+            text = source.read_text(encoding="utf-8-sig")
         except OSError as exc:
             issue(errors, "integrity.read_error", f"Cannot read {source}: {exc}")
             continue
         targets = [(match.group(1), False) for match in MARKDOWN_LINK_RE.finditer(text)]
         targets += [(match.group(1), True) for match in ROOT_PATH_RE.finditer(text)]
         for raw, root_relative in targets:
+            target_text = markdown_target(raw)
+            if target_text:
+                local_error = local_target_error(target_text)
+                if local_error is not None:
+                    code, message = local_error
+                    issue(
+                        errors,
+                        code,
+                        f"{source.relative_to(root)} {message}: {raw}",
+                    )
+                    continue
             target = resolve_local(raw, source, root, root_relative)
             if target is None:
                 continue

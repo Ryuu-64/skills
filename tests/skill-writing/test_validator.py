@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,12 +16,12 @@ EVALS = Path(__file__).parent / "evals"
 
 
 class ValidatorCliTests(unittest.TestCase):
-    def run_validator(self, fixture: str, *extra_args: str) -> subprocess.CompletedProcess[str]:
+    def run_validator_path(self, path: Path, *extra_args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 sys.executable,
                 str(VALIDATOR),
-                str(FIXTURES / fixture),
+                str(path),
                 "--json",
                 *extra_args,
             ],
@@ -28,6 +29,9 @@ class ValidatorCliTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
+
+    def run_validator(self, fixture: str, *extra_args: str) -> subprocess.CompletedProcess[str]:
+        return self.run_validator_path(FIXTURES / fixture, *extra_args)
 
     def test_valid_minimal_skill_passes(self) -> None:
         result = self.run_validator("valid-minimal")
@@ -67,6 +71,67 @@ class ValidatorCliTests(unittest.TestCase):
             warning_codes,
             {"reference.deep_chain", "reference.unreferenced"},
         )
+
+    def test_integrity_rejects_unsafe_local_links_before_url_allowlist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "unsafe-local-links"
+            root.mkdir()
+            (root / "SKILL.md").write_text(
+                """---
+name: unsafe-local-links
+description: Use when testing unsafe local link handling.
+metadata:
+  version: "0.0.0"
+  source: "test fixture"
+---
+# Fixture
+
+[windows drive](C:/Users/example/secret.txt)
+[windows backslash](C:\\Users\\example\\secret.txt)
+[unc](\\\\server\\share\\secret.txt)
+[posix](/etc/passwd)
+[file](file:///C:/Users/example/secret.txt)
+[custom](custom:thing)
+[external](https://example.com/doc)
+""",
+                encoding="utf-8",
+            )
+
+            result = self.run_validator_path(root)
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        codes = {issue["code"] for issue in report["errors"]}
+        self.assertEqual(
+            codes,
+            {"path.local_absolute", "path.file_uri", "path.unsupported_scheme"},
+        )
+        self.assertNotIn("https://example.com/doc", result.stdout)
+
+    def test_utf8_bom_frontmatter_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "bom-skill"
+            root.mkdir()
+            (root / "SKILL.md").write_text(
+                """---
+name: bom-skill
+description: Use when testing UTF-8 BOM frontmatter handling.
+metadata:
+  version: "0.0.0"
+  source: "test fixture"
+---
+# Fixture
+
+Body.
+""",
+                encoding="utf-8-sig",
+            )
+
+            result = self.run_validator_path(root)
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "pass")
 
     def test_explicit_policy_adds_repository_constraints(self) -> None:
         result = self.run_validator(

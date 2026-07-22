@@ -1,3 +1,5 @@
 .idea/
 .claude/settings.local.json
 .codex/
+__pycache__/
+*.py[cod]
