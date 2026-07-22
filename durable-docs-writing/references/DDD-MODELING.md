@@ -1,8 +1,6 @@
 # DDD Modeling
 
-用 DDD 解决“术语和边界应该怎么建模”。
-
-默认路径：`docs/references/terminology.md`
+目标文档已经确定为术语或领域建模文档时，用 DDD 解决“术语和边界应该怎么表达”。落点由 `durable-context-sync` 决定。
 
 ## 目标
 
@@ -47,4 +45,4 @@
 
 ## Related
 
-- `../../project-docs-sync/references/DOCS-FIRST.md`
+- `../../durable-context-sync/references/OWNERSHIP-AND-PLACEMENT.md`

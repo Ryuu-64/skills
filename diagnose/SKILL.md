@@ -13,7 +13,7 @@ metadata:
 
 需要代码库访问、本地执行能力，以及在 HITL 重现时可运行 `scripts/hitl-loop.template.sh` 这类脚本的 shell。
 
-项目 docs 会影响问题理解时，先调用 `project-docs-sync` 补齐相关上下文。仅在有明确理由时跳过阶段。
+持久文档上下文会影响问题理解时，先调用 `durable-context-sync` 补齐相关事实源。仅在有明确理由时跳过阶段。
 
 ## Non-Negotiable Protocol
 
@@ -143,7 +143,7 @@ H1 [Guess/Correlated/Discriminated]: ...
 3. 复跑相关测试或性能检查。
 4. 追问什么能阻止这个 bug。
 5. 架构问题移交 `improve-codebase-architecture`。
-6. 稳定的故障模式、限制、运行规则、性能结论或排障记录，用 `project-docs-sync` / `project-docs-writing` 沉淀。
+6. 稳定的故障模式、限制、运行规则、性能结论或排障记录，目标不明时用 `durable-context-sync` 编排沉淀，目标明确时用 `durable-docs-writing` 写入。
 
 ## Related
 
@@ -152,5 +152,5 @@ H1 [Guess/Correlated/Discriminated]: ...
 - `references/performance-regressions.md`
 - `references/hitl-loop.md`
 - `references/regression-seams.md`
-- `../project-docs-sync/SKILL.md`
-- `../project-docs-writing/SKILL.md`
+- `../durable-context-sync/SKILL.md`
+- `../durable-docs-writing/SKILL.md`

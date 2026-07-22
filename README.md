@@ -30,13 +30,13 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [codex-task-dispatch](./codex-task-dispatch/SKILL.md) | 把当前工作作为交接包派发到新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [coordinate-codex-tasks](./coordinate-codex-tasks/SKILL.md) | 查找、读取、打开、监控、续接或 fork 已存在的 Codex 任务 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
+| [durable-context-sync](./durable-context-sync/SKILL.md) | 在 repo docs 与 Codex memories 之间定位持久上下文、判断 owner 和落点，并编排授权写回 | Ryuu（原创） |
+| [durable-docs-writing](./durable-docs-writing/SKILL.md) | 将稳定结论写入已知的 repo doc 或 Codex memory | Ryuu（原创） |
 | [goal-framer](./goal-framer/SKILL.md) | 将模糊请求整理为包含范围、非目标、完成条件、验证方式和停止条件的目标合约 | Ryuu（原创） |
 | [grill](./grill/SKILL.md) | 审讯方案并收敛关键决策；默认逐个推进，可小批量处理互不阻塞的低风险决策 | mattpocock/skills |
 | [grill-then-docs](./grill-then-docs/SKILL.md) | 用户显式触发的组合流程：先 `grill`，再把稳定结论落回项目文档 | mattpocock/skills |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
-| [project-docs-sync](./project-docs-sync/SKILL.md) | 决定文档应该写到哪里，并完成同步 | Ryuu（原创） |
-| [project-docs-writing](./project-docs-writing/SKILL.md) | 将稳定结论写成可复用、可维护的项目文档 | Ryuu（原创） |
 | [review-service-change-risk](./review-service-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 约束技能的边界、描述和可执行性 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
 | [subagent-driven-development](./subagent-driven-development/SKILL.md) | 用子代理并行推进已拆解好的实现任务 | obra/superpowers |

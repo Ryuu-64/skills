@@ -16,7 +16,7 @@ metadata:
 - 用户明确想要“边审方案，边把稳定结论沉淀进项目文档”
 - 用户明确要求把 `grill` 和项目文档同步当成同一个组合流程执行
 
-如果用户没有要求这种组合流程，就分别使用 `grill`、`project-docs-sync`、`project-docs-writing`。
+如果用户没有要求这种组合流程，就分别使用 `grill`、`durable-context-sync`、`durable-docs-writing`。
 
 ## 工作流
 
@@ -26,8 +26,8 @@ metadata:
 2. 决策收敛期间同步读取项目现有文档和记录决策。
 3. `grill` 直接产生的计划、问题、候选、推荐、短期取舍和待确认细节，先写入 `docs/plan/`。
 4. 只有经过提炼、可长期复用的功能事实，才进入 `docs/features/`。
-5. 稳定结论涉及术语、定义或边界时，调用 `project-docs-writing` 收紧表达。
-6. 稳定结论涉及文档落点、ADR、feature、architecture 或 review 记录时，调用 `project-docs-sync` 决定写到哪里并完成同步。
+5. 目标或所需上下文不明确时，调用 `durable-context-sync` 选择 repo 文档落点；它通过 `durable-docs-writing` 完成授权写回。
+6. 目标已经明确时，直接调用 `durable-docs-writing` 写入全部正文，不只处理术语内容。
 
 ## 文档输出契约
 
@@ -47,5 +47,5 @@ metadata:
 ## Related
 
 - `../grill/SKILL.md`
-- `../project-docs-sync/SKILL.md`
-- `../project-docs-writing/SKILL.md`
+- `../durable-context-sync/SKILL.md`
+- `../durable-docs-writing/SKILL.md`

@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: "Use when the user wants architecture analysis, refactoring opportunities, tighter modules, or better testability. Prefer this over project-docs skills when the main need is refactoring direction rather than documentation placement or writing."
+description: "Use when the user wants architecture analysis, refactoring opportunities, tighter modules, or better testability. Prefer this over durable-context-sync or durable-docs-writing when the main need is refactoring direction rather than documentation placement or writing."
 compatibility: "Requires codebase access and, when relevant, access to the project's existing documentation and recorded decisions"
 metadata:
   version: "1.0.0"
@@ -16,7 +16,7 @@ metadata:
 
 所有建议必须使用 `references/LANGUAGE.md` 中的词汇：Module、Interface、Implementation、Depth、Seam、Adapter、Leverage、Locality。
 
-此 skill 消费项目 docs 中的术语和已记录决策，但不拥有它们。分析依赖项目文档上下文时，先用 `project-docs-sync` 读取相关事实源。
+此 skill 消费项目 docs 中的术语和已记录决策，但不拥有它们。分析依赖持久文档上下文时，先用 `durable-context-sync` 读取相关事实源。
 
 ## 核心判断
 
@@ -31,7 +31,7 @@ metadata:
 3. 对可疑模块应用删除测试。
 4. 输出编号的深化机会列表，不先设计具体接口。
 5. 用户选择候选后，进入审讯循环：约束、依赖、模块形态、接缝背后放什么、哪些测试保留。
-6. 决策结晶时，用 `project-docs-sync` / `project-docs-writing` 沉淀稳定术语、模块命名、架构决策或拒绝理由。
+6. 决策结晶时，目标不明则用 `durable-context-sync` 编排沉淀，目标明确则用 `durable-docs-writing` 写入稳定术语、模块命名、架构决策或拒绝理由。
 7. 用户确认深化计划后，再进入实现。
 
 ## 候选输出契约
@@ -55,5 +55,5 @@ metadata:
 ## Related
 
 - `references/LANGUAGE.md`
-- `../project-docs-sync/SKILL.md`
-- `../project-docs-writing/SKILL.md`
+- `../durable-context-sync/SKILL.md`
+- `../durable-docs-writing/SKILL.md`

@@ -1,6 +1,27 @@
-# Docs-First
+# Ownership and Placement
 
-用 docs-first 解决“项目事实应该落在哪”。
+用 Owner-first 解决“持久信息由谁拥有、应该落在哪”。
+
+## 顶层分流
+
+| 信息类型 | 权威 owner | 默认落点 |
+| --- | --- | --- |
+| 单仓功能、架构、约定、术语和决策 | 对应 repo | owner 仓库的 `docs/` |
+| 跨仓关系、本机工程索引、用户偏好、Codex 长期上下文 | 用户本地上下文 | `~/.codex/memories/` |
+| llm-wiki research、证据和知识页 | llm-wiki | 交给 `llm-wiki` skill |
+| 面向公开读者的长文 | 文章作者或发布渠道 | 交给 `article-writing` |
+| session 续接材料 | 当前工作 session | 交给 `handoff` |
+
+用户明确指定目标时，按其要求执行；目标明显违背信息 owner 时，先提示漂移、重复或团队不可见风险。
+
+## 单一事实源
+
+- 单仓项目事实写入 owner repo；需要跨仓发现时，memory 只写简短索引、owner 路径和用途。
+- memories 保存用户级、本机级、跨仓或没有单仓 owner 的长期上下文。
+- 同一正文不默认双写；需要多入口时，其他入口链接权威事实源。
+- owner 不明确时，先根据未来维护者和主要读者判断；仍无法归属的本地长期上下文进入 memories。
+
+## Repo Docs
 
 ## 默认结构
 
@@ -135,13 +156,13 @@ docs/
 - 选择变量名
 - 一次 PR 内可以完全回滚的实现细节
 
-## 不该做的事
+## 事实源纪律
 
-- 把所有内容都塞进 `README.md`
-- 把项目事实只留在个人 wiki 或聊天记录里
-- 用 ADR 记录一次性实现细节
-- 用术语文档替代功能文档或架构文档
+- `README.md` 作为入口和索引，不承载所有项目事实。
+- 项目事实以 owner repo 为事实源，不只留在个人 wiki、memory 或聊天记录中。
+- ADR 只记录满足 ADR 门槛的关键取舍。
+- 术语、功能和架构分别进入匹配其读者问题的文档。
 
 ## Related
 
-- `../../project-docs-writing/references/DDD-MODELING.md`
+- `../../durable-docs-writing/references/DDD-MODELING.md`
