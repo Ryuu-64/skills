@@ -1,0 +1,6 @@
+artifacts/
+runs/
+traces/
+baselines/*.yaml
+!baselines/phase-2-final.yaml
+!baselines/phase-2-static.yaml

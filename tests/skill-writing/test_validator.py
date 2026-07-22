@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+VALIDATOR = REPO_ROOT / "skill-writing" / "scripts" / "validate_skill.py"
+FIXTURES = Path(__file__).parent / "fixtures"
+POLICIES = Path(__file__).parent / "policies"
+EVALS = Path(__file__).parent / "evals"
+
+
+class ValidatorCliTests(unittest.TestCase):
+    def run_validator(self, fixture: str, *extra_args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                str(VALIDATOR),
+                str(FIXTURES / fixture),
+                "--json",
+                *extra_args,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_valid_minimal_skill_passes(self) -> None:
+        result = self.run_validator("valid-minimal")
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["errors"], [])
+
+    def test_official_frontmatter_rules_are_hard_errors(self) -> None:
+        result = self.run_validator("invalid-frontmatter")
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        codes = {issue["code"] for issue in report["errors"]}
+        self.assertEqual(
+            codes,
+            {
+                "frontmatter.unknown_key",
+                "name.format",
+                "name.directory_mismatch",
+                "compatibility.length",
+                "metadata.value_type",
+                "allowed_tools.type",
+            },
+        )
+
+    def test_integrity_checks_find_dead_paths_and_reference_indirection(self) -> None:
+        result = self.run_validator("invalid-integrity")
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        error_codes = {issue["code"] for issue in report["errors"]}
+        warning_codes = {issue["code"] for issue in report["warnings"]}
+        self.assertEqual(error_codes, {"path.missing"})
+        self.assertEqual(
+            warning_codes,
+            {"reference.deep_chain", "reference.unreferenced"},
+        )
+
+    def test_explicit_policy_adds_repository_constraints(self) -> None:
+        result = self.run_validator(
+            "policy-target",
+            "--policy",
+            str(POLICIES / "strict.yaml"),
+        )
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        codes = {issue["code"] for issue in report["errors"]}
+        self.assertEqual(
+            codes,
+            {
+                "policy.metadata_required",
+                "policy.root_entry",
+                "policy.file_required",
+                "policy.reference_required",
+            },
+        )
+
+    def test_unknown_policy_keys_fail_closed_as_tool_errors(self) -> None:
+        result = self.run_validator(
+            "valid-minimal",
+            "--policy",
+            str(POLICIES / "unknown-key.yaml"),
+        )
+
+        self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "tool_error")
+        self.assertEqual(report["errors"][0]["code"], "policy.invalid")
+
+    def test_versioned_eval_schema_accepts_portable_cases(self) -> None:
+        result = self.run_validator(
+            "valid-minimal",
+            "--eval-file",
+            str(EVALS / "valid.yaml"),
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
+    def test_invalid_eval_schema_is_a_validation_failure(self) -> None:
+        result = self.run_validator(
+            "valid-minimal",
+            "--eval-file",
+            str(EVALS / "invalid.yaml"),
+        )
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        codes = {issue["code"] for issue in report["errors"]}
+        self.assertEqual(
+            codes,
+            {
+                "eval.schema_version",
+                "eval.visibility",
+                "eval.case.kind",
+                "eval.case.activation",
+                "eval.assertion.grader",
+                "eval.assertion.unknown_key",
+            },
+        )
+
+    def test_optional_frontmatter_types_and_body_are_validated(self) -> None:
+        result = self.run_validator("invalid-optional-fields")
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        codes = {issue["code"] for issue in report["errors"]}
+        self.assertEqual(
+            codes,
+            {
+                "description.length",
+                "license.type",
+                "compatibility.type",
+                "metadata.type",
+                "allowed_tools.type",
+                "body.required",
+            },
+        )
+
+    def test_warnings_do_not_change_success_exit_code(self) -> None:
+        result = self.run_validator("warning-only")
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(
+            {issue["code"] for issue in report["warnings"]},
+            {"reference.unreferenced"},
+        )
+
+    def test_missing_pyyaml_fails_closed_with_exit_two(self) -> None:
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-S",
+                str(VALIDATOR),
+                str(FIXTURES / "valid-minimal"),
+                "--json",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "tool_error")
+        self.assertEqual(report["errors"][0]["code"], "dependency.missing")
+
+
+if __name__ == "__main__":
+    unittest.main()

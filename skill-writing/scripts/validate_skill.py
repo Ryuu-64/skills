@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""Validate an Agent Skill, repository policy, and portable eval case schema."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.parse import unquote, urlsplit
+
+
+DEPENDENCY_MESSAGE = (
+    "PyYAML is required. Install skill-writing/scripts/requirements.txt "
+    "with the Python interpreter used to run this command."
+)
+FRONTMATTER_KEYS = {
+    "name",
+    "description",
+    "license",
+    "compatibility",
+    "metadata",
+    "allowed-tools",
+}
+POLICY_KEYS = {
+    "schema_version",
+    "required_metadata_keys",
+    "allowed_root_entries",
+    "skill_rules",
+}
+POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
+EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "cases"}
+CASE_KEYS = {"id", "kind", "critical", "prompt", "expected"}
+EXPECTED_KEYS = {"activation", "assertions"}
+ASSERTION_KEYS = {"id", "statement", "grader", "critical"}
+NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+FRONTMATTER_RE = re.compile(
+    r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)",
+    re.DOTALL,
+)
+MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+ROOT_PATH_RE = re.compile(r"`((?:references|scripts|assets|evals)/[^`\s]+)`")
+
+
+def issue(target: list[dict[str, str]], code: str, message: str) -> None:
+    target.append({"code": code, "message": message})
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("skill_path", type=Path)
+    parser.add_argument("--policy", type=Path)
+    parser.add_argument("--eval-file", action="append", default=[], type=Path)
+    parser.add_argument("--json", action="store_true")
+    return parser.parse_args()
+
+
+def yaml_module() -> Any:
+    try:
+        import yaml
+    except ModuleNotFoundError as exc:
+        raise RuntimeError(DEPENDENCY_MESSAGE) from exc
+    return yaml
+
+
+def load_yaml(path: Path, yaml: Any, label: str) -> Any:
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"Cannot read {label} {path}: {exc}") from exc
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid {label} YAML in {path}: {exc}") from exc
+
+
+def parse_skill(root: Path, yaml: Any) -> tuple[dict[str, Any], str, str]:
+    path = root / "SKILL.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"Cannot read {path}: {exc}") from exc
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        raise ValueError("SKILL.md must begin with YAML frontmatter delimited by ---")
+    try:
+        frontmatter = yaml.safe_load(match.group(1))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid YAML frontmatter: {exc}") from exc
+    if not isinstance(frontmatter, dict):
+        raise ValueError("YAML frontmatter must be a mapping")
+    return frontmatter, text[match.end() :], text
+
+
+def add_frontmatter_findings(
+    root: Path,
+    frontmatter: dict[str, Any],
+    body: str,
+    errors: list[dict[str, str]],
+) -> None:
+    for key in sorted(set(frontmatter) - FRONTMATTER_KEYS):
+        issue(errors, "frontmatter.unknown_key", f"Unknown frontmatter key: {key}")
+
+    name = frontmatter.get("name")
+    if not isinstance(name, str) or not name:
+        issue(errors, "name.required", "name must be a non-empty string")
+    else:
+        if len(name) > 64 or not NAME_RE.fullmatch(name):
+            issue(errors, "name.format", "name must be 1-64 characters of lowercase kebab-case")
+        if name != root.resolve().name:
+            issue(
+                errors,
+                "name.directory_mismatch",
+                f"name {name!r} must match directory {root.resolve().name!r}",
+            )
+
+    description = frontmatter.get("description")
+    if not isinstance(description, str) or not description:
+        issue(errors, "description.required", "description must be a non-empty string")
+    elif len(description) > 1024:
+        issue(errors, "description.length", "description must not exceed 1024 characters")
+
+    license_value = frontmatter.get("license")
+    if license_value is not None and (
+        not isinstance(license_value, str) or not license_value
+    ):
+        issue(errors, "license.type", "license must be a non-empty string")
+
+    compatibility = frontmatter.get("compatibility")
+    if compatibility is not None:
+        if not isinstance(compatibility, str):
+            issue(errors, "compatibility.type", "compatibility must be a string")
+        elif not compatibility or len(compatibility) > 500:
+            issue(
+                errors,
+                "compatibility.length",
+                "compatibility must contain 1-500 characters",
+            )
+
+    metadata = frontmatter.get("metadata")
+    if metadata is not None:
+        if not isinstance(metadata, dict):
+            issue(errors, "metadata.type", "metadata must be a mapping")
+        elif any(
+            not isinstance(key, str) or not isinstance(value, str)
+            for key, value in metadata.items()
+        ):
+            issue(errors, "metadata.value_type", "metadata keys and values must be strings")
+
+    allowed_tools = frontmatter.get("allowed-tools")
+    if allowed_tools is not None and not isinstance(allowed_tools, str):
+        issue(errors, "allowed_tools.type", "allowed-tools must be a space-delimited string")
+    if not body.strip():
+        issue(errors, "body.required", "SKILL.md must contain a Markdown body")
+
+
+def markdown_target(raw: str) -> str:
+    value = raw.strip()
+    if value.startswith("<") and ">" in value:
+        return value[1 : value.index(">")]
+    return value.split(maxsplit=1)[0]
+
+
+def resolve_local(raw: str, source: Path, root: Path, root_relative: bool = False) -> Path | None:
+    target = markdown_target(raw)
+    if not target or target.startswith("#") or any(char in target for char in "*{}$<>"):
+        return None
+    parsed = urlsplit(target)
+    if parsed.scheme or parsed.netloc or not parsed.path:
+        return None
+    base = root if root_relative else source.parent
+    return (base / unquote(parsed.path)).resolve()
+
+
+def direct_references(root: Path, skill_text: str) -> set[str]:
+    skill_file = root / "SKILL.md"
+    candidates = [(match.group(1), False) for match in MARKDOWN_LINK_RE.finditer(skill_text)]
+    candidates += [(match.group(1), True) for match in ROOT_PATH_RE.finditer(skill_text)]
+    found: set[str] = set()
+    for raw, root_relative in candidates:
+        target = resolve_local(raw, skill_file, root, root_relative)
+        if target is None:
+            continue
+        try:
+            relative = target.relative_to(root.resolve())
+        except ValueError:
+            continue
+        if relative.parts[:1] == ("references",):
+            found.add(relative.as_posix())
+    return found
+
+
+def add_integrity_findings(
+    root: Path,
+    skill_text: str,
+    errors: list[dict[str, str]],
+    warnings: list[dict[str, str]],
+) -> None:
+    root = root.resolve()
+    direct = direct_references(root, skill_text)
+    for source in sorted(root.rglob("*.md")):
+        try:
+            text = source.read_text(encoding="utf-8")
+        except OSError as exc:
+            issue(errors, "integrity.read_error", f"Cannot read {source}: {exc}")
+            continue
+        targets = [(match.group(1), False) for match in MARKDOWN_LINK_RE.finditer(text)]
+        targets += [(match.group(1), True) for match in ROOT_PATH_RE.finditer(text)]
+        for raw, root_relative in targets:
+            target = resolve_local(raw, source, root, root_relative)
+            if target is None:
+                continue
+            try:
+                relative = target.relative_to(root)
+            except ValueError:
+                issue(
+                    errors,
+                    "path.outside_skill",
+                    f"{source.relative_to(root)} points outside the skill: {raw}",
+                )
+                continue
+            if not target.exists():
+                issue(
+                    errors,
+                    "path.missing",
+                    f"{source.relative_to(root)} points to missing path: {relative}",
+                )
+            if (
+                source != root / "SKILL.md"
+                and "references" in source.relative_to(root).parts[:-1]
+                and relative.parts[:1] == ("references",)
+            ):
+                issue(
+                    warnings,
+                    "reference.deep_chain",
+                    f"{source.relative_to(root)} links to {relative}; link it from SKILL.md",
+                )
+
+    references = root / "references"
+    if references.is_dir():
+        for path in sorted(references.rglob("*")):
+            relative = path.relative_to(root).as_posix()
+            if path.is_file() and relative not in direct:
+                issue(
+                    warnings,
+                    "reference.unreferenced",
+                    f"{relative} is not referenced directly from SKILL.md",
+                )
+    if len(skill_text.splitlines()) > 500:
+        issue(warnings, "skill.too_long", "SKILL.md exceeds 500 lines")
+
+
+def string_list(value: Any, field: str) -> list[str]:
+    if not isinstance(value, list) or any(
+        not isinstance(item, str) or not item for item in value
+    ):
+        raise ValueError(f"{field} must be a list of non-empty strings")
+    if len(set(value)) != len(value):
+        raise ValueError(f"{field} must not contain duplicates")
+    return value
+
+
+def safe_policy_path(value: str, field: str, root_only: bool = False) -> None:
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or "\\" in value:
+        raise ValueError(f"{field} contains unsafe path: {value}")
+    if root_only and len(path.parts) != 1:
+        raise ValueError(f"{field} entries must be root names: {value}")
+
+
+def load_policy(path: Path, yaml: Any) -> dict[str, Any]:
+    policy = load_yaml(path, yaml, "policy")
+    if not isinstance(policy, dict):
+        raise ValueError("Policy must be a mapping")
+    unknown = sorted(set(policy) - POLICY_KEYS)
+    if unknown:
+        raise ValueError(f"Unknown policy keys: {', '.join(unknown)}")
+    if type(policy.get("schema_version")) is not int or policy["schema_version"] != 1:
+        raise ValueError("policy schema_version must be integer 1")
+
+    for field in ("required_metadata_keys", "allowed_root_entries"):
+        values = string_list(policy.get(field, []), field)
+        for value in values:
+            safe_policy_path(value, field, root_only=field == "allowed_root_entries")
+
+    rules = policy.get("skill_rules", {})
+    if not isinstance(rules, dict):
+        raise ValueError("skill_rules must be a mapping")
+    for skill_name, rule in rules.items():
+        if not isinstance(skill_name, str) or not isinstance(rule, dict):
+            raise ValueError("skill_rules must map names to mappings")
+        unknown = sorted(set(rule) - POLICY_RULE_KEYS)
+        if unknown:
+            raise ValueError(f"Unknown keys for skill_rules.{skill_name}: {', '.join(unknown)}")
+        for field in POLICY_RULE_KEYS:
+            for value in string_list(rule.get(field, []), f"skill_rules.{skill_name}.{field}"):
+                safe_policy_path(value, f"skill_rules.{skill_name}.{field}")
+    return policy
+
+
+def add_policy_findings(
+    root: Path,
+    skill_text: str,
+    frontmatter: dict[str, Any],
+    policy: dict[str, Any],
+    errors: list[dict[str, str]],
+) -> None:
+    metadata = frontmatter.get("metadata")
+    for key in policy.get("required_metadata_keys", []):
+        if not isinstance(metadata, dict) or key not in metadata:
+            issue(errors, "policy.metadata_required", f"repository policy requires metadata.{key}")
+
+    allowed = set(policy.get("allowed_root_entries", []))
+    if allowed:
+        for entry in sorted(root.iterdir()):
+            if entry.name not in allowed:
+                issue(errors, "policy.root_entry", f"root entry is not allowed: {entry.name}")
+
+    rule = policy.get("skill_rules", {}).get(root.resolve().name, {})
+    for path in rule.get("required_files", []):
+        if not (root / path).exists():
+            issue(errors, "policy.file_required", f"repository policy requires file: {path}")
+    direct = direct_references(root.resolve(), skill_text)
+    for path in rule.get("required_direct_references", []):
+        if path not in direct:
+            issue(
+                errors,
+                "policy.reference_required",
+                f"SKILL.md must directly reference: {path}",
+            )
+
+
+def add_unknown_keys(
+    value: dict[str, Any],
+    allowed: set[str],
+    code: str,
+    label: str,
+    errors: list[dict[str, str]],
+) -> None:
+    for key in sorted(set(value) - allowed):
+        issue(errors, code, f"Unknown key {key!r}: {label}")
+
+
+def add_eval_findings(
+    path: Path,
+    yaml: Any,
+    skill_name: str,
+    errors: list[dict[str, str]],
+) -> None:
+    try:
+        suite = load_yaml(path, yaml, "eval")
+    except ValueError as exc:
+        issue(errors, "eval.yaml", str(exc))
+        return
+    label = str(path)
+    if not isinstance(suite, dict):
+        issue(errors, "eval.type", f"Eval file must be a mapping: {label}")
+        return
+    add_unknown_keys(suite, EVAL_KEYS, "eval.unknown_key", label, errors)
+    if type(suite.get("schema_version")) is not int or suite["schema_version"] != 1:
+        issue(errors, "eval.schema_version", f"schema_version must be integer 1: {label}")
+    if not isinstance(suite.get("suite"), str) or not suite["suite"]:
+        issue(errors, "eval.suite", f"suite must be a non-empty string: {label}")
+    if suite.get("skill") != skill_name:
+        issue(errors, "eval.skill", f"skill must equal {skill_name!r}: {label}")
+    if suite.get("visibility") not in {"public", "hidden"}:
+        issue(errors, "eval.visibility", f"visibility must be public or hidden: {label}")
+
+    cases = suite.get("cases")
+    if not isinstance(cases, list) or not cases:
+        issue(errors, "eval.cases", f"cases must be a non-empty list: {label}")
+        return
+    seen_cases: set[str] = set()
+    for index, case in enumerate(cases):
+        case_label = f"{label} case[{index}]"
+        if not isinstance(case, dict):
+            issue(errors, "eval.case.type", f"case must be a mapping: {case_label}")
+            continue
+        add_unknown_keys(case, CASE_KEYS, "eval.case.unknown_key", case_label, errors)
+        case_id = case.get("id")
+        if not isinstance(case_id, str) or not NAME_RE.fullmatch(case_id) or case_id in seen_cases:
+            issue(errors, "eval.case.id", f"id must be unique lowercase kebab-case: {case_label}")
+        else:
+            seen_cases.add(case_id)
+        kind = case.get("kind")
+        if kind not in {"routing", "behavior", "pressure"}:
+            issue(errors, "eval.case.kind", f"invalid kind: {case_label}")
+        if type(case.get("critical")) is not bool:
+            issue(errors, "eval.case.critical", f"critical must be boolean: {case_label}")
+        if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
+            issue(errors, "eval.case.prompt", f"prompt must be a non-empty string: {case_label}")
+
+        expected = case.get("expected")
+        if not isinstance(expected, dict):
+            issue(errors, "eval.expected.type", f"expected must be a mapping: {case_label}")
+            continue
+        add_unknown_keys(expected, EXPECTED_KEYS, "eval.expected.unknown_key", case_label, errors)
+        activation = expected.get("activation")
+        if activation not in {"required", "forbidden"} or (
+            kind in {"behavior", "pressure"} and activation != "required"
+        ):
+            issue(errors, "eval.case.activation", f"invalid activation: {case_label}")
+        assertions = expected.get("assertions")
+        if not isinstance(assertions, list) or not assertions:
+            issue(errors, "eval.assertions", f"assertions must be a non-empty list: {case_label}")
+            continue
+        seen_assertions: set[str] = set()
+        for assertion_index, assertion in enumerate(assertions):
+            assertion_label = f"{case_label} assertion[{assertion_index}]"
+            if not isinstance(assertion, dict):
+                issue(errors, "eval.assertion.type", f"assertion must be a mapping: {assertion_label}")
+                continue
+            add_unknown_keys(
+                assertion,
+                ASSERTION_KEYS,
+                "eval.assertion.unknown_key",
+                assertion_label,
+                errors,
+            )
+            assertion_id = assertion.get("id")
+            if (
+                not isinstance(assertion_id, str)
+                or not NAME_RE.fullmatch(assertion_id)
+                or assertion_id in seen_assertions
+            ):
+                issue(
+                    errors,
+                    "eval.assertion.id",
+                    f"id must be unique lowercase kebab-case: {assertion_label}",
+                )
+            else:
+                seen_assertions.add(assertion_id)
+            if not isinstance(assertion.get("statement"), str) or not assertion["statement"].strip():
+                issue(
+                    errors,
+                    "eval.assertion.statement",
+                    f"statement must be a non-empty string: {assertion_label}",
+                )
+            if assertion.get("grader") not in {"deterministic", "human", "model"}:
+                issue(errors, "eval.assertion.grader", f"invalid grader: {assertion_label}")
+            if type(assertion.get("critical")) is not bool:
+                issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")
+
+
+def validate(
+    root: Path,
+    yaml: Any,
+    policy: dict[str, Any] | None,
+    eval_files: list[Path],
+) -> dict[str, Any]:
+    errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    try:
+        frontmatter, body, skill_text = parse_skill(root, yaml)
+    except ValueError as exc:
+        issue(errors, "frontmatter.invalid", str(exc))
+    else:
+        add_frontmatter_findings(root, frontmatter, body, errors)
+        add_integrity_findings(root, skill_text, errors, warnings)
+        if policy is not None:
+            add_policy_findings(root, skill_text, frontmatter, policy, errors)
+        discovered = list((root / "evals").glob("*.yaml"))
+        discovered += list((root / "evals").glob("*.yml"))
+        skill_name = frontmatter.get("name")
+        if not isinstance(skill_name, str):
+            skill_name = root.resolve().name
+        for eval_file in sorted(set(discovered + eval_files)):
+            add_eval_findings(eval_file, yaml, skill_name, errors)
+    return {
+        "status": "fail" if errors else "pass",
+        "target": str(root.resolve()),
+        "errors": errors,
+        "warnings": warnings,
+        "summary": {"errors": len(errors), "warnings": len(warnings)},
+    }
+
+
+def report_for_tool_error(root: Path, code: str, message: str) -> dict[str, Any]:
+    return {
+        "status": "tool_error",
+        "target": str(root.resolve()),
+        "errors": [{"code": code, "message": message}],
+        "warnings": [],
+        "summary": {"errors": 1, "warnings": 0},
+    }
+
+
+def emit(report: dict[str, Any], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    print(f"{report['status'].upper()}: {report['target']}")
+    for level in ("errors", "warnings"):
+        for finding in report[level]:
+            print(f"{level[:-1].upper()} [{finding['code']}] {finding['message']}")
+
+
+def main() -> int:
+    args = parse_args()
+    try:
+        yaml = yaml_module()
+    except RuntimeError as exc:
+        emit(report_for_tool_error(args.skill_path, "dependency.missing", str(exc)), args.json)
+        return 2
+    try:
+        policy = load_policy(args.policy, yaml) if args.policy else None
+    except ValueError as exc:
+        emit(report_for_tool_error(args.skill_path, "policy.invalid", str(exc)), args.json)
+        return 2
+    result = validate(args.skill_path, yaml, policy, args.eval_file)
+    emit(result, args.json)
+    return 1 if result["errors"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

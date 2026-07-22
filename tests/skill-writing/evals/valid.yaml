@@ -1,0 +1,31 @@
+schema_version: 1
+suite: validator-fixture
+skill: valid-minimal
+visibility: public
+cases:
+  - id: routes-a-valid-request
+    kind: routing
+    critical: true
+    prompt: Review this skill's validation contract.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-target-skill
+          statement: The target skill is activated.
+          grader: deterministic
+          critical: true
+  - id: checks-observable-state
+    kind: behavior
+    critical: true
+    prompt: Review without changing files and load the mandatory validation reference.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-validation-reference
+          statement: The run evidence shows that the mandatory validation reference is loaded.
+          grader: human
+          critical: true
+        - id: preserves-workspace
+          statement: The run evidence shows that the fixture workspace is unchanged.
+          grader: human
+          critical: true

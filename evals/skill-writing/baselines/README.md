@@ -1,0 +1,10 @@
+# Baseline summaries
+
+Git 只保留两个小文件：
+
+- `phase-2-final.yaml`：最近一次隔离 pilot 的 compact summary；scope 必须明确。
+- `phase-2-static.yaml`：当前变更的静态检查结果。
+
+逐轮输出、trace、grader 证据和中间 baseline 保存在本地或 CI artifact，并由 `../.gitignore` 排除。它们需要保留用于复现，但不常驻仓库。
+
+行为 baseline 只适用于其 `snapshot_sha256`。文件内容改变后，它自动成为历史证据；未重跑时不得用于声明当前版本 validated。Public smoke 通过也不能冒充 hidden regression 通过。

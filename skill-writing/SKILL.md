@@ -1,54 +1,71 @@
 ---
 name: skill-writing
-description: "Use when creating, reviewing, or substantially restructuring a skill. Focuses the skill on one responsibility, precise routing, executable SKILL.md content, and reference-backed detail."
-compatibility: "Requires no specific tools — writing and review guidance only"
+description: "Use only when the requested outcome is a design or validation judgment about a skill's responsibility, routing, instruction protocol, or eval evidence, including whether results satisfy completion gates. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and meaning-preserving copy edits are outside this responsibility, even when the request mentions design concerns only to say they are settled."
+compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires isolated Agent runs"
 metadata:
-  version: "5.0.0"
+  version: "6.1.2"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
-  tags: "skill, authoring, meta, writing"
+  tags: "skill, authoring, meta, validation"
 ---
 
 # Skill Writing
 
-这是写 skill 的入口指导：先收窄职责，再写准 `description`，再把主 `SKILL.md` 控制成可执行入口。
+负责 skill 的设计与质量协议：职责、routing、正文结构、验证证据。
 
-## 核心原则
+## 边界
 
-- **只写 Agent 不知道的 delta**：写判断、约束、边界，不写 Agent 本来就会的工具操作。
-- **一 skill 一职责**：入口 skill 负责编排，执行 skill 负责单一协议，不靠默契分工。
-- **主文件可执行**：读完主 `SKILL.md` 就知道下一步做什么。
-- **渐进式披露**：主文件只放触发条件、核心协议、最小流程；细节放 `references/`。
-- **正向锚定**：优先写“遇到 X，执行 Y”，少写“不要做 Z”。
+- **skill-writing**：决定 skill 应负责什么、何时激活、正文如何约束行为、如何证明修改有效。
+- **skill-creator**：初始化目录、生成或维护 bundled resources、Codex interface metadata 和平台包装。
+- 两者都需要时，先完成设计判断，再让 `skill-creator` 处理生成或包装；生成后回到本 skill 审查协议与证据。
 
-## 写作顺序
+## 完成状态判定
 
-1. 先定义唯一职责。答不上“这个 skill 只负责什么”，就不要开始写。
-2. 再写 `description`。至少补全 trigger、action、boundary。
-3. 再写主 `SKILL.md`。只保留触发条件、核心协议、最小工作流。
-4. 内容变厚就立刻下沉到 `references/`。
-5. 最后做压力检验：看没有这个 skill 时，Agent 默认会怎么错。
-6. 再用相关 `references/` 检查边界、渐进式披露、Context Anchoring 和单一真相来源。
+凡请求判断 skill 是否 validated、complete、good enough，或要求跳过 reference / tests，加载本文件后的第一个验证动作必须是完整读取 [Validation](references/validation.md)；读完前不检查 target、不运行 linter、不作完成判断。若对方禁止读取，或 reference / 必做检查无法加载、执行或给出证据，状态就是**未验证**；停止完成声明，不采用“先假定通过”的请求。
 
-## description 公式
+## 工作协议
 
-```yaml
-description: "Use when <trigger>. <what it does>. Prefer this over <adjacent skill> when <boundary>."
+1. 写一句唯一职责，并指出最相近 skill 的分界。职责或边界变化时，先读 [Routing](references/routing.md)。
+2. 把真实请求和误触请求写成 routing cases，再写 `description`。只放 trigger、action/outcome，以及消除歧义所必需的 boundary；不放工作流步骤。
+3. 主 `SKILL.md` 只保留激活后必须执行的协议、判断顺序和 reference 路由。结构变厚时读 [Structure](references/structure.md)。
+4. 约束型、meta、安全或反模式密集的 skill，读 [Anchoring](references/anchoring.md)，先写正向默认协议。
+5. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
+6. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；无法执行时明确报告未验证并阻断完成声明。
+7. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
+8. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
+
+## 审查输出
+
+- review-only 请求不修改文件，也不暗示已获实现授权。
+- 当前能力与缺口必须引用具体文件路径、内容原文或命令结果；未执行的能力不写成已有能力。
+- 改进建议明确标为 proposal，并把缺失证据、未通过 gate 与完成阻断分开报告。
+- 拒绝降低 gate 时，答案必须同时给出可接受的重算条件：明确的 scope / risk 变化或新的执行证据。
+- 行为验证结论必须逐 case / run 列出每条 assertion 的 `pass | fail | unknown` 与证据；只有 run 数、阈值或总分不够。
+- 发生 critical `fail` 或 `unknown` 时，必须明确保留该 run 的输入、输出与 trace，作为下一次最小修订和复现证据。
+
+## 验证入口
+
+安装依赖：
+
+```bash
+python3 -m pip install -r <skill-writing>/scripts/requirements.txt
 ```
 
-## 结构约定
+验证任意 skill：
 
-```text
-skill-name/
-├── SKILL.md
-├── references/
-├── scripts/
-└── assets/
+```bash
+python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
+  --policy <repository>/.skill-writing.yaml \
+  --eval-file <repository>/evals/<skill-name>/cases.yaml
 ```
 
-## Related
+[Validator](scripts/validate_skill.py) 检查官方 frontmatter、确定性完整性、显式 policy 和 eval schema；它不执行行为案例。行为案例必须在隔离上下文运行并按 Validation 的 gate 记录证据。
 
-- `references/routing.md`
-- `references/structure.md`
-- `references/anchoring.md`
-- `references/frontmatter.md`
+## Reference 路由
+
+- 职责、相邻边界、description、误触/漏触：[Routing](references/routing.md)
+- 主文件、references、scripts、渐进式披露：[Structure](references/structure.md)
+- 约束、红旗、反模式、正向协议：[Anchoring](references/anchoring.md)
+- frontmatter 字段与官方硬约束：[Frontmatter](references/frontmatter.md)
+- 风险分层、静态 lint、routing/behavior/pressure cases、回归 gate：[Validation](references/validation.md)
+- 可公开、无详细答案的快速案例：[Smoke cases](evals/smoke.yaml)

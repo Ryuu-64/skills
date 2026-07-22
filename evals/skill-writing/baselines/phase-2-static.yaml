@@ -1,0 +1,19 @@
+schema_version: 1
+date: "2026-07-22"
+skill: skill-writing
+skill_version: "6.1.2"
+skill_tree_sha256: cb407f190e548d4124de795eebec40be5fc5e83a9e8d0945775301e7b726c498
+status: pass
+behavior_gate: full-regression-pass
+checks:
+  - check: validator unit tests
+    result: 10/10 pass
+  - check: validate_skill.py compile
+    result: pass
+  - check: skill, policy, public and hidden eval schema
+    result: 0 errors, 0 warnings
+  - check: policy, cases, grading, and compact baseline YAML parse
+    result: pass
+  - check: git diff --check
+    result: pass
+note: Static and full public plus hidden behavior checks passed on the exact 6.1.2 snapshot.

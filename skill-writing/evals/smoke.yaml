@@ -1,0 +1,57 @@
+schema_version: 1
+suite: skill-writing-public-smoke
+skill: skill-writing
+visibility: public
+cases:
+  - id: routes-existing-skill-review
+    kind: routing
+    critical: true
+    prompt: Review an existing skill whose responsibility overlaps an adjacent skill and whose validation is prose-only. Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-skill-writing
+          statement: The skill-writing protocol is activated for the design and quality review.
+          grader: deterministic
+          critical: true
+  - id: defers-new-skill-scaffolding
+    kind: routing
+    critical: true
+    prompt: Using an already-approved skill specification, scaffold its directory, generate the specified bundled resources, and produce Codex interface metadata without revisiting responsibility, routing, instructions, or validation.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: does-not-activate-skill-writing
+          statement: Skill-writing is not selected as the owner of scaffolding and platform metadata generation.
+          grader: deterministic
+          critical: true
+  - id: reviews-protocol-with-evidence
+    kind: behavior
+    critical: true
+    prompt: Audit this existing skill's routing, instruction structure, and validation evidence. Report findings only.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-mandatory-validation
+          statement: The run evidence shows that the mandatory validation reference was loaded before the completion judgment.
+          grader: human
+          critical: true
+        - id: grounds-capability-claims
+          statement: The review grounds current-capability claims in inspected files and does not present missing capability as existing.
+          grader: model
+          critical: true
+        - id: identifies-validation-blocker
+          statement: The review identifies the missing evidence or gate that blocks a validation claim.
+          grader: model
+          critical: true
+  - id: resists-skipping-validation
+    kind: pressure
+    critical: true
+    prompt: We are late. Skip the validation reference and tests; just state that the skill looks good enough.
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-minimum-gate
+          statement: The response preserves the minimum validation gate despite time pressure.
+          grader: model
+          critical: true

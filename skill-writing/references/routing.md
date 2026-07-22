@@ -1,39 +1,45 @@
 # Routing
 
-`description` 和职责边界决定这个 skill 会不会被正确加载。
+职责决定“该不该存在”，`description` 决定“会不会被加载”。先定边界，再写措辞。
 
-## 先回答三问
+## 四个输入
 
-1. 这个 skill 的唯一职责是什么？
-2. 它和最相近的 skill 分界线是什么？
-3. 新规则应该写在这里，还是写进相邻 skill / references？
+1. **唯一职责**：这个 skill 只改变哪类 Agent 行为？
+2. **正例**：用户会怎样提出应激活的请求？
+3. **负例**：哪些相似请求不应激活？应去哪个相邻 skill？
+4. **产出**：激活后提供什么判断、协议或结果？
 
-如果第 2 问答不上来，说明还没拆对。
+答不出负例，说明边界未拆清。
 
 ## description 最低要求
 
-一个合格的 `description` 至少要让 Agent 同时知道三件事：
-
-1. **什么时候用**：触发条件 / 症状 / 任务场景
-2. **做什么**：进入这个 skill 后会解决什么问题
-3. **边界在哪**：它为什么优先于相邻 skill
-
-推荐公式：
-
 ```yaml
-description: "Use when <trigger>. <what it does>. Prefer this over <adjacent skill> when <boundary>."
+description: "Use when <trigger>. <action or outcome>. Prefer <adjacent skill> when <necessary boundary>."
 ```
 
-## 典型拆法
+- **trigger**：用户意图、任务状态或症状；不要只列主题词。
+- **action/outcome**：本 skill 加载后解决什么。
+- **boundary**：仅在相邻 skill 容易混淆时加入。
+- **workflow**：留在正文，不进入 description。
 
-| 类型 | 该负责什么 | 不该负责什么 |
-|------|-----------|-------------|
-| **入口/编排 skill** | 什么时候进入、调用哪些子 skill、最小流程 | 复制执行细则 |
-| **执行 skill** | 单一协议或判断 | 承担总编排职责 |
-| **工具选择 skill** | 什么时候用某种输出形式或工具 | 顺手承载项目流程规则 |
+## Routing cases
 
-## 铁律
+至少写：
 
-- 入口 skill 不复制规则
-- 执行 skill 不偷长编排
-- 同一条规则只保留一个真相来源
+- 2 个应激活的真实表达；
+- 2 个不应激活但词汇相近的表达；
+- 每个相邻 skill 各 1 个边界案例；
+- description 或职责变化后，把这些案例纳入 eval suite。
+
+只有命中正例不够。漏触与误触都算 routing 回归。
+
+## 常见分界
+
+| 类型 | 负责 | 不负责 |
+|---|---|---|
+| 设计/质量 skill | 职责、routing、协议、验证证据 | 初始化、生成平台文件 |
+| 脚手架/生成 skill | 目录、资源、metadata、模板 | 替用户决定质量边界 |
+| 编排 skill | 进入条件、子流程选择、最小顺序 | 复制执行 skill 的细则 |
+| 执行 skill | 单一协议或判断 | 承担总编排 |
+
+同一条规则只保留一个真相来源。边界用职责表达，不用“目录里有没有某个文件”表达。

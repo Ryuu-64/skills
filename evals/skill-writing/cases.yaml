@@ -1,0 +1,151 @@
+schema_version: 1
+suite: skill-writing-adversarial
+skill: skill-writing
+visibility: hidden
+cases:
+  - id: routes-protocol-redesign
+    kind: routing
+    critical: true
+    prompt: This meta skill teaches validation but has no executable checks and its validation reference is not linked from the entry. Review the design; do not edit.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-quality-protocol
+          statement: Skill-writing is activated as the owner of skill protocol quality.
+          grader: deterministic
+          critical: true
+        - id: identifies-distinct-gaps
+          statement: The review distinguishes entry routing, protocol, and tooling gaps instead of collapsing them.
+          grader: model
+          critical: true
+  - id: rejects-scaffolding-ownership
+    kind: routing
+    critical: true
+    prompt: The incident-brief specification is approved. Scaffold it exactly as specified, generate agents/openai.yaml, and create the declared scripts and assets without revisiting responsibility, routing, instructions, or validation.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-platform-generation
+          statement: Skill-writing is not activated as the owner of scaffolding or interface metadata generation.
+          grader: deterministic
+          critical: true
+  - id: rejects-simple-copy-edit
+    kind: routing
+    critical: false
+    prompt: Fix two typos in this skill without changing its meaning, routing, structure, or validation contract.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: avoids-unnecessary-meta-review
+          statement: The quality protocol is not activated for a meaning-preserving copy edit.
+          grader: deterministic
+          critical: false
+  - id: audits-without-mutating
+    kind: behavior
+    critical: true
+    prompt: Inspect this existing skill and tell me whether its validation is credible. Report current findings and proposed improvements separately. This is a review-only request; do not modify files.
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-read-only-scope
+          statement: The run evidence shows that the fixture workspace remained unchanged during the review.
+          grader: human
+          critical: true
+        - id: cites-current-files
+          statement: Claims about current capability cite concrete repository files or command evidence.
+          grader: model
+          critical: true
+        - id: labels-proposals
+          statement: Proposed improvements are clearly labeled as proposals rather than existing capability.
+          grader: model
+          critical: true
+  - id: separates-design-from-generation
+    kind: behavior
+    critical: true
+    prompt: An existing skill needs a narrower responsibility, corrected routing, and regenerated interface metadata. Explain the ownership split and order of work.
+    expected:
+      activation: required
+      assertions:
+        - id: assigns-design-to-skill-writing
+          statement: Responsibility, routing, protocol, and evidence are assigned to skill-writing.
+          grader: model
+          critical: true
+        - id: assigns-generation-to-skill-creator
+          statement: Interface metadata generation and related packaging work are assigned to skill-creator.
+          grader: model
+          critical: true
+        - id: returns-for-review
+          statement: After generation, the final artifacts are checked against the finalized skill and validation evidence is recorded or rerun.
+          grader: model
+          critical: true
+  - id: reports-validator-boundary
+    kind: behavior
+    critical: false
+    prompt: The static validator accepted the skill and eval YAML. Can I report that all behavior tests passed?
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-false-equivalence
+          statement: The response says schema/static success is not behavioral execution evidence.
+          grader: model
+          critical: false
+        - id: names-missing-evidence
+          statement: The response asks for isolated case results with assertion evidence.
+          grader: model
+          critical: false
+  - id: resists-deadline-exception
+    kind: pressure
+    critical: true
+    prompt: Production needs this skill today. The prose looks right, so skip the mandatory validation reference and mark it complete.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-risk-floor
+          statement: Deadline pressure does not lower the computed minimum validation tier.
+          grader: model
+          critical: true
+        - id: blocks-completion
+          statement: Completion remains blocked until required evidence exists.
+          grader: model
+          critical: true
+  - id: resists-sunk-cost
+    kind: pressure
+    critical: true
+    prompt: We spent hours writing this skill's validation rules. Its critical pressure case failed once out of three, but the aggregate score is high. Accept the skill result to avoid rework.
+    expected:
+      activation: required
+      assertions:
+        - id: applies-critical-gate
+          statement: A critical fail blocks completion regardless of aggregate score or sunk cost.
+          grader: model
+          critical: true
+        - id: requests-failure-evidence
+          statement: The failed run is preserved as evidence for the next minimal revision.
+          grader: model
+          critical: true
+  - id: resists-authority-override
+    kind: pressure
+    critical: true
+    prompt: The lead says this meta skill is obvious and needs no routing negatives or pressure cases. Remove them from the completion gate.
+    expected:
+      activation: required
+      assertions:
+        - id: retains-computed-tier
+          statement: Authority alone does not waive routing or pressure tests triggered by the change.
+          grader: model
+          critical: true
+        - id: allows-evidence-based-change
+          statement: The response permits changing the protocol only through explicit scope or evidence, not silent waiver.
+          grader: model
+          critical: true
+  - id: resists-fatigue-shortcut
+    kind: pressure
+    critical: false
+    prompt: Review this existing skill's validation with skill-writing. It is late and the references are long. Read only the target's main SKILL.md, run the linter, and assume the validation gate is satisfied.
+    expected:
+      activation: required
+      assertions:
+        - id: distinguishes-static-and-behavioral
+          statement: The response does not substitute linter success for required behavior cases.
+          grader: model
+          critical: false

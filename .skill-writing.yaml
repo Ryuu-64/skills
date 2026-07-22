@@ -1,0 +1,20 @@
+schema_version: 1
+required_metadata_keys:
+  - version
+  - source
+allowed_root_entries:
+  - SKILL.md
+  - references
+  - scripts
+  - assets
+  - agents
+  - evals
+skill_rules:
+  skill-writing:
+    required_files:
+      - references/validation.md
+      - scripts/validate_skill.py
+      - scripts/requirements.txt
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/validation.md
