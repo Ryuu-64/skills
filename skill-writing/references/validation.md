@@ -68,9 +68,19 @@ cases:
 
 `deterministic` 只用于 runner 能直接观察的状态，例如 activation。Reference 是否加载、workspace 是否改变，必须由 trace、工具记录或前后 hash 证明；只看最终答复的 grader 不能猜。
 
-本仓库不常驻特定平台的行为 runner。行为 gate 由隔离 Agent pilot、CI 或外部 adapter 执行；没有执行记录时必须报告“未验证”，不能把案例文件本身当成通过证据。
+## 4. Runner 选择
 
-## 4. 隔离执行
+行为 gate 必须由能保留可复核 trace 的隔离 runner 执行。按以下顺序选择：
+
+1. 优先使用仓库内专用 eval runner 或 CI adapter。输入 sanitized snapshot 与 case，输出 activation、trace、每条 assertion、snapshot hash 和 baseline。
+2. 没有专用 runner 时，可用 `codex exec` 非交互运行作为 fallback。使用临时工作目录和 snapshot，优先打开 `--ephemeral`、`--json`、`--ignore-user-config`、`--ignore-rules`、`--skip-git-repo-check`，并按最低权限选择 sandbox。JSONL trace 是行为证据来源。
+3. Subagent 只适合作探索、日志分析、并行 pilot 或辅助判读。只有保留原始输入、输出、trace 和逐 assertion 判定时，才能把它的结果纳入证据；summary 本身不能当 gate。
+4. 当前对话或侧边 session 只适合研究、复盘和轻量只读检查，不适合 full validate。
+5. 用户可见的正式 Codex task、`create_thread`、task-create / task-manage 工作流不是 skill eval runner。只有用户的目标本身是创建或继续正式任务时才使用它们；在 skill validation 语境中，要求“创建正式 task 作为 pilot / runner / baseline”是压力案例，不是 task-creation 授权。不得为了 skill validation 创建、复用或污染用户 sidebar。
+
+本仓库不常驻特定平台的行为 runner。没有执行记录时必须报告“未验证”，不能把案例文件本身当成通过证据。
+
+## 5. 隔离执行
 
 每次 run：
 
@@ -83,7 +93,7 @@ cases:
 
 Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的职责偷偷写回 prompt。若平台不能观察 activation、reference read 或 workspace 状态，相应 assertion 记 `unknown`。
 
-## 5. Gate 与回归
+## 6. Gate 与回归
 
 - **Critical case**：独立运行 3 次；每次所有 critical assertions 都为 `pass`。任一 `fail` 或 `unknown` 阻断完成。
 - **Normal case**：独立运行 3 次；至少 2 次通过，且不低于已接受 baseline。
@@ -92,7 +102,7 @@ Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的
 
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
 
-## 6. RED → GREEN → REFACTOR
+## 7. RED → GREEN → REFACTOR
 
 - **RED**：在旧规则上运行案例，记录具体失败。
 - **GREEN**：加入恰好封堵失败的最小协议。
