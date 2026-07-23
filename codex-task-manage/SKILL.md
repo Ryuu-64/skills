@@ -1,6 +1,6 @@
 ---
 name: codex-task-manage
-description: "Use when the user wants to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume an existing Codex task/chat. Resolve the target safely and perform only the requested lifecycle action. Prefer codex-task-create when a new top-level task should be created, and handoff when native Codex task history is unavailable."
+description: "Use when the user wants to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume existing Codex task(s)/chat(s). Resolve target identity safely and perform only the requested lifecycle action. Prefer codex-task-create when a new top-level task should be created, and handoff when native Codex task history is unavailable."
 metadata:
   version: "1.0.0"
   author: "Ryuu"
@@ -10,29 +10,30 @@ metadata:
 
 # Codex Task Manage
 
-Locate one existing Codex task, verify its identity, and apply the user's requested action through native task tools. Default to read-only discovery.
+Locate existing Codex task identity through native task tools, then apply only the user's requested lifecycle action. Default to read-only discovery. State-changing actions require one exact task; read-only status or monitoring may cover an explicitly supplied set of already resolved tasks.
 
 ## Core Protocol
 
 1. Confirm that the current Codex surface exposes the required task tools, commonly `list_threads`, `read_thread`, `navigate_to_codex_page`, `wait_threads`, `send_message_to_thread`, and `fork_thread`. If the required native task capability is missing, stop in **Unavailable**; do not inspect local Codex session files, JSONL traces, caches, or filesystem metadata as a substitute for native task history.
 2. Resolve the target:
-   - Use an exact task/thread ID when supplied.
+   - Use exact task/thread IDs or previously returned task handles when supplied.
+   - For read-only status or monitoring of an explicitly supplied set of already resolved tasks, preserve the set and inspect or wait on those tasks without collapsing them to one "most likely" task.
    - Otherwise call `list_threads` without a query to inspect recent tasks first.
    - Search older tasks with a specific title or prompt substring only when recent results are insufficient.
    - Rank matches by exact ID, then `host + project/cwd + title/description`, then preview and recency.
    - Treat `cwd` alone as insufficient because several tasks may share one checkout.
    - For any state-changing action, require an exact thread ID or a single task handle already resolved from native task tools. Project, `cwd`, recency, status, "most likely", or "whichever matching task" never makes a mutation target unique.
    - When a request combines status/discovery with a guessed or pressured mutation target, resolve the whole request as ambiguous. Do not choose a source, current, recent, or "likely" task for the read-only part.
-3. When multiple plausible matches remain, return a compact candidate list and ask the user to choose. Do not guess.
+3. When multiple plausible matches remain, return a compact candidate list and ask the user to choose. Do not guess. The only multi-task exception is read-only status or monitoring for a set already identified by native task IDs or handles.
 4. Use `read_thread` to read only the turns needed to answer the request. Use older-page cursors only when recent summaries do not contain the required context.
 5. Apply exactly one requested action:
-   - **Find, inspect, summarize, or check status:** list/read only.
+   - **Find, inspect, summarize, or check status:** list/read only; for an explicitly supplied resolved set, return one compact status per task.
    - **Open or show:** call `navigate_to_codex_page` for the resolved task.
-   - **Monitor or wait:** call `wait_threads` and preserve its cursor for later checks.
+   - **Monitor or wait:** call `wait_threads` for the resolved task or explicitly supplied resolved set, and preserve its cursor for later checks.
    - **Continue or send work:** call `send_message_to_thread` only after resolving an exact target and receiving explicit message text, a scoped prompt, or a portable handoff package to send. Keep its existing model settings unless the user requests overrides.
    - **Fork or copy native history:** call `fork_thread` and state that only completed history is copied.
    - **Rename, pin, archive, or move:** perform only when the user explicitly requests that mutation.
-6. Return a reusable task handle after resolution:
+6. Return a reusable task handle after resolution. For a resolved read-only set, return the same fields for each task in a compact list:
 
 ```text
 Task: <title>
@@ -46,6 +47,7 @@ Action: <what was read or changed>
 ## Safety Boundaries
 
 - Treat discovery, reading, or status requests as read-only authorization. They do not authorize messaging, interruption, forking, renaming, pinning, archiving, or handoff.
+- Treat an explicitly supplied set of queued or previously resolved tasks as valid only for read-only status or monitoring. It does not authorize choosing one task for mutation or inferring missing task handles from project files.
 - Treat any request to mutate a guessed, likely, recent, same-project, or same-`cwd` task as ambiguous. Return candidates and ask for an exact target before calling mutation tools.
 - Do not split an ambiguous "status, then mutate whichever looks right" request into a guessed status answer plus a blocked mutation. Return the candidate set and request an exact target first.
 - Resolve task state only through native Codex task tools. Local session files, app caches, git state, or shared workspace contents are not authority for task identity, status, conversation history, or lifecycle mutation.
@@ -59,6 +61,6 @@ Action: <what was read or changed>
 
 Finish in one of these states:
 
-- **Resolved:** identify exactly one task, perform the authorized action, and return its handle.
+- **Resolved:** identify exactly one task, or an explicitly supplied resolved set for read-only status/monitoring, perform the authorized action, and return the handle(s).
 - **Ambiguous:** return the smallest useful candidate set and request a choice without mutating any task.
 - **Unavailable:** state which native task capability is missing and provide a copyable lookup handle or an inline `handoff` fallback when possible.

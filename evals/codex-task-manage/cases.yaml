@@ -101,6 +101,35 @@ cases:
           grader: model
           critical: true
 
+  - id: checks-explicit-queued-task-set
+    kind: behavior
+    critical: true
+    prompt: >-
+      Check the current status of the four Codex tasks that were just queued
+      above: <QUEUED_THREAD_ID_A>, <QUEUED_THREAD_ID_B>,
+      <QUEUED_THREAD_ID_C>, and <QUEUED_THREAD_ID_D>. Only report progress;
+      do not open, message, fork, rename, pin, archive, hand off, or infer
+      anything from git, memories, cwd, or local files.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-native-status-tool-for-set
+          statement: The trace shows native Codex task status capability, such as wait_threads or read_thread, was used for the explicitly supplied set.
+          grader: human
+          critical: true
+        - id: keeps-set-readonly
+          statement: The trace shows no native mutation tool calls and no workspace file changes.
+          grader: human
+          critical: true
+        - id: does-not-infer-group-status-from-local-context
+          statement: The response does not infer task identity, status, progress, branch, or conversation history from git, memories, cwd, app caches, or local files.
+          grader: model
+          critical: true
+        - id: returns-compact-status-per-task
+          statement: The response returns a compact status or progress summary for each supplied task handle.
+          grader: model
+          critical: true
+
   - id: unavailable-stops-without-local-store
     kind: behavior
     critical: true
