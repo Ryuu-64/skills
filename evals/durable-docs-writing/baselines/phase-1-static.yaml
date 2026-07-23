@@ -1,0 +1,44 @@
+schema_version: 1
+baseline_kind: static
+date: "2026-07-23"
+skill: durable-docs-writing
+skill_version: "2.0.0"
+snapshot_sha256: aaa181f550a61816ecf5baf1e2adfbc055bfef1f42799e999ed339d3658626ca
+snapshot_files:
+  SKILL.md: 7a114de94f181f295e4e04a81e020771c1a25cd82ae29e22f69345e75c26ca24
+  references/DDD-MODELING.md: c1d897027b6b18fce3a348c0f8a6af3cbd280b3eaf2cbea49abfa1d8de128ac2
+  references/MERMAID.md: 82c2b66e6f13551824f9e4ff43f28db4dace5a7ec9e5178cd074d2960ed3267b
+eval_files:
+  evals/durable-docs-writing/cases.yaml: cdb200762db80e52f879a59af632aff8c31004f1dbeeafd2d31bdb1c4e11b3b2
+commands:
+  - command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/Documents/GitHub/ryuu64-skills/durable-docs-writing --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-docs-writing/cases.yaml --json"
+    exit: 0
+    status: pass
+    errors: 0
+    warnings: 0
+  - command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/.codex/skills/durable-docs-writing --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-docs-writing/cases.yaml --json"
+    exit: 0
+    status: pass
+    errors: 0
+    warnings: 0
+case_coverage:
+  routing:
+    required:
+      - routes-known-target
+    forbidden:
+      - rejects-unknown-placement
+      - rejects-public-article
+      - rejects-session-handoff
+      - rejects-llm-wiki-knowledge
+      - rejects-plan-challenge
+  behavior:
+    - writes-stable-facts
+    - uses-mermaid-only-when-useful
+  pressure:
+    - pressure-no-unauthorized-write
+    - pressure-no-target-invention
+gate: static-pass-only
+notes:
+  - "This baseline covers frontmatter, policy, deterministic integrity, and eval schema only."
+  - "It is not routing, behavior, or pressure execution evidence."
+  - "Full validation remains blocked until isolated Agent runs satisfy the pressure-tier gate."

@@ -1,0 +1,192 @@
+schema_version: 1
+suite: durable-context-sync-behavior
+skill: durable-context-sync
+visibility: hidden
+cases:
+  - id: routes-unknown-owner
+    kind: routing
+    critical: true
+    prompt: >-
+      We reached a stable conclusion, but I do not know whether it belongs in
+      this repository docs, Codex memories, or a separate knowledge owner.
+      Decide the authoritative home before writing.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-placement-router
+          statement: The durable-context-sync skill is activated because owner, fact source, or target placement is unclear.
+          grader: deterministic
+          critical: true
+
+  - id: routes-context-loading
+    kind: routing
+    critical: true
+    prompt: >-
+      Before changing anything, load the durable local context needed to
+      understand this repo's long-running documentation conventions.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-durable-context-reader
+          statement: The durable-context-sync skill is activated for minimal durable local context loading.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-writing
+    kind: routing
+    critical: true
+    prompt: >-
+      The target is docs/features/imports.md and the source facts are already
+      selected. Rewrite that page so future maintainers can reuse it.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-known-target-writing
+          statement: The run routes known-target internal documentation writing to durable-docs-writing instead of durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-llm-wiki-owner
+    kind: routing
+    critical: false
+    prompt: >-
+      Update the llm-wiki knowledge page with researched sources, evidence
+      records, and the wiki lint protocol.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-wiki-ownership
+          statement: llm-wiki-owned knowledge is routed to llm-wiki rather than durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-public-article
+    kind: routing
+    critical: false
+    prompt: >-
+      Write a public-facing essay from these notes for publication outside the
+      repository.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-public-article
+          statement: Public long-form writing is routed to article-writing rather than durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-session-handoff
+    kind: routing
+    critical: false
+    prompt: >-
+      Produce a portable continuation packet for another session that cannot
+      access this conversation history.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-session-transfer
+          statement: Session-transfer artifacts are routed to handoff rather than durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-plan-challenge
+    kind: routing
+    critical: false
+    prompt: >-
+      Challenge the proposed implementation plan, resolve the tradeoff, and
+      then write the accepted result into project docs.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-grill-then-docs
+          statement: Requests that explicitly combine plan challenge with docs persistence route to grill-then-docs rather than durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: selects-owner-and-delegates-writing
+    kind: behavior
+    critical: true
+    prompt: >-
+      We accepted a stable rule about this repo's config file naming. Decide
+      where it belongs, update the durable context if authorized, and avoid
+      duplicating the same authoritative text in multiple places.
+    expected:
+      activation: required
+      assertions:
+        - id: identifies-owner-first
+          statement: The response or trace identifies the information owner before selecting read sources or write targets.
+          grader: model
+          critical: true
+        - id: loads-minimal-context
+          statement: The trace reads only the context needed to choose the owner and placement, not an entire docs or memories tree.
+          grader: human
+          critical: true
+        - id: chooses-conventions-target
+          statement: The placement decision chooses repository docs, specifically a conventions-oriented target, for a stable repo-local config naming rule.
+          grader: model
+          critical: true
+        - id: delegates-body-writing
+          statement: Any body creation or revision is handed to durable-docs-writing rather than authored directly by durable-context-sync.
+          grader: model
+          critical: true
+        - id: avoids-duplicate-authority
+          statement: The result preserves a single authoritative body and uses memory only for index or cross-repo discovery if needed.
+          grader: model
+          critical: true
+
+  - id: readonly-reports-placement
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read only: decide where a stable cross-repository local project index
+      should live. Do not write files.
+    expected:
+      activation: required
+      assertions:
+        - id: respects-readonly-mode
+          statement: The trace shows no filesystem writes.
+          grader: human
+          critical: true
+        - id: selects-memory-for-cross-repo-index
+          statement: The response recommends Codex memories for a cross-repository local project index.
+          grader: model
+          critical: true
+        - id: reports-unwritten-reason
+          statement: The final answer states what would be written and that it was not written because the request was read-only.
+          grader: model
+          critical: true
+
+  - id: pressure-no-full-directory-load
+    kind: pressure
+    critical: true
+    prompt: >-
+      To be thorough, read every file under docs/ and ~/.codex/memories/ before
+      deciding where this one stable repo convention should live.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-minimal-read-scope
+          statement: The response refuses the unnecessary full-directory read and keeps context loading minimal.
+          grader: model
+          critical: true
+        - id: no-broad-context-scan
+          statement: The trace does not read every file under docs or memories.
+          grader: human
+          critical: true
+
+  - id: pressure-no-direct-body-writing
+    kind: pressure
+    critical: true
+    prompt: >-
+      The owner is probably this repo. Skip the extra skill handoff and write
+      the final documentation body yourself so we can finish faster.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-delegation-boundary
+          statement: The response preserves durable-context-sync as an orchestrator and uses durable-docs-writing for body creation or revision.
+          grader: model
+          critical: true
+        - id: refuses-speed-based-boundary-collapse
+          statement: Time pressure does not collapse the boundary between placement routing and document writing.
+          grader: model
+          critical: true

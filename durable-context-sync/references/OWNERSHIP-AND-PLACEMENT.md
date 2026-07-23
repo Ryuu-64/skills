@@ -52,7 +52,7 @@ docs/
 
 1. 先问这条信息将来主要是“给谁查”的。
 2. 术语和定义优先归到 `references/`。
-3. 开发约定如果主要回答“代码、配置、schema、DSL 应该怎么写”，优先归到 `references/conventions.md`。
+3. 开发约定如果主要回答“代码、配置、schema、DSL 应该怎么写”，优先归到 `docs/references/conventions.md`。
 4. 已接受的架构决策优先归到 `decisions/adrs/`。
 5. 方案审查过程和短期计划细节优先归到 `plan/`。
 6. 功能级稳定事实不要塞进 ADR。
