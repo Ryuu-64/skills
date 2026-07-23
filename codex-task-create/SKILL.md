@@ -1,6 +1,6 @@
 ---
 name: codex-task-create
-description: "Use only when the user explicitly asks to create a new user-visible Codex task/chat. Create it from a scoped handoff package and return its entry. Prefer codex-task-manage for existing tasks, handoff for portable context without task creation, and subagent-driven-development when work should return to the current session."
+description: "Use only when the user explicitly asks to create a new user-visible Codex task/chat. Create it from a scoped handoff package and return its entry. Prefer codex-task-manage for existing tasks, handoff for portable context without task creation, and current-session subagent delegation when work should return here."
 metadata:
   version: "1.0.0"
   author: "Ryuu"

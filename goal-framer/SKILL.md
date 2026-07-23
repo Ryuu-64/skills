@@ -57,7 +57,7 @@ description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要
 
 - 当真正的问题是方案取舍或设计权衡时，使用 `grill`。
 - 当用户需要在 session 之间交接当前工作和上下文时，使用 `handoff`。
-- 当独立执行任务已经被批准时，使用 `subagent-driven-development`。
+- 当独立执行任务已经被批准且工作留在当前会话时，使用平台的 subagent / delegation 能力。
 - 当目标需要测试先行实现时，使用 `tdd`。
 - 当要声称目标已经满足时，先使用 `verification-before-completion`。
 - 只有当已接受的目标或结果需要沉淀到长期文档时，才使用项目文档类 skill。
