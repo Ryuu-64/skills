@@ -1,0 +1,24 @@
+schema_version: 1
+baseline_kind: static
+date: "2026-07-23"
+skill: codex-task-manage
+skill_version: "1.0.0"
+snapshot_sha256: eed804ee78f088929e5eabc6dc2649fa2a0623f5aedabb6d95503c6b29692d2d
+snapshot_files:
+  SKILL.md: 203b18a81feaa34e52b25d5512f35b4693c7fb25d2e23828ca9abd6e4dd41186
+  agents/openai.yaml: f20e49bd78e42fe9d4d712d0d099d0f94e957175a16e432dee58a940008b5ed4
+commands:
+  - command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/.codex/skills/codex-task-manage --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --json"
+    exit: 0
+    status: pass
+    errors: 0
+    warnings: 0
+  - command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/.codex/skills/codex-task-manage --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/codex-task-manage/cases.yaml --json"
+    exit: 0
+    status: pass
+    errors: 0
+    warnings: 0
+gate: static-pass-only
+notes:
+  - "This baseline covers frontmatter, policy, deterministic integrity, and eval schema only."
+  - "It is not behavior evidence."
