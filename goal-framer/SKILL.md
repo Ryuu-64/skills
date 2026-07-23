@@ -1,11 +1,15 @@
 ---
 name: goal-framer
-description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的具体目标时使用。只产出目标合约；当主要问题是方案取舍而不是目标成形时，使用 grill。"
+description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的目标合约时使用。只产出可交给 agent 执行和验收的目标文本；当主要问题是方案取舍时用 grill，当用户已要求实际执行、委托或测试先行实现时使用对应执行能力或 tdd。"
+metadata:
+  version: "1.0.0"
+  source: "Original by Ryuu"
+  tags: "goal, planning, delegation, validation"
 ---
 
 # Goal Framer
 
-把模糊意图改写成边界清楚、可验证、可停止的目标合约。只产出目标文本；不要执行任务、不要创建项目计划、不要管理持久 goal 状态，也不要声称目标已经完成。
+把模糊意图改写成边界清楚、可验证、可停止的目标合约。可以为 subagent、Codex Goal 或后续 agent 写目标文本；不要启动委托、不要执行任务、不要创建项目计划、不要管理持久 goal 状态，也不要声称目标已经完成。
 
 ## 核心规则
 
@@ -22,7 +26,7 @@ description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要
 5. 选择验证表面：测试、lint、截图、产物、来源映射、命令输出、人工确认或审查清单。
 6. 当任务可能跨回合继续时，写清预算、重试、resume 和 blocked 条件。
 7. 对删除、发布、外部系统、财务、隐私、生产环境或高权限动作标出风险门。
-8. 输出目标合约后停止，除非用户明确要求继续执行。
+8. 输出目标合约后停止。若用户明确要求继续执行，退出本 skill，并使用对应执行、委托、测试或验证能力。
 
 ## 输出格式
 
@@ -32,6 +36,7 @@ description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要
 目标：
 范围：
 非目标：
+假设：
 完成条件：
 验证方式：
 上下文边界：
@@ -57,6 +62,7 @@ description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要
 
 - 当真正的问题是方案取舍或设计权衡时，使用 `grill`。
 - 当用户需要在 session 之间交接当前工作和上下文时，使用 `handoff`。
+- 当用户只要求为 subagent、delegation 或后续 agent 准备可执行目标时，使用本 skill 产出目标合约。
 - 当独立执行任务已经被批准且工作留在当前会话时，使用平台的 subagent / delegation 能力。
 - 当目标需要测试先行实现时，使用 `tdd`。
 - 当要声称目标已经满足时，先使用 `verification-before-completion`。
