@@ -1,9 +1,14 @@
 ---
-name: codex-task-dispatch
-description: "Use only when the user explicitly asks Codex to create a separate top-level task or user-owned chat and send scoped work to it. Create the task from an inline handoff package and return its entry. Prefer this over handoff only when actual task creation is requested; do not use for subagents, side chats, forks, or resuming an existing task."
+name: codex-task-create
+description: "Use only when the user explicitly asks to create a new user-visible Codex task/chat. Create it from a scoped handoff package and return its entry. Prefer codex-task-manage for existing tasks, handoff for portable context without task creation, and subagent-driven-development when work should return to the current session."
+metadata:
+  version: "1.0.0"
+  author: "Ryuu"
+  source: "Original by Ryuu"
+  tags: "codex, task, handoff, workflow"
 ---
 
-# Codex Task Dispatch
+# Codex Task Create
 
 Create one separate top-level Codex task that the user can open and continue directly. Treat the user's explicit request as authorization; do not ask for redundant confirmation.
 

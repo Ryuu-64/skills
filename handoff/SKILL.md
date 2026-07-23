@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: "Use when the user wants to transfer the current session's work and context to another agent session, split that continuation into independent handoff tracks, or preserve session handoff notes in project docs. Produces a portable session handoff without redefining the task goal or creating and managing Codex tasks. Prefer codex-task-dispatch when a new top-level Codex task must actually be created."
+description: "Use when the user wants to transfer the current session's work and context to another agent session, split that continuation into independent handoff tracks, or preserve session handoff notes in project docs. Produces a portable session handoff without redefining the task goal or creating and managing Codex tasks. Prefer codex-task-create when a new top-level Codex task must actually be created."
 metadata:
   version: "1.1.0"
   source: "Adapted from mattpocock/skills (MIT)"

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Coordinate Codex Tasks"
-  short_description: "Find, inspect, and resume existing Codex tasks."
-  default_prompt: "Use $coordinate-codex-tasks to find an existing Codex task and continue from its context."

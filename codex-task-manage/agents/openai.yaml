@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Task Manage"
+  short_description: "Find, inspect, and resume existing Codex tasks."
+  default_prompt: "Use $codex-task-manage to find an existing Codex task and continue from its context."

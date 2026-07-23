@@ -1,9 +1,14 @@
 ---
-name: coordinate-codex-tasks
-description: "Use when the user wants to find, inspect, open, monitor, message, resume, or fork an existing Codex task/session/chat, identify the current task from another session, or discover related tasks in the same project. Resolve the existing task safely and perform only the requested lifecycle action. Prefer this over codex-task-dispatch when the task already exists, and over handoff when native Codex task history is available."
+name: codex-task-manage
+description: "Use when the user wants to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume an existing Codex task/chat. Resolve the target safely and perform only the requested lifecycle action. Prefer codex-task-create when a new top-level task should be created, and handoff when native Codex task history is unavailable."
+metadata:
+  version: "1.0.0"
+  author: "Ryuu"
+  source: "Original by Ryuu"
+  tags: "codex, task, coordination, workflow"
 ---
 
-# Coordinate Codex Tasks
+# Codex Task Manage
 
 Locate one existing Codex task, verify its identity, and apply the user's requested action through native task tools. Default to read-only discovery.
 
@@ -39,7 +44,7 @@ Action: <what was read or changed>
 ## Safety Boundaries
 
 - Treat discovery, reading, or status requests as read-only authorization. They do not authorize messaging, interruption, forking, renaming, pinning, archiving, or handoff.
-- Use `codex-task-dispatch` when the user wants a new top-level task created.
+- Use `codex-task-create` when the user wants a new top-level task created.
 - Use `handoff` when the destination cannot access native Codex task history or needs a portable context package.
 - Use a subagent workflow when delegated work must return to the current task instead of becoming user-owned task history.
 - Distinguish shared filesystem state from conversation state: tasks on the same checkout see the same files but do not automatically inherit each other's messages.
