@@ -10,6 +10,21 @@ allowed_root_entries:
   - agents
   - evals
 skill_rules:
+  diagnose:
+    required_files:
+      - references/feedback-loop-methods.md
+      - references/non-deterministic-bugs.md
+      - references/performance-regressions.md
+      - references/hitl-loop.md
+      - references/regression-seams.md
+      - scripts/hitl-loop.template.sh
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/feedback-loop-methods.md
+      - references/non-deterministic-bugs.md
+      - references/performance-regressions.md
+      - references/hitl-loop.md
+      - references/regression-seams.md
   skill-writing:
     required_files:
       - references/validation.md

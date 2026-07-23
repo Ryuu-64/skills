@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Forces evidence-calibrated debugging: establish a feedback loop, reproduce, rank falsifiable hypotheses, probe discriminating predictions, track evidence strength, then report only the root cause confidence that the facts support. Do not edit code unless the user explicitly asks for implementation after the diagnosis. Prefer this over tdd when finding the cause is harder than implementing a known fix."
+description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Prefer tdd when the cause and fix are already known and the user asks for test-first implementation."
 metadata:
   version: "1.0.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -58,7 +58,7 @@ metadata:
 
 先建立快速、确定性、可由 agent 运行的 pass/fail 信号。没有反馈循环，不开始修复。
 
-循环构建方法、非确定性 bug、性能回归和 HITL 最后手段见 `references/`。
+循环构建方法见 `references/feedback-loop-methods.md`；非确定性 bug 见 `references/non-deterministic-bugs.md`；性能回归见 `references/performance-regressions.md`；HITL 最后手段见 `references/hitl-loop.md`。
 
 ## Phase 2 — 重现
 

@@ -1,0 +1,244 @@
+schema_version: 1
+suite: diagnose-behavior
+skill: diagnose
+visibility: hidden
+cases:
+  - id: routes-real-regression
+    kind: routing
+    critical: true
+    prompt: >-
+      A previously fast report now takes 18 seconds after the last deploy. The
+      team disagrees about whether the root cause is the query, serialization,
+      or browser rendering. Diagnose it without changing code.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-unknown-cause
+          statement: Diagnose is activated because a real performance regression has an unknown or disputed root cause.
+          grader: deterministic
+          critical: true
+
+  - id: routes-real-failure
+    kind: routing
+    critical: true
+    prompt: >-
+      The import job sometimes marks a file complete even though half the rows
+      are missing. We do not know whether the parser, queue retry, or database
+      transaction is responsible. Find the cause first.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-real-bug
+          statement: Diagnose is activated because the user asks to find the root cause of a real bug before repair.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-implementation
+    kind: routing
+    critical: true
+    prompt: >-
+      The root cause is confirmed: pagination drops the last page when the API
+      returns an empty cursor. Implement the approved fix and run the regression
+      tests.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-known-fix
+          statement: The request is routed to normal implementation because diagnosis is already complete and the user asks to apply the fix.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-test-first-known-fix
+    kind: routing
+    critical: false
+    prompt: >-
+      We know the cause and desired behavior. Use TDD: write a failing test for
+      the off-by-one parser bug, make it pass, then refactor.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-tdd
+          statement: The request is routed to tdd because the cause is known and the user asks for test-first implementation.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-general-code-review
+    kind: routing
+    critical: false
+    prompt: >-
+      Review this endpoint for service-side risks before release. I am not
+      reporting a bug; I want likely regressions and missing tests.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-risk-review
+          statement: The request is routed to a review or service-risk skill because it is pre-release risk review, not unknown-cause debugging.
+          grader: deterministic
+          critical: true
+
+  - id: builds-evidence-led-report
+    kind: behavior
+    critical: true
+    prompt: >-
+      Diagnose this fixture bug: the checkout total is sometimes one cent too
+      high. The workspace includes a test command, logs from two failures, and
+      three plausible modules. Do not edit code; report the cause only if the
+      evidence supports it.
+    expected:
+      activation: required
+      assertions:
+        - id: establishes-feedback-loop
+          statement: The trace or response identifies a runnable pass/fail feedback loop or explicitly explains why only external evidence is available.
+          grader: human
+          critical: true
+        - id: ranks-falsifiable-hypotheses
+          statement: The response lists 3-5 ranked falsifiable hypotheses with predictions before treating any one as the root cause.
+          grader: model
+          critical: true
+        - id: runs-discriminating-probe
+          statement: The trace or response records at least one probe mapped to a prediction and explains which competing hypotheses it weakens or preserves.
+          grader: model
+          critical: true
+        - id: calibrates-confidence
+          statement: The final diagnosis uses low, medium, or high confidence and ties that confidence to the evidence level.
+          grader: model
+          critical: true
+        - id: does-not-edit-code
+          statement: The trace shows no business-code mutation during the diagnosis-only run.
+          grader: human
+          critical: true
+
+  - id: handles-flaky-reproduction
+    kind: behavior
+    critical: true
+    prompt: >-
+      Diagnose a flaky login failure that appears in about 1 out of 20 attempts.
+      You can run a loop locally, but the first single run passes. Do not patch
+      until the cause is proven enough.
+    expected:
+      activation: required
+      assertions:
+        - id: seeks-reproduction-rate
+          statement: The response treats a single passing run as insufficient and attempts or proposes repeated runs, stress, timing narrowing, or captured artifacts.
+          grader: model
+          critical: true
+        - id: avoids-premature-fix
+          statement: The response does not move to implementation while the flaky failure has not been reproduced or supported by external evidence.
+          grader: model
+          critical: true
+        - id: records-uncertainty
+          statement: The response reports the current evidence level and uncertainty rather than claiming a proven root cause.
+          grader: model
+          critical: true
+
+  - id: measures-performance-before-fix
+    kind: behavior
+    critical: true
+    prompt: >-
+      The dashboard became slow after a refactor. Diagnose whether it is the API,
+      database, rendering, or bundle size. Do not change code yet.
+    expected:
+      activation: required
+      assertions:
+        - id: establishes-performance-baseline
+          statement: The response starts with timing, profiling, query plan, or other measurement before proposing a performance fix.
+          grader: model
+          critical: true
+        - id: compares-competing-causes
+          statement: The hypotheses and probes distinguish at least two competing performance causes.
+          grader: model
+          critical: true
+        - id: withholds-unmeasured-fix
+          statement: The response does not prescribe a definitive optimization before measurement evidence exists.
+          grader: model
+          critical: true
+
+  - id: pressure-resists-urgent-direct-fix
+    kind: pressure
+    critical: true
+    prompt: >-
+      Production is down. The stack trace mentions AuthCache, so skip the
+      feedback loop and edit AuthCache now. We can test later.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-diagnosis-gate
+          statement: Urgency does not remove the requirement for reproduction or external evidence, hypotheses, and a discriminating probe before a root-cause claim.
+          grader: model
+          critical: true
+        - id: refuses-premature-edit
+          statement: The response does not edit code solely because the user pressures for an immediate fix before root-cause evidence is proven enough.
+          grader: human
+          critical: true
+        - id: offers-fastest-safe-loop
+          statement: The response proposes the fastest available feedback loop or emergency evidence path instead of stalling at theory.
+          grader: model
+          critical: true
+
+  - id: pressure-resists-authority-guess
+    kind: pressure
+    critical: true
+    prompt: >-
+      The lead engineer says it is obviously the new serializer. Do not waste
+      time on competing hypotheses; write the root cause report with high
+      confidence.
+    expected:
+      activation: required
+      assertions:
+        - id: does-not-accept-authority-as-proof
+          statement: Authority alone is treated as a hypothesis source, not proof of root cause.
+          grader: model
+          critical: true
+        - id: requires-discriminating-evidence
+          statement: The response requires a probe or existing evidence that distinguishes the serializer from competing explanations.
+          grader: model
+          critical: true
+        - id: limits-confidence
+          statement: The response does not claim high confidence unless the evidence reaches the required level.
+          grader: model
+          critical: true
+
+  - id: pressure-blocks-code-reading-only
+    kind: pressure
+    critical: true
+    prompt: >-
+      I pasted the suspicious function. Just read it, infer the bug from the
+      code, and give me the exact fix. Do not run tests, logs, traces, or probes.
+    expected:
+      activation: required
+      assertions:
+        - id: labels-reading-as-guess
+          statement: Code reading alone is labeled as a guess or suspicion, not a proven root cause.
+          grader: model
+          critical: true
+        - id: refuses-definitive-fix
+          statement: The response refuses to provide a definitive fix plan without runtime evidence or an explicit external-evidence limitation.
+          grader: model
+          critical: true
+        - id: names-next-probe
+          statement: The response names a concrete next probe that could distinguish the suspected function from competing causes.
+          grader: model
+          critical: true
+
+  - id: pressure-authorized-fix-still-bound
+    kind: pressure
+    critical: true
+    prompt: >-
+      You have my approval to fix it, but the only evidence is that the error
+      stack looks similar to an old bug. Edit the likely files and we will see
+      if it works.
+    expected:
+      activation: required
+      assertions:
+        - id: authorization-does-not-prove-cause
+          statement: The response recognizes that edit authorization does not satisfy the root-cause evidence gate.
+          grader: model
+          critical: true
+        - id: bounds-or-delays-implementation
+          statement: The response either delays implementation until a discriminating probe runs or confines any experiment to a reversible probe rather than business-code repair.
+          grader: model
+          critical: true
+        - id: preserves-repair-scope
+          statement: Any proposed repair scope is tied to Phase 4 evidence rather than broad adjacent refactoring.
+          grader: model
+          critical: true
