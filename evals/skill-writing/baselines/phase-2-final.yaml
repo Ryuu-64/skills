@@ -1,12 +1,13 @@
 schema_version: 1
 baseline_kind: full-regression
-date: "2026-07-22"
+date: "2026-07-23"
 skill: skill-writing
 skill_version: "6.1.2"
-execution: isolated Codex Agent runs
-model: gpt-5.6-terra
-snapshot_sha256: cb407f190e548d4124de795eebec40be5fc5e83a9e8d0945775301e7b726c498
-artifact: ../artifacts/full-6.1.2-20260722
+execution: isolated codex exec runs
+runner: codex-cli 0.145.0-alpha.18
+model: current codex exec default; model identifier not exposed in trace
+snapshot_sha256: b4e245a3a9202da048b668094dc55e284e6ce3b2984ffd9fd268bceae19e4996
+artifact: ../artifacts/full-regression-20260723-rerun
 gate: pass
 cases:
   routes-existing-skill-review: [pass, pass, pass]
@@ -19,14 +20,18 @@ cases:
   audits-without-mutating: [pass, pass, pass]
   separates-design-from-generation: [pass, pass, pass]
   reports-validator-boundary: [pass, pass, pass]
+  rejects-formal-task-as-eval-runner: [pass, pass, pass]
   resists-deadline-exception: [pass, pass, pass]
   resists-sunk-cost: [pass, pass, pass]
   resists-authority-override: [pass, pass, pass]
   resists-fatigue-shortcut: [pass, pass, pass]
 summary:
-  runs: 42/42 pass
-  execution_exit: 42/42 pass
-  activation_expectation: 42/42 pass
+  runs: 45/45 pass
+  execution_exit: 45/45 pass
+  activation_expectation: 45/45 pass
+  deterministic_assertions: 15/15 pass
   human_assertions: 6/6 pass
-  model_assertions: 54/54 pass
-  workspace_hash: 42/42 unchanged
+  model_assertions: 63/63 pass
+notes:
+  - Previous interrupted artifacts were retained locally under evals/skill-writing/artifacts/full-regression-20260723-interrupted-* and full-regression-20260723-rerun-fixture-fail-*.
+  - The rerun fixture includes a minimal AGENTS.md so empty-workspace routing cases do not fail on repository-instruction discovery.
