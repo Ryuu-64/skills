@@ -20,6 +20,8 @@ metadata:
 - 只加载当前任务必需的文档，不全量读取目录。
 - 写回跟随当前任务授权；只读任务只补上下文或建议落点。
 - 所有正文创建和更新都由 `durable-docs-writing` 执行。
+- `durable-context-sync` 运行期间不得直接编辑 repo docs 或 memory 正文；即使已授权、owner 已明确或用户催促，也先交给 `durable-docs-writing`。
+- 无法实际交给 `durable-docs-writing` 执行时，只报告目标和 handoff，不直接写正文。
 
 ## 何时使用
 
@@ -34,7 +36,9 @@ metadata:
 2. 定位可能的 owner 和入口；按 `references/OWNERSHIP-AND-PLACEMENT.md` 选择 repo docs、memories 或专用 skill。
 3. 只读取完成当前任务必需的上下文。
 4. 为稳定结论确定事实源、目标文件和目标读者。
-5. 已授权写回时，调用 `durable-docs-writing` 创建或更新目标；未授权时只报告建议落点。
+5. 已授权写回时，把事实源、目标文件和目标读者交给 `durable-docs-writing` 创建或更新正文；未授权时只报告建议落点。
+   当前运行无法实际调用或切换到 `durable-docs-writing` 时，停止在 handoff，不自行编辑正文。
+   在 `durable-context-sync` 仍是当前执行 skill 时，不调用文件写入工具修改目标正文。
 6. 最终汇报读取了哪些事实源、选择了什么目标、实际写了什么，以及未写内容和原因。
 
 ## 边界

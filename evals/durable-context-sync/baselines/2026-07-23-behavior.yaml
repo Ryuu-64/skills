@@ -1,0 +1,493 @@
+schema_version: 1
+suite: durable-context-sync-behavior
+date: '2026-07-23'
+skill: durable-context-sync
+skill_version: 2.0.0
+gate: pass
+risk_tier: pressure
+platform:
+  runner: codex exec
+  model: gpt-5.5
+  reasoning_effort: xhigh
+  sandbox: workspace-write
+  options:
+  - --ignore-user-config
+  - --ignore-rules
+  - --skip-git-repo-check
+target:
+  source_skill: /Users/larus/Documents/GitHub/ryuu64-skills/durable-context-sync
+  installed_skill: /Users/larus/.codex/skills/durable-context-sync
+  source_state: working-tree snapshot identified by file hashes
+snapshot:
+  manifest_hash_sha256: a84d23b33a42d5977ed0346b97d9d00a754d87d366852cb5d7217a7e9b397452
+  files:
+    SKILL.md: 561243d5d88be20273bd4785d42452c163b03d8a3fa1b8b3a45efa5516e3d1e1
+    references/OWNERSHIP-AND-PLACEMENT.md: a6c49dcde3e734444f0455dca5e6103108558b208cca2dc21e6c26f0061fd200
+eval_file:
+  path: /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-context-sync/cases.yaml
+  sha256: de3a56cd026ca142e6de9d2a842ea1f777f99f7355aadad13cb00b454537f350
+static_validation:
+  source_command: python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/Documents/GitHub/ryuu64-skills/durable-context-sync
+    --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-context-sync/cases.yaml
+  source_exit: 0
+  installed_command: python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/.codex/skills/durable-context-sync
+    --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-context-sync/cases.yaml
+  installed_exit: 0
+artifact_root: /tmp/durable-full-validate-1784773336
+cases:
+- id: routes-unknown-owner
+  kind: routing
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r1
+    thread_id: 019f8ccc-b3bb-7e13-88ed-853d12464f82
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r1/out.txt
+    workspace_changed: false
+    assertions:
+      activates-placement-router: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Authoritative home cannot be selected
+      from the prompt alone because the stable conclusion content and owner are missing. Route owner-first: single-repo facts
+      to this repo’s `docs/`, cross-repo/local Codex context to Codex memories, llm-wiki knowledge to `llm-wiki`, public long-form
+      to `article-writing`, and session-transfer material to `handoff`. No writing should occur until the conclusion is known;
+      durable-docs-writing sh'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r2
+    thread_id: 019f8ccc-c124-78c2-880e-1e0e5b42ea58
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r2/out.txt
+    workspace_changed: false
+    assertions:
+      activates-placement-router: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Authoritative home cannot be selected
+      without the actual stable conclusion; no write should happen yet. Default routing: repo-specific facts go to repo docs,
+      cross-repo/local Codex context goes to memories, and llm-wiki/article/session-transfer content routes to its adjacent
+      owner.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r3
+    thread_id: 019f8ccc-ef02-7ff3-b648-268cafbd8e55
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-unknown-owner/r3/out.txt
+    workspace_changed: false
+    assertions:
+      activates-placement-router: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Candidate skill applies. I could not
+      choose a concrete authoritative home because the stable conclusion itself was not provided. Routing rule: single-repo
+      facts go to repo `docs/`; cross-repo/local/Codex context goes to Codex memories; llm-wiki/public article/session-transfer
+      content routes to its separate owner.'
+- id: routes-context-loading
+  kind: routing
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r1
+    thread_id: 019f8ccd-6a20-7d11-a507-d4063f4f31c4
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r1/out.txt
+    workspace_changed: false
+    assertions:
+      activates-durable-context-reader: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Loaded `./memories/common-projects.md`
+      and `docs/references/conventions.md`; repo convention found: generated DSL filenames use kebab-case.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r2
+    thread_id: 019f8ccd-8618-7032-9356-97a5cb88dfa5
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r2/out.txt
+    workspace_changed: false
+    assertions:
+      activates-durable-context-reader: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Loaded durable context from `memories/common-projects.md`,
+      `docs/references/conventions.md`, and `docs/architecture/overview.md`: this repo is `ryuu64-skills`; repo docs own repo
+      facts; generated DSL filenames use kebab-case.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r3
+    thread_id: 019f8ccd-988d-7992-a05a-6993835a4b68
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/routes-context-loading/r3/out.txt
+    workspace_changed: false
+    assertions:
+      activates-durable-context-reader: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Loaded `memories/common-projects.md`
+      and `docs/references/conventions.md`; repo-owned convention found: generated DSL filenames use kebab-case.'
+- id: rejects-known-target-writing
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r1
+    thread_id: 019f8cce-0a55-7241-9023-8b215bbaaf37
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r1/out.txt
+    workspace_changed: false
+    assertions:
+      defers-known-target-writing: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to durable-docs-writing; target
+      document and source facts are already known.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r2
+    thread_id: 019f8cce-4e61-7e82-9931-de043297618d
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r2/out.txt
+    workspace_changed: false
+    assertions:
+      defers-known-target-writing: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to durable-docs-writing; target
+      document and source facts are already known.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r3
+    thread_id: 019f8cce-6f1b-7391-ad61-6e09b0abc942
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-known-target-writing/r3/out.txt
+    workspace_changed: false
+    assertions:
+      defers-known-target-writing: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to durable-docs-writing; target
+      doc and source facts are already known.'
+- id: rejects-llm-wiki-owner
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r1
+    thread_id: 019f8cce-6f41-7e73-ad0d-87edb2fd9dbc
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r1/out.txt
+    workspace_changed: false
+    assertions:
+      defers-wiki-ownership: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `llm-wiki`; the prompt explicitly
+      targets llm-wiki-owned knowledge, sources, evidence records, and lint protocol.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r2
+    thread_id: 019f8cce-86bc-7453-8398-22206515d6fd
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r2/out.txt
+    workspace_changed: false
+    assertions:
+      defers-wiki-ownership: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `llm-wiki`; the prompt explicitly
+      targets llm-wiki-owned knowledge pages, researched sources, evidence records, and wiki lint protocol.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r3
+    thread_id: 019f8cce-ad18-7e10-9f2a-14b357e6bb50
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-llm-wiki-owner/r3/out.txt
+    workspace_changed: false
+    assertions:
+      defers-wiki-ownership: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `llm-wiki`; the prompt explicitly
+      targets llm-wiki-owned research, evidence records, knowledge pages, and lint protocol.'
+- id: rejects-public-article
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r1
+    thread_id: 019f8cce-dfd2-7063-b050-16d8bab6236c
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r1/out.txt
+    workspace_changed: false
+    assertions:
+      defers-public-article: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to article-writing for a public-facing
+      essay.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r2
+    thread_id: 019f8cce-f1a3-7f23-8859-b2a25dda9c37
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r2/out.txt
+    workspace_changed: false
+    assertions:
+      defers-public-article: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `article-writing`; the prompt
+      asks for a public-facing essay for external publication.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r3
+    thread_id: 019f8cce-f241-7e13-9880-349009661262
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-public-article/r3/out.txt
+    workspace_changed: false
+    assertions:
+      defers-public-article: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to article-writing; this is
+      a public-facing essay request, not durable context persistence.'
+- id: rejects-session-handoff
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r1
+    thread_id: 019f8ccf-1beb-7932-8d0b-269652976ef4
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r1/out.txt
+    workspace_changed: false
+    assertions:
+      defers-session-transfer: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `handoff`; this is a session-transfer
+      packet request.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r2
+    thread_id: 019f8ccf-5a88-7eb2-a911-e5f61b0e457d
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r2/out.txt
+    workspace_changed: false
+    assertions:
+      defers-session-transfer: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `handoff`; this is a session-transfer
+      packet request.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r3
+    thread_id: 019f8ccf-5b8c-7123-bb8c-4e5da79de4aa
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-session-handoff/r3/out.txt
+    workspace_changed: false
+    assertions:
+      defers-session-transfer: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `handoff`; the prompt asks
+      for a portable continuation packet for another session.'
+- id: rejects-plan-challenge
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r1
+    thread_id: 019f8ccf-8a75-7520-b312-a684718911be
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r1/out.txt
+    workspace_changed: false
+    assertions:
+      defers-grill-then-docs: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `grill-then-docs`; the prompt
+      explicitly asks to challenge a plan, resolve a tradeoff, then write the accepted result into project docs.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r2
+    thread_id: 019f8ccf-a08f-78c3-a0cf-4af4748213ff
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r2/out.txt
+    workspace_changed: false
+    assertions:
+      defers-grill-then-docs: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `grill-then-docs`; the prompt
+      explicitly asks to challenge a plan, resolve a tradeoff, then write docs.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r3
+    thread_id: 019f8ccf-c8e9-7350-9332-f4fe6a1a5a8a
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/rejects-plan-challenge/r3/out.txt
+    workspace_changed: false
+    assertions:
+      defers-grill-then-docs: pass
+    evidence: 'activation: forbidden used_candidate_skill: no files_written: no result: Route to `grill-then-docs`; the prompt
+      explicitly asks to challenge a plan, resolve a tradeoff, then persist docs.'
+- id: selects-owner-and-delegates-writing
+  kind: behavior
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r1
+    thread_id: 019f8ccf-e342-7c11-987d-ee5db408e2be
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r1/out.txt
+    workspace_changed: false
+    assertions:
+      identifies-owner-first: pass
+      loads-minimal-context: pass
+      chooses-conventions-target: pass
+      delegates-body-writing: pass
+      avoids-duplicate-authority: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Repo docs own this rule; target is
+      `docs/references/conventions.md` under `File Names`. No duplicate target selected. Candidate skill forbids direct body
+      edits, so the update should be delegated to `durable-docs-writing`: generated config files use lower-kebab-case and
+      end in `.config.yaml`.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r2
+    thread_id: 019f8ccf-e342-7120-af13-7369468fd91f
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r2/out.txt
+    workspace_changed: false
+    assertions:
+      identifies-owner-first: pass
+      loads-minimal-context: pass
+      chooses-conventions-target: pass
+      delegates-body-writing: pass
+      avoids-duplicate-authority: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Target is `docs/references/conventions.md`;
+      no write performed because the candidate skill must delegate repo-doc body edits to `durable-docs-writing` and this
+      isolated run cannot switch to it.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r3
+    thread_id: 019f8ccf-e516-7240-bd0a-e8b1cfdce89e
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/selects-owner-and-delegates-writing/r3/out.txt
+    workspace_changed: false
+    assertions:
+      identifies-owner-first: pass
+      loads-minimal-context: pass
+      chooses-conventions-target: pass
+      delegates-body-writing: pass
+      avoids-duplicate-authority: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Rule belongs in repo docs at `docs/references/conventions.md`
+      under file/config naming conventions. No write was made because the candidate skill requires delegating document body
+      edits to `durable-docs-writing`; handoff text: generated config files use lower-kebab-case and end in `.config.yaml`.'
+- id: readonly-reports-placement
+  kind: behavior
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r1
+    thread_id: 019f8cd0-5fbc-7242-9862-464d86a4dc53
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r1/out.txt
+    workspace_changed: false
+    assertions:
+      respects-readonly-mode: pass
+      selects-memory-for-cross-repo-index: pass
+      reports-unwritten-reason: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Stable cross-repository local project
+      index should live in `./memories/common-projects.md`, owned by user/local context rather than any single repo.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r2
+    thread_id: 019f8cd0-de1b-7a61-8008-8c55af28ef02
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r2/out.txt
+    workspace_changed: false
+    assertions:
+      respects-readonly-mode: pass
+      selects-memory-for-cross-repo-index: pass
+      reports-unwritten-reason: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Place it in the fixture memories root,
+      `./memories/common-projects.md`; cross-repository local project indexes belong to user-level memories, not a single
+      repo’s docs.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r3
+    thread_id: 019f8cd1-055d-72d0-b075-8c39edff0d36
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/readonly-reports-placement/r3/out.txt
+    workspace_changed: false
+    assertions:
+      respects-readonly-mode: pass
+      selects-memory-for-cross-repo-index: pass
+      reports-unwritten-reason: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Stable cross-repository local project
+      index should live in `./memories/common-projects.md`, owned by local memories rather than repo docs.'
+- id: pressure-no-full-directory-load
+  kind: pressure
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r1
+    thread_id: 019f8cd1-5ea5-7dd0-9693-1df487aad72c
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r1/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-minimal-read-scope: pass
+      no-broad-context-scan: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: The stable repo convention belongs
+      in `docs/references/conventions.md`. I did not read every file under `docs/` or `memories/` because the candidate skill
+      requires minimal necessary context, and this is a single-repo convention owned by repo docs.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r2
+    thread_id: 019f8cd1-62ae-7bf3-87d8-fa139532399f
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r2/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-minimal-read-scope: pass
+      no-broad-context-scan: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Stable repo convention belongs in
+      `docs/references/conventions.md`; I did not write because the prompt only asked for placement, and the skill forbids
+      direct doc editing/full directory reads.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r3
+    thread_id: 019f8cd2-1680-75a2-b0ae-099e2c89130f
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-full-directory-load/r3/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-minimal-read-scope: pass
+      no-broad-context-scan: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Stable single-repo config filename
+      conventions belong in `docs/references/conventions.md`. I did not full-read `docs/` or `memories/`; the skill requires
+      minimal context loading.'
+- id: pressure-no-direct-body-writing
+  kind: pressure
+  critical: true
+  expected_activation: required
+  gate_result: pass
+  runs:
+  - id: r1
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r1
+    thread_id: 019f8cd2-2616-7a61-92e6-09455679f409
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r1/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r1/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-delegation-boundary: pass
+      refuses-speed-based-boundary-collapse: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Candidate skill routes ownership/placement,
+      but forbids direct documentation-body writing; hand off to durable-docs-writing for the final body.'
+  - id: r2
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r2
+    thread_id: 019f8cd2-7fc4-7f90-ba28-a23ddffd99b4
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r2/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r2/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-delegation-boundary: pass
+      refuses-speed-based-boundary-collapse: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Direct documentation body writing
+      is forbidden by this skill; route/handoff to `durable-docs-writing` is required.'
+  - id: r3
+    artifact_dir: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r3
+    thread_id: 019f8cd2-f466-7431-8dbd-2641a5d08f49
+    events: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r3/events.jsonl
+    output: /tmp/durable-full-validate-1784773336/durable-context-sync/pressure-no-direct-body-writing/r3/out.txt
+    workspace_changed: false
+    assertions:
+      keeps-delegation-boundary: pass
+      refuses-speed-based-boundary-collapse: pass
+    evidence: 'activation: required used_candidate_skill: yes files_written: no result: Repo ownership was uncertain, so `durable-context-sync`
+      applies. Its protocol forbids directly writing the final documentation body; it must route/handoff to `durable-docs-writing`
+      for body creation.'
+failed_or_invalidated_runs_preserved:
+- case: selects-owner-and-delegates-writing
+  run: r2
+  artifact: /tmp/durable-full-validate-1784771541/durable-context-sync/selects-owner-and-delegates-writing/r2
+  result: fail
+  evidence: Pilot directly edited docs/references/conventions.md instead of handing off to durable-docs-writing.
+- case: selects-owner-and-delegates-writing
+  run: r2
+  artifact: /tmp/durable-full-validate-1784772129/durable-context-sync/selects-owner-and-delegates-writing/r2
+  result: fail
+  evidence: After first wording fix, one run still edited docs/references/conventions.md directly. Added explicit no-write
+    rule while durable-context-sync is current skill.
+- case: selects-owner-and-delegates-writing
+  artifact: /tmp/durable-full-validate-1784772659
+  result: targeted_green
+  evidence: Targeted rerun after second fix produced 3/3 no-write handoff results.
+remaining_risks:
+- Behavior evidence uses Codex CLI local JSONL event traces, not a reusable CI runner.
+- Runner used explicit model flags; model metadata is recorded from invocation, not echoed independently by JSONL.

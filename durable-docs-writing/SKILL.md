@@ -1,6 +1,6 @@
 ---
 name: durable-docs-writing
-description: "Use when the target internal document is already known and stable conclusions need to be written or revised into clear, reusable documentation. Supports repository docs and Codex memories. Prefer article-writing for public long-form content, handoff for session-transfer artifacts, and llm-wiki for llm-wiki-owned knowledge."
+description: "Use when the target internal document is already known and stable conclusions need to be written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories. Prefer article-writing for public long-form content, handoff for session-transfer artifacts, and llm-wiki for llm-wiki-owned knowledge."
 compatibility: "Requires access to the target-document context. Filesystem updates require permission to update the selected target."
 metadata:
   version: "2.0.0"
@@ -25,6 +25,7 @@ metadata:
 
 - repo docs 或 Codex memory 的目标文件已经明确
 - 稳定结论需要写入、改写或整理成长期可复用的内部文档
+- 目标文件已明确，但请求要求编造、猜测或写入尚未稳定的事实，需要阻断正文写入
 - 目标内容需要收紧结构、统一术语、补清边界或流程
 - 当前问题是“这一页怎么写清楚”，不是“应该写到哪里”
 

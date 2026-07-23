@@ -3,9 +3,9 @@ baseline_kind: static
 date: "2026-07-23"
 skill: durable-context-sync
 skill_version: "2.0.0"
-snapshot_sha256: 97dfd67f5877a8f9ea95fb718912a2d7c7abda2fdf1fcfc650640ab190ace135
+snapshot_sha256: b521721ac2e248640efc7779fbbeec904be062269c349ba44f2e59d4e3d4a60f
 snapshot_files:
-  SKILL.md: 3a56167d5c2fe73acdd34b26c12dc96a156b23b8d2b8efca84c72cf8e45f1358
+  SKILL.md: 561243d5d88be20273bd4785d42452c163b03d8a3fa1b8b3a45efa5516e3d1e1
   references/OWNERSHIP-AND-PLACEMENT.md: a6c49dcde3e734444f0455dca5e6103108558b208cca2dc21e6c26f0061fd200
 eval_files:
   evals/durable-context-sync/cases.yaml: de3a56cd026ca142e6de9d2a842ea1f777f99f7355aadad13cb00b454537f350

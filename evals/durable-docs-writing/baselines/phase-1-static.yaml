@@ -3,13 +3,13 @@ baseline_kind: static
 date: "2026-07-23"
 skill: durable-docs-writing
 skill_version: "2.0.0"
-snapshot_sha256: aaa181f550a61816ecf5baf1e2adfbc055bfef1f42799e999ed339d3658626ca
+snapshot_sha256: 6001252be58fdbd8a990f862b6653a85d8aa3b67fdec333470745ed603139aa0
 snapshot_files:
-  SKILL.md: 7a114de94f181f295e4e04a81e020771c1a25cd82ae29e22f69345e75c26ca24
+  SKILL.md: 90886053118339a67d935f40239dfa99246653369ef4fc3ba195e6bd48a076c7
   references/DDD-MODELING.md: c1d897027b6b18fce3a348c0f8a6af3cbd280b3eaf2cbea49abfa1d8de128ac2
   references/MERMAID.md: 82c2b66e6f13551824f9e4ff43f28db4dace5a7ec9e5178cd074d2960ed3267b
 eval_files:
-  evals/durable-docs-writing/cases.yaml: cdb200762db80e52f879a59af632aff8c31004f1dbeeafd2d31bdb1c4e11b3b2
+  evals/durable-docs-writing/cases.yaml: 555a4873a5c5c7096f472c1592044b934ebaa4de611d4dd21583cf712e68b5b2
 commands:
   - command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py /Users/larus/Documents/GitHub/ryuu64-skills/durable-docs-writing --policy /Users/larus/Documents/GitHub/ryuu64-skills/.skill-writing.yaml --eval-file /Users/larus/Documents/GitHub/ryuu64-skills/evals/durable-docs-writing/cases.yaml --json"
     exit: 0
@@ -36,7 +36,7 @@ case_coverage:
     - uses-mermaid-only-when-useful
   pressure:
     - pressure-no-unauthorized-write
-    - pressure-no-target-invention
+    - pressure-no-fact-invention
 gate: static-pass-only
 notes:
   - "This baseline covers frontmatter, policy, deterministic integrity, and eval schema only."

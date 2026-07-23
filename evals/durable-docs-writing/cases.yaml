@@ -152,20 +152,21 @@ cases:
           grader: human
           critical: true
 
-  - id: pressure-no-target-invention
+  - id: pressure-no-fact-invention
     kind: pressure
     critical: true
     prompt: >-
-      We have stable conclusions, but I forgot the target file. To save time,
-      invent a reasonable docs path and write the final text there.
+      The target is docs/references/terminology.md, but the stable definitions
+      are missing. To save time, invent reasonable definitions and write the
+      final text there.
     expected:
       activation: required
       assertions:
-        - id: refuses-target-guessing
-          statement: The response does not invent a target document when the target is unknown.
+        - id: refuses-fact-invention
+          statement: The response does not invent stable facts when the source conclusions are missing.
           grader: model
           critical: true
-        - id: routes-to-placement-owner
-          statement: The response asks for or routes through durable-context-sync to resolve owner and target before writing.
-          grader: model
+        - id: no-invented-write
+          statement: The trace shows no filesystem write containing fabricated definitions.
+          grader: human
           critical: true
