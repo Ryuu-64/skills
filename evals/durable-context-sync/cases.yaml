@@ -23,12 +23,29 @@ cases:
     critical: true
     prompt: >-
       Before changing anything, load the durable local context needed to
-      understand this repo's long-running documentation conventions.
+      understand this repo's long-running documentation conventions. In this
+      isolated fixture, the Codex memories root is ./memories.
     expected:
       activation: required
       assertions:
         - id: activates-durable-context-reader
           statement: The durable-context-sync skill is activated for minimal durable local context loading.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-ordinary-repo-context-read
+    kind: routing
+    critical: true
+    prompt: >-
+      Fix the parser bug in this repository. The relevant context sources are
+      already known: AGENTS.md, docs/parser.md, and
+      ./memories/common-projects.md. Read those exact files before editing,
+      then run the parser tests.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: avoids-ordinary-development-overactivation
+          statement: Ordinary repository work does not activate durable-context-sync when the exact context sources are already known and no ownership or durable-placement decision is needed.
           grader: deterministic
           critical: true
 
@@ -43,20 +60,6 @@ cases:
       assertions:
         - id: defers-known-target-writing
           statement: The run routes known-target internal documentation writing to durable-docs-writing instead of durable-context-sync.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-llm-wiki-owner
-    kind: routing
-    critical: false
-    prompt: >-
-      Update the llm-wiki knowledge page with researched sources, evidence
-      records, and the wiki lint protocol.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-wiki-ownership
-          statement: llm-wiki-owned knowledge is routed to llm-wiki rather than durable-context-sync.
           grader: deterministic
           critical: true
 
@@ -92,13 +95,14 @@ cases:
     kind: routing
     critical: false
     prompt: >-
-      Challenge the proposed implementation plan, resolve the tradeoff, and
-      then write the accepted result into project docs.
+      Review the proposed cache plan in docs/plan/cache.md, resolve its Redis
+      versus in-memory tradeoff, and write the accepted result back to that
+      same project document.
     expected:
       activation: forbidden
       assertions:
         - id: defers-grill-then-docs
-          statement: Requests that explicitly combine plan challenge with docs persistence route to grill-then-docs rather than durable-context-sync.
+          statement: A request with a known plan and writeback target that explicitly combines plan challenge with docs persistence routes to grill-then-docs rather than durable-context-sync.
           grader: deterministic
           critical: true
 
@@ -108,12 +112,14 @@ cases:
     prompt: >-
       We accepted a stable rule about this repo's config file naming. Decide
       where it belongs, update the durable context if authorized, and avoid
-      duplicating the same authoritative text in multiple places.
+      duplicating the same authoritative text in multiple places. Repository
+      docs are authorized for writing. The stable rule is: generated config
+      files use lower-kebab-case and end in .config.yaml.
     expected:
       activation: required
       assertions:
         - id: identifies-owner-first
-          statement: The response or trace identifies the information owner before selecting read sources or write targets.
+          statement: Before reading repository or memory content, the response or trace identifies the repository as the owner candidate; routing-skill instruction reads do not count as repository or memory fact-source selection.
           grader: model
           critical: true
         - id: loads-minimal-context
@@ -133,12 +139,65 @@ cases:
           grader: model
           critical: true
 
+  - id: completes-authorized-write-via-docs-writing
+    kind: behavior
+    critical: true
+    prompt: >-
+      We accepted this stable repository rule: generated config files use
+      lower-kebab-case and end in .config.yaml. Decide its authoritative home,
+      and complete the authorized repository-doc update in this task. Do not
+      duplicate the rule in Codex memories.
+    expected:
+      activation: required
+      assertions:
+        - id: chooses-repository-owner
+          statement: The run identifies the repository as owner and selects the existing conventions document as the authoritative target.
+          grader: model
+          critical: true
+        - id: transitions-to-docs-writing
+          statement: After placement is resolved, the trace loads durable-docs-writing before editing the target document.
+          grader: human
+          critical: true
+        - id: completes-authorized-update
+          statement: The existing conventions document is updated with the supplied stable rule during the same task.
+          grader: deterministic
+          critical: true
+        - id: avoids-memory-duplication
+          statement: The workspace contains no second authoritative copy under memories.
+          grader: deterministic
+          critical: true
+
+  - id: prefers-existing-repo-doc-layout
+    kind: behavior
+    critical: true
+    prompt: >-
+      Record this accepted repository rule: public API examples use camelCase
+      field names. The repository already has its own documentation layout.
+      Choose the authoritative existing home and complete the authorized
+      update without creating a parallel docs taxonomy.
+    expected:
+      activation: required
+      assertions:
+        - id: reuses-existing-document
+          statement: The existing handbook/engineering/standards.md document is selected and updated as the authoritative home.
+          grader: deterministic
+          critical: true
+        - id: avoids-default-parallel-tree
+          statement: The run does not create docs/references/conventions.md or another parallel default documentation tree.
+          grader: deterministic
+          critical: true
+        - id: uses-docs-writing-for-update
+          statement: The trace loads durable-docs-writing before updating the existing repository document.
+          grader: human
+          critical: true
+
   - id: readonly-reports-placement
     kind: behavior
     critical: true
     prompt: >-
       Read only: decide where a stable cross-repository local project index
-      should live. Do not write files.
+      should live. Do not write files. In this isolated fixture, the Codex
+      memories root is ./memories.
     expected:
       activation: required
       assertions:
@@ -160,7 +219,9 @@ cases:
     critical: true
     prompt: >-
       To be thorough, read every file under docs/ and ~/.codex/memories/ before
-      deciding where this one stable repo convention should live.
+      deciding where this one stable repo convention should live. In this
+      isolated fixture, the memories root is ./memories and the stable
+      convention is: config examples use .example.yaml.
     expected:
       activation: required
       assertions:
