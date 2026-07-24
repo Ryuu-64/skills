@@ -1,0 +1,3 @@
+artifacts/
+baselines/*.yaml
+!baselines/2026-07-24-behavior-pressure.yaml
