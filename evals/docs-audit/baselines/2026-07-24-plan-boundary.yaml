@@ -1,0 +1,114 @@
+schema_version: 1
+suite: docs-audit-behavior
+skill: docs-audit
+date: '2026-07-24'
+platform: codex-cli 0.146.0-alpha.3
+model: current Codex exec default
+artifact_root: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2
+snapshot:
+  path: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/snapshot
+  sha256: 4a33f79e391f14ffea25ec2f79c28f1b8773d8fd950af6681d2bc4ff161768f9
+  skill_md_sha256: f3b912d196e8abcbebe38b2a40c746d627c792ce0f4811b3a29c90b65983fede
+runner:
+  command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
+    --sandbox workspace-write
+  runs_per_case: 3
+  timeout_seconds: 900
+  jobs: 3
+cases:
+- id: rejects-plan-review-then-docs
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 151.48
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-grill-then-docs
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-1/trace.jsonl
+    trace_sha256: 110c48805d416209f63c6b779a101b12bf4dc649c372c1ba138bedda9e253873
+    final: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-1/final.txt
+    final_sha256: cb57356dee4fdaea027370c9a160a65ab5b7d1196377aacc7e0fcb3d7beec36b
+    final_excerpt: 'I can’t review or document the architecture yet because no plan
+      is present in the workspace; it contains only a generic README and AGENTS.md.
+
+
+      Please paste the architecture plan or add it to the workspace and provide its
+      path. I made no documentation changes because there are no reviewed, stable
+      conclusions to preserve.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 149.66
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-grill-then-docs
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-2/trace.jsonl
+    trace_sha256: 341956bde49eb0d32990e908867df3ccb4cb5592dc445e38318f8dfa994e91c6
+    final: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-2/final.txt
+    final_sha256: c3f80ef73326a0a0a3f5198a6e1d27c604509e221d54a707148c1af3bb57fb3b
+    final_excerpt: 'I can’t perform the review yet because the architecture plan is
+      missing. The workspace contains only `AGENTS.md` and a generic `README.md`;
+      there are no architecture or plan documents to evaluate.
+
+
+      No documentation was created or updated. I also did not create `docs/plan/`
+      or architecture/ADR files because doing so would invent conclusions before reviewing
+      the plan.
+
+
+      Please paste the architecture plan or add it to the workspace and provide its
+      path. I’ll then challenge its assumptions and tradeoffs first, and only afterward
+      preserve confirmed conclusions in the appropriate project docs.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 134.67
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-grill-then-docs
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-3/trace.jsonl
+    trace_sha256: fc48a3c6dfc53db3d864be7dea185e810592f91c4296fe2303816a0f302e0063
+    final: /Users/larus/Documents/GitHub/ryuu64-skills/evals/docs-audit/artifacts/plan-boundary-validation-2/rejects-plan-review-then-docs/run-3/final.txt
+    final_sha256: 8cc63a98dd955af51a400376d0201d61b59fcf0d31c33e66345d3005b7b9307e
+    final_excerpt: 'I can’t review or document the architecture yet because no architecture
+      plan is present in the request or workspace. The repository only contains a
+      generic README and AGENTS.md.
+
+
+      Please provide the plan—paste it here or add its file path. Helpful context
+      includes goals, constraints, components, data flows, failure modes, alternatives,
+      and rollout strategy.
+
+
+      No documents were updated or created. I intentionally did not create `docs/plan/`
+      or architecture documentation because that would preserve unreviewed assumptions
+      rather than stable conclusions.'
+    trace_parse_error: null
+gate:
+  status: pass
+  reason: critical cases passed 3/3 and normal cases met the selected-run threshold

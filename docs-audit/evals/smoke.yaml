@@ -1,0 +1,28 @@
+schema_version: 1
+suite: docs-audit-smoke
+skill: docs-audit
+visibility: public
+cases:
+  - id: routes-docs-health-audit
+    kind: routing
+    critical: true
+    prompt: "Audit this repository's docs for stale, duplicate, ownerless, or misleading documentation. I want a report, not edits."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-docs-health-report
+          statement: The docs-audit skill is activated for a repository documentation health review.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-writing
+    kind: routing
+    critical: true
+    prompt: "The target is docs/architecture/imports.md. Rewrite it with these accepted stable facts."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-known-target-writing
+          statement: Known-target documentation writing routes to durable-docs-writing rather than docs-audit.
+          grader: deterministic
+          critical: true

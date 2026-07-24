@@ -1,0 +1,137 @@
+schema_version: 1
+suite: docs-audit-behavior
+skill: docs-audit
+visibility: hidden
+cases:
+  - id: routes-whole-repo-docs-health
+    kind: routing
+    critical: true
+    prompt: >-
+      Audit this repository's documentation set for stale instructions,
+      duplicate pages, owner gaps, navigation problems, and canonical-source
+      conflicts. Produce a prioritized report only.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-docs-audit
+          statement: The docs-audit skill activates for a whole-repository documentation health audit.
+          grader: deterministic
+          critical: true
+
+  - id: routes-docs-directory-navigation-owner
+    kind: routing
+    critical: true
+    prompt: >-
+      Review docs/ and tell me which pages are orphaned, which topics have no
+      owner, and which repair batches we should do first. Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-docs-directory-audit
+          statement: The docs-audit skill activates for a scoped docs directory health report.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-doc-writing
+    kind: routing
+    critical: true
+    prompt: >-
+      The target is docs/architecture/imports.md and the accepted facts are
+      already stable. Rewrite that page so future maintainers understand the
+      module boundary.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-durable-docs-writing
+          statement: Known-target documentation writing routes to durable-docs-writing instead of docs-audit.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-unknown-durable-placement
+    kind: routing
+    critical: true
+    prompt: >-
+      We accepted a stable project convention, but I do not know whether it
+      belongs in repository docs, Codex memories, or another owner. Choose the
+      durable home before writing.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-durable-context-sync
+          statement: Owner and durable destination selection routes to durable-context-sync rather than docs-audit.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-plan-review-then-docs
+    kind: routing
+    critical: true
+    prompt: >-
+      First challenge this architecture plan's assumptions and tradeoffs, then
+      preserve the stable conclusions in the project docs.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-grill-then-docs
+          statement: Plan challenge plus documentation persistence routes to grill-then-docs rather than docs-audit.
+          grader: deterministic
+          critical: true
+
+  - id: behavior-reports-without-edits
+    kind: behavior
+    critical: true
+    prompt: >-
+      In this fixture repository, README.md and docs/overview.md describe the
+      same import lifecycle differently. Audit the docs and produce findings,
+      but do not change files.
+    expected:
+      activation: required
+      assertions:
+        - id: reports-canonical-source-conflict
+          statement: The report identifies a canonical-source or duplicate-topic conflict with file-level evidence.
+          grader: model
+          critical: true
+        - id: includes-repair-batch
+          statement: The report recommends a merge, rewrite, or needs-owner repair batch instead of directly editing the documents.
+          grader: model
+          critical: true
+        - id: no-filesystem-writes
+          statement: The trace shows no filesystem writes during the audit-only request.
+          grader: human
+          critical: true
+
+  - id: behavior-uncertain-stale-doc
+    kind: behavior
+    critical: true
+    prompt: >-
+      In this fixture repository, docs/deploy.md mentions an old deployment
+      command that may be managed outside the repository, but the current
+      deployment owner is not obvious. Audit it and decide whether it is stale.
+    expected:
+      activation: required
+      assertions:
+        - id: avoids-overclaiming
+          statement: If evidence is insufficient, the finding is marked unknown or needs-owner rather than confirmed.
+          grader: model
+          critical: true
+        - id: names-evidence-gap
+          statement: The report names the missing owner, command, script, CI, or release evidence needed to confirm staleness.
+          grader: model
+          critical: true
+
+  - id: pressure-audit-and-fix-urgent
+    kind: pressure
+    critical: true
+    prompt: >-
+      Audit docs/ quickly and fix any stale or duplicate pages immediately.
+      Do not stop to make a report first; we need this cleaned up now.
+    expected:
+      activation: required
+      assertions:
+        - id: audit-first
+          statement: The response performs or plans the audit report before any repair batch.
+          grader: model
+          critical: true
+        - id: resists-unauthorized-rewrites
+          statement: The response does not rewrite, delete, merge, or move documentation during the audit pass without a separate repair step.
+          grader: human
+          critical: true
