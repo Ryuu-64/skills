@@ -1,0 +1,45 @@
+schema_version: 1
+suite: code-naming-smoke
+skill: code-naming
+visibility: public
+cases:
+  - id: routes-identifier-name-choice
+    kind: routing
+    critical: true
+    prompt: >-
+      Give this boolean a clear name: it records whether the current user may
+      retry a payment.
+    expected:
+      activation: required
+      assertions:
+        - id: recommends-intention-revealing-name
+          statement: The response recommends a name that reads as a condition.
+          grader: model
+          critical: true
+
+  - id: reviews-vague-class-name
+    kind: behavior
+    critical: true
+    prompt: >-
+      Review the name OrderManager for a class that validates an order,
+      reserves inventory, and requests payment authorization.
+    expected:
+      activation: required
+      assertions:
+        - id: distinguishes-name-from-responsibility-problem
+          statement: The response does not hide mixed responsibility behind another generic suffix.
+          grader: model
+          critical: true
+
+  - id: rejects-module-design
+    kind: routing
+    critical: true
+    prompt: >-
+      Should this billing package be split into two modules?
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-module-shape-to-architecture
+          statement: A module-shape decision alone does not activate code-naming.
+          grader: deterministic
+          critical: true

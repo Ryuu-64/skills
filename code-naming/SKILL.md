@@ -1,9 +1,9 @@
 ---
 name: code-naming
-description: "Use when naming, renaming, or reviewing code identifiers such as classes, methods, functions, variables, parameters, fields, interfaces, tests, events, and enum values. Produces intention-revealing names that fit local language and project conventions. Prefer this over architecture or refactoring skills when the main problem is symbol naming rather than module shape or behavior design."
+description: "Use only when the requested outcome includes choosing, proposing, or reviewing a code identifier name such as a class, method, function, variable, parameter, field, interface, test, event, or enum value. Produces intention-revealing naming decisions that fit local language and project conventions. Do not activate when the request asks for no identifier name."
 compatibility: "Requires code context for project-convention matching; can work from snippets when full codebase access is unavailable"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by Clean Code naming principles, Code Complete naming guidance, Google style guides, PEP 8, and Microsoft C# identifier guidelines"
   tags: "naming, identifiers, readability, code-quality, refactoring"
@@ -11,17 +11,21 @@ metadata:
 
 # Code Naming
 
-给代码标识符命名或改名。目标不是“好听”，而是让新读者从调用点、声明点和邻近上下文中准确理解职责、范围、抽象层级和副作用。
+为代码标识符选择、提出或审查名字。目标不是“好听”，而是让新读者从调用点、声明点和邻近上下文中准确理解职责、范围、抽象层级和副作用。
+
+唯一职责：做命名判断。若用户还要求把名字应用到代码库，本 skill 负责选定名字；实际编辑、引用更新和验证沿用语言工具链与普通代码修改流程，不能把命名建议当成重命名已经完成。
 
 ## 最小流程
 
 1. 识别标识符种类：class / interface / method / function / variable / parameter / field / boolean / collection / enum / event / test。
-2. 读取邻近代码，优先继承项目已有命名风格、领域词和测试命名模式。
-3. 判断语义核心：这个名字要表达对象是什么、动作做什么、返回什么、状态条件是什么，还是事件已经发生了什么。
+2. 有代码库时，读取声明、调用点、同类符号和相关测试，优先继承项目已有命名风格、领域词和测试命名模式；只有片段时，明确仍缺少的上下文或所用假设。
+3. 判断语义核心：这个名字要表达对象是什么、动作做什么、返回什么、状态条件是什么，还是事件已经发生了什么；函数还要判断缺失语义、I/O、缓存、错误和可见副作用。
 4. 按语言和项目惯例选择 casing，不把 casing 当成主要问题。
-5. 给出 3-7 个候选名；每个候选说明适用语义或取舍。
-6. 推荐一个默认名，并说明它比原名或其他候选更准确的原因。
-7. 如果命名困难，先指出代码职责可能混杂；不要用更长的名字掩盖不清晰的抽象。
+5. 语义和项目惯例已经足够明确时，直接给一个推荐名；只有存在真实语义分歧时才给 2-5 个候选，并说明每个候选对应的不同假设或取舍。
+6. 推荐一个默认名，并说明它比原名或其他必要候选更准确的原因。
+7. 如果命名困难，先区分是上下文不足还是代码职责混杂；不要用更长的名字掩盖不清晰的抽象。
+
+用户输入已经说明缓存回填、持久化、发送消息等副作用时，推荐理由必须明确交代该副作用应体现在名字里，还是作为被有意隐藏的实现细节；不能在分析中悄悄丢掉它。
 
 ## 命名判断
 
@@ -40,10 +44,19 @@ metadata:
 
 - 类、接口、类型：名词或名词短语，表达领域角色或能力边界。
 - 方法、函数、命令：动词或动宾短语，表达动作和可见副作用。
-- 查询函数：用 `get`, `find`, `load`, `fetch`, `resolve`, `calculate`, `derive`, `parse`, `format` 等区分语义。
+- 查询函数：先继承项目对 `get`, `find`, `load`, `fetch`, `resolve`, `calculate`, `derive`, `parse`, `format` 等词的既有语义。项目没有惯例时，根据是否允许缺失、是否发生 I/O、是否从缓存或多来源取得结果、是否计算或解析来选择，并在推荐前明确写出“假设：本项目将 `<verb>` 用于 `<semantics>`”；不要把 `get` 等同缓存、`load` 等同数据库之类的项目内选择说成通用规则。
 - 转换函数：用 `toX`, `fromX`, `asX`, `mapX`, `normalizeX`, `serializeX`, `deserializeX`，按项目惯例选择。
 - 验证函数：返回布尔时用 `isValidX` / `canX`；抛错或收集错误时用 `validateX`。
 - 工厂函数：用 `create`, `build`, `new`, `make` 中项目已有的一个，不混用近义词。
+
+## 应用重命名
+
+用户同时要求修改代码库时，本 skill 只约束命名决策，执行仍遵循正常代码修改流程：
+
+1. 找到符号声明、全部可确认的调用点或引用，以及相关测试。
+2. 使用语言工具链或语义化重命名能力更新声明和引用，避免无边界的文本替换。
+3. 只有实际找到并修改目标符号、检查 diff，并运行相关测试、类型检查、构建或等价验证后，才能声称重命名完成。
+4. 工作区为空、代码库不可用或找不到目标声明时，状态是 blocked / 未应用；不能写成“无需修改，因此完成”。
 
 ## 输出格式
 
@@ -52,12 +65,12 @@ metadata:
 ```text
 推荐：<name>
 
-候选：
-- <name>：<适用语义>
-- <name>：<适用语义>
-
 理由：<为什么推荐这个名字>
-注意：<原名误导点或需要确认的上下文，可省略>
+注意：<原名误导点、上下文缺口或所用假设，可省略>
+
+候选（仅在存在真实语义分歧时）：
+- <name>：<适用语义>
+- <name>：<适用语义>
 ```
 
 批量改名时：
@@ -67,6 +80,8 @@ metadata:
 |------|--------|------|
 | ...  | ...    | ...  |
 ```
+
+批量结果默认每个符号只给一个推荐名；只有个别符号存在真实语义分歧时，才在表后补充该符号的候选和待确认条件。
 
 ## 质量门槛
 
@@ -79,9 +94,7 @@ metadata:
 [ ] 没有重复外层上下文
 [ ] 没有用宽泛后缀逃避语义判断
 [ ] 名字长度与作用域和 API 稳定性匹配
-[ ] 如果名字很难取，已指出职责或抽象问题
+[ ] 输入中已知的副作用已在理由中明确处理
+[ ] 已区分上下文不足与职责混杂
+[ ] 若用户要求实际改名，没有把命名建议冒充为已完成的代码修改
 ```
-
-## Related
-
-- `references/validation.md`
