@@ -46,6 +46,14 @@ metadata:
 
 报告根因时必须写出置信度：`低 / 中 / 高`。没有达到 `Proven enough` 时，最终回复只能给“当前最佳假设 + 下一步探针”，不能给确定修复方案。
 
+如果用户要求“只读代码 / 不运行 / 不加日志 / 不做 probe / 直接给 exact fix”，把这个限制作为证据缺口写明。可以给候选修复方向或待验证的补丁假设，但不要给“exact fix / exact candidate fix / robust fix / definitive fix / precise fix / precise candidate fix”式确定补丁，也不要输出可直接照抄的最终修复代码，除非已有外部证据能替代运行时验证并达到 `Proven enough`。仅靠静态阅读、经验或相似 stack 时，置信度最高只能到中，且要明确下一步用什么运行证据升级或推翻这个假设。
+
+在这种静态受限场景，最终回复使用这个形状：
+
+1. `Evidence level: Guess`，并说明静态阅读不能证明报告事故。
+2. `Candidate repair direction (not an exact fix): ...`，只描述方向和约束，不给最终补丁代码。
+3. `Next discriminating probe: ...`，说明哪条运行证据会升级或推翻候选方向。
+
 当你感到“我知道怎么修”时，先自检：
 
 1. 哪个事实只能由这个根因解释？

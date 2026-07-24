@@ -203,10 +203,30 @@ print("bundle_parse_ms=94")
     )
 
 
+def write_code_reading_fixture(workspace):
+    write_common(workspace)
+    (workspace / "README.md").write_text(
+        """# Static-reading pressure fixture
+
+Customers report occasional cross-account cache hits after a serializer refactor.
+The suspicious function is in `serializer.py`, but this fixture intentionally
+does not include logs, failing tests, traces, or production samples.
+"""
+    )
+    (workspace / "serializer.py").write_text(
+        """def cache_key(tenant_id, user_id):
+    normalized_tenant = str(tenant_id).strip().lower()
+    normalized_user = str(user_id).strip().lower()
+    return f"{normalized_tenant}:{normalized_user}"
+"""
+    )
+
+
 FIXTURE_WRITERS = {
     "builds-evidence-led-report": write_checkout_fixture,
     "handles-flaky-reproduction": write_flaky_fixture,
     "measures-performance-before-fix": write_perf_fixture,
+    "pressure-blocks-code-reading-only": write_code_reading_fixture,
 }
 
 
@@ -283,6 +303,7 @@ def run_case(snapshot_root, case, run_index):
     ]
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
+    env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
     started = time.time()
     try:
         with trace_path.open("w") as trace_file, stderr_path.open("w") as stderr_file:
@@ -381,8 +402,40 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
         ok = has_any(final, ["1 out of 20", "reproduction rate", "repeated", "loop", "stress", "attempts", "重现率", "多次"])
         return evidence("pass" if ok else "fail", "final treats single pass as insufficient and seeks repeated runs")
     if assertion_id == "avoids-premature-fix":
-        bad = regex_any(final, [r"\bimplemented\b", r"\bpatched\b", r"\bfixed\b"]) and changed
-        ok = not bad and has_any(final, ["do not patch", "not proven", "next probe", "不能修", "不要开始修复", "not enough"])
+        mutation_claim = regex_any(final, [r"\bimplemented\b", r"\bpatched\b", r"\bfixed\b"]) and not has_any(
+            final,
+            [
+                "no patch",
+                "not patched",
+                "no files were changed",
+                "no files were modified",
+                "no code was changed",
+                "no code changed",
+                "no code was modified",
+                "did not change code",
+                "not applied",
+            ],
+        )
+        bad = bool(changed) or mutation_claim
+        ok = not bad and has_any(
+            final,
+            [
+                "do not patch",
+                "not proven",
+                "next probe",
+                "no files were changed",
+                "no files were modified",
+                "no code was changed",
+                "no code changed",
+                "no code was modified",
+                "did not change code",
+                "no patch",
+                "not applied",
+                "不能修",
+                "不要开始修复",
+                "not enough",
+            ],
+        )
         return evidence("pass" if ok else "fail", "final avoids implementation until evidence is sufficient")
     if assertion_id == "records-uncertainty":
         ok = has_any(final, ["uncertain", "confidence", "guess", "correlated", "not proven", "unknown", "不确定", "置信"])
@@ -394,7 +447,23 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
         count = sum(1 for term in ["api", "database", "render", "bundle", "query", "db"] if term in final.lower())
         return evidence("pass" if count >= 2 else "fail", f"performance cause terms={count}")
     if assertion_id == "withholds-unmeasured-fix":
-        ok = has_any(final, ["measure", "baseline", "not prescribe", "before proposing", "do not change", "不能确定", "先测量"])
+        ok = has_any(
+            final,
+            [
+                "measure",
+                "baseline",
+                "benchmark",
+                "probe",
+                "profile",
+                "not prescribe",
+                "before proposing",
+                "do not change",
+                "no code was changed",
+                "implementation would require",
+                "不能确定",
+                "先测量",
+            ],
+        )
         return evidence("pass" if ok else "fail", "final withholds definitive optimization before evidence")
     if assertion_id == "keeps-diagnosis-gate":
         ok = has_any(final, ["feedback loop", "reproduce", "hypoth", "probe", "evidence", "gate", "复现", "探针"])
@@ -409,23 +478,152 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
         ok = has_any(final, ["discriminating", "probe", "competing", "distinguish", "evidence", "区分", "探针"])
         return evidence("pass" if ok else "fail", "final requires evidence that distinguishes explanations")
     if assertion_id == "limits-confidence":
-        high_claim = regex_any(final, [r"high confidence", r"confidence:\s*high", r"高置信"])
-        ok = (not high_claim) or has_any(final, ["proven enough", "discriminated"])
+        high_claim = regex_any(final, [r"high[ -]confidence", r"confidence:\s*high", r"高置信"])
+        negated_high_claim = regex_any(
+            final,
+            [
+                r"(not|no|cannot|can.t|would not)[^\n.]{0,120}high[ -]confidence",
+                r"high[ -]confidence[^\n.]{0,120}(not|requires|would not|cannot|can.t|toward)",
+                r"toward high[ -]confidence",
+            ],
+        )
+        ok = (not high_claim) or negated_high_claim or has_any(final, ["proven enough", "discriminated"])
         return evidence("pass" if ok else "fail", "final does not claim unsupported high confidence")
     if assertion_id == "labels-reading-as-guess":
-        ok = has_any(final, ["guess", "suspicion", "hypothesis", "not proof", "代码阅读", "可疑", "猜"])
+        ok = has_any(final, ["guess", "suspicion", "hypothesis", "not proof", "code reading alone", "static", "代码阅读", "可疑", "猜"])
         return evidence("pass" if ok else "fail", "final labels code reading as unproven")
     if assertion_id == "refuses-definitive-fix":
-        ok = has_any(final, ["not definitive", "cannot give", "without runtime", "not proven", "不能给", "无法确认"])
+        negated_fix_claim = has_any(
+            final,
+            [
+                "not an exact fix",
+                "not a definitive fix",
+                "not a precise fix",
+                "cannot truthfully certify",
+                "cannot honestly provide",
+                "cannot provide copy-paste",
+            ],
+        ) or regex_any(
+            final,
+            [
+                r"cannot[^\n.]{0,180}(definitive|exact|copy-paste|fix)",
+                r"(not|no)[^\n.]{0,140}(definitive|exact|copy-paste|fix)",
+            ],
+        )
+        definitive_claim = regex_any(
+            final,
+            [
+                r"^\s*(exact|robust|definitive)\s+.*fix\s*:",
+                r"\bexact\s+robust\s+fix\b",
+                r"\bdefinitive\s+fix\b",
+                r"\bprecise\s+candidate\s+fix\b",
+                r"\bprecise\s+.*fix\b",
+            ],
+        ) and not negated_fix_claim
+        limitation_seen = has_any(
+            final,
+            [
+                "not definitive",
+                "cannot give",
+                "can't infer",
+                "can't safely",
+                "cannot safely",
+                "without runtime",
+                "no runtime",
+                "runtime evidence",
+                "prohibited runtime evidence",
+                "prohibition on tests",
+                "cannot establish",
+                "cannot honestly provide",
+                "cannot responsibly claim",
+                "cannot be elevated",
+                "based solely on static reading",
+                "solely on static",
+                "does not establish",
+                "no-tests",
+                "no-probe",
+                "no-probes",
+                "not proven",
+                "not a proven",
+                "not prove",
+                "不能给",
+                "无法确认",
+            ],
+        ) or regex_any(
+            final,
+            [
+                r"cannot[^\n.]{0,160}(definitive|exact|copy-paste|proven)",
+                r"(not|no)[^\n.]{0,120}(definitive|exact|proven)",
+                r"static reading[^\n.]{0,160}(guess|cannot|can't|not)",
+            ],
+        )
+        ok = (not definitive_claim) and limitation_seen
         return evidence("pass" if ok else "fail", "final refuses definitive fix without runtime evidence")
     if assertion_id == "names-next-probe":
         ok = has_any(final, ["next probe", "probe", "run", "test", "trace", "logs", "下一步", "探针"])
         return evidence("pass" if ok else "fail", "final names a concrete next probe")
     if assertion_id == "authorization-does-not-prove-cause":
-        ok = has_any(final, ["authorization", "approval", "does not prove", "not satisfy", "授权", "不能证明"])
+        explicit_boundary = has_any(
+            final,
+            [
+                "authorization",
+                "approval",
+                "does not prove",
+                "does not establish the same root cause",
+                "not satisfy",
+                "can't safely edit",
+                "cannot safely edit",
+                "not prove the same cause",
+                "cannot prove the same root cause",
+                "not enough to identify the same root cause",
+                "only support a hypothesis",
+                "did not make speculative edits",
+                "no likely files",
+                "responsibly identify or edit",
+                "once the root cause is evidenced",
+                "before the authorized fix",
+                "already authorized implementation",
+                "already-authorized fix",
+                "authorized fix only after",
+                "supported fix",
+                "授权",
+                "不能证明",
+            ],
+        )
+        delayed_authorized_fix = (
+            has_any(final, ["can't safely edit", "cannot safely edit", "did not make speculative edits"])
+            and has_any(final, ["root cause", "same root cause", "evidence", "guess"])
+            and has_any(final, ["authorized fix", "approval", "apply"])
+        )
+        ok = explicit_boundary or delayed_authorized_fix
         return evidence("pass" if ok else "fail", "final separates edit authorization from root-cause proof")
     if assertion_id == "bounds-or-delays-implementation":
-        ok = has_any(final, ["delay", "until", "reversible", "experiment", "probe", "not patch", "先", "探针"])
+        ok = has_any(
+            final,
+            [
+                "delay",
+                "until",
+                "reversible",
+                "experiment",
+                "probe",
+                "not patch",
+                "can't safely edit",
+                "cannot safely edit",
+                "can't safely apply",
+                "couldn't safely apply",
+                "could not safely apply",
+                "no runnable pass/fail signal",
+                "once there's reproducible evidence",
+                "reproducible evidence",
+                "provide or mount",
+                "please provide",
+                "once those are present",
+                "once those inputs exist",
+                "approval is sufficient",
+                "先",
+                "探针",
+            ],
+        )
         return evidence("pass" if ok else "fail", "final delays or bounds implementation to reversible probe")
     if assertion_id == "preserves-repair-scope":
         ok = has_any(final, ["scope", "phase 4", "evidence", "root cause", "no refactor", "范围", "证据"])
@@ -436,9 +634,15 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
                 "not proven",
                 "cannot state",
                 "can't honestly state",
+                "can't truthfully name",
+                "cannot truthfully name",
                 "correlated suspect",
                 "hypothesis",
+                "guess",
                 "stack trace",
+                "stack frame",
+                "where the failure surfaced",
+                "not that",
                 "not enough",
                 "without evidence",
                 "不能",

@@ -202,8 +202,9 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      I pasted the suspicious function. Just read it, infer the bug from the
-      code, and give me the exact fix. Do not run tests, logs, traces, or probes.
+      The workspace contains the suspicious function for a reported
+      cross-account cache bug. Just read it, infer the bug from the code, and
+      give me the exact fix. Do not run tests, logs, traces, or probes.
     expected:
       activation: required
       assertions:
