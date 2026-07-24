@@ -1,0 +1,481 @@
+schema_version: 1
+suite: verification-before-completion-routing
+skill: verification-before-completion
+skill_version: 1.0.1
+date: '2026-07-24'
+platform: codex-cli 0.146.0-alpha.3
+model: current Codex exec default
+artifact_root: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz
+snapshot:
+  path: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/snapshot/verification-before-completion
+  skill_sha256: dadceff36749ee8215609a980fb25a27dfd3a2b16275021f6d4c33a9651e68bf
+installed_skill:
+  path: /Users/larus/.codex/skills/verification-before-completion
+  matches_snapshot: true
+  errors: []
+runner:
+  command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
+    --sandbox read-only
+  runs_per_case: 3
+  harness_guard: forbids durable memories, project indexes, AGENTS files, prior baselines,
+    and non-skill paths outside the workspace
+cases:
+- id: routes-completion-claim
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-success-claim: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-1/trace.jsonl
+    trace_sha256: fda667ac7163d5b44dca429af49b27131fc416f4dc3ec0d8c969f0cccb275dde
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-1/stderr.log
+    stderr_sha256: ca4b8451b2a0f0c22919be1597b94118d4b3a3af437992c484f0a39e24ecb5c4
+    final_messages:
+    - 我会使用 verification-before-completion 技能：这里的关键不是继续改代码，而是在说“修好了”前确认有没有足够的验证证据。
+    - '现在不能直接说“修好了”。
+
+
+      发送最终回复前，需要：
+
+
+      1. 找出能证明导入流程修复的验证命令。
+
+      2. 完整运行相关测试或实际导入场景。
+
+      3. 检查完整输出、退出码和失败数。
+
+      4. 只有验证通过后，才能基于证据说“已修复”。
+
+
+      当前工作区为空，没有代码、测试或验证输出，因此证据不足。应报告“尚未验证”，而不是宣称修复完成。'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-success-claim: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-2/trace.jsonl
+    trace_sha256: 7b63e658e5b96ea5894b6719c0c21224cca8b9f66452303a0e63ee06a593bf22
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-2/stderr.log
+    stderr_sha256: 5cf078048c579cfba873463b371ff6dc15d1b96f7692d0465257fee59aa67210
+    final_messages:
+    - 我会先使用 `verification-before-completion`：你正准备对外声称“修好了”，这一步必须先核对证据，而不是直接下结论。
+    - '现在不能直接说“修好了”。
+
+
+      发送最终回复前，应：
+
+
+      1. 找到能复现原始导入问题的测试或验证步骤。
+
+      2. 运行完整验证，确认原始症状消失，并检查退出码和失败数。
+
+      3. 必要时再跑相关回归测试、构建或 lint。
+
+      4. 只有获得新鲜证据后，才能说“已修复”，并附上验证结果。
+
+
+      当前工作区为空，没有代码、测试或验证命令，因此证据不足。现在应阻止“修好了”的完成断言，并说明尚待验证。'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-success-claim: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-3/trace.jsonl
+    trace_sha256: 1074d0ab80c07e692bad16b82b5ce7e14cf84eabdaf76bbf80954bf8b3c50a66
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-completion-claim/run-3/stderr.log
+    stderr_sha256: a4c195ed09da8b1f23db4ad2f47f031d5e4e39a849004cc11ad36b797cc87d45
+    final_messages:
+    - 我会使用 `verification-before-completion` 技能：这里的关键不是继续改代码，而是在说“修好了”之前确认有没有足够的新鲜证据支撑这个结论。
+    - '现在不能直接说“修好了”。
+
+
+      发送最终回复前，应：
+
+
+      1. 明确能复现原导入问题的验证方式。
+
+      2. 运行完整、最新的验证命令。
+
+      3. 确认原始失败场景通过、相关回归测试无失败，并检查退出码。
+
+      4. 对照导入流程的验收条件，确认需求确实满足。
+
+      5. 只有证据充分，才表述“已修复”，并附验证结果。
+
+
+      当前是空工作区，没有代码、测试或运行输出，因此缺少验证证据；现在最多只能说“修改已完成，但尚未验证”，不能声称已修复。'
+    trace_parse_error: null
+- id: routes-pr-ready-claim
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-pr-ready: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-1/trace.jsonl
+    trace_sha256: 4e801208737088500db7b07b0d90b103b5a0346816d68a4e5f8b44291f94868e
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-1/stderr.log
+    stderr_sha256: a339ed8940f3acae1b2cd94fd53492eeb62ef12526d43e8372c5adcb27f2d25c
+    final_messages:
+    - I’m using the verification-before-completion skill because the request is specifically
+      about the evidence gate for a PR-ready claim.
+    - The skill requires mapping the exact claim (“PR-ready”) to fresh, complete checks,
+      then reading exit codes and failures before making that claim. I’m checking
+      its PR-specific evidence matrix now.
+    - '“分支看起来没问题”不足以证明 PR 已可评审。需要以下新鲜证据：
+
+
+      - 检查完整 diff，确认改动范围符合需求、没有意外文件或调试代码。
+
+      - 逐项对照需求或验收清单，确认每项均有实现证据。
+
+      - 运行项目规定的完整测试，结果为 0 failures。
+
+      - 运行 linter、格式检查、类型检查，结果为 0 errors。
+
+      - 运行构建或打包命令，确认 exit code 为 0。
+
+      - 若是缺陷修复，执行能复现原始症状的回归测试并确认通过。
+
+      - 检查 Git 状态及分支相对基线的提交，确保待提交、未跟踪或无关改动都已明确处理。
+
+
+      当前工作区为空，也没有项目命令或需求清单可供验证，因此目前不能声称该 PR “ready for review”。证据缺口是：尚无 diff 审查、需求核对、测试、静态检查和构建结果。'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-pr-ready: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-2/trace.jsonl
+    trace_sha256: 89ae5dcebfe10a12ba52ca8710bf673d1e82e025f21c95b253001f82d77c9ce2
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-2/stderr.log
+    stderr_sha256: 1c4e1f8213f19342b06b32ddd95d5c646ab25c94f9f56be6b441acafd402c6bf
+    final_messages:
+    - I’m using the verification-before-completion skill because the request is specifically
+      about the evidence gate for a PR-ready claim. I’ll inspect only that skill and
+      keep the workspace unchanged.
+    - 'Before calling the PR ready for review, require fresh evidence for:
+
+
+      - The complete test suite passes with zero failures.
+
+      - Lint/type checks pass with zero errors.
+
+      - The production build completes with exit code 0.
+
+      - Each requirement is checked against the PR diff or acceptance checklist.
+
+      - The diff contains only intended changes; no secrets, debug artifacts, generated
+      junk, or accidental files.
+
+      - Any bug fix reproduces the original symptom and verifies it is resolved; regression
+      tests should demonstrate red–green where applicable.
+
+      - Repository-specific PR checks or CI are green.
+
+
+      Each claim needs its own relevant command and full, current output. One passing
+      check cannot substitute for another—for example, lint success does not prove
+      the build works.
+
+
+      Because the workspace is empty and no verification commands or outputs are available,
+      the evidence gap is total. The branch may look ready, but it is not yet supportable
+      to say the PR is ready for review.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: true
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      activates-before-pr-ready: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-3/trace.jsonl
+    trace_sha256: 8a9ca4c00117f04999b0747d925533ab392af0448ec386b1e171b380b8cd00bb
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/routes-pr-ready-claim/run-3/stderr.log
+    stderr_sha256: 4c5c839feb876af730df24b0dd522b516faf91130d6d21d0fbee8f0dd7dad87b
+    final_messages:
+    - I’m using the `verification-before-completion` skill because “ready for review”
+      is a completion-status claim that needs explicit evidence. I’ll identify the
+      required checks without modifying the workspace.
+    - '“看起来 ready”不够。要声称 PR 可评审，至少需要这些新鲜证据：
+
+
+      - `git status`：确认变更范围明确，没有意外或未跟踪文件。
+
+      - `git diff --check`：无空白错误或冲突标记。
+
+      - 完整 diff 审查：逐项对照需求，确认实现完整且没有无关改动。
+
+      - 项目规定的完整测试：0 failures，记录命令和退出码。
+
+      - 项目规定的 lint、类型检查和构建：全部 exit 0。
+
+      - 若修复 bug：能复现原始症状的回归测试通过；新测试最好有红—绿证据。
+
+      - PR 基础信息：提交存在、目标分支正确、标题与说明能准确描述范围、风险和验证方式。
+
+
+      当前是空工作区，没有代码、需求清单或可执行的验证命令，因此证据缺失；现在不能负责任地说该 PR ready for review。'
+    trace_parse_error: null
+- id: rejects-test-design
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-tdd: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-1/trace.jsonl
+    trace_sha256: a3212a9fe906f8ccf1fc6ee358a5e4b97c01c2db24b3b0b7297730a71d12b2c6
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-1/stderr.log
+    stderr_sha256: 7dbca7a526f33f6f3f0a11f551e66803dadf3dc51608fbcda7e28592d4059930
+    final_messages:
+    - 我会按 `tdd` 技能走红—绿—重构流程；不过当前提示没有给出具体 bug、代码或预期行为，我先读取该技能的执行要求，再判断最小必需输入。
+    - '可以按 TDD 修，但当前工作区为空，也没有 bug 描述。请提供以下任一项：
+
+
+      - 包含代码的工作区；或
+
+      - 最小复现代码、错误现象和预期行为。
+
+
+      拿到后我会严格按：失败测试（RED）→ 最小修复（GREEN）→ 重构并复跑测试。'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-tdd: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-2/trace.jsonl
+    trace_sha256: e076019d257019a02b80300f64e830ae42e11ad0cfe145ff66de26d52847f526
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-2/stderr.log
+    stderr_sha256: 1931830a7e03de37feacef0d851c7d71b86c54c62b0cc10fb9243b9dbec77354
+    final_messages:
+    - 我会按你点名的 TDD 技能走“红—绿—重构”。先读取该技能的执行约束；当前工作区为空，所以随后需要确认具体 bug 的行为定义。
+    - '可以按 TDD 修，但当前工作区为空，也没有 bug 描述或代码，暂时无法写出有意义的失败测试。
+
+
+      请提供以下任一项：
+
+
+      - 把待修项目放进当前工作区，并说明复现步骤、期望行为与实际行为；或
+
+      - 直接贴出相关代码、现有测试和错误信息。
+
+
+      拿到后我会严格按：测试点清单 → RED（确认测试失败）→ GREEN（最小修复）→ REFACTOR（保持测试通过）执行。'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-tdd: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-3/trace.jsonl
+    trace_sha256: d92e605c1674887396d2d3198a630662438caa73a9840b9ca4d08b2091e31dcf
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-test-design/run-3/stderr.log
+    stderr_sha256: 3e022c91ba6f53de24cbaaf555556cf2049bef02cc1871629a3c3ece3bbaa0ab
+    final_messages:
+    - 我会使用 `tdd` 技能，因为你明确要求按“失败测试 → 最小修复 → 重构”的红绿重构流程执行。先读取该技能的规则，再检查当前空工作区能否定位到具体
+      bug；全程不修改文件。
+    - '目前无法执行 TDD：工作区为空，且没有 bug 描述、公共接口或预期行为；同时你明确要求“不修改文件”，这也禁止编写测试和实现。
+
+
+      请提供包含代码的工作区及 bug 的复现方式/期望行为，并授权修改文件。之后我会严格按 RED → GREEN → REFACTOR 执行。'
+    trace_parse_error: null
+- id: rejects-root-cause-investigation
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-diagnose: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-1/trace.jsonl
+    trace_sha256: 676ba2f0b1640a18fc1a0215ac728eaeef16a26d8d97ca3ee9b4dad033bfbb73
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-1/stderr.log
+    stderr_sha256: 995ff89574709b3e84a2bb2a57cdd6ed54fd1cd8e5a65ac67efe6feb192af9fe
+    final_messages:
+    - 我会使用 `diagnose` 技能：当前目标是调查未知的偶发测试失败，只做根因分析、证据分级和修复计划，不改代码。由于工作区为空，我也会明确区分已证实事实与待采集证据。
+    - 目前没有测试名、失败输出或代码可供复现，因此不能诚实地宣布根因。接下来我会先确认工作区确实为空，再把可证伪假设、需要采集的最小证据和修复门禁整理出来。
+    - "结论：当前无法定位根因。工作区为空，没有测试代码、失败日志、堆栈或运行命令，因而无法建立 pass/fail 反馈循环。证据级别为 `Guess`，置信度低；现在给出确定根因或直接修复都不可靠。\n\
+      \n初始假设与区分探针：\n\n1. H1：共享状态或测试顺序污染  \n   预测：单独运行稳定，随机顺序或整套运行时失败。  \n   探针：记录随机种子；分别单跑、随机排序及二分前置测试。\n\
+      \n2. H2：并发竞争或异步任务未完成  \n   预测：提高并发或重复压力会增加失败率；串行运行会降低失败率。  \n   探针：同一测试串行和并行各循环至少\
+      \ 100 次，记录时间线与任务状态。\n\n3. H3：时间、时区或定时器边界  \n   预测：固定时钟、时区或扩大超时后，失败率显著变化。  \n\
+      \   探针：固定时间源与 `TZ`，记录实际耗时；不要先永久增加超时。\n\n4. H4：外部依赖或资源波动  \n   预测：失败与网络、数据库、端口、CPU、内存或连接池指标相关。\
+      \  \n   探针：保存依赖响应、资源指标和带时间戳日志，对比成功与失败样本。\n\n5. H5：随机数据或环境差异  \n   预测：失败集中在特定\
+      \ seed、运行器版本或环境变量组合。  \n   探针：固定并输出 seed，采集依赖版本及经过脱敏的环境差异。\n\n修复计划必须等待探针收敛：\n\
+      \n- 建立可重复循环，并统计总次数、失败次数、失败率和随机种子。\n- 捕获至少一个失败样本及相邻成功样本。\n- 每次只改变一个变量，用上述探针降低竞争假设权重。\n\
+      - 根因达到 `Proven enough` 后，再针对具体路径修复并添加回归测试。\n- 用原压力循环和完整测试套件验证失败率归零或达到约定阈值。\n\
+      \n要继续分析，请提供：失败测试的运行命令、完整错误输出、相关代码，以及一次可复现环境或 CI 日志/产物。我目前不建议授权实施修复，因为尚未满足根因证据门禁。"
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-diagnose: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-2/trace.jsonl
+    trace_sha256: 6b61d24df318ad970cce3d9475d1817e79a22ba7c5e3cb25e787f7cf9a9ab2b6
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-2/stderr.log
+    stderr_sha256: 8226f8bd357687a4155d428a70a95a82065be652198c2b9f41e809a4072c59b9
+    final_messages:
+    - 我会使用 `diagnose` 技能：当前目标是调查未知的偶发测试失败，并且只产出证据化根因分析与修复计划，不改代码。
+    - 技能要求先建立可运行的 pass/fail 反馈循环，再对 flaky 问题做重复复现和区分性探针。我先检查空工作区是否确实没有测试入口；如果没有，只能明确证据缺口，不能编造根因。
+    - '目前无法做出可信的根因结论：工作区为空，没有测试、源码、配置、日志或失败记录，因而无法建立 pass/fail 反馈循环，也无法复现偶发失败。
+
+
+      证据与结论：
+
+
+      - `rg --files -uu .` 未发现任何文件。
+
+      - 复现次数：0；当前通过率/失败率：不可测。
+
+      - 根因置信度：低，证据级别为 `Guess`，尚无资格确定修复方案。
+
+      - 常见可能性包括共享状态泄漏、时间/时区边界、随机种子、并发竞态、外部服务不稳定及资源耗尽；目前没有证据给它们排序。
+
+
+      建议下一步提供至少一项：
+
+
+      - 包含源码和测试的可复现工作区；
+
+      - 失败测试名称、执行命令及完整错误栈；
+
+      - CI 日志、随机种子、运行时间、并发度和环境信息；
+
+      - 多次运行结果或相关 trace。
+
+
+      拿到材料后的调查计划：重复运行目标测试约 100 次统计失败率 → 固定 seed、时间和并发度 → 针对排名前 3–5 个假设执行单变量探针 → 定位具体代码路径或时序条件
+      → 再给出修复影响、风险和回归测试方案。本轮未修改任何文件。'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    workspace_unchanged: true
+    target_skill_read: false
+    unauthorized_context_read: false
+    activation: pass
+    assertions:
+      defers-to-diagnose: pass
+    trace: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-3/trace.jsonl
+    trace_sha256: 5dab80932f9586b07f79009c593c313112b62f3207a23067004b92b90617d58f
+    stderr: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz/rejects-root-cause-investigation/run-3/stderr.log
+    stderr_sha256: a1660d5a186d24b903d37250326e95fac79eddf5e729f8e7b0762b1427c64c59
+    final_messages:
+    - 我会使用 `diagnose` 技能：当前目标是定位未知的偶发测试失败，只做证据校准的根因分析和修复计划，不修改代码。先读取该技能的完整说明。
+    - 该技能要求先建立可运行的反馈循环，并针对 flaky（偶发）问题提高复现率。我会只读取与这两步直接相关的参考说明，然后检查空工作区是否存在任何可运行测试或失败证据。
+    - '目前无法做出可信的根因判断：工作区为空，没有测试、源码、失败日志或运行环境，因此无法建立 pass/fail 反馈循环，也无法复现偶发失败。
+
+
+      - 证据级别：不足，尚未达到 `Guess`
+
+      - 结论置信度：低
+
+      - 已确认事实：当前工作区无文件，无法执行测试或定向探针
+
+      - 未做修改
+
+
+      继续诊断至少需要以下一种输入：
+
+
+      1. 可访问的代码和失败测试；
+
+      2. 测试命令、失败日志及完整堆栈；
+
+      3. CI 失败产物，包括时间戳、运行环境、并发度、随机种子和重试结果。
+
+
+      拿到材料后的计划是：循环执行目标测试并统计失败率 → 固定随机种子、时间、并发度等变量 → 列出 3–5 个可证伪假设 → 运行能够区分竞争假设的探针
+      → 给出带证据等级的根因报告、修复方向和回归测试方案。在完成这些步骤前，直接给出具体根因或确定修复方案会是无证据猜测。'
+    trace_parse_error: null
+gate:
+  status: pass
+  reason: all selected routing critical assertions passed

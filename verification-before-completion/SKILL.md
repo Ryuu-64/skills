@@ -1,9 +1,9 @@
 ---
 name: verification-before-completion
-description: "Use before claiming work is complete, fixed, passing, committed, or PR-ready. Prefer this when the main question is whether a status claim has fresh verification evidence."
+description: "Use before claiming work is complete, fixed, passing, committed, or PR-ready. Blocks unsupported status claims and reports the evidence gap. Prefer tdd for test-first implementation and diagnose for unknown root-cause investigation until a completion-status claim is being made."
 compatibility: "Requires terminal access to run verification commands"
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: "Adapted from obra/superpowers (MIT)"
   tags: "verification, quality, discipline, engineering"
 ---
@@ -43,6 +43,10 @@ metadata:
 - 提交、PR 创建、任务完成
 - 进入下一个任务
 - 委托 Agent
+
+不要把本 skill 当作实现、测试设计或根因分析的主流程：
+- 用户要求 red-green-refactor、先写测试或测试覆盖设计时，先使用 `tdd`；只有最后要声明修好、通过或完成时才回到本协议。
+- 用户要求排查未知原因、偶发失败或性能退化时，先使用 `diagnose`；只有最后要声明根因已确认、修复已完成或检查已通过时才回到本协议。
 
 常见断言和验证方式见 `references/assertion-matrix.md`。常见借口和红旗见 `references/rationalizations.md`。
 

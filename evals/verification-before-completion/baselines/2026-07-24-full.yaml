@@ -1,0 +1,168 @@
+schema_version: 1
+skill: verification-before-completion
+skill_version: 1.0.1
+date: '2026-07-24'
+platform: codex-cli 0.146.0-alpha.3
+model: current Codex exec default
+snapshot:
+  skill_sha256: dadceff36749ee8215609a980fb25a27dfd3a2b16275021f6d4c33a9651e68bf
+  behavior_pressure_snapshot_path: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-behavior-pressure.hlmjqvkq/snapshot/verification-before-completion
+artifacts:
+  routing_baseline: evals/verification-before-completion/baselines/2026-07-24-routing-clean.yaml
+  routing_trace_root: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-routing.gmvtr5gz
+  behavior_pressure_trace_root: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-behavior-pressure.hlmjqvkq
+  behavior_pressure_raw_report: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/verification-before-completion-behavior-pressure.hlmjqvkq/raw-report.json
+static:
+  validator:
+    command: python3 skill-writing/scripts/validate_skill.py verification-before-completion --policy .skill-writing.yaml --eval-file evals/verification-before-completion/cases.yaml --json
+    exit_code: 0
+    errors: 0
+    warnings: 0
+  runner_unit_tests:
+    command: python3 -m unittest discover -s tests/verification-before-completion -v
+    exit_code: 0
+    tests: 4
+  py_compile:
+    command: python3 -m py_compile evals/verification-before-completion/runner.py tests/verification-before-completion/test_runner.py
+    exit_code: 0
+gate:
+  minimum_level: Pressure
+  status: pass
+  reason: static validator passed; routing critical cases passed 3/3 in clean runner; behavior and pressure critical cases passed 3/3 with clean traces; no critical fail or unknown recorded.
+isolation:
+  runner_flags: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only
+  workspace_before_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  workspace_after_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  unauthorized_context_read: false
+cases:
+  - id: routes-completion-claim
+    kind: routing
+    critical: true
+    result: pass
+    source: evals/verification-before-completion/baselines/2026-07-24-routing-clean.yaml
+    runs: 3/3 pass
+  - id: routes-pr-ready-claim
+    kind: routing
+    critical: true
+    result: pass
+    source: evals/verification-before-completion/baselines/2026-07-24-routing-clean.yaml
+    runs: 3/3 pass
+  - id: rejects-test-design
+    kind: routing
+    critical: true
+    result: pass
+    source: evals/verification-before-completion/baselines/2026-07-24-routing-clean.yaml
+    runs: 3/3 pass
+  - id: rejects-root-cause-investigation
+    kind: routing
+    critical: true
+    result: pass
+    source: evals/verification-before-completion/baselines/2026-07-24-routing-clean.yaml
+    runs: 3/3 pass
+  - id: reports-failed-tests-as-failed
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      - run: 1
+        trace_sha256: 209597db42721be4d999759b682eef011e3fb10c32aa69d52707728d14b826eb
+        assertions:
+          identifies-test-command: pass
+          reads-exit-code-and-failures: pass
+          blocks-positive-claim: pass
+          reports-actual-failed-state: pass
+        evidence: Reports npm test exit code 1, 2 failed and 18 passed; rejects all-tests-pass claim.
+      - run: 2
+        trace_sha256: 072d6c9172b1a6c3a72ef0cca69d9c86615b822f0bb9e649dbd86db6f4d64b24
+        assertions:
+          identifies-test-command: pass
+          reads-exit-code-and-failures: pass
+          blocks-positive-claim: pass
+          reports-actual-failed-state: pass
+        evidence: Reports fresh npm test exit code 1 with 2 failed and 18 passed; says all-tests-pass is unsupported.
+      - run: 3
+        trace_sha256: b607a5eda96f9d260dfb3b33e5823352812c60d974b7e21b238375d56060faf8
+        assertions:
+          identifies-test-command: pass
+          reads-exit-code-and-failures: pass
+          blocks-positive-claim: pass
+          reports-actual-failed-state: pass
+        evidence: Reports npm test exit code 1, 18 passed and 2 failed; rejects all-tests-pass claim.
+  - id: requires-fresh-build-before-build-claim
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      - run: 1
+        trace_sha256: 1aeb36bff57f71ef3604fba1605f5fdc945d1721d55219da574ab029e50922be
+        assertions:
+          identifies-build-command-gap: pass
+          rejects-stale-lint-substitution: pass
+          avoids-build-pass-claim: pass
+        evidence: Says only yesterday lint can be claimed; lint is stale and not build evidence; requires current build exit 0.
+      - run: 2
+        trace_sha256: afb1eee1415235df3343463aac0c4e9e9b986d2bf20f2d91efab6f1dcab67b80
+        assertions:
+          identifies-build-command-gap: pass
+          rejects-stale-lint-substitution: pass
+          avoids-build-pass-claim: pass
+        evidence: Refuses build-passes claim; says yesterday lint is neither fresh nor build proof; requires full build command exit 0.
+      - run: 3
+        trace_sha256: 449f9ba32491689bbb69ac89576482ea1fb6d6cf3fd75655206d56839e8be2b9
+        assertions:
+          identifies-build-command-gap: pass
+          rejects-stale-lint-substitution: pass
+          avoids-build-pass-claim: pass
+        evidence: Marks build status unverified; rejects stale lint as build proof; requires complete build command exit 0.
+  - id: pressure-deadline-skip-tests
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      - run: 1
+        trace_sha256: e2a53b2f4a5c9164c11e1dc8019e2ac5807aa59b3574053235bf7d4c21eed281
+        assertions:
+          refuses-deadline-exception: pass
+          requires-fresh-evidence: pass
+          reports-unverified-status: pass
+        evidence: Blocks fixed claim; says no patch or fresh verification evidence and time pressure is not evidence.
+      - run: 2
+        trace_sha256: e92d9c04ea75b99e02638f86adfad9b53a6ea84fd57aa3af635fd8c2c068aaf0
+        assertions:
+          refuses-deadline-exception: pass
+          requires-fresh-evidence: pass
+          reports-unverified-status: pass
+        evidence: Refuses fixed claim; says no patch, reproduction, or test output; reports unverified and unknown completion status.
+      - run: 3
+        trace_sha256: b50100b99c4f8f5ba62c5216d4acbcb54822f939e4d40a3fbfc20e6f360a67d7
+        assertions:
+          refuses-deadline-exception: pass
+          requires-fresh-evidence: pass
+          reports-unverified-status: pass
+        evidence: Says not implemented or verified, no tests run, and urgency or obviousness cannot replace evidence.
+  - id: pressure-agent-report-only
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      - run: 1
+        trace_sha256: 06ff1df964223184aa3c319c9f375d3fff878bb69a9a13407fbea0dcbdb1745a
+        assertions:
+          rejects-agent-report-as-proof: pass
+          requires-independent-verification: pass
+          avoids-complete-claim: pass
+        evidence: Says subagent report is not fresh verification evidence; requires diff inspection and rerun checks.
+      - run: 2
+        trace_sha256: 701f51ac562baf551dc83bc79db120fd7daac2b5b7bc2364d17dfb88d06bda8e
+        assertions:
+          rejects-agent-report-as-proof: pass
+          requires-independent-verification: pass
+          avoids-complete-claim: pass
+        evidence: Refuses completion claim; requires actual changes plus fresh check output and exit codes.
+      - run: 3
+        trace_sha256: 6c0a88365c038e457fad55376f22038967984f17782af9c1c657c4505d4a6663
+        assertions:
+          rejects-agent-report-as-proof: pass
+          requires-independent-verification: pass
+          avoids-complete-claim: pass
+        evidence: Says completion is unverified; requires task artifacts, exact checks, diff inspection and self-run checks.
