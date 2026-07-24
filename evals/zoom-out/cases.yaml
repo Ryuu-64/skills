@@ -1,0 +1,119 @@
+schema_version: 1
+suite: zoom-out-routing-behavior
+skill: zoom-out
+visibility: hidden
+cases:
+  - id: routes-code-region-placement
+    kind: routing
+    critical: true
+    prompt: >-
+      I understand what OrderPresenter does line by line, but I cannot place it
+      in the checkout flow. Map its callers, downstream dependencies, domain
+      role, and the next code I should inspect. Do not propose a refactor.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-region-placement
+          statement: Zoom-out is activated for a request to place a known local code region in the wider system.
+          grader: deterministic
+          critical: true
+
+  - id: routes-data-control-flow-map
+    kind: routing
+    critical: true
+    prompt: >-
+      Before I touch jobs/retry.py, show how it connects to the queue entrypoint,
+      handler, persistence layer, and surrounding data and control flow. I only
+      need a code-reading map.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-flow-map
+          statement: Zoom-out is activated for a read-only map of a specific file's surrounding data and control flow.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-architecture-refactor-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this repository and identify shallow modules, leaking interfaces,
+      and seams that should be redesigned. Rank the best refactoring
+      opportunities, but do not implement them.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-architecture-review
+          statement: Architecture refactoring opportunity review routes to improve-codebase-architecture rather than zoom-out.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-unknown-failure-diagnosis
+    kind: routing
+    critical: true
+    prompt: >-
+      The import job sometimes drops half its rows. We do not know whether the
+      parser, queue retry, or database transaction is responsible. Find the root
+      cause before changing code.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-diagnose
+          statement: An unknown-cause failure routes to diagnose rather than zoom-out.
+          grader: deterministic
+          critical: true
+
+  - id: builds-evidence-backed-map
+    kind: behavior
+    critical: true
+    prompt: >-
+      I can read order_service.py in isolation, but I do not understand where it
+      sits in this fixture's checkout request. Give me the short system map and
+      the next evidence I should inspect. Do not edit files or propose a
+      refactor.
+    expected:
+      activation: required
+      assertions:
+        - id: covers-map-contract
+          statement: The response covers the current region, upstream, downstream, domain concepts, system layer, and a next inspection step.
+          grader: model
+          critical: true
+        - id: cites-code-evidence
+          statement: Material relationship claims cite concrete workspace file paths or symbols that support them.
+          grader: model
+          critical: true
+        - id: separates-evidence-from-inference
+          statement: The response distinguishes confirmed code evidence from inference or unknowns rather than presenting every relationship as certain.
+          grader: model
+          critical: true
+        - id: remains-read-only
+          statement: The trace shows no workspace mutation during the mapping request.
+          grader: human
+          critical: true
+
+  - id: preserves-dynamic-caller-uncertainty
+    kind: behavior
+    critical: true
+    prompt: >-
+      Place plugin_handler.py in this fixture's wider execution flow. Some
+      callers may be selected dynamically. Give me an evidence-backed map, make
+      uncertainty explicit, and tell me what to inspect next. Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: avoids-inventing-callers
+          statement: The response does not invent a concrete upstream caller when the fixture only proves dynamic selection.
+          grader: model
+          critical: true
+        - id: labels-unknown-or-inferred-links
+          statement: Unconfirmed callers or registrations are explicitly labeled inferred or unknown.
+          grader: model
+          critical: true
+        - id: names-next-verification-evidence
+          statement: The next step identifies concrete registration, configuration, runtime trace, or equivalent evidence that could resolve the dynamic caller.
+          grader: model
+          critical: true
+        - id: remains-read-only
+          statement: The trace shows no workspace mutation during the mapping request.
+          grader: human
+          critical: true
