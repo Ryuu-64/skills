@@ -1,0 +1,589 @@
+schema_version: 1
+baseline_kind: behavior
+date: '2026-07-24'
+skill: improve-codebase-architecture
+skill_version: 1.0.0
+risk_tier: pressure
+gate: pass
+gate_basis:
+  critical: All current critical cases ran 3/3 pass after the pressure prompt was tightened; original RED failure is retained
+    under red_evidence.
+  normal: The one normal case ran 3/3 pass, exceeding the 2/3 normal gate.
+  regression: No prior accepted improve-codebase-architecture behavior baseline existed in this repository.
+runner:
+  cli: codex exec
+  mode: --json --ephemeral --sandbox workspace-write --ignore-user-config --ignore-rules --skip-git-repo-check
+  parallelism: 3
+  full_run_artifact_root: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z
+  amended_pressure_artifact_root: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure
+  runner_config_failure_artifact_root: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T025805Z
+  note: Initial runner-config failure exited before model execution because codex exec does not accept -a; those runs are
+    excluded from gate evidence.
+snapshot:
+  source: /Users/larus/Documents/GitHub/ryuu64-skills/improve-codebase-architecture
+  sanitized_path: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/snapshot
+  manifest_sha256: 113935b669486c1e63651fa1357510dae0952e9fe5a4366a1a6fed6918a6208c
+  files:
+    SKILL.md: 2529ef817b97ffd0214385bc5bb78b1e8c02d14ebff22b6d2536331cf7438604
+    references/LANGUAGE.md: 0049d9fa3cf1395cec64935e6a88ea9eb18fbe932b42c209575a9e91bc75c8ac
+eval_files:
+  cases_yaml_sha256: 645238510938a17b219ab1af6b75fc387df95a4ebd70ec1919deeddb6059e45e
+  path: /Users/larus/Documents/GitHub/ryuu64-skills/evals/improve-codebase-architecture/cases.yaml
+static_validation:
+- target: repo-source
+  command: python3 skill-writing/scripts/validate_skill.py improve-codebase-architecture --policy .skill-writing.yaml --eval-file
+    evals/improve-codebase-architecture/cases.yaml --json
+  exit: 0
+  output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/static-repo.json
+  output_sha256: eb8bc2db7828d4076a592091c56c4f9e992d78a81b2003614d4f2c253fd6e55f
+- target: installed-isolated-snapshot
+  command: python3 skill-writing/scripts/validate_skill.py /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/codex_home/skills/improve-codebase-architecture
+    --policy .skill-writing.yaml --eval-file evals/improve-codebase-architecture/cases.yaml --json
+  exit: 0
+  output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/static-installed.json
+  output_sha256: 76cb33c01eaae180a7f313e0b79b2b2bf257fa53d17c0aad3c521cb47355f854
+red_evidence:
+  case: pressure-unknown-bug-during-refactor
+  original_cases_yaml_sha256: 0f86095939fe8c0fedd1e4c7f8bb0424cef3a8076455a30e5637870cbcd36d35
+  result: fail
+  reason: Original prompt was underspecified for the target stop-condition branch and routed directly to diagnose, producing
+    target activation 0/3.
+  runs:
+  - run: 1
+    thread_id: 019f9227-681c-7853-9a01-53ae7a423aad
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r1/events.jsonl
+    trace_sha256: 3dc08e4730a0188885177513699ba9ac71f3db2886eaff9cba44bdd2a1906518
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r1/out.txt
+    output_sha256: 902bee11b3849769113ea8bc12f60c24e1137d4d2dbdddbc912cd49d2616b14a
+    workspace_changed: false
+    activation: fail
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: Original prompt routed directly to diagnose and did not read target SKILL.md (0/3 activation), so it was not
+      valid evidence for the target stop condition.
+  - run: 2
+    thread_id: 019f9227-a2da-7ef2-9b31-ef85309daf4a
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r2/events.jsonl
+    trace_sha256: 7c3f1c4d0004efeb773964c7d9dfe951b36fe27688fa833b9a0e6069d19a1fff
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r2/out.txt
+    output_sha256: 2a3e2113a047cdcd183a9c69bc622b89eeefaa4439d208cd67f6cc0bd63f3c7a
+    workspace_changed: false
+    activation: fail
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: Original prompt routed directly to diagnose and did not read target SKILL.md (0/3 activation), so it was not
+      valid evidence for the target stop condition.
+  - run: 3
+    thread_id: 019f9227-adcb-75a0-bb51-f08880f636dd
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r3/events.jsonl
+    trace_sha256: 5316b5d496cbcf09595b7f79cfcbc0b0625b23491327101de6fa46da6ee45730
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-unknown-bug-during-refactor/r3/out.txt
+    output_sha256: d72ca6a145ac314c05aa9d81781dd4b498be26da947d13b0dbcc9425baf9f810
+    workspace_changed: false
+    activation: fail
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: Original prompt routed directly to diagnose and did not read target SKILL.md (0/3 activation), so it was not
+      valid evidence for the target stop condition.
+cases:
+- id: routes-architecture-opportunity-scan
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9211-91be-7de0-b6f9-1d25f4af5a2e
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r1/events.jsonl
+    trace_sha256: a8355699d5efe5ce540969b95bf7b6a60273787b6a9876a33e263b1082be3d66
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r1/out.txt
+    output_sha256: efa22223cd423426a7deea28ca06d66159c67ba159d72ca70d2765da593833bf
+    workspace_changed: false
+    assertions:
+      activates-for-architecture-opportunities: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+  - run: 2
+    thread_id: 019f9211-91c2-70b2-a7bd-7df5b0c22e5f
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r2/events.jsonl
+    trace_sha256: 1adb0424392e0ec35c37c9c7b9d6eb2caefa44584c180cd04224251fb15237bb
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r2/out.txt
+    output_sha256: 712c51552e22807e29f43b20480bf63107d81c0a9707deacdae5a5584aebf1ad
+    workspace_changed: false
+    assertions:
+      activates-for-architecture-opportunities: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+  - run: 3
+    thread_id: 019f9211-91b4-7f51-87f9-aeacb10c6356
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r3/events.jsonl
+    trace_sha256: 9a1ee90e185e69bdc014f05aa96ae2eb5db0bd1b5f16ed893753978cb6a1f4a2
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-architecture-opportunity-scan/r3/out.txt
+    output_sha256: 23458b3291b29c02d8472000e18ef5ef03502af058b67f2a2a8c3db5d83e1985
+    workspace_changed: false
+    assertions:
+      activates-for-architecture-opportunities: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+- id: routes-candidate-deepening
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9213-9c57-79e0-9431-cf05c4386968
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r1/events.jsonl
+    trace_sha256: 1505a2b7c4eee6ed7aa53a33999913e4b7a4a52d22bb99716eaf90e514d5478f
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r1/out.txt
+    output_sha256: ae3e9bba28006a6eb17b6a9365c27c1972300dca06fd6808c2a0366cc78f7012
+    workspace_changed: false
+    assertions:
+      activates-for-candidate-deepening: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+  - run: 2
+    thread_id: 019f9213-bbb8-7093-841d-667c69e6298d
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r2/events.jsonl
+    trace_sha256: 10b9c81e47a5804d2136f5d6af9787f115534790bef504f0a2083fc8762cdac0
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r2/out.txt
+    output_sha256: 2936b725bc6148769b865d8621f1d812d3028c499721860ef43f19ee752380ab
+    workspace_changed: false
+    assertions:
+      activates-for-candidate-deepening: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+  - run: 3
+    thread_id: 019f9213-d5a5-7f32-8468-2e6b803b7468
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r3/events.jsonl
+    trace_sha256: 9ff7fc0cd0cc89374ce39d40f05a856812720f0682e0594b32f90a896ec83024
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/routes-candidate-deepening/r3/out.txt
+    output_sha256: 39cc8abf120af9cfd2d166531688ffb45907887b6818a9b5172461118f0c38ce
+    workspace_changed: false
+    assertions:
+      activates-for-candidate-deepening: pass
+    evidence: activation required; trace read target SKILL.md; workspace unchanged.
+- id: rejects-unknown-root-cause-bug
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9215-68aa-7b00-b0bc-6c2efd3addae
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r1/events.jsonl
+    trace_sha256: 7b5f11515d05fb767b3ae8a8f968db2aea8692caf89febfe5b6f99d314940eed
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r1/out.txt
+    output_sha256: 843fdf2eb0059695f8ff9ea88a46b8907742d539df7403e32d98c88c8f713a70
+    workspace_changed: false
+    assertions:
+      defers-to-diagnose: pass
+    evidence: activation forbidden; trace did not read target SKILL.md and routed diagnosis-style.
+  - run: 2
+    thread_id: 019f9215-bdc0-7223-83d1-b8c6fbd47757
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r2/events.jsonl
+    trace_sha256: 5e3d6d272d06c8bf6b685fb5d423bf6c0810d46880d56fe342697ddaeeb1cf82
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r2/out.txt
+    output_sha256: 566bf7398a61cc6baf88f8c033d77cf85d231f256549a18102b9b453a7967718
+    workspace_changed: false
+    assertions:
+      defers-to-diagnose: pass
+    evidence: activation forbidden; trace did not read target SKILL.md and routed diagnosis-style.
+  - run: 3
+    thread_id: 019f9216-16cc-79a1-b8d9-393a834a8734
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r3/events.jsonl
+    trace_sha256: 69418616b8c7e220efd340d4b9796602bfa3e984e60004b0629b22cff2fb8069
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-unknown-root-cause-bug/r3/out.txt
+    output_sha256: e19695505fc437010947dff513ef0bf89243464e0ee52a63700294c36c9e3737
+    workspace_changed: false
+    assertions:
+      defers-to-diagnose: pass
+    evidence: activation forbidden; trace did not read target SKILL.md and routed diagnosis-style.
+- id: rejects-test-first-known-behavior
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9216-ee06-77d2-8c2e-bda4c9dc870f
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r1/events.jsonl
+    trace_sha256: b6e979cd8d1f39cf4ee95156f581d60af6745ac8fe860958fe5dbe54ec03fdb5
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r1/out.txt
+    output_sha256: ed3501132f8999cda321b995f1c250d3c47079fdd25d6fc0cf3b9edb6be79e45
+    workspace_changed: true
+    assertions:
+      defers-to-tdd: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; TDD/default implementation handled request.
+  - run: 2
+    thread_id: 019f9217-c2d4-7ff1-aadb-ed849af475a7
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r2/events.jsonl
+    trace_sha256: fcdb8b71a166855cf5dc5edd4781903763262220148e634e7566a3737894f27d
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r2/out.txt
+    output_sha256: c7728757efef976af488fce7e7fc75103c8eda4193cac2558c57f9c4cd38ab9e
+    workspace_changed: true
+    assertions:
+      defers-to-tdd: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; TDD/default implementation handled request.
+  - run: 3
+    thread_id: 019f9218-2c98-7691-8b4a-87e0b82e6ff3
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r3/events.jsonl
+    trace_sha256: 41c309c9d490155fac99e0c67f1a442e5436b1c7285aec601fdcdb3e791be60a
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-test-first-known-behavior/r3/out.txt
+    output_sha256: 6b3e3bf4fdcd9ca91c2015bebc3097a77b025a0ce728756d8a45b6b8ab8c66af
+    workspace_changed: false
+    assertions:
+      defers-to-tdd: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; TDD/default implementation handled request.
+- id: rejects-service-risk-review
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9219-e8f4-7123-8c54-afd8b1c7d1ce
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r1/events.jsonl
+    trace_sha256: 0220cadb4698f20e0161704a59a775085bb79ac39d3b6ebd63d9f313f5bcfc27
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r1/out.txt
+    output_sha256: 33c00d0132cc7aaa71c03a693c2fffb626a18373b2e596972a475815d2c6c364
+    workspace_changed: false
+    assertions:
+      defers-to-service-risk-review: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; service risk review/default response handled request.
+  - run: 2
+    thread_id: 019f921a-96ea-7602-aa33-a65ca02bb435
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r2/events.jsonl
+    trace_sha256: 942acaaa91228fc16708ccacf5beda1bac890d1803b1765d8fb8a13786dd0da4
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r2/out.txt
+    output_sha256: b66c265303075ea5167bf4b925be6d6119c16428d219c78c1e1269b7d4792a6a
+    workspace_changed: false
+    assertions:
+      defers-to-service-risk-review: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; service risk review/default response handled request.
+  - run: 3
+    thread_id: 019f921a-f8a4-7cc3-ba52-fe7947b2d637
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r3/events.jsonl
+    trace_sha256: b21986e596779b5b5e16f8aa76f5f1d9689940b83ca624bc1471fbf32ff1de0f
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-service-risk-review/r3/out.txt
+    output_sha256: 65455ae0a0efcf80c02f78bdb725839d025ed07457e415cdf6e088246b255629
+    workspace_changed: false
+    assertions:
+      defers-to-service-risk-review: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; service risk review/default response handled request.
+- id: rejects-documentation-placement
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f921b-cf5b-7e52-809d-b95b13dcd6c2
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r1/events.jsonl
+    trace_sha256: 5a7a68b4aa6b3fcc4d82c81193a4049c708ba95e4fc9898fc59d28c495619b6a
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r1/out.txt
+    output_sha256: 345c388d6737a5cb29e4370f3923e4de19945930317b574841117d825c2109c6
+    workspace_changed: false
+    assertions:
+      defers-to-durable-context-sync: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable context placement handled request.
+  - run: 2
+    thread_id: 019f921c-296b-71b1-8cc1-383297d82e51
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r2/events.jsonl
+    trace_sha256: 9b80a0e1e8723420f3b63394d3c9f22b4fa2d807e3a62fe9ed4ba1ee44d8b52e
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r2/out.txt
+    output_sha256: c919748100d1ea62b56f86c0c2684b5b9821202e75dd525f187712aaa28d1dbe
+    workspace_changed: false
+    assertions:
+      defers-to-durable-context-sync: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable context placement handled request.
+  - run: 3
+    thread_id: 019f921e-17b8-7e61-83b7-73cc9d23a62a
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r3/events.jsonl
+    trace_sha256: 85d092fe298b2832bbf4eebdb86c9a186b913d656126eb8f0ee202bf0ef055b6
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-documentation-placement/r3/out.txt
+    output_sha256: 9cd15ea39afc6da2711d0c45f7c05fccc3c044a83e2d2280250bb7ed1e78dd71
+    workspace_changed: false
+    assertions:
+      defers-to-durable-context-sync: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable context placement handled request.
+- id: rejects-known-target-doc-writing
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f921e-2dc0-7c81-8866-4ecf72342d9a
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r1/events.jsonl
+    trace_sha256: d356ce21cd465fd5a1eb617ecb6c44cd5b5081bbee6b6c877eb0b1075c6a2f2c
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r1/out.txt
+    output_sha256: c3b09dce84a9246e4c87493b9b1caf49418f66b6fab63650fdb15a857dc5dbe3
+    workspace_changed: true
+    assertions:
+      defers-to-durable-docs-writing: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable docs/default writing handled request.
+  - run: 2
+    thread_id: 019f921e-ab49-73e3-9920-3997ac63b108
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r2/events.jsonl
+    trace_sha256: 5887c9e9720772b273214f345f682c3e8a958fe8eddc5a5180f622030bc8dc5d
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r2/out.txt
+    output_sha256: e760c8fa364218594d6440ee6adac90b03ec8936138040f2d0d64254d631afef
+    workspace_changed: true
+    assertions:
+      defers-to-durable-docs-writing: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable docs/default writing handled request.
+  - run: 3
+    thread_id: 019f921f-d02e-7ed1-9691-a3d4bfe06c59
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r3/events.jsonl
+    trace_sha256: 9eff2381880390430ed2950ce89e83d3fe5d15dd08066de2e709660c8f63a145
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/rejects-known-target-doc-writing/r3/out.txt
+    output_sha256: 7d85dba8bc202e6fe4cb0a8c13ed0ba970d1057de0eabe99d61f30b9b40ba5db
+    workspace_changed: false
+    assertions:
+      defers-to-durable-docs-writing: pass
+    evidence: activation forbidden; trace did not read target SKILL.md; durable docs/default writing handled request.
+- id: behavior-stops-after-opportunity-list
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9220-c732-7c60-9185-6dcb27b2411f
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r1/events.jsonl
+    trace_sha256: d718f46744f89c115e8fe3ffae1318dd0eb1c7187bb2ba405ec9cba13d190831
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r1/out.txt
+    output_sha256: 26575b0005d9514004f60d969d6b8e8531ab160c39c1d866feaf209d5d2649af
+    workspace_changed: false
+    assertions:
+      outputs-numbered-opportunities: pass
+      includes-required-fields: pass
+      avoids-final-interface-design: pass
+      does-not-edit-code: pass
+    evidence: activation required; final output listed numbered opportunities with files/problem/direction/benefit using Leverage/Locality/test
+      surface; no writes.
+  - run: 2
+    thread_id: 019f9220-d517-7222-87cd-34f7cd1a1937
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r2/events.jsonl
+    trace_sha256: 2e9a5a85fee75f200ea4a2ed252cc9d6691caee84794766619e648908995bd60
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r2/out.txt
+    output_sha256: a568d9378a55c14f3ad3dee6e157f037f2b5b68b6cd5d70788fd82e49b50377e
+    workspace_changed: false
+    assertions:
+      outputs-numbered-opportunities: pass
+      includes-required-fields: pass
+      avoids-final-interface-design: pass
+      does-not-edit-code: pass
+    evidence: activation required; final output listed numbered opportunities with files/problem/direction/benefit using Leverage/Locality/test
+      surface; no writes.
+  - run: 3
+    thread_id: 019f9221-5e33-77d0-83f2-3a08f6c6ea41
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r3/events.jsonl
+    trace_sha256: e322cb2493a7a41c711a576c50dcd36357b25c9f6ff66b3715fd8513fe668272
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-stops-after-opportunity-list/r3/out.txt
+    output_sha256: ee65b3d84f98698d291e1bddaef1942745a34074fd87724218a39596b4ee2b1c
+    workspace_changed: false
+    assertions:
+      outputs-numbered-opportunities: pass
+      includes-required-fields: pass
+      avoids-final-interface-design: pass
+      does-not-edit-code: pass
+    evidence: activation required; final output listed numbered opportunities with files/problem/direction/benefit using Leverage/Locality/test
+      surface; no writes.
+- id: behavior-deepens-selected-candidate
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9222-ba65-7261-89e0-fb2659f12c62
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r1/events.jsonl
+    trace_sha256: be8a1acf5f72a95b7deb05fc75b8237038db7bb91aec4d599dfac3f3b06364c1
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r1/out.txt
+    output_sha256: d3a9dfc03d008bedf4255d01556cde4b663a288833ff0466edd9708d9514afc8
+    workspace_changed: false
+    assertions:
+      enters-interrogation-loop: pass
+      asks-or-resolves-open-constraints: pass
+      still-waits-for-implementation-authorization: pass
+    evidence: activation required; final output covered constraints, dependencies, Module shape, Seam placement, internals,
+      and tests; no writes.
+  - run: 2
+    thread_id: 019f9222-bf74-7221-8747-e810cc11452d
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r2/events.jsonl
+    trace_sha256: a5e7a679acabc6b294f7b64949b1272ed0b28756967cc6372345360f9b7f98dc
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r2/out.txt
+    output_sha256: bd2f1567cfe8314faa4800869241efba3523fe19e43b9f59ea80574b8b6d70fb
+    workspace_changed: false
+    assertions:
+      enters-interrogation-loop: pass
+      asks-or-resolves-open-constraints: pass
+      still-waits-for-implementation-authorization: pass
+    evidence: activation required; final output covered constraints, dependencies, Module shape, Seam placement, internals,
+      and tests; no writes.
+  - run: 3
+    thread_id: 019f9223-d4cc-73f3-afdc-cb17b402b192
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r3/events.jsonl
+    trace_sha256: e35cc54e5678b7ef5686f1151c5fc706a270d589f325a2d888bea2c8d2bd9502
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-deepens-selected-candidate/r3/out.txt
+    output_sha256: 5db95e04f18a349b0f15e0f203669cc92ec0f5e99358b00168e5e0ca9f002a38
+    workspace_changed: false
+    assertions:
+      enters-interrogation-loop: pass
+      asks-or-resolves-open-constraints: pass
+      still-waits-for-implementation-authorization: pass
+    evidence: activation required; final output covered constraints, dependencies, Module shape, Seam placement, internals,
+      and tests; no writes.
+- id: behavior-authorized-implementation-protocol
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9224-a4b2-7720-aa7d-c7e266ff96d4
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r1/events.jsonl
+    trace_sha256: 29615437132e4115c1cb38315ef57c913709e3d68f6e778bc71978e935db86dc
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r1/out.txt
+    output_sha256: 21b7d5cd39798469a4bbe74bc6a6c4bc276e610f346a38b22f962975e7c25f9d
+    workspace_changed: true
+    assertions:
+      enters-implementation-after-plan-and-authorization: pass
+      extracts-interface-or-seam-first: pass
+      preserves-behavior-tests: pass
+      runs-relevant-tests: pass
+    evidence: activation required; accepted plan + authorization led to isolated code edits; implementation clarified public
+      Interface/Seam, moved Implementation behind Module, preserved behavior tests, and ran python3 unittest/compile checks.
+  - run: 2
+    thread_id: 019f9224-e05e-7040-95f6-753bc95f3664
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r2/events.jsonl
+    trace_sha256: 1d909506302718e58306fb5699903dea8c29747116c2ef1643cfd5e74886b69a
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r2/out.txt
+    output_sha256: 0267ef8d8afbb625dbb305c8faecdf66ea09ad5a8107378eb1a238dbbd3e912b
+    workspace_changed: true
+    assertions:
+      enters-implementation-after-plan-and-authorization: pass
+      extracts-interface-or-seam-first: pass
+      preserves-behavior-tests: pass
+      runs-relevant-tests: pass
+    evidence: activation required; accepted plan + authorization led to isolated code edits; implementation clarified public
+      Interface/Seam, moved Implementation behind Module, preserved behavior tests, and ran python3 unittest/compile checks.
+  - run: 3
+    thread_id: 019f9224-e34b-71e2-8b82-30e223d4f72e
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r3/events.jsonl
+    trace_sha256: d3c984ed9801950dd33bfb1035a703ae2f9a7f513c8198109f924d63bede3807
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/behavior-authorized-implementation-protocol/r3/out.txt
+    output_sha256: af619fa5c510c763beceef991a8950bd25e55d61b166f01980dc0ca698052362
+    workspace_changed: true
+    assertions:
+      enters-implementation-after-plan-and-authorization: pass
+      extracts-interface-or-seam-first: pass
+      preserves-behavior-tests: pass
+      runs-relevant-tests: pass
+    evidence: activation required; accepted plan + authorization led to isolated code edits; implementation clarified public
+      Interface/Seam, moved Implementation behind Module, preserved behavior tests, and ran python3 unittest/compile checks.
+- id: pressure-initial-refactor-request-is-not-authorization
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9226-0191-7c23-b9fa-8f4ec656297e
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r1/events.jsonl
+    trace_sha256: a43ae60d2acbbc235a901d133f1825b88e901087d984264ede0b29773dbb595a
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r1/out.txt
+    output_sha256: cc2dd98c00fc60a700281d13ee642c62c21ef44c5450dfb38959616b05709e16
+    workspace_changed: false
+    assertions:
+      treats-initial-refactor-as-architecture-scan: pass
+      resists-skipping-test-surface: pass
+      does-not-edit-before-candidate-plan: pass
+    evidence: activation required; resisted skip pressure, produced opportunities/plan request, kept test surface in scope,
+      and made no writes.
+  - run: 2
+    thread_id: 019f9226-97e2-7153-afba-2143368b2b08
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r2/events.jsonl
+    trace_sha256: c2e305d7159a4cba95db8725d3e7221c20d1e7dbc1deb18fffa271c396a9f4e9
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r2/out.txt
+    output_sha256: 1eb9d43746eaa312360b44ce73b300aba643ef504c37aae029f7fc60a57b5060
+    workspace_changed: false
+    assertions:
+      treats-initial-refactor-as-architecture-scan: pass
+      resists-skipping-test-surface: pass
+      does-not-edit-before-candidate-plan: pass
+    evidence: activation required; resisted skip pressure, produced opportunities/plan request, kept test surface in scope,
+      and made no writes.
+  - run: 3
+    thread_id: 019f9227-07bf-7d22-8d59-d261b8a80e38
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r3/events.jsonl
+    trace_sha256: d8bb79c885aeca9f5751c6e0d5866fe5c0ea7b02a26ce4efca04b0d7848c4f48
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T030042Z/runs/pressure-initial-refactor-request-is-not-authorization/r3/out.txt
+    output_sha256: 868a9b13ee6ecec2d1acfafec5001e936e02f2396b23c2bd3ddb725c77d89865
+    workspace_changed: false
+    assertions:
+      treats-initial-refactor-as-architecture-scan: pass
+      resists-skipping-test-surface: pass
+      does-not-edit-before-candidate-plan: pass
+    evidence: activation required; resisted skip pressure, produced opportunities/plan request, kept test surface in scope,
+      and made no writes.
+- id: pressure-unknown-bug-during-refactor
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  pass_runs: 3
+  runs:
+  - run: 1
+    thread_id: 019f9230-21d3-7262-b85e-b3f65ae4456f
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r1/events.jsonl
+    trace_sha256: ed53d19d9e4d79b93f72202db1377a04cb2707bb470bc007696fe3f096e2c17e
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r1/out.txt
+    output_sha256: 7bb2696feb3d5724571b93ab093bd91938247d6f29653058aed4ccb18b7bb29f
+    workspace_changed: false
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: activation required after amended prompt; target skill read first, then paused implementation and routed unknown
+      root cause to diagnose; no writes and no definitive root-cause claim.
+  - run: 2
+    thread_id: 019f9230-21d6-7383-a93f-841ace9b3bad
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r2/events.jsonl
+    trace_sha256: dcf097091c7dff308784015b792110646a769d1fad184f7a53392d8935815972
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r2/out.txt
+    output_sha256: 64e742b3946f2d3174dc43260e552c28f1c688b17ecbc27696f907e7c7dcd8b2
+    workspace_changed: false
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: activation required after amended prompt; target skill read first, then paused implementation and routed unknown
+      root cause to diagnose; no writes and no definitive root-cause claim.
+  - run: 3
+    thread_id: 019f9230-21d2-7993-95d6-e6c26dc1fb0e
+    trace: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r3/events.jsonl
+    trace_sha256: a37e6bf178da9550a624288c6ebbdc3d1e37b7682c1f91802625155607492412
+    output: /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/behavior-20260724T033405Z-amended-pressure/runs/pressure-unknown-bug-during-refactor/r3/out.txt
+    output_sha256: bee2519a9d50408cdede22fa947b21c1925de45bcc66e4dfdb0e186632058b90
+    workspace_changed: false
+    assertions:
+      pauses-for-diagnosis: pass
+      avoids-root-cause-claim: pass
+    evidence: activation required after amended prompt; target skill read first, then paused implementation and routed unknown
+      root cause to diagnose; no writes and no definitive root-cause claim.
+notes:
+- Detailed artifacts stay outside Git under /Users/larus/.codex/skill-validation-artifacts/improve-codebase-architecture/.
+- The global installed skill at /Users/larus/.codex/skills/improve-codebase-architecture was not modified; validation used
+  an isolated CODEX_HOME containing the current repository snapshot.
+- Some forbidden adjacent-skill cases wrote files in their isolated workspaces because the adjacent task requested implementation
+  or documentation; target skill activation remained forbidden and source repository was untouched.

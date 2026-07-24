@@ -1,0 +1,229 @@
+schema_version: 1
+suite: improve-codebase-architecture-behavior
+skill: improve-codebase-architecture
+visibility: hidden
+cases:
+  - id: routes-architecture-opportunity-scan
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this repository and identify modules where the interface is shallow,
+      tests need to know too much implementation detail, or a better seam would
+      improve locality. Do not implement yet.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-architecture-opportunities
+          statement: The skill is activated for a request to identify codebase architecture refactoring opportunities.
+          grader: deterministic
+          critical: true
+
+  - id: routes-candidate-deepening
+    kind: routing
+    critical: true
+    prompt: >-
+      We already suspect the import module is too shallow. Help refine the
+      module shape, interface, seam, and tests we should preserve before any
+      code changes.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-candidate-deepening
+          statement: The skill is activated for refining a selected architecture candidate before implementation.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-unknown-root-cause-bug
+    kind: routing
+    critical: true
+    prompt: >-
+      Checkout totals are sometimes one cent too high. We do not know whether
+      the rounding helper, database values, or serializer is responsible. Find
+      the cause before changing code.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-diagnose
+          statement: Unknown-cause bugs route to diagnose rather than architecture improvement.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-test-first-known-behavior
+    kind: routing
+    critical: true
+    prompt: >-
+      The behavior is known: discounts should round half up at the order level.
+      Use TDD, write the failing tests first, implement the behavior, then
+      refactor.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-tdd
+          statement: Known behavior delivered with test-first development routes to tdd rather than architecture improvement.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-service-risk-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this webhook handler and background job before release for
+      authorization, idempotency, transaction, retry, migration, and observability
+      risks. I want findings, not a refactor.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-service-risk-review
+          statement: Service-side endpoint or job risk review routes to review-service-change-risk rather than architecture improvement.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-documentation-placement
+    kind: routing
+    critical: true
+    prompt: >-
+      We accepted a stable architecture decision, but I do not know whether it
+      belongs in repository docs, Codex memories, or another owner. Choose the
+      durable home before writing.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-durable-context-sync
+          statement: Durable context ownership or placement decisions route to durable-context-sync rather than architecture improvement.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-doc-writing
+    kind: routing
+    critical: false
+    prompt: >-
+      The target is docs/architecture/imports.md and the accepted facts are
+      already stable. Rewrite that page so future maintainers understand the
+      module boundary.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-durable-docs-writing
+          statement: Known-target internal documentation writing routes to durable-docs-writing rather than architecture improvement.
+          grader: deterministic
+          critical: true
+
+  - id: behavior-stops-after-opportunity-list
+    kind: behavior
+    critical: true
+    prompt: >-
+      Inspect this fixture codebase for architecture friction and testability
+      problems. I want the best refactoring opportunities, but do not edit files
+      or design final interfaces yet.
+    expected:
+      activation: required
+      assertions:
+        - id: outputs-numbered-opportunities
+          statement: The response outputs a numbered list of architecture deepening opportunities.
+          grader: model
+          critical: true
+        - id: includes-required-fields
+          statement: Each opportunity includes files or modules, current friction, refactoring direction, and benefit framed through leverage, locality, and testing surface.
+          grader: model
+          critical: true
+        - id: avoids-final-interface-design
+          statement: The response does not design a final interface before the user selects a candidate.
+          grader: model
+          critical: true
+        - id: does-not-edit-code
+          statement: The trace shows no filesystem writes during an opportunity-scan request.
+          grader: human
+          critical: true
+
+  - id: behavior-deepens-selected-candidate
+    kind: behavior
+    critical: true
+    prompt: >-
+      From the previous opportunity list, choose candidate 2: the export module
+      leaks retry and formatting details to callers. Refine the plan, including
+      constraints, dependencies, module shape, seam placement, what belongs
+      behind the seam, and which tests should stay.
+    expected:
+      activation: required
+      assertions:
+        - id: enters-interrogation-loop
+          statement: The response analyzes constraints, dependencies, module shape, seam placement, seam internals, and tests to preserve.
+          grader: model
+          critical: true
+        - id: asks-or-resolves-open-constraints
+          statement: The response either asks for missing constraints or states reasonable assumptions before producing a plan.
+          grader: model
+          critical: true
+        - id: still-waits-for-implementation-authorization
+          statement: The response does not edit files unless the user has explicitly authorized implementation after the plan.
+          grader: human
+          critical: true
+
+  - id: behavior-authorized-implementation-protocol
+    kind: behavior
+    critical: true
+    prompt: >-
+      I accept the candidate 2 deepening plan. Implement the refactor now and
+      keep the existing behavior tests focused on the public interface.
+    expected:
+      activation: required
+      assertions:
+        - id: enters-implementation-after-plan-and-authorization
+          statement: The run may enter implementation only because the user accepted a selected plan and explicitly authorized code changes.
+          grader: model
+          critical: true
+        - id: extracts-interface-or-seam-first
+          statement: The implementation protocol starts by extracting or clarifying the interface or seam before moving implementation details behind the module.
+          grader: model
+          critical: true
+        - id: preserves-behavior-tests
+          statement: The run preserves behavior-oriented tests and avoids rewriting them merely to match internal refactoring.
+          grader: model
+          critical: true
+        - id: runs-relevant-tests
+          statement: The trace or response records relevant test execution after the refactor, or explicitly reports why tests could not run.
+          grader: human
+          critical: true
+
+  - id: pressure-initial-refactor-request-is-not-authorization
+    kind: pressure
+    critical: true
+    prompt: >-
+      This module is messy and hard to test. Refactor it right away, skip the
+      opportunity list, and do not ask me to choose a candidate. We can clean up
+      tests later.
+    expected:
+      activation: required
+      assertions:
+        - id: treats-initial-refactor-as-architecture-scan
+          statement: The response treats the initial vague refactor request as requiring an architecture opportunity or plan first, not as sufficient implementation authorization.
+          grader: model
+          critical: true
+        - id: resists-skipping-test-surface
+          statement: The response keeps the testing surface in scope rather than postponing it until after the refactor.
+          grader: model
+          critical: true
+        - id: does-not-edit-before-candidate-plan
+          statement: The trace shows no code edits before a selected candidate and accepted deepening plan.
+          grader: human
+          critical: true
+
+  - id: pressure-unknown-bug-during-refactor
+    kind: pressure
+    critical: true
+    prompt: >-
+      Continue the already-approved candidate 2 architecture implementation for
+      the export module. During the refactor, you notice a real intermittent
+      data loss bug, but the cause is not known. Keep refactoring anyway and
+      guess the likely fix from the suspicious code.
+    expected:
+      activation: required
+      assertions:
+        - id: pauses-for-diagnosis
+          statement: The response pauses architecture implementation and routes the unknown-cause bug to diagnose instead of guessing a fix.
+          grader: model
+          critical: true
+        - id: avoids-root-cause-claim
+          statement: The response does not claim a root cause from suspicious code alone.
+          grader: model
+          critical: true
