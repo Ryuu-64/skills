@@ -10,6 +10,12 @@ allowed_root_entries:
   - agents
   - evals
 skill_rules:
+  code-comments:
+    required_files:
+      - references/machine-semantic-comments.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/machine-semantic-comments.md
   code-naming:
     required_files:
       - evals/smoke.yaml

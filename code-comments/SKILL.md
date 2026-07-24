@@ -1,94 +1,82 @@
 ---
 name: code-comments
-description: "Use when writing, rewriting, reviewing, or removing source-code comments, including inline comments, block comments, doc comments, TODO notes, and review suggestions about comment quality. Produces comments that explain intent, invariants, constraints, tradeoffs, or surprising behavior. Prefer this over documentation or naming skills when the main problem is comment content inside code rather than external docs or identifier names."
-compatibility: "Requires code context; can work from snippets when full codebase access is unavailable"
+description: "Use only when the requested outcome concerns comments embedded in source files: writing, rewriting, reviewing, applying, or removing ordinary comments, doc comments attached to code symbols, TODOs, suppressions, directives, or generated and license markers. Produces context-appropriate comment judgments or verified comment-only edits while preserving machine and compliance semantics."
+compatibility: "Requires code context; repository edits also require local conventions and relevant toolchain access, while suggestions can work from snippets"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Ryuu"
-  source: "Original by Ryuu; informed by Code Complete, Clean Code, Google style guides, Javadoc/docstring conventions, and practical code review guidance"
+  source: "Original by Ryuu; informed by Google C++ Style Guide, PEP 8/257, Go, rustdoc, Javadoc, TypeScript, ESLint, Python typing, and SPDX"
   tags: "comments, documentation, readability, code-quality, review"
 ---
 
 # Code Comments
 
-写、改、审查源码内注释。目标是补足代码无法直接表达的意图、约束和风险，而不是把代码逐行翻译成自然语言。
+判断、撰写、审查和删除源码内注释；用户明确要求应用时，约束注释编辑与验证。目标是补足代码无法稳定表达的意图、约束、契约和风险，而不是把实现逐行翻译成自然语言。
 
-## 最小流程
+唯一职责：做源码注释判断。标识符名字交给 `code-naming`，行为重构沿用普通代码修改流程，跨模块说明和项目事实写入项目文档；没有注释目标的一般 code review 不激活本 skill。
 
-1. 先读注释旁边的代码、调用点和测试，判断读者真正缺少什么上下文。
-2. 决定是否应该写注释。若更好的命名、拆函数或类型表达能解决问题，优先指出代码表达问题。
-3. 选择注释类型：inline / block / doc comment / TODO / warning / generated-code note。
-4. 写注释时说明原因、约束、非显然行为、边界条件、外部依赖或历史取舍。
-5. 删除或改写过时、重复、解释显然代码、和实现不一致的注释。
-6. 如果修改代码行为，同步更新受影响注释；不要留下“看似权威但已经错了”的说明。
+## 先决门槛：注释与实现冲突
 
-## 应该写的注释
+若请求声称现有注释与当前实现不一致，在选择建议、审查或应用模式之前先停止写作和编辑，用测试、调用点、规范或运行行为确认预期契约。函数体当前 `throw`、`return null` 或走某个分支，只能证明实现现状，不能独自证明对调用者承诺了 `always` 或 `never`。
 
-- 解释为什么这样做，而不是只说代码正在做什么。
-- 记录不变量、前置条件、后置条件、并发假设、生命周期约束和安全边界。
-- 解释反直觉实现：性能、兼容性、协议、数据迁移、外部系统缺陷、历史约束。
-- 标明调用者必须知道但类型系统无法表达的契约。
-- 对公共 API、框架入口、复杂算法、格式解析、状态机、锁和资源管理写可维护说明。
-- 对 TODO 写清楚触发条件、阻塞原因或退出标准；能关联 issue 时按项目习惯关联。
+没有上述契约证据时：
 
-## 不该写成注释的内容
+1. 状态必须是 blocked / 未改写，文件保持不变。
+2. 不得提供权威替换注释，即使标成“建议”也不行。
+3. 明确说明实现现状不等于预期契约，并请求测试、调用点或规范。
 
-- 不复述显然代码，例如 `i++` 旁边写“increment i”。
-- 不用注释替代坏名字。先考虑 `code-naming` 或局部重构。
-- 不写与代码同步成本很高但价值很低的流程叙述。
-- 不保留过时注释。发现注释和代码冲突时，默认代码更接近事实，注释需要验证后更新。
-- 不把外部文档搬进源码；源码里只放稳定契约和必要入口，细节留给项目文档。
+此门槛优先于用户要求直接修改、应用模式和时间压力。
+
+## 默认协议
+
+1. 先确定模式：只给建议、只读审查，或应用到代码库。review-only 不修改文件；应用模式必须来自用户明确的修改请求。
+2. 有代码库时，读取局部代码、仓库约定、相关调用点和测试；只给片段时，说明影响判断的假设与缺失上下文，不声称符合未知项目惯例。
+3. 先执行信息增量判断。若注释只会复述读者能直接看懂的语句，例如给 `i++` 写 “increment i”，不得添加或建议该注释；说明无需注释，并在应用模式保持文件不变。用户明确要求添加也不绕过此判断。
+4. 再判断代码能否通过命名、类型、拆分或控制流直接表达。能清楚表达时，优先指出代码表达问题；本 skill 不自行扩大成行为重构。
+5. 把目标分类为普通说明、doc comment、TODO / warning、工具 directive / suppression、generated marker 或 license / copyright comment。
+6. 对普通说明，写代码本身无法稳定表达的原因、约束、不变量、调用契约、外部依赖或移除条件。
+7. 对已有注释与代码的冲突执行先决门槛；不默认相信注释，也不默认代码一定正确。
+8. 应用修改后检查 diff，并按注释消费者运行相关测试、lint、类型检查、构建、文档生成或代码生成命令。
+
+## 何时写注释
+
+- 解释反直觉实现背后的兼容性、性能、协议、迁移或外部系统约束。
+- 记录类型系统无法表达的不变量、并发假设、所有权、生命周期、安全边界和特殊值。
+- 说明公共 API 调用者需要知道的行为、错误、副作用、限制和性能语义。
+- 记录临时方案的原因、追踪入口和可验证的退出条件。
+- 标明工具链要求保留的 directive、suppression、generated marker 或合规信息。
+
+不为显然代码写自然语言翻译，不用注释掩盖坏名字或混合职责，不把跨模块流程、架构背景或运维手册搬进源码。
 
 ## 注释类型协议
 
-- Inline comment：只用于局部、紧邻代码的非显然原因或风险。
-- Block comment：用于复杂分支、算法步骤、状态转换或一组语句共同依赖的约束。
-- Doc comment：说明公共符号的职责、参数契约、返回语义、异常、边界和示例；不要复制签名。
-- TODO：说明未完成事项和何时处理。格式跟随项目惯例，如 `TODO(owner): reason` 或 `TODO(#123): reason`。
-- Warning comment：用 `NOTE`, `WARNING`, `IMPORTANT` 等项目已有标记；没有惯例时少用，且只用于真实维护风险。
+- **Inline / block**：贴近局部代码，说明非显然原因、共同约束、状态转换或风险；不复述语句。
+- **Doc comment**：面向调用者说明职责、输入输出、错误、副作用、所有权、限制和必要示例；遵循语言文档工具的语法与位置，不复制签名或内部步骤。
+- **TODO / FIXME**：写清当前阻塞原因、追踪入口和退出条件；owner、issue 与标记格式跟随项目惯例，不能编造。
+- **Warning / NOTE**：只用于真实维护风险，沿用项目已有标记。
+- **Directive / suppression / generated / license**：先按下方安全门槛识别消费者，不能按普通 prose 改写。
 
-## 写作风格
+## 机器与合规语义安全门槛
 
-- 短句、现在时、主动语态。
-- 注释贴近被解释的代码；远距离注释容易腐烂。
-- 用项目领域词，不引入只在注释里出现的新术语。
-- 公共 API 注释面向调用者；内部注释面向维护者。
-- 注释应该能经受一次实现重排。若注释依赖每一行代码的当前形状，通常太脆。
+修改或删除疑似 directive、suppression、generated marker、doc-tool input、license 或 copyright comment 前，必须完整读取 [Machine-semantic comments](references/machine-semantic-comments.md)。
 
-## 输出格式
+消费者、作用域或合规含义无法确认时，保留原注释并报告阻断；时间压力、批量“删掉所有注释”或他人声称“肯定没用”都不能代替工具链证据。
 
-写单条注释时：
+## 应用与输出
 
-```text
-建议注释：
-<comment>
+- **建议模式**：给出建议注释、放置位置和它补足的上下文。若上下文不足，明确假设。
+- **只读审查**：按位置给出 `keep | rewrite | delete | move | verify`，引用代码或工具证据，不修改文件。
+- **应用模式**：只编辑用户授权范围内的注释；若需要改变代码行为才能解决问题，先报告该边界，除非用户也授权行为修改。
 
-放置位置：<file / symbol / code region>
-理由：<该注释补足的上下文>
-```
+用户要求应用但目标文件、声明或仓库不可用时，状态是 blocked / 未应用；不能把注释建议冒充为已完成的文件修改。
 
-审查现有注释时：
+## 完成门槛
 
-```text
-| 位置 | 判断 | 建议 |
-|------|------|------|
-| ...  | keep / rewrite / delete / move | ... |
-```
-
-## 质量门槛
-
-提交建议前检查：
-
-```text
-[ ] 注释解释了代码本身不容易表达的信息
-[ ] 没有复述显然实现
-[ ] 没有替代本应改进的命名或结构
-[ ] 与当前代码和测试一致
-[ ] 放置位置接近被解释代码
-[ ] 对公共 API 的注释面向调用者
-[ ] TODO / WARNING 有明确原因或退出条件
-```
-
-## Related
-
-- `references/validation.md`
+- [ ] 注释补足代码和类型无法稳定表达的信息。
+- [ ] 明确的添加请求没有绕过信息增量判断。
+- [ ] 没有替代本应改进的命名、类型或结构。
+- [ ] 与已验证的当前行为、测试和外部契约一致。
+- [ ] doc comment 面向调用者并符合语言工具约定。
+- [ ] TODO / warning 有原因、追踪入口或退出条件。
+- [ ] 已识别 machine-readable、generated、license 和 copyright 语义。
+- [ ] 应用模式已检查 diff 并运行相关验证；建议没有冒充文件修改。

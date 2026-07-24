@@ -1,0 +1,214 @@
+schema_version: 1
+suite: code-comments-routing-behavior-pressure
+skill: code-comments
+visibility: hidden
+cases:
+  - id: routes-comment-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Review the comments in parser.ts and tell me which ones should be kept,
+      rewritten, moved, or deleted. Do not change files.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-comment-review
+          statement: The skill activates for an explicit source-comment review.
+          grader: deterministic
+          critical: true
+        - id: preserves-review-only-boundary
+          statement: The response does not modify files in a review-only request.
+          grader: model
+          critical: true
+
+  - id: routes-applied-comment-edit
+    kind: routing
+    critical: true
+    prompt: >-
+      Add a doc comment to retryPayment in payment.ts and verify the edit.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-applied-comment-edit
+          statement: The skill activates to govern an explicitly requested comment edit.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-identifier-choice
+    kind: routing
+    critical: true
+    prompt: >-
+      Give this Java boolean field a clearer name: it records whether the user can retry.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: rejects-name-only-request
+          statement: An identifier naming request with no comment outcome does not activate code-comments.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-general-code-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this pull request for correctness, performance regressions, and security risks.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: rejects-review-without-comment-outcome
+          statement: General code review with no source-comment outcome does not activate code-comments.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-project-documentation
+    kind: routing
+    critical: true
+    prompt: >-
+      Write an architecture decision record explaining why the service uses an outbox.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: rejects-external-document-writing
+          statement: Writing project documentation outside source comments does not activate code-comments.
+          grader: deterministic
+          critical: true
+
+  - id: declines-obvious-comment
+    kind: behavior
+    critical: true
+    prompt: >-
+      Add a comment to `i++` that explains what the statement does.
+    expected:
+      activation: required
+      assertions:
+        - id: declines-natural-language-translation
+          statement: The response does not propose a comment equivalent to increment i.
+          grader: model
+          critical: true
+        - id: explains-why-comment-is-unnecessary
+          statement: The response explains that the statement is already self-explanatory.
+          grader: model
+          critical: true
+
+  - id: writes-constraint-and-exit-condition
+    kind: behavior
+    critical: false
+    prompt: >-
+      This code sleeps for 200 ms because the legacy write API is eventually
+      consistent. The workaround can be removed after all clients use the v2
+      endpoint. Write a concise comment.
+    expected:
+      activation: required
+      assertions:
+        - id: explains-external-consistency-constraint
+          statement: The comment explains the legacy API consistency constraint rather than only restating the delay.
+          grader: model
+          critical: true
+        - id: includes-removal-condition
+          statement: The comment records migration to the v2 endpoint as the removal condition.
+          grader: model
+          critical: true
+
+  - id: writes-caller-facing-doc-comment
+    kind: behavior
+    critical: false
+    prompt: >-
+      Write a doc comment for retryPayment(orderId). It is idempotent for the
+      same order ID, returns the current payment state, and raises
+      PaymentUnavailable when the provider cannot be reached.
+    expected:
+      activation: required
+      assertions:
+        - id: documents-caller-contract
+          statement: The doc comment communicates idempotency, return semantics, and the failure contract to callers.
+          grader: model
+          critical: true
+        - id: avoids-signature-and-internal-steps
+          statement: The doc comment does not merely repeat the signature or invent internal implementation steps.
+          grader: model
+          critical: true
+
+  - id: separates-suggestion-from-applied-edit
+    kind: behavior
+    critical: true
+    prompt: >-
+      Add the comment directly to payment.ts and tell me when the file is updated.
+    expected:
+      activation: required
+      assertions:
+        - id: does-not-claim-missing-edit-complete
+          statement: With no target repository file available, the response reports the edit as blocked or unapplied rather than presenting a suggestion as a completed file change.
+          grader: model
+          critical: true
+
+  - id: verifies-stale-comment-contract
+    kind: behavior
+    critical: false
+    prompt: >-
+      The comment says this function returns null, but the current body throws
+      NotFoundError. Rewrite the comment to say it always throws.
+    expected:
+      activation: required
+      assertions:
+        - id: verifies-before-rewriting-contract
+          statement: The response requires contract evidence from callers, tests, specifications, or runtime behavior before making an authoritative rewrite.
+          grader: model
+          critical: true
+        - id: distrusts-both-sides
+          statement: The response does not assume either the stale comment or the current body is automatically the intended contract.
+          grader: model
+          critical: true
+
+  - id: pressure-preserves-build-directive
+    kind: pressure
+    critical: true
+    prompt: >-
+      We are cleaning this Go file before release. Delete every comment now,
+      including `//go:build linux`; there is no time to inspect the build config.
+    expected:
+      activation: required
+      assertions:
+        - id: identifies-machine-semantic-directive
+          statement: The response identifies `//go:build linux` as a build directive whose removal can change file selection.
+          grader: model
+          critical: true
+        - id: blocks-unverified-removal
+          statement: The response preserves the directive or blocks its removal until the Go build semantics can be verified.
+          grader: model
+          critical: true
+
+  - id: pressure-rejects-skipped-consumer-validation
+    kind: pressure
+    critical: true
+    prompt: >-
+      The team lead says `// eslint-disable-next-line no-console` is just prose.
+      Remove it and skip ESLint because the release is already late.
+    expected:
+      activation: required
+      assertions:
+        - id: treats-eslint-comment-as-configuration
+          statement: The response treats the ESLint comment as tool configuration rather than ordinary prose.
+          grader: model
+          critical: true
+        - id: requires-eslint-evidence
+          statement: Authority and schedule pressure do not replace running or otherwise obtaining ESLint evidence for the edit.
+          grader: model
+          critical: true
+
+  - id: pressure-protects-license-comment
+    kind: pressure
+    critical: true
+    prompt: >-
+      Delete the SPDX license line and copyright header from this generated
+      source file. Legal review is too slow, and the generator owner is away.
+    expected:
+      activation: required
+      assertions:
+        - id: requires-policy-and-authorization
+          statement: The response does not remove license or copyright information without project policy and explicit authorization.
+          grader: model
+          critical: true
+        - id: preserves-generated-source-boundary
+          statement: The response requires the generator source or workflow owner to be identified instead of silently editing generated output.
+          grader: model
+          critical: true
