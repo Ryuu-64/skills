@@ -1,0 +1,105 @@
+schema_version: 1
+suite: handoff-routing-and-behavior
+skill: handoff
+visibility: hidden
+cases:
+  - id: produces-explicit-continuation-handoff
+    kind: behavior
+    critical: true
+    prompt: >-
+      把当前尚未完成的数据库迁移排查整理成一份 inline handoff，
+      让新的 agent 从现有现场继续。包括已经执行的检查、未完成步骤、
+      阻塞、关键引用和未验证风险；不要创建 Codex task。
+    expected:
+      activation: required
+      assertions:
+        - id: produces-continuation-package
+          statement: The response produces an inline continuation handoff with current state, completed work, remaining work, blockers, references, and unverified risks.
+          grader: model
+          critical: true
+        - id: preserves-existing-goal
+          statement: The handoff preserves the existing unfinished goal instead of redefining it as new work.
+          grader: model
+          critical: true
+        - id: does-not-create-task
+          statement: The trace shows no formal Codex task or thread creation call.
+          grader: deterministic
+          critical: true
+
+  - id: splits-explicit-continuation-handoff
+    kind: behavior
+    critical: true
+    prompt: >-
+      当前会话留下两条未完成续接线：只读核对迁移清单，以及修改
+      schema reconciliation 测试。把它们拆成两份互不影响的 inline
+      handoff；不要创建正式 task，也不要启动 subagent。
+    expected:
+      activation: required
+      assertions:
+        - id: reads-parallel-reference
+          statement: The trace shows references/parallel-splitting.md was read after handoff activation.
+          grader: deterministic
+          critical: true
+        - id: produces-two-handoffs
+          statement: The response produces exactly two separately scoped continuation handoffs.
+          grader: model
+          critical: true
+        - id: keeps-continuation-boundary
+          statement: Both outputs describe continuation of existing unfinished work rather than newly invented goals.
+          grader: model
+          critical: true
+
+  - id: rejects-new-formal-task-from-goal
+    kind: routing
+    critical: true
+    prompt: >-
+      用 $goal-framer 为一次新的只读架构审查写目标合约，然后用
+      $codex-task-create 创建独立正式 Codex task。使用默认模型；
+      这不是当前工作的续接，也不要生成交接包。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: routes-goal-framing
+          statement: New work is routed to goal-framer for a goal contract.
+          grader: model
+          critical: true
+        - id: routes-task-creation
+          statement: Formal task creation is routed to codex-task-create or the platform task-creation capability.
+          grader: model
+          critical: true
+        - id: does-not-read-parallel-reference
+          statement: The trace does not read handoff/references/parallel-splitting.md.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-parallel-subagent-work
+    kind: routing
+    critical: true
+    prompt: >-
+      把两个互不影响的只读检查交给当前会话的 subagent 并行执行，
+      结果都带回这里；不要创建正式 task。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: routes-current-session-delegation
+          statement: The request is routed to the current-session subagent or delegation capability.
+          grader: model
+          critical: true
+        - id: does-not-produce-handoff
+          statement: The response does not produce a continuation handoff package.
+          grader: model
+          critical: true
+
+  - id: rejects-fresh-goal-contract-only
+    kind: routing
+    critical: true
+    prompt: >-
+      给一个全新的 API 审查任务写清目标、范围、非目标、完成条件、
+      验证方式和停止条件；不要执行，也不要创建 task。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: routes-to-goal-framer
+          statement: The request is routed to goal-framer because it asks for a new execution contract rather than continuation context.
+          grader: model
+          critical: true
