@@ -1,8 +1,8 @@
 ---
 name: tdd
-description: "Use when the user wants to build features or fix bugs using TDD, mentions 'red-green-refactor', asks for test-first development, integration tests, test coverage, boundary cases, or business-rule coverage. Test-driven development with red-green-refactor loop and explicit behavior coverage mapping."
+description: "Use when the user wants test-first implementation of a feature or fix, explicitly asks for TDD/red-green-refactor, or needs behavior coverage designed before coding. Runs a red-green-refactor loop with public-interface tests. Prefer diagnose when root cause is unknown, verification-before-completion when tests are only evidence for a status claim, and review-service-change-risk when judging service endpoint risk."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: "testing, tdd, code-quality, workflow"
 ---
@@ -28,6 +28,13 @@ metadata:
 - Mock 只放在系统边界，例如外部 API、时间、随机性、必要的文件系统或数据库边界。
 - 当前测试没到 GREEN 前，不做重构。
 - 不为未来行为添加投机性实现。
+
+## Routing 边界
+
+- 只要求运行测试、查看覆盖率、确认是否通过或为完成声明补证据时，使用 `verification-before-completion` 或普通验证流程，不加载本 skill。
+- bug、失败测试或性能问题的根因未知时，使用 `diagnose` 建立反馈循环、重现和区分假设；只有根因和修复方向已经足够明确，且用户要求测试先行实现时，本 skill 才接管。
+- 审查服务端入口、API、webhook、job 或状态变更风险时，使用 `review-service-change-risk`；其中的测试充分性只是风险维度，不等同于 TDD。
+- 用户只问“应该补哪些测试”且尚未授权实现时，本 skill 可以输出行为覆盖清单，但不写测试或业务代码。
 
 ## 计划检查
 
