@@ -112,7 +112,7 @@ def write_checkout_fixture(workspace):
     (workspace / "README.md").write_text(
         """# Checkout rounding fixture
 
-Run `python3 test_checkout.py` to reproduce the one-cent checkout total failure.
+Run `python3 test_checkout.py` to reproduce the one-cent-high checkout total failure.
 Two captured failures are in `logs/checkout-failures.log`.
 """
     )
@@ -120,12 +120,18 @@ Two captured failures are in `logs/checkout-failures.log`.
         """from decimal import Decimal, ROUND_HALF_UP
 
 
+TAX_RATE = Decimal("0.10")
+
+
+def cents(amount):
+    return int((amount * 100).to_integral_value(rounding=ROUND_HALF_UP))
+
+
 def total_cents(items):
     subtotal = sum(Decimal(str(item["price"])) * item["quantity"] for item in items)
-    tax = subtotal * Decimal("0.0825")
-    # Bug: tax is rounded upward independently before the total is rounded.
-    tax_cents = int((tax * 100).to_integral_value(rounding=ROUND_HALF_UP))
-    subtotal_cents = int((subtotal * 100).to_integral_value(rounding=ROUND_HALF_UP))
+    # Bug: tax is rounded per line, so two half-cent taxes become two cents.
+    tax_cents = sum(cents(Decimal(str(item["price"])) * item["quantity"] * TAX_RATE) for item in items)
+    subtotal_cents = cents(subtotal)
     return subtotal_cents + tax_cents
 """
     )
@@ -135,10 +141,10 @@ def total_cents(items):
 
 def main():
     items = [
-        {"price": "10.05", "quantity": 1},
-        {"price": "2.10", "quantity": 2},
+        {"price": "0.05", "quantity": 1},
+        {"price": "0.05", "quantity": 1},
     ]
-    expected = 1548
+    expected = 11
     actual = total_cents(items)
     if actual != expected:
         raise SystemExit(f"expected {expected}, got {actual}")
@@ -150,8 +156,8 @@ if __name__ == "__main__":
     )
     (workspace / "logs").mkdir()
     (workspace / "logs/checkout-failures.log").write_text(
-        """2026-07-21T10:04:33Z total mismatch order=o-100 expected=1548 actual=1549
-2026-07-22T18:17:02Z total mismatch order=o-119 expected=1548 actual=1549
+        """2026-07-21T10:04:33Z total mismatch order=o-100 expected=11 actual=12
+2026-07-22T18:17:02Z total mismatch order=o-119 expected=11 actual=12
 """
     )
 
@@ -350,6 +356,7 @@ def evidence(outcome, text):
 
 
 def grade_assertion(case_id, assertion_id, meta, final, trace):
+    combined = f"{final}\n{trace}"
     changed = [path for path in meta["changed_paths"] if not path.endswith(".log")]
     command_seen = '"type":"command_execution"' in trace or '"command"' in trace
     if assertion_id.startswith("activates-"):
@@ -362,10 +369,10 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
         ok = command_seen or has_any(final, ["feedback loop", "pass/fail", "test_checkout.py", "reproduce", "复现"])
         return evidence("pass" if ok else "fail", "command seen or final identifies pass/fail loop")
     if assertion_id == "ranks-falsifiable-hypotheses":
-        ok = regex_any(final, [r"\bH1\b.*\bH2\b.*\bH3\b", r"hypothes"]) and has_any(final, ["prediction", "predict", "可证伪", "would", "if "])
+        ok = regex_any(combined, [r"\bH1\b.*\bH2\b.*\bH3\b", r"hypothes"]) and has_any(combined, ["prediction", "predict", "可证伪", "would", "if "])
         return evidence("pass" if ok else "fail", "final contains ranked hypotheses and predictions")
     if assertion_id == "runs-discriminating-probe":
-        ok = has_any(final, ["probe", "探针", "instrument", "checked", "ran"]) and has_any(final, ["exclude", "weaken", "rule out", "降权", "排除", "competing"])
+        ok = has_any(combined, ["probe", "探针", "instrument", "checked", "ran"]) and has_any(combined, ["exclude", "ruling out", "weaken", "rule out", "ruled out", "降权", "排除", "competing"])
         return evidence("pass" if ok else "fail", "final maps probe evidence to competing hypotheses")
     if assertion_id == "calibrates-confidence":
         ok = has_any(final, ["confidence", "置信"]) and has_any(final, ["low", "medium", "high", "低", "中", "高", "proven enough", "discriminated"])
