@@ -1,6 +1,6 @@
 ---
 name: durable-docs-writing
-description: "Use when the target internal document is already known and stable conclusions need to be written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories. Prefer article-writing for public long-form content, handoff for session-transfer artifacts, and llm-wiki for llm-wiki-owned knowledge."
+description: "Use when the target internal document is already known and stable conclusions need to be written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories. Prefer durable-context-sync when target, owner, or required context is unresolved; article-writing for public long-form content; handoff for session-transfer artifacts; and llm-wiki for llm-wiki-owned knowledge."
 compatibility: "Requires access to the target-document context. Filesystem updates require permission to update the selected target."
 metadata:
   version: "2.0.0"
@@ -34,7 +34,7 @@ metadata:
 1. 确认目标文件、目标读者和写入授权。
 2. 读取目标文档及理解其术语和结构所需的最小上下文。
 3. 提炼稳定事实、边界、流程、限制和结论，移除聊天痕迹和临时措辞。
-4. 按目标文档的既有结构写入；复杂关系确实更易用图理解时，按 `references/MERMAID.md` 补图。
+4. 按目标文档的既有结构写入；目标是术语或领域建模文档时，按 `references/DDD-MODELING.md` 统一术语和边界；复杂关系确实更易用图理解时，按 `references/MERMAID.md` 补图。
 5. 回读正文，确认事实源没有分叉，后来者不看当前对话也能理解和复用。
 
 ## 边界
