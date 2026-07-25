@@ -1,86 +1,73 @@
 ---
 name: conventional-commits
-description: "Use when creating, reviewing, amending, or suggesting git commit messages, including git commit, PR-ready commit cleanup, staged diff summaries, or user requests to commit changes. Enforces Conventional Commits v1.0.0 unless the user explicitly asks for another format. Prefer this over general git guidance when the main decision is the commit message."
-compatibility: "Requires git repository context; works best with access to git status and staged or unstaged diffs"
+description: "Use when the requested outcome is a git commit message: creating one from a diff, reviewing or rewriting a proposed message, or amending a commit message. Applies Conventional Commits 1.0.0 and repository-specific extensions, and separates unrelated changes instead of hiding them in one message. Do not use for general Git operations, conflict resolution, branch management, or diff summaries that do not require a commit message."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Ryuu"
-  source: "Original by Ryuu; based on Conventional Commits v1.0.0"
+  source: "Original by Ryuu; based on https://www.conventionalcommits.org/en/v1.0.0/"
   tags: "git, commit, conventional-commits, release-notes, changelog"
 ---
 
 # Conventional Commits
 
-创建符合 Conventional Commits v1.0.0 的 git commit message。
+根据实际变更创建或审查符合 Conventional Commits 1.0.0 的 commit message。本 skill 只负责提交信息的语义和格式；stage、commit、amend、push、冲突处理与分支操作仍由对应 Git 工作流及用户授权决定。
 
-## 最小流程
+## 核心协议
 
-1. 在建议或创建 commit 前，先检查 `git status --short` 和相关 diff。
-2. 判断 staged changes 的主要意图。
-3. 选择最窄且准确的 type，并在有帮助时添加 scope。
-4. 按 `<type>[optional scope][optional !]: <description>` 写 subject。
-5. 只有当 subject 无法说明原因、行为变化或迁移事项时，才添加 body。
-6. 需要说明破坏性变更、issue 引用或项目约定时，添加 footer。
-7. 执行 `git commit` 前，明确展示或使用最终 commit message。
-
-## Subject 格式
-
-```text
-<type>[optional scope][optional !]: <description>
-```
-
-示例：
-
-```text
-feat(auth): add session refresh handling
-fix(parser): handle empty config files
-docs: update installation notes
-test(api): cover retry timeout behavior
-refactor(ui): simplify toolbar state
-feat(api)!: remove legacy token endpoint
-```
+1. **确定任务模式**：区分创建、审查、改写或 amend message。只有用户要求执行 Git 操作时才执行；不要从“帮我写 message”推导出 stage 或 commit 授权。
+2. **收集变更证据**：在仓库中读取 `git status --short`、相关 staged diff，并在必要时查看 unstaged diff。只提供 message 时，只审查该文本及用户给出的变更说明。
+3. **读取本地约定**：检查适用的仓库指令、贡献指南、commitlint 配置和近期提交。本地规则可以扩展 type 或增加风格限制；不要把本地偏好冒充成 1.0.0 规范。
+4. **判断原子意图**：为一个 commit 选择一个主要意图。若变更彼此无关，优先建议拆分，不用宽泛 subject 掩盖多个意图。
+5. **选择 type 与 scope**：新增功能使用 `feat`，修复 bug 使用 `fix`；其他 type 可以由项目约定或变更性质决定。scope 可选，必须描述代码库中的一个部分。
+6. **构造 header**：严格使用 `<type>[optional scope][optional !]: <description>`。冒号后必须有一个空格，description 紧随其后。
+7. **按需补充 body/footer**：body 说明重要背景、原因或影响；footer 记录 breaking change、issue 或其他 trailer。出现 breaking change、复杂 footer、SemVer 或合规争议时，完整读取 [Specification](references/specification.md)。
+8. **核对证据与规范**：确认 type、scope、breaking change、issue 和正文都能由 diff、用户说明或仓库约定支持，再给出或使用最终 message。
 
 ## Type 选择
 
-- `feat`：新增用户可见的功能或能力
-- `fix`：修复错误行为
-- `docs`：仅文档变更
-- `test`：仅测试变更
-- `refactor`：不改变行为的代码结构调整
-- `perf`：性能优化
-- `style`：仅格式调整，不影响行为
-- `build`：构建系统、依赖、打包或 lockfile 变更
-- `ci`：CI 配置或工作流变更
-- `chore`：不适合以上类型的维护工作
+- `feat`：为应用或库增加新功能，对应 SemVer `MINOR`。
+- `fix`：修复 bug，对应 SemVer `PATCH`。
+- breaking change：可出现在任何 type，对应 SemVer `MAJOR`。
+- `docs`、`test`、`refactor`、`perf`、`style`、`build`、`ci`、`chore` 等是常见扩展，但不是规范强制的封闭列表；除非包含 breaking change，否则规范不赋予它们默认 SemVer 含义。
+- 项目允许自定义 type。优先采用明确的本地约定，不要因为 type 不在常见列表中就判定不合规。
 
-只有当 diff 确实改变产品行为时才使用 `feat` 或 `fix`。谨慎使用 `chore`；如果有更具体的 type，优先使用更具体的 type。
+谨慎使用 `chore`：存在更准确且符合项目约定的 type 时，使用更准确的 type。
 
-## Scope
+## Scope 与 description
 
-当 scope 能让影响范围更清楚时使用 scope：
+- scope 是描述代码库某一部分的名词，例如 `parser`、`api` 或 `auth`；没有证据时省略，不猜测。
+- description 是变更的简短摘要，必须位于 `: ` 之后。
+- 默认采用项目现有风格；没有项目约定时，可使用小写 type/scope、祈使语气和无句号 subject 作为一致性偏好。
+- 大小写、祈使语气和末尾句号不是 Conventional Commits 1.0.0 的合规要求。审查时必须把规范错误与风格建议分开。
 
-```text
-fix(cli): handle missing config path
-docs(readme): clarify install steps
-```
+## Breaking change
 
-scope 保持简短、小写，并尽量贴合项目里的包、模块、命令或功能名称。
-
-## 破坏性变更
-
-当变更破坏现有调用方、数据、命令、API、配置或已记录行为时，在 subject 中使用 `!`，或添加 `BREAKING CHANGE:` footer。
+用以下任一种方式表达：
 
 ```text
 feat(config)!: require explicit profile names
-
-BREAKING CHANGE: unnamed profiles are no longer loaded automatically.
 ```
 
-## 约束
+```text
+feat(config): require explicit profile names
 
-- 如果 staged changes 彼此无关，告诉用户并建议拆分 commit。
-- 如果用户给出的 message 不符合 Conventional Commits，在保留意图的前提下改写成规范格式，除非用户明确要求跳过该规范。
-- subject 要简洁，使用祈使语气，末尾不加句号。
-- 不要编造 diff 无法支持的 issue 编号、scope 或破坏性变更说明。
-- 如果没有 staged changes，询问是 stage 指定文件还是提交所有相关变更；不要静默 stage 无关文件。
-- 如果仓库有更严格的本地提交约定，在保留 Conventional Commits 结构的前提下遵循本地约定。
+BREAKING CHANGE: unnamed profiles are no longer loaded.
+```
+
+- `!` 必须紧邻 `:` 之前；使用 `!` 时，description 必须说明破坏性变化。
+- footer 必须使用大写 `BREAKING CHANGE:`；`BREAKING-CHANGE:` 是规范认可的同义 token。
+- `!` 与 breaking footer 可以同时使用，但只满足其一即可。
+
+## 输出
+
+- **创建/建议**：优先给出一个最终 message 代码块；type、scope 或拆分判断不明显时，再用一句话说明依据。
+- **审查**：先判定“合规 / 不合规 / 证据不足”，指出具体规范或本地风格问题，再给最小改写。
+- **多个 commit**：逐个给出 message，并明确每个 message 对应的文件或变更意图。
+- **执行 commit/amend**：执行前使用最终 message，并遵守现有 Git 授权和 staging 范围；本 skill 不扩大操作权限。
+
+## 停止条件
+
+- 无法从证据判断准确 type、scope 或 breaking change 时，先请求缺失信息或省略可选字段。
+- 不要编造 issue 编号、scope、breaking change、迁移说明或 diff 中不存在的行为。
+- 没有 staged changes 不等于可以自动 stage 所有文件；按用户授权和 Git 工作流处理。
+- 用户明确要求非 Conventional Commits 格式时，遵循用户要求，但不要把结果称为 1.0.0 合规。
