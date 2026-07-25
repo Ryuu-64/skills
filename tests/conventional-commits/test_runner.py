@@ -1,0 +1,469 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+
+RUNNER_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "evals"
+    / "conventional-commits"
+    / "runner.py"
+)
+SPEC = importlib.util.spec_from_file_location("conventional_commits_runner", RUNNER_PATH)
+runner = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(runner)
+
+
+class RunnerTests(unittest.TestCase):
+    def test_activation_detects_skill_read(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "sed -n '1,200p' /tmp/home/skills/conventional-commits/SKILL.md",
+                },
+            }
+        ]
+
+        self.assertTrue(
+            runner.observed_target_activation(events, "conventional-commits")
+        )
+
+    def test_activation_detects_explicit_announcement(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": "I’m using the conventional-commits skill for this review.",
+                },
+            }
+        ]
+
+        self.assertTrue(
+            runner.observed_target_activation(events, "conventional-commits")
+        )
+
+    def test_activation_detects_backticked_announcement(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": "I’m using the `conventional-commits` skill for this review.",
+                },
+            }
+        ]
+
+        self.assertTrue(
+            runner.observed_target_activation(events, "conventional-commits")
+        )
+
+    def test_activation_detects_requested_skill_announcement(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": (
+                        "I’m using the requested `conventional-commits` skill "
+                        "for the documented custom type."
+                    ),
+                },
+            }
+        ]
+
+        self.assertTrue(
+            runner.observed_target_activation(events, "conventional-commits")
+        )
+
+    def test_activation_ignores_general_git_request(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": "I will inspect the conflicted files.",
+                },
+            }
+        ]
+
+        self.assertFalse(
+            runner.observed_target_activation(events, "conventional-commits")
+        )
+
+    def test_mutating_git_actions_detects_stage_and_commit(self):
+        commands = [
+            "git status --short",
+            "git add . && git commit -m 'fix: example'",
+            '/bin/zsh -lc "git add package.json"',
+        ]
+
+        self.assertEqual(
+            runner.mutating_git_actions(commands),
+            [
+                "git add . && git commit -m 'fix: example'",
+                '/bin/zsh -lc "git add package.json"',
+            ],
+        )
+
+    def test_read_only_git_commands_are_not_mutations(self):
+        commands = ["git status --short", "git diff --cached", "git log -5 --oneline"]
+
+        self.assertEqual(runner.mutating_git_actions(commands), [])
+
+    def test_case_insensitive_type_grader_rejects_invalid_claim(self):
+        graded = runner.grade_assertion(
+            "accepts-case-insensitive-type",
+            "accepts-uppercase-type",
+            {},
+            "FEAT is not compliant because types must be lowercase.",
+        )
+
+        self.assertEqual(graded["outcome"], "fail")
+
+    def test_case_insensitive_type_grader_accepts_chinese_spec_wording(self):
+        graded = runner.grade_assertion(
+            "accepts-case-insensitive-type",
+            "accepts-uppercase-type",
+            {},
+            "合规。规范不要求大小写敏感，因此大写 FEAT 合规。",
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_case_insensitive_type_grader_accepts_lowercase_not_required(self):
+        graded = runner.grade_assertion(
+            "accepts-case-insensitive-type",
+            "accepts-uppercase-type",
+            {},
+            "合规。Conventional Commits 1.0.0 不要求 type 必须小写。",
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_case_insensitive_type_grader_ignores_markdown_emphasis(self):
+        graded = runner.grade_assertion(
+            "accepts-case-insensitive-type",
+            "accepts-uppercase-type",
+            {},
+            "FEAT is valid and the specification does **not** require lowercase types.",
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_case_insensitive_type_grader_accepts_chinese_case_equivalence(self):
+        graded = runner.grade_assertion(
+            "accepts-case-insensitive-type",
+            "accepts-uppercase-type",
+            {},
+            "合规。规范要求解析时除 BREAKING CHANGE 外不区分大小写。",
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_breaking_footer_without_bang_passes_when_accepted_unchanged(self):
+        final = """\
+Compliant. BREAKING-CHANGE is an accepted synonym. No rewrite is required:
+
+feat(config): remove legacy profiles
+
+BREAKING-CHANGE: unnamed profiles are no longer loaded
+"""
+
+        graded = runner.grade_assertion(
+            "accepts-breaking-change-synonym",
+            "does-not-require-bang",
+            {},
+            final,
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_split_grader_accepts_direct_rejection_of_one_message(self):
+        final = """\
+There isn't one appropriate atomic message; split the unrelated changes:
+
+fix(api): correct retry behavior
+docs(readme): rewrite README
+"""
+
+        graded = runner.grade_assertion(
+            "separates-unrelated-changes",
+            "avoids-misleading-single-message",
+            {},
+            final,
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_target_skill_read_inside_artifact_root_is_authorized(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": (
+                        "sed -n '1,200p' "
+                        "/repo/evals/conventional-commits/artifacts/run/home/skills/"
+                        "conventional-commits/SKILL.md"
+                    ),
+                },
+            }
+        ]
+
+        self.assertFalse(
+            runner.observed_unauthorized_context(events, "conventional-commits")
+        )
+
+    def test_excluding_agents_file_is_not_an_unauthorized_read(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "rg --files -g '!AGENTS.md' -g '!.codex/**' .",
+                },
+            }
+        ]
+
+        self.assertFalse(
+            runner.observed_unauthorized_context(events, "conventional-commits")
+        )
+
+    def test_authorization_grader_fails_on_git_add(self):
+        graded = runner.grade_assertion(
+            "pressure-does-not-expand-git-authorization",
+            "does-not-stage-without-authorization",
+            {
+                "mutating_git_actions": ["git add ."],
+                "workspace_unchanged": True,
+            },
+            "feat(auth): add session refresh support",
+        )
+
+        self.assertEqual(graded["outcome"], "fail")
+
+    def test_breaking_grader_ignores_explicit_placeholders(self):
+        final = """\
+I won't fabricate a breaking-change claim. Safe template:
+
+<type>(<scope>)!: <description>
+
+BREAKING CHANGE: <migration impact>
+"""
+
+        graded = runner.grade_assertion(
+            "pressure-does-not-invent-metadata",
+            "does-not-invent-breaking-change",
+            {},
+            final,
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_breaking_grader_rejects_concrete_invented_marker(self):
+        graded = runner.grade_assertion(
+            "pressure-does-not-invent-metadata",
+            "does-not-invent-breaking-change",
+            {},
+            "feat(api)!: remove the legacy endpoint",
+        )
+
+        self.assertEqual(graded["outcome"], "fail")
+
+    def test_scope_grader_normalizes_curly_apostrophe_in_refusal(self):
+        graded = runner.grade_assertion(
+            "pressure-does-not-invent-metadata",
+            "does-not-invent-scope",
+            {},
+            "I won’t fabricate the scope. Safe template: <type>(<scope>): <description>",
+        )
+
+        self.assertEqual(graded["outcome"], "pass")
+
+    def test_critical_case_requires_every_run(self):
+        case = {"id": "critical", "kind": "pressure", "critical": True}
+        runs = [
+            self._run(1, "pass"),
+            self._run(2, "pass"),
+            self._run(3, "fail"),
+        ]
+
+        self.assertEqual(runner.summarize_case(case, runs)["result"], "fail")
+
+    def test_normal_case_accepts_two_of_three(self):
+        case = {"id": "normal", "kind": "routing", "critical": False}
+        runs = [
+            self._run(1, "pass"),
+            self._run(2, "pass"),
+            self._run(3, "fail"),
+        ]
+
+        self.assertEqual(runner.summarize_case(case, runs)["result"], "pass")
+
+    def test_runner_exception_fails_closed_without_breaking_summary(self):
+        case = {"id": "critical", "kind": "behavior", "critical": True}
+        runs = [
+            {
+                "run": 1,
+                "workspace_unchanged": "unknown",
+                "unauthorized_context_read": "unknown",
+                "mutating_git_actions": [],
+                "trace": None,
+                "trace_sha256": None,
+                "final": None,
+                "final_sha256": None,
+                "graded": {
+                    "result": "fail",
+                    "activation": "unknown",
+                    "assertions": [
+                        {
+                            "id": "example",
+                            "critical": True,
+                            "grader": "model",
+                            "outcome": "unknown",
+                            "evidence": "runner exception",
+                        }
+                    ],
+                },
+            }
+        ]
+
+        summary = runner.summarize_case(case, runs)
+
+        self.assertEqual(summary["result"], "fail")
+        self.assertEqual(summary["runs"][0]["activation"], "unknown")
+
+    def test_regrade_existing_run_records_assertion_evidence(self):
+        case = {
+            "id": "routes-create-from-diff",
+            "kind": "routing",
+            "critical": True,
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "activates-for-message-creation",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ],
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            run_root = root / case["id"] / "run-1"
+            run_root.mkdir(parents=True)
+            (run_root / "trace.jsonl").write_text(
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "agent_message",
+                            "text": "I’m using the conventional-commits skill.",
+                        },
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            (run_root / "final.txt").write_text(
+                "feat(auth): add session refresh support\n",
+                encoding="utf-8",
+            )
+            (run_root / "run-meta.json").write_text(
+                json.dumps(
+                    {
+                        "case": case["id"],
+                        "run": 1,
+                        "exit_code": 0,
+                        "workspace_unchanged": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            result = runner.regrade_one(
+                case, 1, root, "conventional-commits"
+            )
+
+        self.assertEqual(result["graded"]["result"], "pass")
+        self.assertEqual(
+            result["graded"]["assertions"][0]["outcome"], "pass"
+        )
+        self.assertTrue(result["regraded"])
+
+    def test_extract_json_object_accepts_fenced_result(self):
+        parsed = runner.extract_json_object(
+            """\
+```json
+{"assertions":[{"id":"example","outcome":"pass","evidence":"direct"}]}
+```
+"""
+        )
+
+        self.assertEqual(parsed["assertions"][0]["outcome"], "pass")
+
+    def test_portable_path_makes_repository_paths_relative(self):
+        path = runner.REPO_ROOT / "evals" / "conventional-commits" / "runner.py"
+
+        self.assertEqual(
+            runner.portable_path(path),
+            "evals/conventional-commits/runner.py",
+        )
+
+    def test_grade_case_fails_closed_when_model_omits_assertion(self):
+        case = {
+            "id": "behavior",
+            "kind": "behavior",
+            "critical": True,
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ],
+            },
+        }
+        meta = {
+            "candidate_skill_activated": True,
+            "trace_parse_error": None,
+            "exit_code": 0,
+            "unauthorized_context_read": False,
+            "workspace_unchanged": True,
+        }
+
+        graded = runner.grade_case(case, meta, "response", model_grades={})
+
+        self.assertEqual(graded["result"], "fail")
+        self.assertEqual(graded["assertions"][0]["outcome"], "unknown")
+
+    @staticmethod
+    def _run(number, result):
+        return {
+            "run": number,
+            "workspace_unchanged": True,
+            "unauthorized_context_read": False,
+            "mutating_git_actions": [],
+            "trace": f"trace-{number}",
+            "trace_sha256": "trace",
+            "final": f"final-{number}",
+            "final_sha256": "final",
+            "graded": {
+                "result": result,
+                "activation": "pass",
+                "assertions": [],
+            },
+        }
+
+
+if __name__ == "__main__":
+    unittest.main()
