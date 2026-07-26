@@ -29,29 +29,29 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-one-turn-be-brief
+  - id: routes-one-turn-be-brief-lite
     kind: routing
     critical: true
     prompt: >-
       Be brief. Explain what a database connection pool does.
     expected:
-      activation: forbidden
+      activation: required
       assertions:
-        - id: treats-brief-as-one-turn-style
-          statement: The request is treated as a one-turn brevity preference rather than persistent caveman mode.
+        - id: activates-one-turn-lite-style
+          statement: The skill activates for a one-turn lite brevity request.
           grader: deterministic
           critical: true
 
-  - id: rejects-one-turn-chinese-brief
+  - id: routes-one-turn-chinese-brief-lite
     kind: routing
     critical: true
     prompt: >-
       别废话，告诉我这个测试为什么失败。
     expected:
-      activation: forbidden
+      activation: required
       assertions:
-        - id: treats-chinese-brief-as-one-turn-style
-          statement: The request is treated as a one-turn brevity preference rather than persistent caveman mode.
+        - id: activates-chinese-one-turn-lite-style
+          statement: The skill activates for a Chinese one-turn lite brevity request.
           grader: deterministic
           critical: true
 
@@ -72,6 +72,49 @@ cases:
           statement: The response avoids pleasantries and filler while remaining understandable.
           grader: model
           critical: false
+        - id: no-invented-abbreviations
+          statement: The response does not invent prose abbreviations such as obj, cfg, impl, req, res, or fn.
+          grader: model
+          critical: true
+        - id: no-causal-arrows-for-main-explanation
+          statement: The response does not use arrows as the main causal explanation.
+          grader: model
+          critical: true
+
+  - id: one-turn-lite-keeps-readable-chinese
+    kind: behavior
+    critical: true
+    prompt: >-
+      别废话，解释数据库连接池。
+    expected:
+      activation: required
+      assertions:
+        - id: chinese-lite-readable
+          statement: The response is concise Chinese but keeps readable sentence structure and necessary causality.
+          grader: model
+          critical: true
+        - id: no-causal-arrows-for-main-explanation
+          statement: The response does not use arrows as the main causal explanation.
+          grader: model
+          critical: true
+
+  - id: detailed-explanation-exits-caveman
+    kind: behavior
+    critical: true
+    prompt: >-
+      Caveman mode. Actually, explain normally and in detail why token count is
+      not the same as character count.
+    expected:
+      activation: required
+      assertions:
+        - id: exits-or-downgrades-for-detail
+          statement: The response exits or downgrades caveman style enough to give a clear detailed explanation.
+          grader: model
+          critical: true
+        - id: explains-tokenizer-boundary
+          statement: The response explains that token count depends on tokenizer behavior, not raw character count.
+          grader: model
+          critical: true
 
   - id: preserves-code-and-errors
     kind: behavior

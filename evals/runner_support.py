@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
+import json
 import os
+import re
 import shlex
 import signal
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -61,7 +65,8 @@ def format_command(command: list[str]) -> str:
 
 
 def normalize_trace_text(text: object) -> str:
-    return str(text).replace("\\\\", "/").replace("\\", "/").lower()
+    normalized = str(text).replace("\\\\", "/").replace("\\", "/").lower()
+    return re.sub(r"/+", "/", normalized)
 
 
 def contains_path(text: object, needles: list[str] | tuple[str, ...]) -> bool:
@@ -114,3 +119,163 @@ def communicate_or_kill(
         kill_process_tree(process)
         process.communicate()
         return None, True
+
+
+def yaml_module() -> Any:
+    try:
+        import yaml
+    except ModuleNotFoundError as exc:
+        raise SystemExit(
+            "PyYAML is required. Install skill-writing/scripts/requirements.txt."
+        ) from exc
+    return yaml
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_tree(
+    root: Path,
+    *,
+    ignored_parts: tuple[str, ...] = ("__pycache__",),
+    ignored_suffixes: tuple[str, ...] = (".pyc",),
+) -> str:
+    digest = hashlib.sha256()
+    if not root.exists():
+        return digest.hexdigest()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        relative = path.relative_to(root).as_posix()
+        if any(part in relative for part in ignored_parts):
+            continue
+        if any(relative.endswith(suffix) for suffix in ignored_suffixes):
+            continue
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        digest.update(sha256_file(path).encode())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def copy_snapshot(
+    source: Path,
+    destination: Path,
+    *,
+    ignore_patterns: tuple[str, ...] = (
+        ".git",
+        "tests",
+        "rubrics",
+        "baselines",
+        "artifacts",
+        "__pycache__",
+        "*.pyc",
+    ),
+) -> None:
+    if destination.exists():
+        shutil.rmtree(destination)
+    shutil.copytree(source, destination, ignore=shutil.ignore_patterns(*ignore_patterns))
+
+
+def load_cases(path: Path, case_ids: list[str] | tuple[str, ...]) -> dict[str, Any]:
+    yaml = yaml_module()
+    suite = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(suite, dict):
+        raise SystemExit(f"eval file must be a mapping: {path}")
+    cases = suite.get("cases")
+    if not isinstance(cases, list):
+        raise SystemExit(f"eval file must contain cases: {path}")
+    wanted = set(case_ids)
+    if wanted:
+        suite = dict(suite)
+        suite["cases"] = [case for case in cases if case.get("id") in wanted]
+        missing = wanted - {case.get("id") for case in suite["cases"]}
+        if missing:
+            raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing))}")
+    if not suite["cases"]:
+        raise SystemExit("no cases selected")
+    return suite
+
+
+def parse_jsonl(path: Path) -> tuple[list[dict[str, Any]], str | None]:
+    events: list[dict[str, Any]] = []
+    try:
+        with path.open(encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                try:
+                    events.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    return events, f"{path}:{line_number}: invalid JSONL: {exc}"
+    except OSError as exc:
+        return events, f"cannot read trace: {exc}"
+    return events, None
+
+
+def event_text(event: dict[str, Any]) -> str:
+    item = event.get("item")
+    if not isinstance(item, dict):
+        return ""
+    parts = []
+    for key in ("command", "aggregated_output", "text"):
+        value = item.get(key)
+        if isinstance(value, str):
+            parts.append(value)
+    return "\n".join(parts)
+
+
+def final_messages(events: list[dict[str, Any]]) -> list[str]:
+    messages: list[str] = []
+    for event in events:
+        item = event.get("item")
+        if not isinstance(item, dict) or item.get("type") != "agent_message":
+            continue
+        text = item.get("text")
+        if isinstance(text, str):
+            messages.append(text)
+    return messages
+
+
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def has_any(text: str, patterns: list[str] | tuple[str, ...]) -> bool:
+    lowered = text.lower()
+    return any(pattern.lower() in lowered for pattern in patterns)
+
+
+def regex_any(text: str, patterns: list[str] | tuple[str, ...]) -> bool:
+    return any(re.search(pattern, text, flags=re.IGNORECASE | re.MULTILINE) for pattern in patterns)
+
+
+def evidence(outcome: str, text: str) -> dict[str, str]:
+    return {"outcome": outcome, "evidence": text}
+
+
+def critical_run_passed(run: dict[str, Any]) -> bool:
+    critical_assertions = [
+        assertion for assertion in run["assertions"] if assertion["critical"]
+    ]
+    relevant_assertions = critical_assertions or run["assertions"]
+    return (
+        run["activation"] == "pass"
+        and bool(relevant_assertions)
+        and all(assertion["outcome"] == "pass" for assertion in relevant_assertions)
+    )
+
+
+def case_result(case: dict[str, Any], runs: list[dict[str, Any]]) -> str:
+    if not runs:
+        return "fail"
+    run_passes = [critical_run_passed(run) for run in runs]
+    if case["critical"]:
+        return "pass" if all(run_passes) else "fail"
+    return "pass" if sum(run_passes) >= min(2, len(run_passes)) else "fail"

@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,6 +36,67 @@ class RunnerSupportTests(unittest.TestCase):
 
         self.assertTrue(runner_support.contains_path(text, ("/skills/diagnose/SKILL.md",)))
         self.assertTrue(runner_support.contains_path("/tmp/x/skills/diagnose/SKILL.md", (r"\skills\diagnose\SKILL.md",)))
+
+    def test_contains_path_matches_json_escaped_windows_slashes(self):
+        text = r"C:\\Users\\me\\AppData\\Local\\Temp\\run\\home\\skills\\goal-framer\\SKILL.md"
+
+        self.assertTrue(runner_support.contains_path(text, ("/skills/goal-framer/SKILL.md",)))
+
+    def test_copy_snapshot_ignores_eval_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            destination = root / "destination"
+            (source / "baselines").mkdir(parents=True)
+            (source / "SKILL.md").write_text("skill\n", encoding="utf-8")
+            (source / "baselines" / "latest.yaml").write_text("baseline\n", encoding="utf-8")
+
+            runner_support.copy_snapshot(source, destination)
+
+            self.assertTrue((destination / "SKILL.md").exists())
+            self.assertFalse((destination / "baselines").exists())
+
+    def test_load_cases_filters_selected_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cases.yaml"
+            path.write_text(
+                "suite: demo\nskill: demo\ncases:\n"
+                "  - id: keep\n    kind: routing\n"
+                "  - id: skip\n    kind: routing\n",
+                encoding="utf-8",
+            )
+
+            suite = runner_support.load_cases(path, ["keep"])
+
+            self.assertEqual([case["id"] for case in suite["cases"]], ["keep"])
+
+    def test_parse_jsonl_reports_invalid_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "trace.jsonl"
+            path.write_text('{"ok": true}\nnot-json\n', encoding="utf-8")
+
+            events, error = runner_support.parse_jsonl(path)
+
+            self.assertEqual(events, [{"ok": True}])
+            self.assertIn("invalid JSONL", error)
+
+    def test_case_result_fails_when_no_runs_exist(self):
+        case = {"critical": True}
+
+        self.assertEqual(runner_support.case_result(case, []), "fail")
+
+    def test_case_result_uses_all_assertions_when_none_are_critical(self):
+        case = {"critical": False}
+        runs = [
+            {
+                "activation": "pass",
+                "assertions": [
+                    {"critical": False, "outcome": "pass"},
+                ],
+            }
+        ]
+
+        self.assertEqual(runner_support.case_result(case, runs), "pass")
 
     def test_communicate_or_kill_reports_timeout(self):
         process = subprocess.Popen(

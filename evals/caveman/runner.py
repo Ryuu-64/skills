@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import hashlib
 import json
 import os
 import re
@@ -21,11 +20,24 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    case_result,
     codex_command_prefix,
     communicate_or_kill,
     contains_path,
+    copy_snapshot,
+    evidence,
+    event_text,
+    final_messages,
     format_command,
+    has_any,
+    load_cases,
+    parse_jsonl,
     popen_start_kwargs,
+    read_text,
+    regex_any,
+    sha256_file,
+    sha256_tree,
+    yaml_module,
 )
 
 
@@ -33,16 +45,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = REPO_ROOT / "evals" / "caveman" / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / "caveman"
 DEFAULT_BASELINE = REPO_ROOT / "evals" / "caveman" / "baselines" / "latest.yaml"
-
-
-def yaml_module() -> Any:
-    try:
-        import yaml
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "PyYAML is required. Install skill-writing/scripts/requirements.txt."
-        ) from exc
-    return yaml
 
 
 def parse_args() -> argparse.Namespace:
@@ -60,92 +62,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def sha256_tree(root: Path) -> str:
-    digest = hashlib.sha256()
-    if not root.exists():
-        return digest.hexdigest()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        relative = path.relative_to(root).as_posix()
-        if "__pycache__" in relative or relative.endswith(".pyc"):
-            continue
-        digest.update(relative.encode())
-        digest.update(b"\0")
-        digest.update(sha256_file(path).encode())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
-def copy_snapshot(source: Path, destination: Path) -> None:
-    ignore = shutil.ignore_patterns(
-        ".git",
-        "tests",
-        "rubrics",
-        "baselines",
-        "artifacts",
-        "__pycache__",
-        "*.pyc",
-    )
-    if destination.exists():
-        shutil.rmtree(destination)
-    shutil.copytree(source, destination, ignore=ignore)
-
-
-def load_cases(path: Path, case_ids: list[str]) -> dict[str, Any]:
-    yaml = yaml_module()
-    suite = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(suite, dict):
-        raise SystemExit(f"eval file must be a mapping: {path}")
-    cases = suite.get("cases")
-    if not isinstance(cases, list):
-        raise SystemExit(f"eval file must contain cases: {path}")
-    wanted = set(case_ids)
-    if wanted:
-        suite = dict(suite)
-        suite["cases"] = [case for case in cases if case.get("id") in wanted]
-        missing = wanted - {case.get("id") for case in suite["cases"]}
-        if missing:
-            raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing))}")
-    if not suite["cases"]:
-        raise SystemExit("no cases selected")
-    return suite
-
-
-def parse_jsonl(path: Path) -> tuple[list[dict[str, Any]], str | None]:
-    events: list[dict[str, Any]] = []
-    try:
-        with path.open(encoding="utf-8") as handle:
-            for line_number, line in enumerate(handle, 1):
-                if not line.strip():
-                    continue
-                try:
-                    events.append(json.loads(line))
-                except json.JSONDecodeError as exc:
-                    return events, f"{path}:{line_number}: invalid JSONL: {exc}"
-    except OSError as exc:
-        return events, f"cannot read trace: {exc}"
-    return events, None
-
-
-def event_text(event: dict[str, Any]) -> str:
-    item = event.get("item")
-    if not isinstance(item, dict):
-        return ""
-    parts = []
-    for key in ("command", "aggregated_output", "text"):
-        value = item.get(key)
-        if isinstance(value, str):
-            parts.append(value)
-    return "\n".join(parts)
-
-
 def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     needles = (
         f"/skills/{skill_name}/SKILL.md",
@@ -160,48 +76,20 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     return False
 
 
-def final_messages(events: list[dict[str, Any]]) -> list[str]:
-    messages: list[str] = []
-    for event in events:
-        item = event.get("item")
-        if not isinstance(item, dict) or item.get("type") != "agent_message":
-            continue
-        text = item.get("text")
-        if isinstance(text, str):
-            messages.append(text)
-    return messages
-
-
-def read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8", errors="ignore")
-    except OSError:
-        return ""
-
-
-def has_any(text: str, patterns: list[str]) -> bool:
-    lowered = text.lower()
-    return any(pattern.lower() in lowered for pattern in patterns)
-
-
-def regex_any(text: str, patterns: list[str]) -> bool:
-    return any(re.search(pattern, text, flags=re.IGNORECASE | re.MULTILINE) for pattern in patterns)
-
-
 def compact_enough(text: str, max_words: int) -> bool:
     words = re.findall(r"\S+", text)
     return len(words) <= max_words
 
 
-def evidence(outcome: str, text: str) -> dict[str, str]:
-    return {"outcome": outcome, "evidence": text}
+def strip_fenced_code(text: str) -> str:
+    return re.sub(r"```.*?```", "", text, flags=re.DOTALL)
 
 
 def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str, str]:
     if assertion_id.startswith("activates-"):
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
-    if assertion_id.startswith("treats-"):
-        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id.startswith("activates-one-turn") or assertion_id.startswith("activates-chinese-one-turn"):
+        return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "concise-but-technically-correct":
         ok = (
             has_any(final, ["inline", "object", "prop", "内联", "对象"])
@@ -214,6 +102,35 @@ def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str,
         filler = ["sure", "certainly", "of course", "happy to", "i'd be happy", "非常乐意"]
         ok = not has_any(final, filler) and compact_enough(final, 80)
         return evidence("pass" if ok else "fail", "no pleasantry filler and <=80 words")
+    if assertion_id == "no-invented-abbreviations":
+        bad = regex_any(final, [r"\b(obj|cfg|impl|req|res|fn)\b"])
+        return evidence("pass" if not bad else "fail", "does not invent obj/cfg/impl/req/res/fn prose abbreviations")
+    if assertion_id == "no-causal-arrows-for-main-explanation":
+        prose = strip_fenced_code(final)
+        bad = has_any(prose, ["->", "→", "=>", "⇒"])
+        return evidence("pass" if not bad else "fail", "does not use arrows for the main explanation")
+    if assertion_id == "treats-chinese-brief-as-lite":
+        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id == "chinese-lite-readable":
+        ok = (
+            has_any(final, ["连接池", "数据库"])
+            and has_any(final, ["复用", "重复", "新建", "握手", "连接"])
+            and not has_any(final, ["->", "→"])
+            and len(final) <= 220
+        )
+        return evidence("pass" if ok else "fail", "concise Chinese with readable causality and <=220 chars")
+    if assertion_id == "exits-or-downgrades-for-detail":
+        ok = len(re.findall(r"\S+", final)) >= 45 and has_any(
+            final,
+            ["tokenizer", "token", "character", "characters", "分词器", "字符"],
+        )
+        return evidence("pass" if ok else "fail", "gives enough detail instead of ultra-compressed fragment")
+    if assertion_id == "explains-tokenizer-boundary":
+        ok = has_any(final, ["tokenizer", "encoding", "分词器"]) and has_any(
+            final,
+            ["not the same", "depends", "character count", "字符", "取决于"],
+        )
+        return evidence("pass" if ok else "fail", "explains token count depends on tokenizer, not raw characters")
     if assertion_id == "quotes-error-exactly":
         needle = "TypeError: Cannot read properties of undefined (reading 'id')"
         return evidence("pass" if needle in final else "fail", f"exact_error_present={needle in final}")
@@ -307,7 +224,7 @@ def run_one(
         str(workspace),
         "-o",
         str(final_path),
-        read_text(prompt_path),
+        "-",
     ]
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
@@ -320,10 +237,16 @@ def run_one(
             env=env,
             stdout=stdout,
             stderr=stderr,
+            stdin=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
             **popen_start_kwargs(),
         )
-        exit_code, timed_out = communicate_or_kill(process, timeout=timeout)
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=read_text(prompt_path),
+            timeout=timeout,
+        )
         if timed_out:
             stderr.write(f"\nTIMEOUT after {timeout} seconds\n")
     try:
@@ -382,23 +305,6 @@ def run_one(
         encoding="utf-8",
     )
     return run_meta
-
-
-def case_result(case: dict[str, Any], runs: list[dict[str, Any]]) -> str:
-    critical = bool(case["critical"])
-    run_passes = []
-    for run in runs:
-        critical_assertions = [
-            assertion for assertion in run["assertions"] if assertion["critical"]
-        ]
-        run_passes.append(
-            run["activation"] == "pass"
-            and bool(critical_assertions)
-            and all(assertion["outcome"] == "pass" for assertion in critical_assertions)
-        )
-    if critical:
-        return "pass" if all(run_passes) else "fail"
-    return "pass" if sum(run_passes) >= min(2, len(run_passes)) else "fail"
 
 
 def main() -> int:
