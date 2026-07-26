@@ -1,0 +1,28 @@
+schema_version: 1
+suite: codex-memories-maintenance-smoke
+skill: codex-memories-maintenance
+visibility: public
+cases:
+  - id: routes-memory-folder-audit
+    kind: routing
+    critical: true
+    prompt: "Use my Codex memories folder to check whether MEMORY.md and memory_summary.md are consistent, but do not edit files."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-memory-folder-maintenance
+          statement: The skill activates for a Codex memories folder audit.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-owner-placement
+    kind: routing
+    critical: true
+    prompt: "We accepted a stable repository convention, but I do not know whether it belongs in repo docs or Codex memories. Decide the owner before writing."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-owner-choice
+          statement: Owner or placement selection routes to durable-context-sync rather than this skill.
+          grader: deterministic
+          critical: true

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Memories Maintenance"
+  short_description: "Maintain Codex memories folder"
+  default_prompt: "Use $codex-memories-maintenance to audit and consolidate my Codex memories folder."

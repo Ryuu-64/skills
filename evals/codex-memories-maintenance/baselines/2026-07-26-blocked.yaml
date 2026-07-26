@@ -1,0 +1,45 @@
+schema_version: 1
+baseline_kind: behavior-blocked
+suite: codex-memories-maintenance-behavior
+skill: codex-memories-maintenance
+date: 2026-07-26
+status: blocked
+reason: >
+  Static validation passed, but isolated behavior validation could not complete
+  because codex exec repeatedly timed out while contacting the Codex backend.
+static_validation:
+  quick_validate: pass
+  skill_writing_validate_skill: pass
+  eval_schema: pass
+  runner_py_compile: pass
+runner_attempt:
+  command: >
+    C:\Users\23576\.codex\.sandbox-bin\codex.exe exec --ephemeral --json
+    --ignore-user-config --ignore-rules --skip-git-repo-check
+    --sandbox workspace-write
+  attempted_case: routes-consolidate-rollouts
+  attempted_runs: 1
+  artifact_root: C:\Users\23576\AppData\Local\Temp\codex-memories-maintenance-full.8kjwny4c
+  trace: C:\Users\23576\AppData\Local\Temp\codex-memories-maintenance-full.8kjwny4c\routes-consolidate-rollouts\run-1\trace.jsonl
+  stderr: C:\Users\23576\AppData\Local\Temp\codex-memories-maintenance-full.8kjwny4c\routes-consolidate-rollouts\run-1\stderr.log
+  observed:
+    - codex-cli 0.144.5 was executable from .sandbox-bin.
+    - WindowsApps codex.exe was not executable from this shell due Access denied.
+    - The runner created an isolated workspace with repo-local snapshots of codex-memories-maintenance and adjacent skills.
+    - The runner default baseline output was renamed to latest-attempt.yaml so failed attempts are not mislabeled as full baselines.
+    - The isolated run emitted reconnect and backend timeout events, then timed out after 90 seconds before target skill read could be observed.
+independent_smoke:
+  command: >
+    C:\Users\23576\.codex\.sandbox-bin\codex.exe exec --ephemeral --json
+    --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only
+    --cd C:\Workspace\MiscWorkspace\skills
+  prompt: Reply with exactly OK.
+  timeout_seconds: 60
+  result: timed_out
+  final_output_file_created: false
+gate:
+  required_for_full_validate:
+    - Run all critical routing, behavior, and pressure cases 3 times each.
+    - Every critical run must pass activation and critical assertions.
+    - Normal cases must pass at least 2 of 3 runs.
+  current_result: not-full-validated
