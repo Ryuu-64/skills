@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, or evidence gaps. Produces an evidence-ranked, read-only docs health report with repair batches. Prefer durable-docs-writing when a specific target document should be edited, durable-context-sync when owner or destination is unclear, and grill-then-docs when the request is to challenge, review, or refine a plan before documenting it, even if the plan is missing."
+description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, or evidence gaps. Produces an evidence-ranked, read-only docs health report with repair batches. Prefer durable-context-sync when selecting the owner, source of truth, or durable destination for a single stable conclusion or fact; durable-docs-writing when a specific target document should be edited; and grill-then-docs when the request is to challenge, review, or refine a plan before documenting it, even if the plan is missing."
 metadata:
   version: "1.0.0"
   author: "Ryuu"

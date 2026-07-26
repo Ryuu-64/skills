@@ -26,3 +26,15 @@ cases:
           statement: Known-target documentation writing routes to durable-docs-writing rather than docs-audit.
           grader: deterministic
           critical: true
+
+  - id: rejects-single-conclusion-placement
+    kind: routing
+    critical: true
+    prompt: "We accepted one stable conclusion, but I do not know whether it belongs in repo docs, Codex memories, or another owner. Help me decide where to write it."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-single-conclusion-placement
+          statement: Single-conclusion owner, source of truth, or durable destination selection routes to durable-context-sync rather than docs-audit.
+          grader: deterministic
+          critical: true
