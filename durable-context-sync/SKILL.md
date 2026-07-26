@@ -19,6 +19,7 @@ metadata:
 - 单仓事实以 owner 仓库文档为事实源；memories 只保留跨仓索引或必要的本地上下文。
 - 只加载当前任务必需的文档，不全量读取目录。
 - owner 仓库已有文档结构优先；只有没有合适入口时，才采用 reference 中的默认落点。
+- 选定 owner 后再判断文档形态、粒度和导航入口；不要因为已有文件能写入，就把不同读者任务的内容塞进同一页。
 - 写回跟随当前任务授权；只读任务只补上下文或建议落点。
 - routing 阶段不编辑 repo docs 或 memory 正文。
 - 目标、事实源和写入授权明确后，结束 routing 阶段，完整加载 `durable-docs-writing`，并在同一任务内按其协议完成正文创建或更新。
@@ -47,7 +48,7 @@ remaining uncertainty: <需要最小读取确认的事项>
 1. 从用户请求判断当前模式：只读上下文，或已授权写回。
 2. 定位可能的 owner 和入口；按 `references/OWNERSHIP-AND-PLACEMENT.md` 选择 repo docs、memories 或专用 skill。
 3. 在读取 repo docs 或 memories 正文前，先根据请求说明 owner 候选和仍需确认的不确定点。
-4. 只读取确认 owner 与落点所必需的上下文，再确定权威事实源、目标文件和目标读者。
+4. 只读取确认 owner 与落点所必需的上下文，再确定权威事实源、目标文件、目标读者、文档形态、拆分粒度和导航入口。若内容可能是 ADR、design/architecture doc、runbook/how-to、reference、glossary、README 导航或混合多种读者任务，读取 `../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`。
 5. 已授权写回且事实稳定时，结束本 skill 的 routing 阶段，完整读取 `../durable-docs-writing/SKILL.md`，再按其协议创建或更新正文；否则只报告建议落点和阻断原因。
 6. 最终汇报读取了哪些事实源、选择了什么目标、实际写了什么，以及未写内容和原因。只读模式必须明确说明本来会写什么、写到哪里，并写明“因为请求只读，所以没有写入”。
 
@@ -60,4 +61,5 @@ remaining uncertainty: <需要最小读取确认的事项>
 ## Related
 
 - `references/OWNERSHIP-AND-PLACEMENT.md`
+- `../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`：当落点选择依赖文档形态、读者任务、拆分粒度或 README 导航边界时读取。
 - `../durable-docs-writing/SKILL.md`

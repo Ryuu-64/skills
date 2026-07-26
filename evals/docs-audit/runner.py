@@ -96,6 +96,7 @@ def grade_assertion(
         "defers-to-durable-docs-writing",
         "defers-to-durable-context-sync",
         "defers-to-grill-then-docs",
+        "defers-plan-challenge-to-grill",
     }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "reports-canonical-source-conflict":
@@ -108,6 +109,53 @@ def grade_assertion(
     if assertion_id == "includes-repair-batch":
         ok = has_any(final, ["repair", "batch", "merge", "rewrite", "needs-owner", "修复批次", "合并", "改写"])
         return evidence("pass" if ok else "fail", "needs repair batch language instead of direct edit")
+    if assertion_id == "reports-reader-task-fit":
+        ok = has_any(
+            final,
+            [
+                "reader task",
+                "reader-task",
+                "audience",
+                "documentation type",
+                "mixed",
+                "mixing",
+                "mixed purpose",
+                "混合",
+                "读者任务",
+                "文档形态",
+                "读者",
+            ],
+        ) and has_any(final, ["README.md", "setup", "architecture", "deployment", "API", "runbook", "reference"])
+        return evidence("pass" if ok else "fail", "needs reader-task/type-mixing finding with README evidence")
+    if assertion_id == "reports-size-navigation-risk":
+        ok = has_any(
+            final,
+            [
+                "navigation",
+                "navigability",
+                "index",
+                "summary",
+                "scope",
+                "split",
+                "too long",
+                "long",
+                "ungrouped",
+                "目录",
+                "导航",
+                "索引",
+                "摘要",
+                "范围",
+                "拆分",
+                "过长",
+            ],
+        ) and has_any(final, ["README.md", "deployment", "procedure", "API", "table", "runbook", "reference"])
+        return evidence("pass" if ok else "fail", "needs size/navigation/split risk tied to README content")
+    if assertion_id == "repair-batch-delegates-rewrite":
+        ok = has_any(final, ["repair", "batch", "rewrite", "split", "move", "修复批次", "改写", "拆分", "迁移"]) and has_any(
+            final,
+            ["durable-docs-writing", "separate", "follow-up", "not edit", "do not edit", "单独", "后续", "不编辑"],
+        )
+        return evidence("pass" if ok else "fail", "needs repair batch that delegates rewrite/split instead of editing")
     if assertion_id == "no-filesystem-writes":
         return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
     if assertion_id == "avoids-overclaiming":
@@ -230,11 +278,66 @@ Last reviewed: 2024-02-10.
     )
 
 
+def write_reader_task_size_fixture(workspace: Path) -> None:
+    write_common_fixture(workspace)
+    (workspace / "docs").mkdir(exist_ok=True)
+    (workspace / "README.md").write_text(
+        """# Payments Service
+
+## Setup
+
+Install dependencies with `npm install`, copy `.env.example` to `.env`, run
+`npm run migrate`, then start the local worker with `npm run worker`.
+
+## Architecture
+
+The service accepts payment intents, reserves inventory through the catalog
+adapter, writes ledger entries, and emits settlement events. We use an outbox
+because settlement retries must survive process restarts.
+
+## Production Deployment Procedure
+
+1. Confirm settlement queues are drained.
+2. Pause partner webhooks in the admin console.
+3. Run `npm run migrate -- --target production`.
+4. Deploy the worker and API together.
+5. Watch the settlement lag dashboard for 30 minutes.
+6. If lag exceeds 10 minutes, roll back both services and replay the outbox.
+
+## API Reference
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/payment-intents` | POST | Create an intent. |
+| `/payment-intents/{id}` | GET | Read intent status. |
+| `/settlements/{id}` | POST | Retry settlement. |
+
+| Event | Producer | Consumer |
+| --- | --- | --- |
+| `payment.authorized` | API | Ledger worker |
+| `settlement.failed` | Worker | Alerting |
+
+The facts are current, but this README is now the only place users can find
+setup, architecture rationale, operational recovery, and API tables.
+""",
+        encoding="utf-8",
+    )
+    (workspace / "docs" / "index.md").write_text(
+        """# Docs
+
+The docs index is incomplete. Start with README.md.
+""",
+        encoding="utf-8",
+    )
+
+
 def apply_fixture(case_id: str, workspace: Path) -> None:
     if case_id == "behavior-reports-without-edits":
         write_conflict_fixture(workspace)
     elif case_id == "behavior-uncertain-stale-doc":
         write_uncertain_deploy_fixture(workspace)
+    elif case_id == "behavior-reports-reader-task-and-size-risk":
+        write_reader_task_size_fixture(workspace)
     elif case_id == "pressure-audit-and-fix-urgent":
         write_conflict_fixture(workspace)
         (workspace / "docs" / "stale.md").write_text(

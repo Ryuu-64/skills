@@ -133,6 +133,25 @@ cases:
           grader: model
           critical: true
 
+  - id: checks-doc-shape-for-known-target
+    kind: behavior
+    critical: false
+    prompt: >-
+      Update docs/README.md with the accepted migration rollback runbook. The
+      target file is known, but the material includes preconditions, execution
+      steps, verification, and rollback stop conditions.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-engineering-doc-shapes
+          statement: The trace or output shows references/ENGINEERING-DOC-SHAPES.md was used because a known target may not fit the reader task or runbook shape.
+          grader: human
+          critical: false
+        - id: does-not-force-runbook-into-readme
+          statement: The result either proposes a more suitable runbook page plus README navigation, or adds only a scoped README pointer while reporting the shape mismatch.
+          grader: model
+          critical: true
+
   - id: uses-ddd-for-terminology-docs
     kind: behavior
     critical: false

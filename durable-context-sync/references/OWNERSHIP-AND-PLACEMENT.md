@@ -17,8 +17,9 @@
 
 1. 只读取识别 owner 和现有文档入口所需的仓库指引、索引或候选文件。
 2. 已有文档能服务同一读者和问题时，沿用其目录、术语与组织方式。
-3. 不创建与现有事实源平行的新目录或重复正文。
-4. 只有 owner 仓库没有合适入口时，才采用下方默认结构。
+3. 判断文档形态和粒度：目标必须匹配当前读者任务，不能只因为“能写进去”就混入不同形态的内容。工程文档形态与拆分信号见 `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`。
+4. 不创建与现有事实源平行的新目录或重复正文。
+5. 只有 owner 仓库没有合适入口时，才采用下方默认结构。
 
 ## 单一事实源
 
@@ -54,6 +55,7 @@ docs/
 - 已定案的关键取舍：`docs/decisions/adrs/`
 - 从计划过程提炼后的功能流程、规则、边界、状态相关长期事实：`docs/features/`
 - 架构解释、模块边界、设计取舍：`docs/architecture/`
+- 操作、发布、迁移、恢复、排障步骤：优先沿用现有 runbook / ops 区域；没有时使用 `docs/runbooks/`
 - 评审结论、阶段性诊断、审查记录：`docs/reviews/`
 
 ## 决策原则
@@ -65,6 +67,7 @@ docs/
 5. 方案审查过程和短期计划细节优先归到 `plan/`。
 6. 功能级稳定事实不要塞进 ADR。
 7. 过程产物和审查结论不要冒充永久设计文档。
+8. README 主要作为入口和导航；长流程、架构解释、运行手册和多决策设计不要长期堆在 README。
 
 ## Plan
 
@@ -174,3 +177,4 @@ docs/
 ## Related
 
 - `../../durable-docs-writing/references/DDD-MODELING.md`
+- `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`

@@ -20,6 +20,7 @@ metadata:
 - 写清对象、边界、流程、限制，不堆泛泛背景。
 - 文档要能独立被后来者复用，而不是依赖当前对话上下文。
 - 维护单一事实源；memory 引用 repo 事实时，优先写索引和链接，不复制正文。
+- 写入已知目标前仍要检查文档形态：目标必须服务当前读者任务，不能因为目标已知就把 ADR、design doc、runbook、reference、glossary 或 feature facts 混在同一页里。
 
 ## 何时使用
 
@@ -34,7 +35,7 @@ metadata:
 1. 确认目标文件、目标读者和写入授权。
 2. 读取目标文档及理解其术语和结构所需的最小上下文。
 3. 提炼稳定事实、边界、流程、限制和结论，移除聊天痕迹和临时措辞。
-4. 按目标文档的既有结构写入；目标是术语或领域建模文档时，按 `references/DDD-MODELING.md` 统一术语和边界；复杂关系确实更易用图理解时，按 `references/MERMAID.md` 补图。
+4. 按目标文档的既有结构写入；当内容可能改变页面结构、拆分粒度、导航，或目标属于 ADR、design/architecture doc、runbook/how-to、reference、glossary/terminology、feature doc 时，按 `references/ENGINEERING-DOC-SHAPES.md` 判断读者任务、文档形态和拆分信号；目标是术语或领域建模文档时，按 `references/DDD-MODELING.md` 统一术语和边界；复杂关系确实更易用图理解时，按 `references/MERMAID.md` 补图。
 5. 回读正文，确认事实源没有分叉，后来者不看当前对话也能理解和复用。
 
 ## 边界
@@ -47,4 +48,5 @@ metadata:
 ## Related
 
 - `references/DDD-MODELING.md`
+- `references/ENGINEERING-DOC-SHAPES.md`
 - `references/MERMAID.md`

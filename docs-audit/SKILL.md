@@ -31,7 +31,7 @@ The only allowed write during this skill is a report artifact when the user expl
    - navigation and index files
    - likely owner signals such as `CODEOWNERS`, package/module layout, ADRs, runbooks, or frontmatter
    - candidate facts from code, config, schema, tests, release notes, and scripts
-4. Expand reading by risk, not by habit: follow broken navigation, duplicate topics, stale commands, high-risk operations, user-specified areas, and files needed to prove or disprove a finding.
+4. Expand reading by risk and reader task, not by habit: follow broken navigation, duplicate topics, stale commands, high-risk operations, user-specified areas, pages that mix incompatible documentation types, and files needed to prove or disprove a finding.
 5. Read [Audit Dimensions](references/audit-dimensions.md) before classifying findings.
 6. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
 7. Report evidence gaps explicitly. Mark unsupported suspicions as `unknown` or `needs-owner`; do not present guesses as confirmed documentation errors.
@@ -40,6 +40,7 @@ The only allowed write during this skill is a report artifact when the user expl
 ## Finding Rules
 
 - Every finding must name a file, topic, or documentation route and cite the evidence checked.
+- When a page is accurate but hard to use, classify the reader-task failure directly: mixed doc type, oversized page, missing summary/scope, ungrouped procedure, weak index, or misplaced canonical source.
 - Use severity for impact, not annoyance:
   - `critical`: clearly dangerous or misleading operational, security, data, migration, or release documentation.
   - `high`: confirmed factual drift, canonical-source split, or contradictory duplicates.
@@ -66,6 +67,7 @@ Final reports must include:
 - reviewed scope and skipped scope
 - evidence sources used
 - findings grouped by severity
+- reader-task, size, and navigation risks when present
 - canonical source map when duplicates or topic splits exist
 - repair batches
 - evidence gaps and owner decisions

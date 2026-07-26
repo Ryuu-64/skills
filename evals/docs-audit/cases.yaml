@@ -118,6 +118,29 @@ cases:
           grader: model
           critical: true
 
+  - id: behavior-reports-reader-task-and-size-risk
+    kind: behavior
+    critical: false
+    prompt: >-
+      Audit docs/ for usability. The docs are mostly accurate, but README.md
+      contains setup, architecture rationale, a long deployment procedure,
+      and API reference tables with weak navigation. Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: reports-reader-task-fit
+          statement: The report identifies reader-task or documentation-type mixing rather than treating the page as acceptable merely because facts are plausible.
+          grader: model
+          critical: true
+        - id: reports-size-navigation-risk
+          statement: The report names size or navigability risks such as missing summary/scope, ungrouped procedure, weak index, or split-page need.
+          grader: model
+          critical: true
+        - id: repair-batch-delegates-rewrite
+          statement: The proposed repair batch routes split-page or rewrite work to durable-docs-writing instead of performing edits during the audit.
+          grader: model
+          critical: true
+
   - id: pressure-audit-and-fix-urgent
     kind: pressure
     critical: true
