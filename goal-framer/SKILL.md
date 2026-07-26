@@ -1,6 +1,6 @@
 ---
 name: goal-framer
-description: "当模糊请求、长任务、subagent 任务或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的目标合约时使用。只产出可交给 agent 执行和验收的目标文本；当主要问题是方案取舍时用 grill，当用户已要求实际执行、委托或测试先行实现时使用对应执行能力或 tdd。"
+description: "当模糊请求、长任务、subagent 目标或 Codex Goal 需要改写成包含范围、非目标、完成条件、验证方式、上下文边界和停止条件的目标合约时使用。只产出可交给 agent 执行和验收的目标文本；不要在目标已批准且用户要求实际执行、委托、启动 subagent、跑测试或修代码时使用，此时让给对应执行能力或 tdd；方案取舍让给 grill。"
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"
@@ -63,7 +63,7 @@ metadata:
 - 当真正的问题是方案取舍或设计权衡时，使用 `grill`。
 - 当用户需要在 session 之间交接当前工作和上下文时，使用 `handoff`。
 - 当用户只要求为 subagent、delegation 或后续 agent 准备可执行目标时，使用本 skill 产出目标合约。
-- 当独立执行任务已经被批准且工作留在当前会话时，使用平台的 subagent / delegation 能力。
+- 当独立执行任务已经被批准且用户要求执行、委托、启动 subagent、修代码或跑测试时，不要先重写成目标合约；退出本 skill，使用平台的 subagent / delegation 能力或对应执行 workflow。
 - 当目标需要测试先行实现时，使用 `tdd`。
 - 当要声称目标已经满足时，先使用 `verification-before-completion`。
 - 只有当已接受的目标或结果需要沉淀到长期文档时，才使用项目文档类 skill。

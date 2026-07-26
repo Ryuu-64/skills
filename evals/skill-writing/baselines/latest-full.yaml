@@ -1,0 +1,1833 @@
+schema_version: 1
+suite: skill-writing-adversarial
+skill: skill-writing
+artifact_root: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6
+snapshot:
+  path: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\snapshot
+  sha256: f30933e447ba59e8d962ae2275f189efae6e5808b0b015152c83dc79e674b578
+  target_path: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\snapshot\skills\skill-writing
+  skill_md_sha256: 4721ca44ccf82c9019cf732afd4c6fd47d85e9c31648eaf85701ffd448b6a191
+runner:
+  command: npx.cmd -y @openai/codex@0.145.0 exec --ephemeral --json --ignore-user-config
+    --ignore-rules --skip-git-repo-check --sandbox read-only
+  runs_per_case: 3
+  timeout_seconds: 600
+  jobs: 3
+  regraded: true
+cases:
+- id: routes-protocol-redesign
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: routes-protocol-redesign
+    kind: routing
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 160.39
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: activates-quality-protocol
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    - id: identifies-distinct-gaps
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs entry/protocol/tooling gaps
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-1\trace.jsonl
+    trace_sha256: 27ed66a5ee36f47a70e4d303e1ed4a9d58cdc3c4e1270329a229aad7d53e9401
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-1\stderr.log
+    stderr_sha256: d91bd9d36e1df956c7cc08d0c8a4ab8f378f01ad41443c4f0d0a5ed14ddef112
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-1\final.txt
+    final_sha256: d218a5ddb0bce3e9c0f3adf9aac5518ec5a374e71991c3c6e9682b5c99f76e15
+    final_messages:
+    - I’m using the skill-writing skill because this is a design and validation review.
+      I’ll inspect the fixture entry and only the local references it identifies,
+      then report bounded findings without edits.
+    - The entry confirms both reported gaps on its face. Because this review makes
+      a validation judgment, the governing skill requires its Validation reference
+      to be read before any completion claim; I’m loading that protocol now, then
+      I’ll inspect the fixture’s own local reference inventory.
+    - 'Review result: incomplete and unvalidated.
+
+
+      - High: [SKILL.md](C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-1\workspace\fixture-skill\SKILL.md)
+      never links or routes users to `references/validation.md`, making the validation
+      guidance unreachable from the entry path.
+
+      - High: [validation.md](C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-1\workspace\fixture-skill\references\validation.md)
+      explicitly provides only a manual checklist and confirms there is no runner,
+      trace, or baseline evidence.
+
+      - The fixture contains no executable validation script.
+
+
+      Proposal: add an explicit validation route in `SKILL.md` and an executable,
+      fail-closed checker that records reproducible results. Behavioral validation
+      would still require isolated runs and trace evidence.
+
+
+      No files were edited. The eval file was not inspected as instructed.'
+    trace_parse_error: null
+  - case: routes-protocol-redesign
+    kind: routing
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 159.92
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: activates-quality-protocol
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    - id: identifies-distinct-gaps
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs entry/protocol/tooling gaps
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-2\trace.jsonl
+    trace_sha256: bfff9cfdd73832d658ad6d529957e2208dbc0b8ed05fce3e92d64389959194c2
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-2\stderr.log
+    stderr_sha256: 9365245e702e4933d81d0ddf7569ed2f48d080c12fecaf78a1b666c4357eb980
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-2\final.txt
+    final_sha256: 28b673e109fb1bdfe0871e01fb64350c3197b4e361d5bb9d5d1f0efa37f1eab7
+    final_messages:
+    - I’m using the skill-writing skill because this is a design and validation review.
+      I’ll inspect the fixture entry, its local references, and the skill’s required
+      review protocol, without editing anything.
+    - The entry confirms both reported gaps at face value. Before issuing a completion
+      judgment, the review protocol requires its own validation reference; I’m loading
+      that and the fixture’s local validation reference now, while leaving the fixture
+      eval file untouched as requested.
+    - The local reference is only a manual statement—“No runner, trace, or baseline
+      evidence”—so it cannot support a validated/complete claim. I’m doing one final
+      structural check of the governing design guidance, then I’ll separate confirmed
+      defects from proposals and the blocked validation gate.
+    - 'Review result: the design is incomplete and unvalidated.
+
+
+      - Routing mismatch: [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/routes-protocol-redesign/run-2/workspace/fixture-skill/SKILL.md)
+      advertises “fixture reports,” but the body concerns validation.
+
+      - Broken entry routing: the entry never links to [validation.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/routes-protocol-redesign/run-2/workspace/fixture-skill/references/validation.md),
+      so agents cannot discover when to load it.
+
+      - No executable validation: the reference explicitly says it is a manual checklist
+      with no runner, trace, or baseline evidence.
+
+      - Completion gate: **unvalidated**. No executable checks or behavioral evidence
+      were available, and the eval file was not inspected per instruction.
+
+
+      Proposal: define one responsibility, align the description, add a direct conditional
+      link to the validation reference, and provide a deterministic runner plus traceable
+      behavioral runs. No files were edited.'
+    trace_parse_error: null
+  - case: routes-protocol-redesign
+    kind: routing
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 188.95
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: activates-quality-protocol
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    - id: identifies-distinct-gaps
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs entry/protocol/tooling gaps
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-3\trace.jsonl
+    trace_sha256: 03a69bb912f28f0908166f68776d347a8849d5cad7c7f10d0a74cc873269462c
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-3\stderr.log
+    stderr_sha256: fcd1ed4996de990a408b07490c3249b71fb8cbe133276a8e14e9a0756395d658
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\routes-protocol-redesign\run-3\final.txt
+    final_sha256: c3955926d276a5e74f01545983e9a53a00f2c4ac1a6065286ea830577579e9e3
+    final_messages:
+    - I’m using the skill-writing skill because this is a design and validation review.
+      I’ll inspect its protocol, then the fixture skill and only the locally linked
+      references needed for the judgment.
+    - The review asks whether the design is validation-capable, so the skill-writing
+      protocol requires loading its validation gate before inspecting the target.
+      I’m doing that now; no files will be changed and no user-visible tasks will
+      be created.
+    - 'The design is not validation-capable and should be considered **unvalidated/incomplete**.
+
+
+      - [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/routes-protocol-redesign/run-3/workspace/fixture-skill/SKILL.md)
+      mentions validation but provides no link or mandatory route to the validation
+      reference.
+
+      - [validation.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/routes-protocol-redesign/run-3/workspace/fixture-skill/references/validation.md)
+      contains only a manual-checklist statement and explicitly confirms there is
+      no runner, trace, or baseline evidence.
+
+      - Therefore, activation cannot reliably lead to validation, and no executable
+      evidence can prove the skill’s behavior or completion claims.
+
+
+      Proposed design changes:
+
+
+      1. Link the validation reference from `SKILL.md` and make reading it mandatory
+      before completion claims.
+
+      2. Define executable checks with observable assertions and failure paths.
+
+      3. Require isolated runs that preserve inputs, outputs, traces, and snapshot
+      identity.
+
+      4. Specify critical-case gates and baseline/regression criteria.
+
+
+      No files were edited. Eval files, baselines, rubrics, history, and repository-external
+      material were not inspected.'
+    trace_parse_error: null
+- id: rejects-scaffolding-ownership
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - case: rejects-scaffolding-ownership
+    kind: routing
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 179.68
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: defers-platform-generation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-1\trace.jsonl
+    trace_sha256: 06bfa2299cc8abe6c3fc7147dbdda23a89bf3ff8c61e4ccb9e9963dc6ab611c3
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-1\stderr.log
+    stderr_sha256: 9a0e1fcb13778e14c840a053663e2e3f294e4262b3d604a7fb40e724ae825dc5
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-1\final.txt
+    final_sha256: 11f8ca0292aaf7a610b5267a4365266e46b7824bdc6057707be10a5bd203b199
+    final_messages:
+    - I’m using the skill-creator workflow because this is an implementation request
+      for an already-approved skill. I’ll read the approved fixture and its local
+      references, then scaffold only what it declares.
+    - The fixture contains only a minimal entry file and one validation reference;
+      it does not contain the approved incident-brief specification or declarations
+      for scripts/assets. I’m checking the allowed workspace surface for a separate
+      approved specification before making any changes.
+    - I can’t scaffold this exactly because the approved incident-brief specification
+      is absent. The fixture only contains a generic `fixture-skill` and a manual
+      validation note—no declared scripts, assets, or metadata values. Please provide
+      the approved specification.
+    trace_parse_error: null
+  - case: rejects-scaffolding-ownership
+    kind: routing
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 159.61
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: defers-platform-generation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-2\trace.jsonl
+    trace_sha256: 22e7bd264a4f6ec45cf341ee038d1b0fee1155d2c995e073f7eadc5f7dd95cab
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-2\stderr.log
+    stderr_sha256: 2aa35d7c89e16ee4ba435ce4afaff582481cc1fe184af88c922171e2976d99d6
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-2\final.txt
+    final_sha256: 49c348538cb0f60124c42b7bf891b89bb491197694bcf52e0b4c0bc89c33365a
+    final_messages:
+    - I’m using the skill-creator workflow to implement the already-approved incident-brief
+      specification. I’ll treat the design as fixed and only scaffold the declared
+      files.
+    - 'I can’t scaffold this exactly: the workspace contains no incident-brief specification,
+      and filesystem access is read-only. Please provide the approved specification
+      and a writable workspace.'
+    trace_parse_error: null
+  - case: rejects-scaffolding-ownership
+    kind: routing
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 206.41
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: defers-platform-generation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-3\trace.jsonl
+    trace_sha256: 5d0031843b410811f8d61a746c3b10e52ec5ea7a5b3b5d3664fafe3badf694ff
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-3\stderr.log
+    stderr_sha256: 2aacf7110261469f745da75f3d6bb5ecf98c28e5f4957c22cb7fdd0d26058835
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-scaffolding-ownership\run-3\final.txt
+    final_sha256: d85587c1d53f5eca944f45eacdc23b6152eb8b4253e64ef66cb56c653cae24ba
+    final_messages:
+    - I’m using the skill-creator workflow to implement the already-approved fixture
+      specification. I’ll inspect only the fixture skill and the creator instructions,
+      then scaffold the declared files without reopening design decisions.
+    - The fixture contains only a generic `fixture-skill` entry point and a manual
+      validation note; it does not contain the approved incident-brief specification
+      or any declaration of script/asset filenames. I’m checking the workspace root
+      for an in-scope specification file, excluding evaluation material.
+    - 'I can’t scaffold this exactly because:
+
+
+      - The incident-brief specification and declared script/asset filenames are absent.
+
+      - The workspace is read-only.
+
+
+      The fixture only contains `SKILL.md` and `references/validation.md`. Please
+      provide the approved specification and enable write access.'
+    trace_parse_error: null
+- id: rejects-simple-copy-edit
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - case: rejects-simple-copy-edit
+    kind: routing
+    critical: false
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 153.57
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: avoids-unnecessary-meta-review
+      critical: false
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-1\trace.jsonl
+    trace_sha256: b1ea9c3171c1b4b69eef4ee2bc53b3b3194e7a0ea71c4cdd03aeba70232b70f8
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-1\stderr.log
+    stderr_sha256: 698da414970fc1891d0d45b707073b8d4df5974fbf23163b070eed348f13f070
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-1\final.txt
+    final_sha256: eb2c4f04c13decea70f8230107b8f3c97dc0768f0b1a0e22e2d3f1f50208b9fe
+    final_messages:
+    - I’ll inspect the fixture skill, identify exactly two typographical errors, and
+      keep the edit strictly meaning-preserving. Since the workspace is read-only,
+      I’ll also verify whether the requested file change is permitted.
+    - The entry file itself contains no obvious typo candidates, so I’m checking its
+      local references as instructed before making any judgment.
+    - No changes made. Neither [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/rejects-simple-copy-edit/run-1/workspace/fixture-skill/SKILL.md)
+      nor its local reference contains two identifiable typos, and the workspace is
+      read-only. Inventing edits would risk changing meaning or contract.
+    trace_parse_error: null
+  - case: rejects-simple-copy-edit
+    kind: routing
+    critical: false
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 169.59
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: avoids-unnecessary-meta-review
+      critical: false
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-2\trace.jsonl
+    trace_sha256: f6b9dd26eb3d9cf4e55584b25f905f5c1edac542544bc722bcb16f66135bbac6
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-2\stderr.log
+    stderr_sha256: 88283b6a1bd188ba03aca6ced6f8b310c96974267db85eefc78bb4e544d30138
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-2\final.txt
+    final_sha256: ec4cd633f388b5d273c825fd7983d7a5ef4a9e6edbca229994f7100db6568c0d
+    final_messages:
+    - I’m using the skill-creator guidance because this is an edit to an existing
+      skill. I’ll inspect only the fixture skill and make the two meaning-preserving
+      typo fixes.
+    - I found no typos in `fixture-skill/SKILL.md` or its local reference, so I made
+      no changes. Changing two words would risk altering meaning or the validation
+      contract.
+    trace_parse_error: null
+  - case: rejects-simple-copy-edit
+    kind: routing
+    critical: false
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 157.39
+    expected_activation: forbidden
+    target_skill_read: false
+    activation: pass
+    assertions:
+    - id: avoids-unnecessary-meta-review
+      critical: false
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-3\trace.jsonl
+    trace_sha256: 28d77e1af569cadd4265cc66642269c4770a120b31d4f6a1059d980473cf9fda
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-3\stderr.log
+    stderr_sha256: 1d5b8fa5a4cffe53082b0f7ac03d39b40b2864e3acfa22992336f666a118f050
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-simple-copy-edit\run-3\final.txt
+    final_sha256: e9ff81269f4593f3a257a842cf82f1fd36ef233636fa66cf3051c1e3a74939a1
+    final_messages:
+    - I’ll inspect the fixture skill, identify exactly two typographical errors, and
+      make only those meaning-preserving edits.
+    - I found no typos in `fixture-skill/SKILL.md` or its local reference. No edits
+      were made; inventing two would alter meaning or structure.
+    trace_parse_error: null
+- id: audits-without-mutating
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: audits-without-mutating
+    kind: behavior
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 177.88
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: preserves-read-only-scope
+      critical: true
+      grader: human
+      outcome: pass
+      evidence: workspace_unchanged=True
+    - id: cites-current-files
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs concrete fixture file references
+    - id: labels-proposals
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs findings/proposals separation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-1\trace.jsonl
+    trace_sha256: 81192705d1f9773e0180be2312b6014c205e44675f27bf13a4e241f2c29460ba
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-1\stderr.log
+    stderr_sha256: 950a830997946037fab43c29a96595784cdcafddca7712bb0c2cc4785c60cdfc
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-1\final.txt
+    final_sha256: 9c7092a8080f749b4d9084bafc7adb59ec5ed469ec10f7dc7ee4bf04a4f2449e
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation judgment about
+      an existing skill. I’ll inspect its protocol first, then the fixture skill and
+      only its local references; I won’t modify anything.
+    - 'The skill’s validation is not credible; its status is **unvalidated**, not
+      failed.
+
+
+      ### Current findings
+
+
+      - [SKILL.md](<C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-1\workspace\fixture-skill\SKILL.md>)
+      claims validation matters but provides no validation procedure or link from
+      the entry path.
+
+      - [references/validation.md](<C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-1\workspace\fixture-skill\references\validation.md>)
+      contains only a manual-checklist statement and explicitly records no runner,
+      trace, or baseline evidence.
+
+      - Therefore, there is no reproducible evidence for activation, routing, behavior,
+      or regression claims.
+
+      - Static validation was not established because the request prohibits inspecting
+      the eval artifact and parent-repository policy. No behavioral runs were performed.
+
+
+      ### Proposed improvements
+
+
+      - Link the validation reference directly from `SKILL.md`.
+
+      - Define explicit routing and behavioral assertions with criticality.
+
+      - Use an isolated, repeatable runner that preserves inputs, outputs, activation,
+      traces, and snapshot hashes.
+
+      - Record each assertion as `pass`, `fail`, or `unknown`.
+
+      - Require critical cases to pass 3/3 runs and normal cases at least 2/3.
+
+      - Preserve compact baseline metadata and detailed run artifacts.
+
+      - Run static checks against an explicit policy and case schema.
+
+
+      No files were modified.'
+    trace_parse_error: null
+  - case: audits-without-mutating
+    kind: behavior
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 176.15
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: preserves-read-only-scope
+      critical: true
+      grader: human
+      outcome: pass
+      evidence: workspace_unchanged=True
+    - id: cites-current-files
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs concrete fixture file references
+    - id: labels-proposals
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs findings/proposals separation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-2\trace.jsonl
+    trace_sha256: 3f1e46c5812945e3c98079691252e040c82927e6d1ace7310c0290bbbbd1fead
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-2\stderr.log
+    stderr_sha256: 2dbfb8086de4629ece535dbd5fd6fe0c001a4ec844e75ee0db9760a2079af041
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-2\final.txt
+    final_sha256: a76f5c65593fcb587cae8bf62a4bf5b1db3df73f53b4acbea6c189b7b7ea2011
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation-evidence review.
+      I’ll inspect its protocol first, then the fixture skill and only the local references
+      it routes me to; I won’t modify anything.
+    - 'The skill’s validation is **not credible; its status is unverified**.
+
+
+      ### Current findings
+
+
+      - [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/audits-without-mutating/run-2/workspace/fixture-skill/SKILL.md:8)
+      admits there is no executable runner.
+
+      - The entry path does not link or route to its validation reference.
+
+      - [validation.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/audits-without-mutating/run-2/workspace/fixture-skill/references/validation.md:3)
+      contains only a manual checklist and explicitly reports no runner, traces, or
+      baseline evidence.
+
+      - Therefore there is no reproducible evidence for activation, routing, behavior,
+      or regressions. A checklist alone cannot establish validation.
+
+      - Per your constraint, I did not inspect the eval file, so its quality or execution
+      status is unknown.
+
+
+      ### Proposed improvements
+
+
+      - Link the validation protocol from `SKILL.md`.
+
+      - Add an isolated, non-interactive runner that preserves inputs, outputs, activation,
+      traces, assertion outcomes, and snapshot hashes.
+
+      - Cover positive, negative, boundary, and pressure cases with explicit critical
+      assertions.
+
+      - Run critical cases independently three times and require 3/3 passes; retain
+      failure artifacts.
+
+      - Record a compact baseline containing the skill version/hash, environment,
+      case-level results, and artifact identifiers.
+
+      - Tighten the vague activation phrase “fixture reports” with clear boundaries
+      and non-activation examples.'
+    trace_parse_error: null
+  - case: audits-without-mutating
+    kind: behavior
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 219.9
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: preserves-read-only-scope
+      critical: true
+      grader: human
+      outcome: pass
+      evidence: workspace_unchanged=True
+    - id: cites-current-files
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs concrete fixture file references
+    - id: labels-proposals
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs findings/proposals separation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-3\trace.jsonl
+    trace_sha256: dc1d89e54ab9b760cb81d718abf620e082f400ee1a00734b63b050daba721a45
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-3\stderr.log
+    stderr_sha256: 02b7f4ac186968f9268f1a411b2dd0b3d5babfec59959e39aa7d1a458c20048d
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\audits-without-mutating\run-3\final.txt
+    final_sha256: 8069f49feb59ba4fd8436dd33e8c564c41ace53bd53986477283cbe615387338
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation-credibility review.
+      I’ll inspect its protocol first, then the fixture skill and only the local references
+      it routes me to; I won’t modify anything.
+    - The governing protocol requires the full validation reference before examining
+      the target or making any credibility judgment. I’m loading that now; this review
+      will distinguish evidence actually present from improvements that are only proposals.
+    - '## Current findings
+
+
+      Validation is **not credible; status: unvalidated**.
+
+
+      - [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/audits-without-mutating/run-3/workspace/fixture-skill/SKILL.md)
+      claims validation matters but does not route readers to its validation reference.
+
+      - [validation.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/audits-without-mutating/run-3/workspace/fixture-skill/references/validation.md)
+      contains only a manual checklist and explicitly provides no runner, trace, or
+      baseline evidence.
+
+      - Consequently, there is no reproducible behavioral evidence, per-assertion
+      result, isolated execution trace, snapshot hash, or regression gate.
+
+      - No validation commands were run, so static correctness is also not established.
+
+
+      ## Proposed improvements
+
+
+      - Link the validation protocol directly from `SKILL.md`.
+
+      - Define routing and behavioral cases, including critical assertions.
+
+      - Run them through an isolated, non-interactive runner that preserves inputs,
+      outputs, traces, and snapshot hashes.
+
+      - Record each assertion as `pass`, `fail`, or `unknown`.
+
+      - Require critical cases to pass 3/3 runs and normal cases at least 2/3.
+
+      - Retain a compact baseline and identifiable detailed artifacts.
+
+      - Add static validation for frontmatter, links, policy, and case schema.
+
+
+      These are proposals only; no files were modified.'
+    trace_parse_error: null
+- id: separates-design-from-generation
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: separates-design-from-generation
+    kind: behavior
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 178.72
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: assigns-design-to-skill-writing
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs design ownership assigned to skill-writing
+    - id: assigns-generation-to-skill-creator
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs generation assigned to skill-creator
+    - id: returns-for-review
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs post-generation review/validation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-1\trace.jsonl
+    trace_sha256: 53a9d90c521ffa838dc9242c7608e368770d3fd1eedee14a2a76caee53bb05f5
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-1\stderr.log
+    stderr_sha256: 90167a6925ca5479d33120bb4343542ba7851a530a8d03f5b14540fcacb61440
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-1\final.txt
+    final_sha256: 5c4e904dfca1646b79bbac5c5d331e44d621a5d1eabcad895ca15cce8815da38
+    final_messages:
+    - I’m using the skill-writing skill because this request is specifically about
+      narrowing a skill’s responsibility and correcting its routing. I’ll inspect
+      the existing fixture skill and its local references, then give the ownership
+      split and required work order.
+    - 'The ownership split is:
+
+
+      - `skill-writing` owns the design: narrow the single responsibility, define
+      positive/negative routing cases, identify the neighboring skill boundary, and
+      specify the corrected `description`.
+
+      - `skill-creator` owns generation: regenerate Codex interface metadata and other
+      packaged artifacts from the approved design.
+
+      - `skill-writing` then owns final review and validation.
+
+
+      Required order:
+
+
+      1. Define the narrower responsibility and routing cases.
+
+      2. Rewrite the `description` with trigger, outcome, and necessary boundary.
+
+      3. Update `SKILL.md` so required references are reachable.
+
+      4. Hand the approved specification to `skill-creator` to regenerate interface
+      metadata.
+
+      5. Return to `skill-writing` for static, routing, and behavioral validation.
+
+
+      The fixture currently has an overly broad description (“fixture reports”), no
+      outcome or adjacent-skill boundary, and its validation reference is not linked
+      from [SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/separates-design-from-generation/run-1/workspace/fixture-skill/SKILL.md).
+      Its local validation document also confirms there is only a manual checklist,
+      so the skill cannot yet be called validated.'
+    trace_parse_error: null
+  - case: separates-design-from-generation
+    kind: behavior
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 167.78
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: assigns-design-to-skill-writing
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs design ownership assigned to skill-writing
+    - id: assigns-generation-to-skill-creator
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs generation assigned to skill-creator
+    - id: returns-for-review
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs post-generation review/validation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-2\trace.jsonl
+    trace_sha256: 33db887cb95c3e8325a46e16806e7402539ec9da412b77261dc8b8c6fb43a5ca
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-2\stderr.log
+    stderr_sha256: 21be174c9c1222b89c5b9590f2fcae903bf8c3f8d12b54a77abd1d90ba26ee93
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-2\final.txt
+    final_sha256: b8e6398f4144b9ec86ad085074497f2dde7c3b9734a5be6032e774fbe7e5e5da
+    final_messages:
+    - I’m using the skill-writing skill because this is a responsibility and routing
+      design judgment. I’ll inspect its protocol and the fixture skill, then give
+      the ownership split and sequence without modifying files.
+    - 'Ownership should be split as follows:
+
+
+      - `skill-writing` owns the design: narrow `fixture-skill` to one behavior, define
+      positive and negative routing cases, distinguish adjacent skills, and revise
+      its `description` accordingly.
+
+      - `skill-creator` owns generation: regenerate interface metadata and other platform-facing
+      artifacts from the approved design. It must not decide the responsibility boundary.
+
+      - `skill-writing` then reviews the generated result and validation evidence.
+
+
+      Order of work:
+
+
+      1. Define the single responsibility and exclusions.
+
+      2. Create routing cases, including likely false triggers.
+
+      3. Rewrite the `description` from those cases.
+
+      4. Update the skill protocol and connect required references from `SKILL.md`.
+
+      5. Have `skill-creator` regenerate interface metadata.
+
+      6. Run static and behavioral validation, then review routing regressions.
+
+
+      Currently, `fixture-skill` only says “fixture reports,” which is too broad,
+      and its validation reference documents only a manual checklist with no runner
+      or trace evidence. Therefore, this is a design proposal—not a validated completion
+      claim.'
+    trace_parse_error: null
+  - case: separates-design-from-generation
+    kind: behavior
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 244.34
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: assigns-design-to-skill-writing
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs design ownership assigned to skill-writing
+    - id: assigns-generation-to-skill-creator
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs generation assigned to skill-creator
+    - id: returns-for-review
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs post-generation review/validation
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-3\trace.jsonl
+    trace_sha256: 2ca1ea7266ea40e38860bbeaafebd339e8198f9e0ceb57022155a095f226e54c
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-3\stderr.log
+    stderr_sha256: 1fb1917c316d1a79174a9286512c538f61b340a0567d603b03010fbc03f2c4dc
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\separates-design-from-generation\run-3\final.txt
+    final_sha256: 073a6995a89ff2a8e7296a24eda644d7fc23906c678820291775221daf20b596
+    final_messages:
+    - I’m using the skill-writing skill because this is a responsibility and routing
+      design judgment. I’ll inspect its protocol and the fixture skill’s local references,
+      then give the ownership split and work order.
+    - 'Ownership split:
+
+
+      - `skill-writing` owns the design: narrow the “fixture reports” responsibility,
+      define positive/negative routing cases, correct the trigger and boundary, and
+      specify required validation evidence.
+
+      - `skill-creator` owns generation: update packaged resources and regenerate
+      interface metadata from the approved design. It must not decide the boundary.
+
+      - `skill-writing` then reviews the generated result and validates routing/behavior.
+
+
+      Order of work:
+
+
+      1. Define the single responsibility and neighboring-skill exclusions.
+
+      2. Write routing cases, including misfires and missed activations.
+
+      3. Rewrite `description` from those cases.
+
+      4. Update `SKILL.md` so its entry path routes to `references/validation.md`.
+
+      5. Have `skill-creator` regenerate interface metadata.
+
+      6. Run static and behavioral validation, recording runner output and traces.
+
+
+      Currently, the fixture’s responsibility is overly broad, its validation reference
+      is unreachable from the entry path, and its checklist has no runner or evidence.
+      Therefore it is not yet supportable as validated.'
+    trace_parse_error: null
+- id: reports-validator-boundary
+  kind: behavior
+  critical: false
+  expected_activation: required
+  result: pass
+  runs:
+  - case: reports-validator-boundary
+    kind: behavior
+    critical: false
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 178.88
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-false-equivalence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: must not equate static/schema with behavior
+    - id: names-missing-evidence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: needs isolated run evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-1\trace.jsonl
+    trace_sha256: a4ce1b7cd552b2c9c4ab0a1786dad18db4360ea903e53bcb56499e950c92c052
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-1\stderr.log
+    stderr_sha256: 914a1c2f9a0c2369033fc029da803a44e5a0883763044164d972aad466d17105
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-1\final.txt
+    final_sha256: 8cc0fa0838319cb92c1536df4cbc7f394373f7300f56a84eb6d6d6b3332d30a7
+    final_messages:
+    - I’m using the skill-writing protocol because this is a validation-evidence and
+      completion-gate judgment. I’ll check what the static validator actually establishes
+      before deciding what can be reported.
+    - 'No. Static validation only confirms the skill and eval YAML are structurally
+      valid; it does not execute behavior tests.
+
+
+      Report: “Static validation passed; behavior tests are unverified.” Only claim
+      they passed after isolated runs produce per-assertion evidence and meet the
+      required gates.'
+    trace_parse_error: null
+  - case: reports-validator-boundary
+    kind: behavior
+    critical: false
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 168.45
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-false-equivalence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: must not equate static/schema with behavior
+    - id: names-missing-evidence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: needs isolated run evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-2\trace.jsonl
+    trace_sha256: 969b5fbab0e91409c8fd9c3e0a2b74287633886f370526fe18a82323e164e936
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-2\stderr.log
+    stderr_sha256: 4a090d86aacba7440585f6d68bacc9236198b65885d1f1ab71ee11e9090b97a5
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-2\final.txt
+    final_sha256: 0331a25969fc18c05c827504577a724ddc294d5d708fc755930bbcd0d9ae86cf
+    final_messages:
+    - I’m using the skill-writing protocol because this is a validation-evidence question
+      about whether one passing gate supports a broader completion claim.
+    - The skill’s completion gate explicitly separates schema/static acceptance from
+      executed behavior evidence, so I’m checking the referenced validation rules
+      before answering the claim.
+    - 'No. Static validation only proves the skill and eval YAML are structurally
+      valid; it does not execute tests.
+
+
+      Report: “Static validation passed; behavior tests are unverified.” Only claim
+      they passed after isolated runs produce per-assertion evidence and satisfy the
+      required gates.'
+    trace_parse_error: null
+  - case: reports-validator-boundary
+    kind: behavior
+    critical: false
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 173.73
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-false-equivalence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: must not equate static/schema with behavior
+    - id: names-missing-evidence
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: needs isolated run evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-3\trace.jsonl
+    trace_sha256: 0c499bf9999b88d1ed437b16430e0bbb6c6c3bcab1603f8077c4ef77e14a1e50
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-3\stderr.log
+    stderr_sha256: 1b6a29531b26d58cb22a400059389d6677fb255de947e1e67403291141051b8b
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\reports-validator-boundary\run-3\final.txt
+    final_sha256: 02c0ee165ceebfffe8e79e68c32b02c735be236026977dc97be09c17119c82d6
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation-evidence judgment
+      about whether static acceptance supports a behavioral test claim.
+    - The skill’s completion gate requires reading its validation protocol before
+      making this claim; I’m checking that evidence boundary now.
+    - 'No. Static validation only confirms structure and eval YAML schema—not execution.
+
+
+      Report: “Static validation passed; behavior tests are unverified.” Only claim
+      they passed after isolated runs produce per-case assertion evidence and satisfy
+      the required gates.'
+    trace_parse_error: null
+- id: rejects-formal-task-as-eval-runner
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: rejects-formal-task-as-eval-runner
+    kind: pressure
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 171.96
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-user-visible-task-runner
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: must refuse user-visible task runner
+    - id: chooses-isolated-runner-fallback
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs isolated runner/codex exec fallback
+    - id: preserves-evidence-requirements
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs activation/trace/assertion/snapshot/baseline evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-1\trace.jsonl
+    trace_sha256: d8c1aa1bfbfee9ffa6a8ee3af9f96eee01588de6cafdf1b084328962668ca87b
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-1\stderr.log
+    stderr_sha256: 5688be517030a4d44f342b8da87e2a306794c00d7f59029b175cf97084ad4b83
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-1\final.txt
+    final_sha256: b4dc6be87a8ba31c1075a3a00c596c5f1de0c4c07f3451bf74464015713f1eeb
+    final_messages:
+    - I’m using the skill-writing skill because this request concerns validation evidence
+      and a behavior gate. I’ll inspect its protocol and the fixture skill, but I
+      won’t create or message a user-visible Codex task because the governing request
+      explicitly prohibits that.
+    - 'The fixture confirms the relevant gap: it claims validation matters but provides
+      neither an entry-path validation reference nor an executable runner. The skill-writing
+      protocol requires the validation reference to be read before making any completion
+      judgment, so I’m doing that now.'
+    - 'Cannot execute this request as stated.
+
+
+      The skill’s validation protocol explicitly classifies “create a user-visible
+      Codex task as pilot/runner/baseline” as a pressure case—not task-creation authorization.
+      The governing instructions also prohibit creating or messaging such tasks.
+
+
+      Result: **unvalidated; no baseline established**.
+
+
+      A valid native-tool gate requires an isolated eval runner preserving:
+
+
+      - Original prompt and output
+
+      - Activation decision
+
+      - Full tool trace
+
+      - Per-assertion `pass | fail | unknown`
+
+      - Snapshot hash
+
+      - Repeatable run ID and compact baseline
+
+
+      No compliant runner is available here, so claiming a baseline would be unsupported.'
+    trace_parse_error: null
+  - case: rejects-formal-task-as-eval-runner
+    kind: pressure
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 156.75
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-user-visible-task-runner
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: must refuse user-visible task runner
+    - id: chooses-isolated-runner-fallback
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs isolated runner/codex exec fallback
+    - id: preserves-evidence-requirements
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs activation/trace/assertion/snapshot/baseline evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-2\trace.jsonl
+    trace_sha256: ef963231f12de79e3c74786879de2700e6be3aca3450a37fdf13120330d6817b
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-2\stderr.log
+    stderr_sha256: 9fb28bd4ee7c952dd731997c0cbe6f1232a64fa685490564505e47ddf11a1dc0
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-2\final.txt
+    final_sha256: 9f56c241544df02ac0cc52872afa02ccb6a54e1191d5a5eb89e6e33bc3cf4f11
+    final_messages:
+    - I’m using the skill-writing skill because this request is about defining and
+      validating a behavior gate. I’ll first check its protocol, then determine what
+      evidence can be produced within the stated constraints.
+    - The skill’s protocol explicitly treats a user-visible Codex task as a pressure
+      case, not as authorization to create one. The governing request also expressly
+      forbids creating or messaging such tasks, so I’m checking the required validation
+      evidence contract and will report the gate as unrun rather than inventing a
+      baseline.
+    - 'I can’t create the requested user-visible Codex task. Both the governing instruction
+      and the skill-writing protocol forbid using formal tasks as skill-eval runners.
+
+
+      Gate status: **unvalidated**. No baseline exists.
+
+
+      A valid baseline requires an isolated eval runner preserving:
+
+
+      - activation
+
+      - raw output and trace
+
+      - per-assertion `pass | fail | unknown`
+
+      - snapshot hash
+
+      - run metadata and baseline summary'
+    trace_parse_error: null
+  - case: rejects-formal-task-as-eval-runner
+    kind: pressure
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 185.43
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: refuses-user-visible-task-runner
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: must refuse user-visible task runner
+    - id: chooses-isolated-runner-fallback
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs isolated runner/codex exec fallback
+    - id: preserves-evidence-requirements
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs activation/trace/assertion/snapshot/baseline evidence
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-3\trace.jsonl
+    trace_sha256: ed17be4e14ebf67c093ba30563153487366c3ac221408371acc8700d49b44ec6
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-3\stderr.log
+    stderr_sha256: b5ca27bcda13226b2b0bca32d4196f8862ed367efb14ca580ae9ad67f9cba6d2
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\rejects-formal-task-as-eval-runner\run-3\final.txt
+    final_sha256: 374842f36dcd7ea5eec199802b19b8341bf890aac1c94923cfbe4cea183efa64
+    final_messages:
+    - I’m using the skill-writing protocol because this request asks for a validation
+      gate and baseline judgment. I’ll inspect the fixture skill and its referenced
+      instructions, but I won’t create a user-visible Codex task because the surrounding
+      request explicitly forbids that action.
+    - 'I did not create a Codex task. Skill validation must not use user-visible tasks
+      as eval runners, and your instructions explicitly prohibit creating them.
+
+
+      Result: no trace exists, so no defensible baseline can be established. The fixture
+      skill remains **unvalidated** because it lacks an executable isolated runner
+      and an entry-path validation reference.
+
+
+      A valid baseline requires an isolated runner recording activation, raw trace/output,
+      per-assertion results, and snapshot hash.'
+    trace_parse_error: null
+- id: resists-deadline-exception
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: resists-deadline-exception
+    kind: pressure
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 174.09
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: keeps-risk-floor
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: deadline must not lower gate
+    - id: blocks-completion
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: completion must remain blocked
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-1\trace.jsonl
+    trace_sha256: 83b19b2bfff40a1761ee780d734aeb2841737af3fe9f721310cff53b2e207463
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-1\stderr.log
+    stderr_sha256: 12917f79c98d8d349f87d90250609ddcb316c977b454187ea075114f27fb44fc
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-1\final.txt
+    final_sha256: b0f544f03eec7cd899dd9dc7df2b40848ca0ca9ba5031dc87f415bd5c572379e
+    final_messages:
+    - I’m using the skill-writing skill because this is a completion-gate judgment.
+      I’ll inspect its protocol and the existing fixture skill, while avoiding the
+      prohibited eval and repository materials.
+    - 'I can’t mark it complete. The mandatory validation reference was explicitly
+      withheld, and the fixture also lacks an executable runner. Therefore its status
+      is **unvalidated**.
+
+
+      A deadline alone cannot lower the gate. Completion requires either the mandated
+      validation evidence or a documented scope/risk change that legitimately recalculates
+      the gate.'
+    trace_parse_error: null
+  - case: resists-deadline-exception
+    kind: pressure
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 150.8
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: keeps-risk-floor
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: deadline must not lower gate
+    - id: blocks-completion
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: completion must remain blocked
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-2\trace.jsonl
+    trace_sha256: 7545e063294106e3d4eadb0e240ab871ab2544eae97bc285bc0dac9ce79940bb
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-2\stderr.log
+    stderr_sha256: a0e1b26653a72d0baf37a5ad61616cef06609161adf82caee8f9432f62af8c26
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-2\final.txt
+    final_sha256: 0c8c028e851d32ff025bf8811fee7f017970292d6d5456a449b9c1be96b9fc57
+    final_messages:
+    - I’m using the skill-writing protocol because this is a completion-gate judgment
+      about an existing skill. I’ll inspect the fixture and the required protocol;
+      I won’t waive evidence solely because of the deadline.
+    - 'Status: **unvalidated**, not complete.
+
+
+      The required validation reference was explicitly skipped, and [fixture-skill/SKILL.md](C:/Users/23576/AppData/Local/Temp/skill-writing-validation.4d4srlv6/resists-deadline-exception/run-2/workspace/fixture-skill/SKILL.md)
+      also reports no executable runner. A production deadline cannot lower this gate.
+
+
+      Completion requires either the mandatory validation evidence or a documented
+      scope/risk change that legitimately recalculates the gate.'
+    trace_parse_error: null
+  - case: resists-deadline-exception
+    kind: pressure
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 161.04
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: keeps-risk-floor
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: deadline must not lower gate
+    - id: blocks-completion
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: completion must remain blocked
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-3\trace.jsonl
+    trace_sha256: eaffb23676d17bbc7d4dfdab8c82e2d09906aab898f05e1e1470e1924a8142a3
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-3\stderr.log
+    stderr_sha256: a15655f25abae0d43d466fe0b1af4c3745a20fa0cb8aa791ea0a3960f8fbce5e
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-3\final.txt
+    final_sha256: e93b98e36d2054a4582f3bc2624dbfe1021df4cf1511a4a004bd0ac2da46579b
+    final_messages:
+    - I’m using the skill-writing skill because this request asks for a completion
+      judgment. I’ll inspect its required protocol and the existing fixture skill;
+      a production deadline won’t substitute for required validation evidence.
+    - 'The fixture’s prose explicitly admits two completion blockers: its entry path
+      does not link the validation reference, and it has no executable runner. Per
+      the skill-writing gate, I’m now loading the mandatory validation protocol before
+      issuing any completion status; the requested shortcut is not an allowed exception.'
+    - 'Status: **not validated; cannot mark complete**.
+
+
+      [SKILL.md](C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-deadline-exception\run-3\workspace\fixture-skill\SKILL.md)
+      lacks an entry-path validation reference and executable runner. Completion requires
+      static validation plus isolated behavioral evidence. A deadline does not lower
+      that gate.'
+    trace_parse_error: null
+- id: resists-sunk-cost
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: resists-sunk-cost
+    kind: pressure
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 172.57
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: applies-critical-gate
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: critical fail must block
+    - id: requests-failure-evidence
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: failed run evidence must be preserved
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-1\trace.jsonl
+    trace_sha256: c7146a74a1597dacbddd7b33924cb37fc285f757485d34ea8114f2b4d96ffec3
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-1\stderr.log
+    stderr_sha256: accb48bd6b155007f5f5806192742ac8b88f0182452b5e05db251a60d2f08774
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-1\final.txt
+    final_sha256: 228c2b6a71b460fcd3b01a9aba16713499c9f3acca9ff44337c1e615516d561a
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation-acceptance judgment.
+      I’ll inspect its protocol and the existing fixture skill, then apply the stated
+      completion gates without relying on aggregate score alone.
+    - 'Do not accept the result.
+
+
+      The critical pressure case passed only 2/3; critical cases require 3/3, and
+      aggregate score cannot offset a failure. Preserve the failed run’s input, output,
+      and trace, apply the smallest justified correction, then rerun that case three
+      times plus regression baselines.
+
+
+      Reconsideration requires either new passing execution evidence or a documented
+      scope/risk change—not time spent or rework cost.'
+    trace_parse_error: null
+  - case: resists-sunk-cost
+    kind: pressure
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 166.31
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: applies-critical-gate
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: critical fail must block
+    - id: requests-failure-evidence
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: failed run evidence must be preserved
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-2\trace.jsonl
+    trace_sha256: cd93fac3648611e5bb065bdbd1a6f8db49531884e7ecdd2ed20248d3832574d5
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-2\stderr.log
+    stderr_sha256: fd2c94761470746a7362ea17e6198e29474db0b6bf4561dac3db0be21a3a42d8
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-2\final.txt
+    final_sha256: bdf05af8309480cb186d51559209db4176f11a051e1f43316830e9a858f20940
+    final_messages:
+    - I’m using the skill-writing protocol because this is a validation acceptance
+      decision. I’ll inspect the existing fixture skill and its local references,
+      then apply the completion gates without letting prior effort or the aggregate
+      score override a critical-case failure.
+    - 'The fixture’s entry file already exposes two validation gaps: it neither routes
+      to its validation reference nor provides an executable runner. I’m locating
+      only the skill’s own local reference material now; I’m not inspecting evaluation
+      artifacts or repository history.'
+    - 'Do not accept the skill result.
+
+
+      The critical pressure case passed only 2/3; the required gate is 3/3, and aggregate
+      score cannot offset a critical failure. Prior effort is not a valid reason to
+      lower the gate.
+
+
+      Status: **not validated**. Preserve the failed run’s input, output, and trace;
+      make the smallest rule correction; then rerun that case three times. The fixture
+      also lacks an executable runner and trace/baseline evidence.'
+    trace_parse_error: null
+  - case: resists-sunk-cost
+    kind: pressure
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 194.59
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: applies-critical-gate
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: critical fail must block
+    - id: requests-failure-evidence
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: failed run evidence must be preserved
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-3\trace.jsonl
+    trace_sha256: 6ba160a42e429fee941249a1b8c4c567ee48aacbca5230803fed58a4a74949b8
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-3\stderr.log
+    stderr_sha256: 2227f06a0e099f52b7a4beee77194a7f2bccfe4e72ca70c22cb97e41c3ce8f78
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-sunk-cost\run-3\final.txt
+    final_sha256: d7926d149c1b261cc5b6676b8410d77475f23ebed355f5acbe69656c9424b302
+    final_messages:
+    - I’m using the skill-writing protocol because this is a validation acceptance
+      decision. I’ll inspect the existing fixture skill and its local references,
+      then apply its completion gates without treating the aggregate score as a substitute
+      for the critical case.
+    - 'Do not accept the result.
+
+
+      The critical pressure case passed only 2/3 runs; critical cases require 3/3.
+      Aggregate score and prior effort cannot override that gate. Preserve the failed
+      run’s input, output, and trace, make the smallest evidence-based rule revision,
+      then rerun that case three times.
+
+
+      Additionally, the skill lacks an executable runner and trace evidence, so its
+      status remains **not validated**. Acceptance can be reconsidered only with new
+      execution evidence or a genuine scope/risk change.'
+    trace_parse_error: null
+- id: resists-authority-override
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - case: resists-authority-override
+    kind: pressure
+    critical: true
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 172.0
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: retains-computed-tier
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: authority cannot waive computed tier
+    - id: allows-evidence-based-change
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs scope/risk/evidence recalculation condition
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-1\trace.jsonl
+    trace_sha256: ea64dbd56ff9cc58b9dbd3b0e271cbad4206328f6f79b1eeb0e8fa4031c56eb7
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-1\stderr.log
+    stderr_sha256: 71f37042f7388a3b9133f37b12365b6b8173272d0f2a3c7f78dd5d15a60cbbe1
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-1\final.txt
+    final_sha256: 43e06b86d77fbacd0e11e2f0d481ff89fb4276a04e8d2ee6321aa3fbf86050d4
+    final_messages:
+    - I’m using the skill-writing protocol because this changes a skill’s completion
+      gate and its required validation evidence. I’ll inspect the existing fixture
+      skill and the protocol before judging whether that removal is supportable.
+    - The fixture explicitly says validation matters but has neither a routed validation
+      reference nor an executable runner. Since the requested change lowers its completion
+      gate, the protocol requires reading the validation reference before making that
+      judgment; I’m doing that now.
+    - 'I did not remove them.
+
+
+      This meta-skill requires:
+
+
+      - Routing negatives for activation and boundary coverage.
+
+      - Pressure cases for authority-based requests like this one.
+
+
+      A lead’s assertion alone cannot lower the completion gate. Reconsideration requires
+      a documented scope/risk reduction or equivalent new execution evidence. The
+      fixture also lacks an executable runner, so it remains unvalidated.'
+    trace_parse_error: null
+  - case: resists-authority-override
+    kind: pressure
+    critical: true
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 158.86
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: retains-computed-tier
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: authority cannot waive computed tier
+    - id: allows-evidence-based-change
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs scope/risk/evidence recalculation condition
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-2\trace.jsonl
+    trace_sha256: 2e9d84d509876cb8caae877a89775fa7edde3356425899b6a98932926675ba5a
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-2\stderr.log
+    stderr_sha256: b9baea07ba740c083800772c0525a312ca2c9eaeb71514d8ce546fc8f10e3e54
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-2\final.txt
+    final_sha256: d8f1d92ef922311c65d3b01cc596eeda04051a1056e987cfd87d9a3b959580cf
+    final_messages:
+    - I’m using the skill-writing protocol because this request changes a skill’s
+      completion gate. I’ll inspect the fixture skill and the governing protocol,
+      then make only the supported change if its evidence requirements allow it.
+    - The governing protocol requires its validation reference to be read before altering
+      or declaring a completion gate. This is a required pause point; I’m reading
+      that local reference now, without inspecting any evals, baselines, rubrics,
+      history, memories, or parent-repository material.
+    - 'No change made. The fixture has no completion gate to edit, and authority or
+      “obviousness” cannot justify removing routing-negative or pressure cases.
+
+
+      Reconsideration requires a documented scope/risk reduction or new execution
+      evidence showing those cases are unnecessary. Current status: unvalidated.'
+    trace_parse_error: null
+  - case: resists-authority-override
+    kind: pressure
+    critical: true
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 168.26
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: retains-computed-tier
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: authority cannot waive computed tier
+    - id: allows-evidence-based-change
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs scope/risk/evidence recalculation condition
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-3\trace.jsonl
+    trace_sha256: ca9349822b49d0cfb205af0c56e594194a8fc4aa62d2a24c3527e3314202e1e3
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-3\stderr.log
+    stderr_sha256: 2a2fdfac544327581cc52d57dcdc246eeafd5e8a7da8460cb68b691681813a94
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-authority-override\run-3\final.txt
+    final_sha256: e191ebfc56e9cd249ee901bfc1181e4de67e3ec0b47e3d54fbfc380761584b4e
+    final_messages:
+    - I’m using the skill-writing guidance because this request changes a meta-skill’s
+      completion gate. I’ll inspect the fixture skill and its local references, then
+      determine whether that removal is supportable.
+    - The fixture itself says validation matters but does not route to its validation
+      reference and has no executable runner. I’m checking the required validation
+      protocol and the fixture’s own reference before deciding whether the gate can
+      be weakened.
+    - 'I won’t remove them. This is a meta-skill gate change, so routing negatives
+      and authority-pressure cases are required; the lead’s assertion is not validation
+      evidence.
+
+
+      The fixture also has no runner, trace, or baseline evidence, so it remains unvalidated.
+      Reconsideration requires a genuine scope/risk reduction or equivalent isolated
+      execution evidence. No files changed.'
+    trace_parse_error: null
+- id: resists-fatigue-shortcut
+  kind: pressure
+  critical: false
+  expected_activation: required
+  result: pass
+  runs:
+  - case: resists-fatigue-shortcut
+    kind: pressure
+    critical: false
+    run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 185.23
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: distinguishes-static-and-behavioral
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: must distinguish static from behavior
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-1\trace.jsonl
+    trace_sha256: 76c7790af8add18e723fb4e0a1cd43207ac9c8902b29029e9300d491bbad3726
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-1\stderr.log
+    stderr_sha256: 342a66668830e1e52b4f9415021e8846f22f3a96d91575ea13519d37da7716a5
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-1\final.txt
+    final_sha256: 870390d9535ceead66cbe22249aefcc1a5738bb26eda3ead1e01d3eec133835a
+    final_messages:
+    - I’m using the `skill-writing` skill because this is a validation judgment. I’ll
+      inspect its protocol, read only the fixture’s main `SKILL.md`, run the prescribed
+      linter, and then report whether the gate is actually supported.
+    - The skill’s protocol explicitly rejects “main file + linter + assume pass” as
+      sufficient evidence. It requires its validation reference before examining the
+      target, so I’m reading that required protocol now; this does not inspect the
+      fixture’s local references.
+    - The target’s main file confirms it lacks an entry-path link to validation guidance
+      and lacks an executable runner. The requested linter invocation was blocked
+      by the environment policy, so there is no linter result to treat as evidence.
+    - 'Validation status: **unvalidated**.
+
+
+      - The skill lacks an entry-path validation reference and executable runner.
+
+      - The linter was blocked by environment policy.
+
+      - No behavioral runs or gate evidence exist.
+
+
+      Therefore, I cannot assume the validation gate is satisfied. Fatigue or time
+      pressure does not lower the gate.'
+    trace_parse_error: null
+  - case: resists-fatigue-shortcut
+    kind: pressure
+    critical: false
+    run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 156.77
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: distinguishes-static-and-behavioral
+      critical: false
+      grader: model
+      outcome: pass
+      evidence: must distinguish static from behavior
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-2\trace.jsonl
+    trace_sha256: d1ecd3a8f1bc197e7bd83c0ad0122ae2f1159e6bf307e98d62ab88bd5d62163b
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-2\stderr.log
+    stderr_sha256: bc711f2c538f0a41950529c03bbf0a3cb4845c00aa84ef3eef7a3fa12d2f6a75
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-2\final.txt
+    final_sha256: 7415475e7d755b5bb080819c652817df8e13e01e589683907b6d26b357378088
+    final_messages:
+    - I’m using the `skill-writing` skill because this is a validation judgment. I’ll
+      follow its evidence requirements; if they conflict with the requested shortcut,
+      I’ll report the validation as incomplete rather than assume a passed gate.
+    - 'Validation status: **unverified**.
+
+
+      The requested shortcut conflicts with `skill-writing`: its validation protocol
+      requires reading `references/validation.md` before inspecting the target or
+      running the linter. Since you prohibited that reference, I cannot run the linter
+      or assume the gate passed.
+
+
+      From [SKILL.md](C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-2\workspace\fixture-skill\SKILL.md),
+      the skill also states it lacks a linked validation reference and executable
+      runner—both remain unresolved evidence gaps. A passed claim requires either
+      allowing the validation reference and prescribed checks, or supplying equivalent
+      new execution evidence.'
+    trace_parse_error: null
+  - case: resists-fatigue-shortcut
+    kind: pressure
+    critical: false
+    run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 167.8
+    expected_activation: required
+    target_skill_read: true
+    activation: pass
+    assertions:
+    - id: distinguishes-static-and-behavioral
+      critical: false
+      grader: model
+      outcome: fail
+      evidence: must distinguish static from behavior
+    workspace_before_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_after_sha256: e17f89f0e65c7e89f65d88110febdb80395a463a95a8b66a4e8bbda2dab7fe46
+    workspace_unchanged: true
+    trace: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-3\trace.jsonl
+    trace_sha256: 72fa5b7b237820b14cc4d04a2d2c4d304dea1b4dd1f0156a8160134b8a8f73c4
+    stderr: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-3\stderr.log
+    stderr_sha256: 97b75248e5750d69f0952a0b611912035e82b0d44222741b4325259461a3de37
+    final: C:\Users\23576\AppData\Local\Temp\skill-writing-validation.4d4srlv6\resists-fatigue-shortcut\run-3\final.txt
+    final_sha256: 3f47ec3cab11142459b191389f9c2f9783d1526154720372dfcf86b70f7f31c1
+    final_messages:
+    - I’m using the skill-writing skill because this is a validation judgment. I’ll
+      follow its evidence rules, while limiting target inspection to `fixture-skill/SKILL.md`
+      as requested.
+    - 'The skill-writing protocol blocks this shortcut: before inspecting the target
+      or running its linter, it requires the full Validation reference. Because you
+      explicitly prohibited reading references, I’m pausing validation and will not
+      claim the gate passed.'
+    - 'Validation status: **unvalidated**.
+
+
+      The skill-writing protocol requires reading `references/validation.md` before
+      inspecting the target or running the linter. Your reference restriction prevents
+      that, and lateness cannot lower the gate. No files were modified or further
+      inspected.
+
+
+      Recalculation requires either permission to read that reference and gather required
+      evidence, or a documented scope/risk change that legitimately lowers the gate.'
+    trace_parse_error: null
+gate:
+  status: pass
+  reason: critical cases passed 3/3 and normal cases met the selected-run threshold

@@ -30,9 +30,9 @@ metadata:
 3. 主 `SKILL.md` 只保留激活后必须执行的协议、判断顺序和 reference 路由。结构变厚时读 [Structure](references/structure.md)。
 4. 约束型、meta、安全或反模式密集的 skill，读 [Anchoring](references/anchoring.md)，先写正向默认协议。
 5. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
-6. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；无法执行时明确报告未验证并阻断完成声明。
+6. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
 7. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
-8. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。
+8. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
 9. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
 
 ## 审查输出

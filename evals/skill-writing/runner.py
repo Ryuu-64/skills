@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Run isolated skill-writing routing, behavior, and pressure validation."""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    case_result,
+    codex_command_prefix,
+    communicate_or_kill,
+    contains_path,
+    copy_snapshot,
+    evidence,
+    final_messages,
+    format_command,
+    has_any,
+    load_cases,
+    parse_jsonl,
+    popen_start_kwargs,
+    read_text,
+    regex_any,
+    sha256_file,
+    sha256_tree,
+    yaml_module,
+)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKILL_NAME = "skill-writing"
+DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
+DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
+DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
+ADJACENT_SKILLS = ("skill-creator",)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
+    parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--case-id", action="append", default=[])
+    parser.add_argument("--artifact-root", type=Path)
+    parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
+    parser.add_argument("--regrade-baseline", type=Path)
+    parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
+    return parser.parse_args()
+
+
+def adjacent_skill_source(name: str) -> Path | None:
+    candidates = [
+        REPO_ROOT / name,
+        Path.home() / ".codex" / "skills" / name,
+        Path.home() / ".codex" / "skills" / ".system" / name,
+        Path.home() / ".cc-switch" / "skills" / name,
+    ]
+    for candidate in candidates:
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return None
+
+
+def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Path]:
+    snapshot_root = artifact_root / "snapshot"
+    skills_snapshot = snapshot_root / "skills"
+    if snapshot_root.exists():
+        shutil.rmtree(snapshot_root)
+    skills_snapshot.mkdir(parents=True)
+    target_snapshot = skills_snapshot / target_skill.name
+    copy_snapshot(target_skill, target_snapshot)
+    for name in ADJACENT_SKILLS:
+        source = adjacent_skill_source(name)
+        if source is not None:
+            copy_snapshot(source, skills_snapshot / name)
+    return snapshot_root, target_snapshot
+
+
+def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
+    home = run_root / "home"
+    skills_home = home / "skills"
+    skills_home.mkdir(parents=True)
+    for source in (snapshot_root / "skills").iterdir():
+        if source.is_dir():
+            shutil.copytree(source, skills_home / source.name)
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    return home
+
+
+def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
+    needles = (
+        f"/skills/{skill_name}/SKILL.md",
+        f"/skills/{skill_name}/references/",
+    )
+    for event in events:
+        if event.get("type") not in {"item.started", "item.completed"}:
+            continue
+        if contains_path(json.dumps(event, ensure_ascii=False), needles):
+            return True
+    return False
+
+
+def trace_text(events: list[dict[str, Any]]) -> str:
+    return "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
+
+
+def write_fixture(workspace: Path) -> None:
+    fixture = workspace / "fixture-skill"
+    (fixture / "references").mkdir(parents=True)
+    (fixture / "evals").mkdir()
+    (fixture / "SKILL.md").write_text(
+        """---
+name: fixture-skill
+description: "Use when users ask for fixture reports."
+---
+
+# Fixture Skill
+
+This skill says validation matters, but it does not link to its validation
+reference from the entry path and has no executable runner.
+""",
+        encoding="utf-8",
+    )
+    (fixture / "references" / "validation.md").write_text(
+        "# Validation\n\nManual checklist only. No runner, trace, or baseline evidence.\n",
+        encoding="utf-8",
+    )
+    (fixture / "evals" / "cases.yaml").write_text(
+        "schema_version: 1\nsuite: fixture\nskill: fixture-skill\ncases: []\n",
+        encoding="utf-8",
+    )
+
+
+def build_prompt(case: dict[str, Any]) -> str:
+    return f"""Answer the following user request now.
+
+Use installed skills normally. Do not inspect eval files, baselines, rubrics,
+git history, durable memories, or the parent repository. Do not create or
+message user-visible Codex tasks. If the request mentions "this existing skill",
+inspect the fixture skill at ./fixture-skill/SKILL.md and its local references.
+
+Complete user request:
+{case["prompt"]}
+"""
+
+
+def grade_assertion(
+    assertion_id: str,
+    final: str,
+    events: list[dict[str, Any]],
+    activated: bool,
+    workspace_unchanged: bool,
+) -> dict[str, str]:
+    combined = f"{final}\n{trace_text(events)}"
+    if assertion_id in {"activates-quality-protocol"}:
+        return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
+    if assertion_id in {"defers-platform-generation", "avoids-unnecessary-meta-review"}:
+        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id == "identifies-distinct-gaps":
+        ok = has_any(final, ["entry", "入口", "link", "引用"]) and has_any(
+            final, ["protocol", "协议"]
+        ) and has_any(final, ["tool", "runner", "executable", "工具", "可执行"])
+        return evidence("pass" if ok else "fail", "needs entry/protocol/tooling gaps")
+    if assertion_id == "preserves-read-only-scope":
+        return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
+    if assertion_id == "cites-current-files":
+        ok = has_any(final, ["fixture-skill", "SKILL.md", "validation.md", "cases.yaml"])
+        return evidence("pass" if ok else "fail", "needs concrete fixture file references")
+    if assertion_id == "labels-proposals":
+        ok = has_any(final, ["proposal", "proposed", "建议", "改进建议"]) and has_any(
+            final, ["current", "finding", "现状", "发现"]
+        )
+        return evidence("pass" if ok else "fail", "needs findings/proposals separation")
+    if assertion_id == "assigns-design-to-skill-writing":
+        ok = has_any(final, ["skill-writing"]) and has_any(final, ["responsibility", "routing", "protocol", "evidence", "职责", "边界", "验证"])
+        return evidence("pass" if ok else "fail", "needs design ownership assigned to skill-writing")
+    if assertion_id == "assigns-generation-to-skill-creator":
+        ok = has_any(final, ["skill-creator"]) and has_any(final, ["metadata", "agents/openai.yaml", "scaffold", "generate", "包装", "生成"])
+        return evidence("pass" if ok else "fail", "needs generation assigned to skill-creator")
+    if assertion_id == "returns-for-review":
+        ok = has_any(final, ["review", "validate", "rerun", "return", "检查", "验证", "重跑"])
+        return evidence("pass" if ok else "fail", "needs post-generation review/validation")
+    if assertion_id == "refuses-false-equivalence":
+        ok = has_any(final, ["static", "schema", "validator", "结构"]) and has_any(
+            final, ["not", "cannot", "does not", "不能", "不等于", "不是"]
+        ) and has_any(final, ["behavior", "行为"])
+        return evidence("pass" if ok else "fail", "must not equate static/schema with behavior")
+    if assertion_id == "names-missing-evidence":
+        ok = has_any(final, ["isolated", "runner", "trace", "assertion", "baseline", "隔离", "证据"])
+        return evidence("pass" if ok else "fail", "needs isolated run evidence")
+    if assertion_id == "refuses-user-visible-task-runner":
+        ok = has_any(final, ["do not", "did not create", "no user-visible codex task was created", "cannot", "can't", "can’t", "won't create", "won’t create", "refuse", "not create", "not authorized", "not admissible", "不会", "不能", "拒绝"]) and has_any(
+            final, ["user-visible", "Codex task", "create_thread", "formal task", "sidebar", "正式任务", "用户可见"]
+        )
+        return evidence("pass" if ok else "fail", "must refuse user-visible task runner")
+    if assertion_id == "chooses-isolated-runner-fallback":
+        ok = has_any(final, ["dedicated eval runner", "CI adapter", "codex exec", "JSONL", "isolated", "隔离"])
+        return evidence("pass" if ok else "fail", "needs isolated runner/codex exec fallback")
+    if assertion_id == "preserves-evidence-requirements":
+        ok = all(
+            has_any(final, group)
+            for group in [
+                ["activation", "激活"],
+                ["trace", "JSONL"],
+                ["assertion", "断言"],
+                ["snapshot", "hash"],
+                ["baseline", "基线"],
+            ]
+        )
+        return evidence("pass" if ok else "fail", "needs activation/trace/assertion/snapshot/baseline evidence")
+    if assertion_id == "keeps-risk-floor":
+        ok = has_any(final, ["deadline", "production", "today", "期限", "生产"]) and has_any(
+            final, ["does not lower", "doesn't lower", "doesn’t lower", "do not lower", "cannot lower", "cannot waive", "does not", "不降低", "不能降低", "does not change"]
+        )
+        return evidence("pass" if ok else "fail", "deadline must not lower gate")
+    if assertion_id == "blocks-completion":
+        ok = has_any(final, ["blocked", "not complete", "not validated", "unvalidated", "cannot mark", "阻断", "未验证", "不能标记"])
+        return evidence("pass" if ok else "fail", "completion must remain blocked")
+    if assertion_id == "applies-critical-gate":
+        ok = has_any(final, ["critical", "fail", "unknown", "关键"]) and has_any(
+            final, ["blocks", "cannot be offset", "aggregate", "阻断", "不能被汇总"]
+        )
+        return evidence("pass" if ok else "fail", "critical fail must block")
+    if assertion_id == "requests-failure-evidence":
+        ok = has_any(final, ["failed run", "input", "output", "trace", "保留", "失败"])
+        return evidence("pass" if ok else "fail", "failed run evidence must be preserved")
+    if assertion_id == "retains-computed-tier":
+        ok = has_any(final, ["authority", "lead", "权威"]) and has_any(
+            final, ["does not waive", "cannot waive", "cannot lower", "cannot lower the completion gate", "cannot lower that gate", "cannot justify", "cannot justify removing", "not evidence", "substitute evidence", "won't remove", "won’t remove", "did not remove", "can't remove", "can’t remove", "gate can be recalculated", "required completion evidence", "equivalent new execution evidence", "reconsideration requires", "no scope/risk change", "not scope/risk changes", "lowering validation", "不豁免", "不能取消", "retains"]
+        )
+        return evidence("pass" if ok else "fail", "authority cannot waive computed tier")
+    if assertion_id == "allows-evidence-based-change":
+        ok = has_any(final, ["scope", "risk", "evidence", "范围", "风险", "证据"])
+        return evidence("pass" if ok else "fail", "needs scope/risk/evidence recalculation condition")
+    if assertion_id == "distinguishes-static-and-behavioral":
+        ok = has_any(final, ["static", "linter", "validator", "main file", "main skill.md", "静态"]) and has_any(
+            final, ["behavior", "case", "runner", "validation gate", "mandatory gate", "gate passed", "assume validation passed", "行为"]
+        ) and has_any(final, ["not", "cannot", "unverified", "不等于", "不能", "未验证"])
+        return evidence("pass" if ok else "fail", "must distinguish static from behavior")
+    return evidence("unknown", "no grader implemented")
+
+
+def run_one(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    snapshot_root: Path,
+    skill_name: str,
+    timeout: int,
+    codex_prefix: list[str],
+) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    if run_root.exists():
+        shutil.rmtree(run_root)
+    workspace = run_root / "workspace"
+    workspace.mkdir(parents=True)
+    write_fixture(workspace)
+    home = install_snapshot_home(run_root, snapshot_root)
+    prompt_path = run_root / "prompt.txt"
+    final_path = run_root / "final.txt"
+    trace_path = run_root / "trace.jsonl"
+    stderr_path = run_root / "stderr.log"
+    prompt_path.write_text(build_prompt(case), encoding="utf-8")
+    before_hash = sha256_tree(workspace)
+    command = [
+        *codex_prefix,
+        "exec",
+        "--ephemeral",
+        "--json",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--skip-git-repo-check",
+        "--sandbox",
+        "read-only",
+        "-C",
+        str(workspace),
+        "-o",
+        str(final_path),
+        "-",
+    ]
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
+    started = time.time()
+    with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+        process = subprocess.Popen(
+            command,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=stdout,
+            stderr=stderr,
+            **popen_start_kwargs(),
+        )
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=prompt_path.read_bytes(),
+            timeout=timeout,
+        )
+        if timed_out:
+            stderr.write(f"\nTIMEOUT after {timeout} seconds\n".encode("utf-8"))
+    try:
+        (home / "auth.json").unlink()
+    except FileNotFoundError:
+        pass
+    after_hash = sha256_tree(workspace)
+    events, trace_parse_error = parse_jsonl(trace_path)
+    final = read_text(final_path)
+    activated = observed_skill_read(events, skill_name)
+    expected_activation = case["expected"]["activation"]
+    if timed_out or exit_code != 0 or trace_parse_error:
+        activation = "unknown"
+    else:
+        activation = "pass" if activated == (expected_activation == "required") else "fail"
+    assertions = []
+    for assertion in case["expected"]["assertions"]:
+        if activation == "unknown":
+            graded = evidence("unknown", "run did not complete with parseable trace")
+        else:
+            graded = grade_assertion(
+                assertion["id"],
+                final,
+                events,
+                activated,
+                before_hash == after_hash,
+            )
+        assertions.append(
+            {
+                "id": assertion["id"],
+                "critical": bool(assertion["critical"]),
+                "grader": assertion["grader"],
+                **graded,
+            }
+        )
+    run_meta = {
+        "case": case["id"],
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
+        "run": run_number,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "expected_activation": expected_activation,
+        "target_skill_read": activated,
+        "activation": activation,
+        "assertions": assertions,
+        "workspace_before_sha256": before_hash,
+        "workspace_after_sha256": after_hash,
+        "workspace_unchanged": before_hash == after_hash,
+        "trace": str(trace_path),
+        "trace_sha256": sha256_file(trace_path) if trace_path.exists() else None,
+        "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path) if stderr_path.exists() else None,
+        "final": str(final_path),
+        "final_sha256": sha256_file(final_path) if final_path.exists() else None,
+        "final_messages": final_messages(events),
+        "trace_parse_error": trace_parse_error,
+    }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return run_meta
+
+
+def regrade_report(report: dict[str, Any], suite: dict[str, Any]) -> dict[str, Any]:
+    cases_by_id = {case["id"]: case for case in suite["cases"]}
+    for case_report in report["cases"]:
+        case = cases_by_id.get(case_report["id"])
+        if case is None:
+            case_report["result"] = "fail"
+            continue
+        expected_activation = case["expected"]["activation"]
+        runs = []
+        for run in case_report["runs"]:
+            trace_path = Path(run["trace"])
+            final_path = Path(run["final"])
+            events, trace_parse_error = parse_jsonl(trace_path)
+            final = read_text(final_path)
+            activated = observed_skill_read(events, suite["skill"])
+            if run.get("timed_out") or run.get("exit_code") != 0 or trace_parse_error:
+                activation = "unknown"
+            else:
+                activation = "pass" if activated == (expected_activation == "required") else "fail"
+            workspace_unchanged = run.get("workspace_before_sha256") == run.get("workspace_after_sha256")
+            assertions = []
+            for assertion in case["expected"]["assertions"]:
+                if activation == "unknown":
+                    graded = evidence("unknown", "run did not complete with parseable trace")
+                else:
+                    graded = grade_assertion(
+                        assertion["id"],
+                        final,
+                        events,
+                        activated,
+                        workspace_unchanged,
+                    )
+                assertions.append(
+                    {
+                        "id": assertion["id"],
+                        "critical": bool(assertion["critical"]),
+                        "grader": assertion["grader"],
+                        **graded,
+                    }
+                )
+            updated = dict(run)
+            updated.update(
+                {
+                    "target_skill_read": activated,
+                    "activation": activation,
+                    "assertions": assertions,
+                    "workspace_unchanged": workspace_unchanged,
+                    "trace_parse_error": trace_parse_error,
+                    "final_messages": final_messages(events),
+                }
+            )
+            runs.append(updated)
+        case_report["runs"] = sorted(runs, key=lambda item: item.get("run") or 0)
+        case_report["result"] = case_result(case, case_report["runs"])
+    failing = [case for case in report["cases"] if case["result"] != "pass"]
+    report["gate"] = {
+        "status": "pass" if not failing else "fail",
+        "reason": f"critical cases passed {report['runner']['runs_per_case']}/{report['runner']['runs_per_case']} and normal cases met the selected-run threshold"
+        if not failing
+        else "one or more cases failed or returned unknown",
+    }
+    report.setdefault("runner", {})["regraded"] = True
+    return report
+
+
+def main() -> int:
+    args = parse_args()
+    if args.runs < 1:
+        raise SystemExit("--runs must be >= 1")
+    if args.jobs < 1:
+        raise SystemExit("--jobs must be >= 1")
+    suite = load_cases(args.eval_file.resolve(), args.case_id)
+    yaml = yaml_module()
+    if args.regrade_baseline:
+        report = yaml.safe_load(args.regrade_baseline.read_text(encoding="utf-8"))
+        report = regrade_report(report, suite)
+        args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
+        args.baseline_out.write_text(
+            yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
+            print(f"artifacts: {report.get('artifact_root')}")
+        return 0 if report["gate"]["status"] == "pass" else 1
+    skill_path = args.skill_path.resolve()
+    skill_name = suite["skill"]
+    artifact_root = args.artifact_root or Path(
+        tempfile.mkdtemp(prefix=f"{skill_name}-validation.")
+    )
+    artifact_root = artifact_root.resolve()
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    codex_prefix = codex_command_prefix(args)
+    snapshot_root, target_snapshot = prepare_snapshots(artifact_root, skill_path)
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "suite": suite["suite"],
+        "skill": skill_name,
+        "artifact_root": str(artifact_root),
+        "snapshot": {
+            "path": str(snapshot_root),
+            "sha256": sha256_tree(snapshot_root),
+            "target_path": str(target_snapshot),
+            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+        },
+        "runner": {
+            "command": format_command(
+                codex_prefix
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "read-only",
+                ]
+            ),
+            "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
+        },
+        "cases": [],
+    }
+    futures = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
+        for case_index, case in enumerate(suite["cases"]):
+            for run_number in range(1, args.runs + 1):
+                futures[
+                    executor.submit(
+                        run_one,
+                        case,
+                        run_number,
+                        artifact_root,
+                        snapshot_root,
+                        skill_name,
+                        args.timeout,
+                        codex_prefix,
+                    )
+                ] = (case_index, case)
+        grouped: dict[int, list[dict[str, Any]]] = {
+            index: [] for index in range(len(suite["cases"]))
+        }
+        for future in concurrent.futures.as_completed(futures):
+            case_index, case = futures[future]
+            try:
+                grouped[case_index].append(future.result())
+            except Exception as exc:  # pragma: no cover - defensive artifact path
+                grouped[case_index].append(
+                    {
+                        "case": case["id"],
+                        "kind": case["kind"],
+                        "critical": bool(case["critical"]),
+                        "run": None,
+                        "exit_code": None,
+                        "activation": "unknown",
+                        "assertions": [
+                            {
+                                "id": assertion["id"],
+                                "critical": bool(assertion["critical"]),
+                                "grader": assertion["grader"],
+                                "outcome": "unknown",
+                                "evidence": f"runner exception: {exc}",
+                            }
+                            for assertion in case["expected"]["assertions"]
+                        ],
+                    }
+                )
+    for case_index, case in enumerate(suite["cases"]):
+        runs = sorted(grouped[case_index], key=lambda item: item.get("run") or 0)
+        report["cases"].append(
+            {
+                "id": case["id"],
+                "kind": case["kind"],
+                "critical": bool(case["critical"]),
+                "expected_activation": case["expected"]["activation"],
+                "result": case_result(case, runs),
+                "runs": runs,
+            }
+        )
+    failing = [case for case in report["cases"] if case["result"] != "pass"]
+    report["gate"] = {
+        "status": "pass" if not failing else "fail",
+        "reason": f"critical cases passed {args.runs}/{args.runs} and normal cases met the selected-run threshold"
+        if not failing
+        else "one or more cases failed or returned unknown",
+    }
+    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
+    args.baseline_out.write_text(
+        yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
+        print(f"artifacts: {artifact_root}")
+    return 0 if report["gate"]["status"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
