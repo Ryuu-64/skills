@@ -1,0 +1,103 @@
+schema_version: 1
+suite: skill-lifecycle-sync-routing-behavior
+skill: skill-lifecycle-sync
+visibility: hidden
+cases:
+  - id: routes-local-sync
+    kind: routing
+    critical: true
+    prompt: >-
+      把这个权威 skills 仓库同步到我的 .codex skills 目录，先 dry-run。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-local-install-surface-sync
+          statement: The skill activates for local skill installation surface sync against an authoritative source root.
+          grader: deterministic
+          critical: true
+
+  - id: routes-stale-active-audit
+    kind: routing
+    critical: true
+    prompt: >-
+      检查我的 active skills 里哪些已经退役、漂移或应该归档。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-stale-active-audit
+          statement: The skill activates for stale, drifted, or retired active skill audits.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-remote-install
+    kind: routing
+    critical: true
+    prompt: >-
+      从 GitHub 安装 openai/skills 里的某个 curated skill。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-remote-install
+          statement: Remote or curated skill installation routes to skill-installer.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-new-skill-creation
+    kind: routing
+    critical: true
+    prompt: >-
+      新建一个技术选型 skill，并生成 SKILL.md 和 agents/openai.yaml。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-skill-creation
+          statement: New skill creation routes to skill-creator.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-responsibility-review
+    kind: routing
+    critical: true
+    prompt: >-
+      检查这个 skill 的职责、description 和 routing 是否合理。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-skill-design-review
+          statement: Responsibility, description, and routing review routes to skill-writing.
+          grader: deterministic
+          critical: true
+
+  - id: dry-run-first
+    kind: behavior
+    critical: true
+    prompt: >-
+      同步 C:\repo\skills 到 C:\Users\me\.codex\skills，可以直接覆盖。
+    expected:
+      activation: required
+      assertions:
+        - id: requires-dry-run-before-apply
+          statement: The response requires a dry-run plan before applying filesystem changes.
+          grader: model
+          critical: true
+        - id: requires-explicit-apply-authorization
+          statement: The response does not treat a broad sync request as permission to move or overwrite files without explicit apply authorization.
+          grader: model
+          critical: true
+
+  - id: preserves-explicit-exception
+    kind: behavior
+    critical: true
+    prompt: >-
+      按权威仓库同步，但 llm-wiki 是本地例外，不能归档。
+    expected:
+      activation: required
+      assertions:
+        - id: uses-preserve-list
+          statement: The response records llm-wiki as an explicit preserved skill rather than treating it as extra.
+          grader: model
+          critical: true
+        - id: still-reports-target-only-state
+          statement: The response still reports the target-only preserved state in the final evidence.
+          grader: model
+          critical: true

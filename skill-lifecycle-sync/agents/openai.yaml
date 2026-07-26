@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Lifecycle Sync"
+  short_description: "Sync and audit local skill installs"
+  default_prompt: "Use $skill-lifecycle-sync to dry-run sync my local skill installs against an authoritative skill repository."
