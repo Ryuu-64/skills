@@ -57,7 +57,7 @@ The only allowed write during this skill is a report artifact when the user expl
 - Use `durable-docs-writing` when the target document is known and the task is to write, revise, or block writing stable content.
 - Use `durable-context-sync` when the main problem is choosing the owner, source of truth, or durable destination for a conclusion.
 - Use `grill` when the user explicitly wants to challenge, review, or refine a plan before documentation persistence. After decisions are stable, use `durable-context-sync` for owner or destination selection, or `durable-docs-writing` for known-target writing.
-- Use `review-service-change-risk` for release-oriented service endpoint, webhook, job, or state-changing API risk review.
+- Use `review-server-side-change-risk` for release-oriented server-side endpoint, webhook, job, or state-changing API risk review.
 
 ## Output
 

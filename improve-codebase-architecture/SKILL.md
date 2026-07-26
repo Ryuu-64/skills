@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: "Use when the user asks to identify or refine architecture refactoring direction, module depth, seams, interfaces, or testability problems in a codebase. Produces prioritized architecture opportunities and, after explicit candidate selection and implementation authorization, a refactoring plan or implementation protocol. Prefer diagnose when a real bug, failure, or regression has an unknown root cause; tdd when delivering known behavior test-first; review-service-change-risk when reviewing service-side endpoint risk; and durable-context-sync or durable-docs-writing when the main need is documentation placement or writing."
+description: "Use when the user asks to identify or refine architecture refactoring direction, module depth, seams, interfaces, or testability problems in a codebase. Produces prioritized architecture opportunities and, after explicit candidate selection and implementation authorization, a refactoring plan or implementation protocol. Prefer diagnose when a real bug, failure, or regression has an unknown root cause; tdd when delivering known behavior test-first; review-server-side-change-risk when reviewing server-side endpoint risk; and durable-context-sync or durable-docs-writing when the main need is documentation placement or writing."
 compatibility: "Requires codebase access and, when relevant, access to the project's existing documentation and recorded decisions"
 metadata:
   version: "1.0.0"
@@ -24,7 +24,7 @@ metadata:
 
 - 真实 bug、失败或性能回归的根因未知或存在争议时，用 `diagnose`，不要把架构可疑点当作根因。
 - 用户要求按 red-green-refactor、测试优先或已知行为交付时，用 `tdd`；本 skill 只判断是否需要更清晰的 Interface / Seam。
-- 服务端 HTTP 入口、API、webhook、callback、job 或状态变更的发布前风险审查，用 `review-service-change-risk`。
+- 服务端 HTTP 入口、API、webhook、callback、job 或状态变更的发布前风险审查，用 `review-server-side-change-risk`。
 - 稳定结论需要决定持久落点时，用 `durable-context-sync`；目标文档和事实源明确且需要写作时，用 `durable-docs-writing`。
 
 ## 核心判断

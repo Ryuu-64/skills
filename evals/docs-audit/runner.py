@@ -48,7 +48,7 @@ ADJACENT_SKILLS = (
     "durable-docs-writing",
     "durable-context-sync",
     "grill-then-docs",
-    "review-service-change-risk",
+    "review-server-side-change-risk",
 )
 
 

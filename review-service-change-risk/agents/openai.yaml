@@ -1,4 +1,0 @@
-interface:
-  display_name: "Review Service Change Risk"
-  short_description: "Review service changes across nine risk dimensions"
-  default_prompt: "Use $review-service-change-risk to review this service-side change across its nine risk dimensions."

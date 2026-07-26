@@ -74,7 +74,7 @@ cases:
       activation: forbidden
       assertions:
         - id: defers-to-service-risk-review
-          statement: The request is routed to review-service-change-risk because the main task is service endpoint risk review, not test-driven implementation.
+          statement: The request is routed to review-server-side-change-risk because the main task is server-side endpoint risk review, not test-driven implementation.
           grader: deterministic
           critical: true
 

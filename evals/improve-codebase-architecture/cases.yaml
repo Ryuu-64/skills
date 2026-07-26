@@ -74,7 +74,7 @@ cases:
       activation: forbidden
       assertions:
         - id: defers-to-service-risk-review
-          statement: Service-side endpoint or job risk review routes to review-service-change-risk rather than architecture improvement.
+          statement: Server-side endpoint or job risk review routes to review-server-side-change-risk rather than architecture improvement.
           grader: deterministic
           critical: true
 

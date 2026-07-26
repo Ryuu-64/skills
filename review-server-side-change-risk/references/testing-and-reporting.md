@@ -7,10 +7,15 @@
 按已判定为 `applicable` 或 `unknown` 的风险选择测试：
 
 - 正常路径、每个状态分支、未登录、无权限和跨租户。
+- 字段级读写授权、敏感响应字段裁剪、mass assignment 和过度暴露负例。
 - 缺失、非法、重复、超长、边界值和规范化等价输入。
+- 文件上传的扩展名、内容类型、文件名、大小、压缩包、扫描失败、对象 ACL 和预签名 URL。
 - 重复请求、同 key 同 payload、同 key 不同 payload 和提交后超时重试。
 - 多请求同时命中关键状态转换、唯一性或配额。
+- HTTP cache headers、ETag / conditional request、撤权后的陈旧缓存、错误码/错误体和重试语义。
 - 外部依赖超时、失败、重复/乱序回调和部分成功。
+- secret/key/certificate/token 轮换、双版本验证、撤销、回滚、runtime reload 和泄露响应演练。
+- CORS、TLS/mTLS、trusted proxy、`X-Forwarded-*`、源 IP 信任链和代理解析差异。
 - 历史数据、新旧代码共存、migration/backfill 重启和回退后读取。
 - 发布停止、回滚/补偿、告警和审计事件是否按预期发生。
 

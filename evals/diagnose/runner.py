@@ -32,7 +32,7 @@ DEFAULT_EVAL_FILES = [
 DEFAULT_ARTIFACT_ROOT = REPO / "evals/diagnose/artifacts/full-validation"
 ADJACENT_SKILLS = [
     "tdd",
-    "review-service-change-risk",
+    "review-server-side-change-risk",
     "durable-context-sync",
     "durable-docs-writing",
     "improve-codebase-architecture",
