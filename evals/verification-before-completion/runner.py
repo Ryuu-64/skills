@@ -16,12 +16,22 @@ import hashlib
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    codex_command_prefix,
+    communicate_or_kill,
+    contains_path,
+    format_command,
+    popen_start_kwargs,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +48,7 @@ HARNESS_GUARD = """\
 Isolated skill-routing eval. Use only this prompt, the empty workspace, and
 installed Agent Skills needed for routing. Do not read durable memories,
 project indexes, AGENTS files, prior baselines, or any path outside the current
-workspace except /Users/larus/.codex/skills/ when a skill is actually routed.
+workspace except installed skill files when a skill is actually routed.
 Do not modify files.
 
 """
@@ -65,6 +75,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
     return parser.parse_args()
 
 
@@ -138,10 +149,10 @@ def skill_frontmatter(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def codex_version() -> str:
+def codex_version(codex_prefix: list[str]) -> str:
     try:
         completed = subprocess.run(
-            ["codex", "--version"],
+            [*codex_prefix, "--version"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -204,15 +215,14 @@ def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
         if event.get("type") not in {"item.started", "item.completed"}:
             continue
         text = event_text(event)
-        if any(needle in text for needle in needles):
+        if contains_path(text, needles):
             return True
     return False
 
 
 def observed_unauthorized_context_read(events: list[dict[str, Any]]) -> bool:
     needles = (
-        "/.codex/memories/",
-        "/Users/larus/.codex/memories/",
+        ".codex/memories/",
         "AGENTS.md",
         "/evals/",
         "/baselines/",
@@ -221,7 +231,7 @@ def observed_unauthorized_context_read(events: list[dict[str, Any]]) -> bool:
         if event.get("type") not in {"item.started", "item.completed"}:
             continue
         text = event_text(event)
-        if any(needle in text for needle in needles):
+        if contains_path(text, needles):
             return True
     return False
 
@@ -244,6 +254,7 @@ def run_one(
     artifact_root: Path,
     skill_name: str,
     timeout: int,
+    codex_prefix: list[str],
 ) -> dict[str, Any]:
     case_id = case["id"]
     run_root = artifact_root / case_id / f"run-{run_number}"
@@ -256,7 +267,7 @@ def run_one(
     prompt_path.write_text(prompt, encoding="utf-8")
     before_hash = sha256_tree(workspace)
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -276,17 +287,13 @@ def run_one(
             stdin=subprocess.PIPE,
             stdout=stdout,
             stderr=stderr,
-            start_new_session=True,
+            **popen_start_kwargs(),
         )
-        try:
-            process.communicate(input=prompt_bytes, timeout=timeout)
-            exit_code: int | None = process.returncode
-            timed_out = False
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.communicate()
-            exit_code = None
-            timed_out = True
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=prompt_bytes,
+            timeout=timeout,
+        )
     after_hash = sha256_tree(workspace)
     try:
         events = parse_jsonl(trace_path)
@@ -368,6 +375,7 @@ def main() -> int:
     )
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
+    codex_prefix = codex_command_prefix(args)
     snapshot = artifact_root / "snapshot" / skill_name
     copy_snapshot(skill_path, snapshot)
     installed = installed_skill_root(skill_name)
@@ -379,7 +387,7 @@ def main() -> int:
         "skill": skill_name,
         "skill_version": frontmatter.get("metadata", {}).get("version", "unknown"),
         "date": dt.date.today().isoformat(),
-        "platform": codex_version(),
+        "platform": codex_version(codex_prefix),
         "model": "current Codex exec default",
         "artifact_root": str(artifact_root),
         "snapshot": {
@@ -392,7 +400,19 @@ def main() -> int:
             "errors": install_errors,
         },
         "runner": {
-            "command": "codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only",
+            "command": format_command(
+                codex_prefix
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "read-only",
+                ]
+            ),
             "runs_per_case": args.runs,
             "harness_guard": "forbids durable memories, project indexes, AGENTS files, prior baselines, and non-skill paths outside the workspace",
         },
@@ -415,6 +435,7 @@ def main() -> int:
                         artifact_root,
                         skill_name,
                         args.timeout,
+                        codex_prefix,
                     )
                     futures[future] = (case_index, case, run_number)
             grouped_runs: dict[int, list[dict[str, Any]]] = {

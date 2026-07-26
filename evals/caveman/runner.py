@@ -10,13 +10,23 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    codex_command_prefix,
+    communicate_or_kill,
+    contains_path,
+    format_command,
+    popen_start_kwargs,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +56,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
     return parser.parse_args()
 
 
@@ -144,7 +155,7 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
         if event.get("type") not in {"item.started", "item.completed"}:
             continue
         text = event_text(event)
-        if any(needle in text for needle in needles):
+        if contains_path(text, needles):
             return True
     return False
 
@@ -268,6 +279,7 @@ def run_one(
     snapshot: Path,
     skill_name: str,
     timeout: int,
+    codex_prefix: list[str],
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -282,7 +294,7 @@ def run_one(
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -309,16 +321,10 @@ def run_one(
             stdout=stdout,
             stderr=stderr,
             text=True,
-            start_new_session=True,
+            **popen_start_kwargs(),
         )
-        try:
-            process.wait(timeout=timeout)
-            exit_code: int | None = process.returncode
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
-            exit_code = None
-            timed_out = True
+        exit_code, timed_out = communicate_or_kill(process, timeout=timeout)
+        if timed_out:
             stderr.write(f"\nTIMEOUT after {timeout} seconds\n")
     try:
         (home / "auth.json").unlink()
@@ -409,6 +415,7 @@ def main() -> int:
     )
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
+    codex_prefix = codex_command_prefix(args)
     snapshot = artifact_root / "snapshot" / skill_name
     copy_snapshot(skill_path, snapshot)
     snapshot_hash = sha256_tree(snapshot)
@@ -423,7 +430,19 @@ def main() -> int:
             "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
         },
         "runner": {
-            "command": "codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only",
+            "command": format_command(
+                codex_prefix
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "read-only",
+                ]
+            ),
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -443,6 +462,7 @@ def main() -> int:
                         snapshot,
                         skill_name,
                         args.timeout,
+                        codex_prefix,
                     )
                 ] = (case_index, case)
         grouped: dict[int, list[dict[str, Any]]] = {

@@ -7,13 +7,28 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 import traceback
 
 import yaml
 
 
-REPO = Path("/Users/larus/Documents/GitHub/ryuu64-skills")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    codex_command_prefix,
+    contains_path,
+    format_command,
+)
+
+
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_SKILL = REPO / "diagnose"
+DEFAULT_EVAL_FILES = [
+    REPO / "diagnose" / "evals" / "smoke.yaml",
+    REPO / "evals" / "diagnose" / "cases.yaml",
+]
 DEFAULT_ARTIFACT_ROOT = REPO / "evals/diagnose/artifacts/full-validation"
 ADJACENT_SKILLS = [
     "tdd",
@@ -36,10 +51,14 @@ def write_status(**kw):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run isolated diagnose skill behavior validation.")
+    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
+    parser.add_argument("--eval-file", type=Path, action="append")
     parser.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--max-workers", type=int, default=2)
+    parser.add_argument("--timeout", type=int, default=1200)
     parser.add_argument("--case", action="append", default=[])
+    add_codex_arguments(parser)
     return parser.parse_args()
 
 
@@ -81,18 +100,29 @@ def load_cases(path):
     return cases
 
 
-def prepare_snapshot():
+def adjacent_skill_source(name):
+    candidates = [
+        REPO / name,
+        Path.home() / ".codex" / "skills" / name,
+        Path.home() / ".cc-switch" / "skills" / name,
+    ]
+    for candidate in candidates:
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return None
+
+
+def prepare_snapshot(skill_path):
     snapshot_root = ARTIFACT_ROOT / "snapshot"
     if snapshot_root.exists():
         shutil.rmtree(snapshot_root)
     skills_snapshot = snapshot_root / "skills"
     skills_snapshot.mkdir(parents=True)
     ignore = shutil.ignore_patterns("artifacts", "runs", "traces", "baselines", ".git", "__pycache__")
-    shutil.copytree(REPO / "diagnose", skills_snapshot / "diagnose", ignore=ignore)
-    source_home = Path("/Users/larus/.codex/skills")
+    shutil.copytree(skill_path, skills_snapshot / "diagnose", ignore=ignore)
     for name in ADJACENT_SKILLS:
-        source = source_home / name
-        if source.exists():
+        source = adjacent_skill_source(name)
+        if source is not None:
             shutil.copytree(source, skills_snapshot / name, ignore=ignore)
     manifest = tree_manifest(snapshot_root)
     (ARTIFACT_ROOT / "snapshot-manifest.json").write_text(
@@ -262,7 +292,7 @@ def final_text(path):
         return ""
 
 
-def run_case(snapshot_root, case, run_index):
+def run_case(snapshot_root, case, run_index, codex_prefix, timeout):
     case_id = case["id"]
     run_dir = ARTIFACT_ROOT / case_id / str(run_index)
     if run_dir.exists():
@@ -275,7 +305,7 @@ def run_case(snapshot_root, case, run_index):
     for source in (snapshot_root / "skills").iterdir():
         if source.is_dir():
             shutil.copytree(source, skills_home / source.name)
-    auth = Path("/Users/larus/.codex/auth.json")
+    auth = Path.home() / ".codex" / "auth.json"
     if auth.exists():
         shutil.copy2(auth, home / "auth.json")
     apply_fixture(case_id, workspace)
@@ -286,7 +316,7 @@ def run_case(snapshot_root, case, run_index):
     trace_path = run_dir / "trace.jsonl"
     stderr_path = run_dir / "stderr.txt"
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -313,13 +343,13 @@ def run_case(snapshot_root, case, run_index):
                 stdout=trace_file,
                 stderr=stderr_file,
                 text=True,
-                timeout=1200,
+                timeout=timeout,
             )
         exit_code = process.returncode
     except subprocess.TimeoutExpired:
         exit_code = 124
         with stderr_path.open("a") as stderr_file:
-            stderr_file.write("\nTIMEOUT after 1200 seconds\n")
+            stderr_file.write(f"\nTIMEOUT after {timeout} seconds\n")
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
@@ -336,7 +366,7 @@ def run_case(snapshot_root, case, run_index):
         "exit": exit_code,
         "duration_seconds": round(time.time() - started, 2),
         "expected_activation": case["expected"]["activation"],
-        "candidate_skill_loaded": "/skills/diagnose/SKILL.md" in trace,
+        "candidate_skill_loaded": contains_path(trace, ("/skills/diagnose/SKILL.md",)),
         "workspace_before_sha256": manifest_hash(before),
         "workspace_after_sha256": manifest_hash(after),
         "changed_paths": changed_paths(before, after),
@@ -693,9 +723,10 @@ def main():
     ARTIFACT_ROOT = args.artifact_root.resolve()
     STATUS_PATH = ARTIFACT_ROOT / "runner-status.json"
     ARTIFACT_ROOT.mkdir(parents=True, exist_ok=True)
-    snapshot_root, snapshot_hash = prepare_snapshot()
+    codex_prefix = codex_command_prefix(args)
+    snapshot_root, snapshot_hash = prepare_snapshot(args.skill_path.resolve())
     cases = []
-    for path in [REPO / "diagnose/evals/smoke.yaml", REPO / "evals/diagnose/cases.yaml"]:
+    for path in args.eval_file or DEFAULT_EVAL_FILES:
         cases.extend(load_cases(path))
     if args.case:
         selected = set(args.case)
@@ -720,6 +751,19 @@ def main():
                 "runs": len(jobs),
                 "snapshot_hash": snapshot_hash,
                 "artifact_root": str(ARTIFACT_ROOT),
+                "command": format_command(
+                    codex_prefix
+                    + [
+                        "exec",
+                        "--ephemeral",
+                        "--json",
+                        "--ignore-user-config",
+                        "--ignore-rules",
+                        "--skip-git-repo-check",
+                        "--sandbox",
+                        "workspace-write",
+                    ]
+                ),
             },
             ensure_ascii=False,
         ),
@@ -727,7 +771,10 @@ def main():
     )
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.max_workers) as executor:
-        futures = [executor.submit(run_case, snapshot_root, case, run_index) for case, run_index in jobs]
+        futures = [
+            executor.submit(run_case, snapshot_root, case, run_index, codex_prefix, args.timeout)
+            for case, run_index in jobs
+        ]
         for future in concurrent.futures.as_completed(futures):
             try:
                 results.append(future.result())

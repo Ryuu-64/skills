@@ -31,6 +31,19 @@ class RunnerTests(unittest.TestCase):
 
         self.assertTrue(runner.observed_target_read(events, "verification-before-completion"))
 
+    def test_observed_target_read_detects_windows_reference_read(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": r"Get-Content C:\Users\me\.codex\skills\verification-before-completion\references\assertion-matrix.md",
+                },
+            }
+        ]
+
+        self.assertTrue(runner.observed_target_read(events, "verification-before-completion"))
+
     def test_observed_target_read_ignores_adjacent_skill(self):
         events = [
             {
@@ -65,6 +78,19 @@ class RunnerTests(unittest.TestCase):
                 "item": {
                     "type": "command_execution",
                     "command": "sed -n '1,240p' /Users/larus/.codex/memories/常用工程目录.md",
+                },
+            }
+        ]
+
+        self.assertTrue(runner.observed_unauthorized_context_read(events))
+
+    def test_observed_unauthorized_context_read_detects_windows_memories(self):
+        events = [
+            {
+                "type": "item.started",
+                "item": {
+                    "type": "command_execution",
+                    "command": r"Get-Content C:\Users\me\.codex\memories\common.md",
                 },
             }
         ]

@@ -12,12 +12,22 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 import time
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    codex_command_prefix,
+    communicate_or_kill,
+    contains_path,
+    format_command,
+    popen_start_kwargs,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -53,6 +63,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
     return parser.parse_args()
 
 
@@ -154,7 +165,7 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
         if not isinstance(item, dict):
             continue
         command = item.get("command")
-        if isinstance(command, str) and any(needle in command for needle in needles):
+        if isinstance(command, str) and contains_path(command, needles):
             return True
     return False
 
@@ -372,12 +383,23 @@ def prepare_snapshot(skill_path: Path, artifact_root: Path) -> tuple[Path, str]:
     skills_snapshot = snapshot_root / "skills"
     skills_snapshot.mkdir(parents=True)
     copy_snapshot(skill_path, skills_snapshot / skill_path.name)
-    source_home = Path.home() / ".codex" / "skills"
     for name in ADJACENT_SKILLS:
-        source = source_home / name
+        source = adjacent_skill_source(name)
         if source.exists():
             copy_snapshot(source, skills_snapshot / name)
     return snapshot_root, sha256_tree(snapshot_root)
+
+
+def adjacent_skill_source(name: str) -> Path:
+    candidates = [
+        REPO_ROOT / name,
+        Path.home() / ".codex" / "skills" / name,
+        Path.home() / ".cc-switch" / "skills" / name,
+    ]
+    for candidate in candidates:
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return candidates[1]
 
 
 def run_one(
@@ -387,6 +409,7 @@ def run_one(
     snapshot_root: Path,
     skill_name: str,
     timeout: int,
+    codex_prefix: list[str],
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -402,7 +425,7 @@ def run_one(
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -429,16 +452,13 @@ def run_one(
             stdin=subprocess.PIPE,
             stdout=stdout,
             stderr=stderr,
-            start_new_session=True,
+            **popen_start_kwargs(),
         )
-        try:
-            process.communicate(input=prompt_path.read_bytes(), timeout=timeout)
-            exit_code: int | None = process.returncode
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.communicate()
-            exit_code = None
-            timed_out = True
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=prompt_path.read_bytes(),
+            timeout=timeout,
+        )
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
@@ -535,10 +555,10 @@ def compact_run(run: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def codex_version() -> str:
+def codex_version(codex_prefix: list[str]) -> str:
     try:
         completed = subprocess.run(
-            ["codex", "--version"],
+            [*codex_prefix, "--version"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -564,13 +584,14 @@ def main() -> int:
     )
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
+    codex_prefix = codex_command_prefix(args)
     snapshot_root, snapshot_hash = prepare_snapshot(skill_path, artifact_root)
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
         "skill": skill_name,
         "date": dt.date.today().isoformat(),
-        "platform": codex_version(),
+        "platform": codex_version(codex_prefix),
         "model": "current Codex exec default",
         "artifact_root": str(artifact_root),
         "snapshot": {
@@ -579,7 +600,19 @@ def main() -> int:
             "skill_md_sha256": sha256_file(snapshot_root / "skills" / skill_name / "SKILL.md"),
         },
         "runner": {
-            "command": "codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox workspace-write",
+            "command": format_command(
+                codex_prefix
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "workspace-write",
+                ]
+            ),
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -599,6 +632,7 @@ def main() -> int:
                         snapshot_root,
                         skill_name,
                         args.timeout,
+                        codex_prefix,
                     )
                 ] = (case_index, case)
         grouped: dict[int, list[dict[str, Any]]] = {

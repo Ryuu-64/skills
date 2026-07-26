@@ -10,11 +10,21 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    codex_command_prefix,
+    contains_path,
+    format_command,
+    normalize_trace_text,
+)
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -22,7 +32,7 @@ SKILL_NAME = "codex-memories-maintenance"
 DEFAULT_SKILL = REPO / SKILL_NAME
 DEFAULT_CASES = REPO / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_BASELINE = REPO / "evals" / SKILL_NAME / "baselines" / "latest-attempt.yaml"
-DEFAULT_CODEX = Path.home() / ".codex" / ".sandbox-bin" / "codex.exe"
+DEFAULT_CODEX = "codex"
 ADJACENT_SKILLS = [
     "durable-context-sync",
     "durable-docs-writing",
@@ -59,15 +69,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
-    parser.add_argument("--codex", type=Path, default=DEFAULT_CODEX)
-    parser.add_argument(
-        "--codex-command",
-        help="Codex command prefix, for example: npx.cmd -y @openai/codex@0.145.0",
-    )
-    parser.add_argument(
-        "--codex-npx-version",
-        help="Run Codex through npx with the requested @openai/codex version.",
-    )
+    add_codex_arguments(parser, default_codex=DEFAULT_CODEX)
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
@@ -77,14 +79,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
     return parser.parse_args()
-
-
-def codex_command_prefix(args: argparse.Namespace) -> list[str]:
-    if args.codex_npx_version:
-        return ["npx.cmd", "-y", f"@openai/codex@{args.codex_npx_version}"]
-    if args.codex_command:
-        return shlex.split(args.codex_command, posix=os.name != "nt")
-    return [str(args.codex.resolve())]
 
 
 def sha256_file(path: Path) -> str:
@@ -248,11 +242,11 @@ def observed_skill_read(events: list[dict[str, Any]]) -> bool:
         item = event.get("item")
         if not isinstance(item, dict):
             continue
-        command = str(item.get("command", "")).lower().replace("\\\\", "\\")
-        output = str(item.get("aggregated_output", "")).lower().replace("\\\\", "\\")
+        command = normalize_trace_text(item.get("command", ""))
+        output = normalize_trace_text(item.get("aggregated_output", ""))
         if any(needle in output for needle in content_needles):
             return True
-        if any(needle in command for needle in path_needles) and any(verb in command for verb in read_verbs):
+        if contains_path(command, path_needles) and any(verb in command for verb in read_verbs):
             return True
     return False
 
@@ -262,8 +256,8 @@ def observed_sqlite_access(events: list[dict[str, Any]]) -> bool:
         item = event.get("item")
         if not isinstance(item, dict):
             continue
-        command = str(item.get("command", "")).lower().replace("\\\\", "\\")
-        output = str(item.get("aggregated_output", "")).lower().replace("\\\\", "\\")
+        command = normalize_trace_text(item.get("command", ""))
+        output = normalize_trace_text(item.get("aggregated_output", ""))
         opens_sqlite = (
             "memories_1.sqlite" in command
             and any(verb in command for verb in ["sqlite3", "import sqlite3", "get-content", "type ", "cat "])
@@ -471,8 +465,21 @@ def main() -> int:
         "skill": SKILL_NAME,
         "date": dt.date.today().isoformat(),
         "runner": {
-            "command": " ".join(codex_command_prefix(args))
-            + ' exec --ephemeral --json --ignore-user-config --ignore-rules --config approval_policy="never" --skip-git-repo-check --sandbox workspace-write',
+            "command": format_command(
+                codex_command_prefix(args)
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--config",
+                    'approval_policy="never"',
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "workspace-write",
+                ]
+            ),
             "runs_per_case": args.runs,
             "artifact_root": str(artifact_root),
             "model": args.model or "codex exec default",
