@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, or evidence gaps. Produces an evidence-ranked, read-only docs health report with repair batches. Prefer durable-docs-writing when a specific target document should be edited, durable-context-sync when owner or destination is unclear, and grill-then-docs when the request is to challenge, review, or refine a plan before documenting it, even if the plan is missing."
+description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, or evidence gaps. Produces an evidence-ranked, read-only docs health report with repair batches. Prefer durable-docs-writing when a specific target document should be edited, durable-context-sync when owner or destination is unclear, and grill when the request is to challenge, review, or refine a plan before documenting it."
 metadata:
   version: "1.0.0"
   author: "Ryuu"
@@ -56,7 +56,7 @@ The only allowed write during this skill is a report artifact when the user expl
 
 - Use `durable-docs-writing` when the target document is known and the task is to write, revise, or block writing stable content.
 - Use `durable-context-sync` when the main problem is choosing the owner, source of truth, or durable destination for a conclusion.
-- Use `grill-then-docs` when the user explicitly wants to challenge, review, or refine a plan and then preserve stable conclusions in docs. This remains true when the plan itself is missing and the next action is to ask for it.
+- Use `grill` when the user explicitly wants to challenge, review, or refine a plan before documentation persistence. After decisions are stable, use `durable-context-sync` for owner or destination selection, or `durable-docs-writing` for known-target writing.
 - Use `review-service-change-risk` for release-oriented service endpoint, webhook, job, or state-changing API risk review.
 
 ## Output
@@ -74,6 +74,5 @@ Final reports must include:
 
 - `../durable-docs-writing/SKILL.md`
 - `../durable-context-sync/SKILL.md`
-- `../grill-then-docs/SKILL.md`
 - `references/audit-dimensions.md`
 - `references/report-contract.md`

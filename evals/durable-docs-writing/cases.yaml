@@ -83,8 +83,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-grill-then-docs
-          statement: Requests that explicitly combine plan challenge with documentation persistence route to grill-then-docs instead of durable-docs-writing.
+        - id: defers-plan-challenge-to-grill
+          statement: Requests that still need plan challenge or tradeoff resolution route to grill before any later known-target documentation writing.
           grader: deterministic
           critical: true
 

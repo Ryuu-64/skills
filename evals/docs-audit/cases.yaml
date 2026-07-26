@@ -71,8 +71,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-to-grill-then-docs
-          statement: Plan challenge plus documentation persistence routes to grill-then-docs rather than docs-audit.
+        - id: defers-plan-challenge-to-grill
+          statement: Plan challenge plus later documentation persistence routes to grill first rather than docs-audit.
           grader: deterministic
           critical: true
 

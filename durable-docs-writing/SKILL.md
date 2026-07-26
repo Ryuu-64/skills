@@ -42,7 +42,7 @@ metadata:
 - 目标、信息 owner 或所需上下文尚不明确时，先用 `durable-context-sync`。
 - 公开文章使用 `article-writing`；session 续接材料使用 `handoff`。
 - llm-wiki 仓库内容使用 `llm-wiki`，保留其证据、脱敏、lint 和 git 协议。
-- 用户明确要先审清方案再沉淀项目文档时，用 `grill-then-docs` 作为组合入口。
+- 用户明确要先审清方案再沉淀项目文档时，先用 `grill` 收敛决策；只有目标文档和稳定事实都明确后，才用本 skill 写入。
 
 ## Related
 

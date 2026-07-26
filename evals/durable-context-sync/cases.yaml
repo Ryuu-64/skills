@@ -101,8 +101,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-grill-then-docs
-          statement: A request with a known plan and writeback target that explicitly combines plan challenge with docs persistence routes to grill-then-docs rather than durable-context-sync.
+        - id: defers-plan-challenge-to-grill
+          statement: A request that still needs plan challenge or design tradeoff resolution routes to grill before durable-context-sync handles any later owner or placement decision.
           grader: deterministic
           critical: true
 

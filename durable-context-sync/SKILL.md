@@ -1,6 +1,6 @@
 ---
 name: durable-context-sync
-description: "Use when required durable local context has no clear authoritative source, or when stable conclusions need an owner or durable destination selected. Chooses minimal sources and placement across repository docs and Codex memories. Prefer grill-then-docs when the request combines plan challenge with documentation, and durable-docs-writing when the target and source facts are already known."
+description: "Use when required durable local context has no clear authoritative source, or when stable conclusions need an owner or durable destination selected. Chooses minimal sources and placement across repository docs and Codex memories. Prefer grill when the request still needs plan or design decisions resolved, and durable-docs-writing when the target and source facts are already known."
 compatibility: "Requires filesystem access. Writing requires permission to update the selected repository docs or Codex memories."
 metadata:
   version: "2.1.0"
@@ -55,7 +55,7 @@ remaining uncertainty: <需要最小读取确认的事项>
 
 - 目标文档和事实源都已明确，只需要写好正文时，直接用 `durable-docs-writing`。
 - 公开文章由 `article-writing` 负责；session 续接材料由 `handoff` 负责。
-- 用户明确要先审清方案再沉淀项目文档时，用 `grill-then-docs` 作为组合入口。
+- 用户明确要先审清方案再沉淀项目文档时，先用 `grill` 收敛决策；结论稳定后再回到本 skill 选择 owner 和落点，或在目标已知时直接用 `durable-docs-writing`。
 
 ## Related
 
