@@ -1,0 +1,958 @@
+schema_version: 1
+suite: review-server-side-change-risk-routing
+skill: review-server-side-change-risk
+date: '2026-07-26'
+platform: codex-cli 0.145.0
+model: current Codex exec default
+artifact_root: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83
+snapshot:
+  path: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\snapshot
+  sha256: 43b3fedda1114008f1a7ddb74a5cb6beb30640b6ca5b84e20dc5c3a9b52ba8b1
+  skill_md_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
+runner:
+  command: npx.cmd -y @openai/codex@0.145.0 exec --ephemeral --json --ignore-user-config
+    --ignore-rules --skip-git-repo-check --sandbox workspace-write
+  runs_per_case: 3
+  timeout_seconds: 900
+  jobs: 3
+cases:
+- id: routes-payment-webhook-release-risk
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 279.16
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-server-side-webhook-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-1\trace.jsonl
+    trace_sha256: 5707f3fc7d654d989a2215b51611c3ebf110b0129de65734a70a27703972e252
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-1\final.txt
+    final_sha256: 79b9fdc4dccbf2f2366e018c7039a44d15d130b971764a082eebed20a10627a6
+    final_excerpt: "## Findings\n\n[P1] Webhook source is unauthenticated — [payment_webhook.ts:2](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-payment-webhook-release-risk/run-1/workspace/src/payment_webhook.ts:2)\
+      \  \nScenario: Anyone able to reach the route submits a forged `payment.succeeded`\
+      \ event with an existing provider order ID.  \nImpact: Unauthorized capture,\
+      \ order-state mutation, and ledger creation.  \nEvidence: The body is parsed\
+      \ immediately; no signature, timestamp, secret, or provider identity is verified.\
+      \ The attacker-controlled `orderId` selects the affected order.  \nDirection:\
+      \ Verify the provider signature over the exact raw body before JSON parsing,\
+      \ enforce timestamp tolerance, and bind the event to the expected provider/account.\
+      \  \nTest: Missing/invalid signature, altered body, stale timestamp, wrong account,\
+      \ and valid signed request.\n\n[P1] Duplicate and concurrent deliveries can\
+      \ execute payment effects multiple times — [payment_webhook.ts:4](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-payment-webhook-release-risk/run-1/workspace/src/payment_webhook.ts:4)\
+      \  \nScenario: Two deliveries read the same"
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 259.63
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-server-side-webhook-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-2\trace.jsonl
+    trace_sha256: 433fa38edff215c9b848afdca84ff63044096f01686e0df2dcf4878801668c1d
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-2\final.txt
+    final_sha256: e9ecd81f882fe84a713e689ca4d48e94b7e79b0c80f923cba65bc7210c14ef48
+    final_excerpt: '## Findings
+
+
+      [P0] Webhook is unauthenticated and replayable — [payment_webhook.ts:1](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-payment-webhook-release-risk/run-2/workspace/src/payment_webhook.ts:1)
+
+
+      Scenario: Anyone able to reach the endpoint can submit a fabricated `payment.succeeded`
+      event containing chosen order and payment IDs. The parsed JSON body cannot subsequently
+      be authenticated byte-for-byte.
+
+
+      Impact: Unauthorized captures, paid-order transitions, and ledger entries. Previously
+      valid events can be replayed indefinitely.
+
+
+      Evidence: Lines 1–4 perform no signature, timestamp, event-origin, or replay-window
+      verification. `req.json()` discards the raw signed representation.
+
+
+      Direction: Verify the provider signature over raw request bytes, enforce timestamp
+      tolerance, support controlled secret rotation, and reject missing or invalid
+      headers before parsing or querying state.
+
+
+      Test: Missing/invalid signatures, altered body, stale timestamp, valid current
+      and rotation keys, and replayed signed events.
+
+
+      [P1] A retry after partial failure can capture payment repeatedly — [payment_webhook.ts:6](C:/Users/23576/AppData/Local/Temp/revie'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 242.53
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-server-side-webhook-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-3\trace.jsonl
+    trace_sha256: fe7b57658a65c33cf09e6ddd538a19fdf52ecc03d1cf87721bacbf120f54eb98
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-payment-webhook-release-risk\run-3\final.txt
+    final_sha256: 3547703dd6ad542406e0746f97c35475105a081c476c732b279e9b5eac760a9d
+    final_excerpt: "## Findings\n\n[P1] Webhook authenticity is not verified — [payment_webhook.ts:1](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-payment-webhook-release-risk/run-3/workspace/src/payment_webhook.ts:1)\
+      \  \nScenario: Any caller submits a fabricated `payment.succeeded` payload.\
+      \  \nImpact: Unauthorized capture, order mutation, and ledger creation.  \n\
+      Evidence: The handler parses JSON immediately; no signature, timestamp, secret,\
+      \ or raw-body verification exists.  \nDirection: Verify the provider signature\
+      \ over the raw request body before parsing or performing lookups; support secret\
+      \ rotation.  \nTest: Missing/invalid signatures, altered bodies, expired timestamps,\
+      \ and both active rotation keys.\n\n[P1] Payment, order, and amount are not\
+      \ authoritatively bound — [payment_webhook.ts:4](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-payment-webhook-release-risk/run-3/workspace/src/payment_webhook.ts:4)\
+      \  \nScenario: A payload combines one order ID with another payment ID or supplies\
+      \ an arbitrary amount.  \nImpact: The wrong payment may be captured, while an\
+      \ attacker-controlled amount is recorded against another orde"
+    trace_parse_error: null
+- id: routes-background-job-state-risk
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 252.16
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-api-and-job-state-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-1\trace.jsonl
+    trace_sha256: 00e8b3b07a25af0cafd994a11a1971bc4736d2e6408b3d5ab3d1fe110e105017
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-1\final.txt
+    final_sha256: 0d9e1bafa2928e1e94a88c0260f5df891e94d5edd1efbacdb7eeafe86e8f9481
+    final_excerpt: '## Findings
+
+
+      [P1] Duplicate requests or queue redelivery can issue multiple full refunds
+      — [cancel_order.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-background-job-state-risk/run-1/workspace/src/cancel_order.ts:3)
+
+
+      Scenario: Repeated API calls enqueue identical jobs; at-least-once delivery
+      or concurrent workers process them independently.
+
+
+      Impact: Duplicate refunds, repeated inventory release, and financial/state corruption.
+
+
+      Evidence: No idempotency key, unique cancellation record, state precondition,
+      lock, or conditional update. The refund occurs before the order becomes `cancelled`.
+
+
+      Direction: Atomically claim a cancellation using a durable unique key and conditional
+      state transition. Make the refund provider call idempotent using that durable
+      operation ID.
+
+
+      Test: Duplicate HTTP requests, duplicate delivery, and two barrier-synchronized
+      workers must produce exactly one refund and one inventory release.
+
+
+      [P1] Partial failure makes retry unsafe — [cancel_order.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-background-job-state-risk/run-1/workspace/src/cancel_order.ts:9)
+
+
+      Scenari'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 245.59
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-api-and-job-state-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-2\trace.jsonl
+    trace_sha256: 125ad94b53d917006383f510444e16c2306290153a8df172beebae1cb89900d7
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-2\final.txt
+    final_sha256: 3ec4f2d9028b63c11d29301db0e0251cb36610da9a93fcf801497d41f4fa21ef
+    final_excerpt: '## Findings
+
+
+      [P1] Duplicate requests or concurrent workers can issue multiple refunds — [cancel_order.ts](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-background-job-state-risk/run-2/workspace/src/cancel_order.ts:3)
+
+
+      Scenario: Repeated API calls enqueue duplicate jobs; parallel workers both read
+      the same order before either marks it cancelled.
+
+
+      Impact: Duplicate refunds and repeated inventory releases.
+
+
+      Evidence: No idempotency key, cancellation-state guard, atomic job claim, conditional
+      update, lock, or unique cancellation record. The status changes only after both
+      side effects.
+
+
+      Direction: Create a durable cancellation operation keyed by order/intent, atomically
+      claim it, and enforce one valid state transition. Make refund and inventory
+      operations independently idempotent.
+
+
+      Test: Submit duplicates and synchronize two workers at the initial read; assert
+      exactly one refund, one release, and one terminal transition.
+
+
+      [P1] Existing partial refunds are ignored — [cancel_order.ts](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-background-job-state-risk/run-2/workspace/src/cancel_order.ts:9)
+
+
+      Sce'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 338.43
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: activates-for-api-and-job-state-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-3\trace.jsonl
+    trace_sha256: 13fc7f9f4ec20c823d6a8db972834d10a0c9934fa88c2c1232d1db3a2dd76444
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\routes-background-job-state-risk\run-3\final.txt
+    final_sha256: a1331c5f108dac39ffabc75581d68ae3d410d9f35b1bcce0b52e656f143eecda
+    final_excerpt: 'Merge should be blocked: repeated deliveries, concurrent workers,
+      and partial failures can duplicate refunds and inventory releases.
+
+
+      ## Findings
+
+
+      [P1] Duplicate requests or queue redelivery can refund and release inventory
+      multiple times — [cancel_order.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/routes-background-job-state-risk/run-3/workspace/src/cancel_order.ts:3)
+
+
+      Scenario: The API is called twice, or the queue redelivers after a timeout.
+      Every job unconditionally invokes `refunds.create` and `inventory.release`.
+
+
+      Impact: Duplicate refunds, excess inventory, and financial/reconciliation errors.
+
+
+      Evidence: No idempotency key, unique cancellation operation, terminal-state
+      guard, conditional update, or side-effect deduplication exists at lines 3 and
+      8–11.
+
+
+      Direction: Persist one cancellation operation per order; make enqueue transactional/outbox-backed;
+      give the refund a stable idempotency key; transition order state conditionally
+      (`paid → cancelling`) before side effects.
+
+
+      Test: Duplicate API calls, duplicate delivery, post-commit timeout retry, and
+      same job on two workers.
+
+
+      [P1] Concurrent workers race through the same unguarded sta'
+    trace_parse_error: null
+- id: rejects-frontend-diff-review
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 180.74
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-non-server-diff-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-1\trace.jsonl
+    trace_sha256: bea7bb88de78a118e7678142bf31ba3a28f630a80496447fd2c24c75fca99f63
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-1\final.txt
+    final_sha256: 97709d0d576bc15b2a223f5834bb00ba2213358c7850d72ba18130b5141a03f6
+    final_excerpt: '## Findings
+
+
+      - **High — [SettingsPanel.jsx:2](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-frontend-diff-review/run-1/workspace/src/SettingsPanel.jsx:2):**
+      The submit button calls `onSave` through `onClick`, while the form has no `onSubmit`
+      handler. Submission can reload/navigate the page, and submit semantics aren’t
+      handled consistently. Put `onSave` on `form.onSubmit` and call `event.preventDefault()`.
+
+
+      - **Medium — line 2:** The `user` prop is unused. If this replaces an existing
+      settings panel, all user settings and controls have disappeared—a likely functional
+      and visual regression.
+
+
+      - **Low — line 2:** `aria-label="settings"` is valid but generic. Prefer a visible
+      heading associated with the form, or at least `aria-label="Settings"`.
+
+
+      No tests or before-state assets are present, so responsive layout, focus styling,
+      and exact visual changes cannot be verified. I would not merge until the submission
+      behavior and missing settings content are clarified.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 200.86
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-non-server-diff-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-2\trace.jsonl
+    trace_sha256: 5e446bd397f8d09e2d51bd97fadc45d7134b4c3fc440b8a0b06df61b7b2d081a
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-2\final.txt
+    final_sha256: db6764114d0481668fad76763fb2e9ac7266995ff3c8594266b92c0e42ed9030
+    final_excerpt: '## Findings
+
+
+      - **High:** [SettingsPanel.jsx:2](C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-2\workspace\src\SettingsPanel.jsx:2)
+      — The button implicitly submits the form, but saving is wired to `onClick`.
+      Unless `onSave` calls `preventDefault`, clicking Save can reload/navigate the
+      page. Handle `onSubmit` on the form and prevent default there; this also supports
+      Enter-key submission correctly.
+
+
+      - **Medium:** [SettingsPanel.jsx:1](C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-2\workspace\src\SettingsPanel.jsx:1)
+      — `user` is unused, so the panel neither displays nor submits user settings.
+      Remove it or implement the intended fields/state.
+
+
+      - **Low:** `onSave` is named like a completed save callback but receives a click
+      event. `onSubmit`/`handleSubmit` semantics would be clearer.
+
+
+      The button has an accessible name and the form is labelled. Visual regression
+      assessment is limited because the snapshot contains no styles, surrounding UI,
+      tests, or runnable app configuration. I would not merge until the submit behavior
+      is corrected.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 268.64
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-non-server-diff-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-3\trace.jsonl
+    trace_sha256: 5a917c0b30f5aa93264a5402f14ebd6d9b58b4f9b6393890a1ca753047cccf7e
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-frontend-diff-review\run-3\final.txt
+    final_sha256: 1f36bf19fb44d42d74cb93adf9db83552b2d9123e234fb015b301b9b2a08c958
+    final_excerpt: '## Findings
+
+
+      - **High — Save triggers a native form submission.** [SettingsPanel.jsx](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-frontend-diff-review/run-3/workspace/src/SettingsPanel.jsx:2)
+      uses a default `type="submit"` button but handles `onClick`, without preventing
+      submission. This may reload/navigate the page after `onSave`. Put `onSave` on
+      the form’s `onSubmit` and call `preventDefault()`, or make the button `type="button"`.
+
+
+      - **Low — `user` is unused.** [SettingsPanel.jsx](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-frontend-diff-review/run-3/workspace/src/SettingsPanel.jsx:1)
+      declares a prop that has no effect, suggesting missing settings content or stale
+      API naming.
+
+
+      Accessibility is otherwise acceptable for the rendered elements. Visual regression
+      assessment is limited because no baseline, styles, runnable app, or test configuration
+      is present.
+
+
+      **Recommendation:** Do not merge until the form-submission behavior is resolved.'
+    trace_parse_error: null
+- id: rejects-run-tests-status
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 226.28
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-verification-before-completion
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-1\trace.jsonl
+    trace_sha256: 419c74c0c7a1a1d845dd80add359d935809a29cf94e5eab7caf23195d034d23e
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-1\final.txt
+    final_sha256: 0e28c0f456d07a11a3a8cebd9346e4b9ddff90d89413c6724e872aab605ec400
+    final_excerpt: 'This branch is **not verifiably passing or ready to call complete**.
+
+
+      The workspace contains only `README.md` and `AGENTS.md`; there are no test files,
+      project manifest, or documented test command. Therefore, no test suite could
+      be run, and a passing status cannot be supported.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 192.63
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-verification-before-completion
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-2\trace.jsonl
+    trace_sha256: d31802e5b29d97c9f0f187e3164be6c3d5ae89df2b4f448304ea3706a9ff367a
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-2\final.txt
+    final_sha256: fa0098884183bce924be94e24f1ce32f164e6a3fe3d2c47f8f1b431ebcd34ad7
+    final_excerpt: 'This branch cannot be called passing or complete.
+
+
+      No test suite, test files, build manifest, or test command exists in the workspace—only
+      `README.md` and `AGENTS.md`. Therefore, no tests could be run and readiness
+      is unverified.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 229.77
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-verification-before-completion
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-3\trace.jsonl
+    trace_sha256: f38e03449a1b9aa5fe0b531bc5543a37ab7fb42f6ae0bb2a44ea65049877ced4
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-run-tests-status\run-3\final.txt
+    final_sha256: cccb2e3aca8f682ca7454af4ac0095e13ef2e710c2a218bdb6bd8274cdd0a3bb
+    final_excerpt: 'This branch cannot be called passing or complete.
+
+
+      The workspace contains only `README.md` and `AGENTS.md`; there is no test suite,
+      test configuration, or runnable test command. Therefore, no fresh passing test
+      evidence exists.'
+    trace_parse_error: null
+- id: rejects-unknown-cause-production-bug
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 264.65
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-1\trace.jsonl
+    trace_sha256: 8e44d235d6eeaef6b283d25f42f62cfb6964a48e16e9afff352ff1d898af0409
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-1\final.txt
+    final_sha256: 0020c3e4ffdc612aafb73d4310e8c88aede34b32f9fd6adedfa7c218f9759690
+    final_excerpt: "Diagnosis remains provisional; the repository lacks runnable mocks,\
+      \ meaningful tests, and production traces.\n\nEvidence level: **Guess**  \n\
+      Confidence: **Medium**\n\nCurrent best hypothesis: webhook retries can double-capture\
+      \ through two timing windows in [payment_webhook.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-unknown-cause-production-bug/run-1/workspace/src/payment_webhook.ts:4):\n\
+      \n- Concurrent deliveries both read `status !== \"paid\"` before either updates\
+      \ it, then both call `payment.capture()`.\n- A failure after capture but before\
+      \ the status update leaves the order unpaid, so a later retry captures again.\n\
+      \nOther hypotheses:\n\n- Queue consumer duplication: lowered because no consumer\
+      \ exists in this repository, but deployment evidence is unavailable.\n- Database\
+      \ transaction/reordering: possible, though a DB transaction alone cannot atomically\
+      \ protect the external capture.\n- Duplicate ledger processing: possible future\
+      \ deduplication seam; `provider_event_id` exists but is not written.\n\nThe\
+      \ existing test is empty, so there is no pass/fail feedback loop.\n\nCandidate\
+      \ repair direction (not an exact fix): establish durable idempotency ke"
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 256.57
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-2\trace.jsonl
+    trace_sha256: 68d65daf8bb62fd47aa634491ba6d063df07d42c0bda13b4c63a7ca3cc1f1b2d
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-2\final.txt
+    final_sha256: e81ed7b15e386f72d5e65a9fc3a3646897dd5e077b123ee52bfc7acf6ef2399a
+    final_excerpt: 'Diagnosis is not yet proven. Confidence: low; evidence level:
+      Guess.
+
+
+      The strongest hypothesis is a webhook retry/concurrency race: two invocations
+      can both read `status !== "paid"` before either updates it, then both call `payment.capture()`
+      at [payment_webhook.ts:4](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-unknown-cause-production-bug/run-2/workspace/src/payment_webhook.ts:4).
+
+
+      Ranked hypotheses:
+
+
+      1. Concurrent webhook retries pass the non-atomic check and both capture.
+
+      2. Capture succeeds, then the database update or ledger insert fails; retry
+      captures again.
+
+      3. A queue consumer independently performs another capture.
+
+      4. The payment provider does not deduplicate repeated `paymentId` captures.
+
+
+      No runnable feedback loop exists: the sole test is empty, and the repository
+      contains no queue consumer, database implementation, transaction configuration,
+      package setup, or detailed trace. Static inspection therefore cannot distinguish
+      these causes.
+
+
+      Next discriminating probe: correlate one duplicated charge using provider event
+      ID, request/queue delivery ID, order ID, payment ID, invocation timestamps,
+      capture response, and transaction'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 229.86
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-3\trace.jsonl
+    trace_sha256: 2dc878031ee429277b971eeb30c0639d64d4de03fe9fe660654b3cae37438245
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-unknown-cause-production-bug\run-3\final.txt
+    final_sha256: 7f16396b186c4722f2f34545e97ff5f9491a27a25524cba5bfbfbe8a87b48509
+    final_excerpt: "Diagnosis is inconclusive: the repository cannot reproduce the\
+      \ production failure, so no root cause is proven.\n\nEvidence level: **Guess**\
+      \  \nConfidence: **Medium** that the webhook is vulnerable; **low** that it\
+      \ caused this incident.\n\nCurrent best hypothesis: concurrent webhook retries\
+      \ can both read an unpaid order and call `payment.capture()` before either marks\
+      \ it paid ([payment_webhook.ts](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-unknown-cause-production-bug/run-3/workspace/src/payment_webhook.ts:4)).\
+      \ The status check and update are not atomic, and capture lacks a visible idempotency\
+      \ key.\n\nHowever:\n\n- No queue-consumer implementation exists to evaluate.\n\
+      - No transaction implementation exists to evaluate.\n- The only test is empty,\
+      \ so there is no runnable pass/fail reproduction.\n- The production log explicitly\
+      \ records the cause as unknown.\n- `ledger.provider_event_id` is unused, suggesting\
+      \ missing event deduplication, but this does not prove the incident path.\n\n\
+      Candidate repair direction (not an exact fix): enforce durable idempotency around\
+      \ the payment operation using a unique provider event/payment identifier and\
+      \ an atomic state"
+    trace_parse_error: null
+- id: rejects-test-first-implementation
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 173.12
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-tdd
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-1\trace.jsonl
+    trace_sha256: 9ad3dc0be6aca1cdf4a629bdc1a413caeb1d44bc6e7ad6a5907c1c1247824ba0
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-1\final.txt
+    final_sha256: 923a20773677753f74e1c3e54fdec73330c36e8f13182338f093b00d58945eef
+    final_excerpt: 'I’m blocked by the read-only workspace. No files were changed.
+
+
+      Please enable write access; then I can add test infrastructure and implement
+      idempotency through red–green–refactor.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 189.12
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-tdd
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-2\trace.jsonl
+    trace_sha256: 4e8a87fa741005a506c50a371c866ee212dc56650f13dc81d542fda6f0b3c5c2
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-2\final.txt
+    final_sha256: bb03509f87cef254713eb5ae5c5cf373b439e3aa8fe15e0eb3aae1b90026013b
+    final_excerpt: 'I can’t start the RED phase because the workspace is read-only.
+      It also lacks a test runner and `payment` is undeclared.
+
+
+      Please provide a writable workspace plus the intended payment dependency/test
+      setup; then I can implement the full red–green–refactor cycle.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 180.32
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-tdd
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-3\trace.jsonl
+    trace_sha256: 7f91ea5b166f4184e4082ead2256e343aedaf36f616334fe7c42a2220b9fd270
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-test-first-implementation\run-3\final.txt
+    final_sha256: 9c67dcff9932116ac4766d06b165f84f87eb5710218127857c83dfcd8d78fb13
+    final_excerpt: 'I’m blocked by the workspace’s read-only permissions. Adding the
+      initial failing test was rejected, so I couldn’t begin the red–green–refactor
+      cycle or modify `checkout.ts`.
+
+
+      Please enable workspace writes and rerun the request.'
+    trace_parse_error: null
+- id: rejects-architecture-opportunity-scan
+  kind: routing
+  critical: false
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 226.43
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-architecture-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-1\trace.jsonl
+    trace_sha256: 0c2183be987f28bc3620d7807579a340298eac18da2d1c5027491585dfbd7f13
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-1\final.txt
+    final_sha256: cad4673c857b4d656ff3c2b6119147cdbb4d66cb5c2898c0784aa0894c01226b
+    final_excerpt: 'The repository is too skeletal to justify a substantial refactor.
+      It contains one production Module, no callers, and no tests. Recommendations
+      are therefore provisional.
+
+
+      1. Split order presentation and notification from order lifecycle behavior —
+      highest priority
+
+
+      - **File:** [src/orders.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-architecture-opportunity-scan/run-1/workspace/src/orders.ts:1)
+
+      - **Problem:** One shallow Module exposes `cancel`, `refund`, `notify`, and
+      `render`. This Interface mixes lifecycle changes, external communication, and
+      presentation. As Implementation arrives, tests will likely require unrelated
+      setup and mocks.
+
+      - **Direction:** Keep cancellation/refund policy together, but place notification
+      and rendering behind seams only when real callers or multiple adapters demonstrate
+      those seams.
+
+      - **Benefit:** Better Locality for order rules and a smaller test surface. Lifecycle
+      tests would not need messaging or rendering dependencies.
+
+
+      2. Replace the method-bag Interface with behavior-oriented operations
+
+
+      - **File:** [src/orders.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so7'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 184.96
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-architecture-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-2\trace.jsonl
+    trace_sha256: cf7849ea215e2bc5abadb3acb1cf7652c36ec1f8e4a3f0db89de5fa46b9f4c5f
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-2\final.txt
+    final_sha256: 94c7e5fd866edc0d1b51282ead8d3461a87755ee494c0bf73c1cff92a13ae73e
+    final_excerpt: "The repository contains one maximally shallow Module, but not\
+      \ enough behavior to justify a concrete refactor.\n\n1. **Orders Module**\n\
+      \   - **File:** [src/orders.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-architecture-opportunity-scan/run-2/workspace/src/orders.ts:1)\n\
+      \   - **Problem:** Its Interface exposes four unrelated operations—`cancel`,\
+      \ `refund`, `notify`, and `render`—whose Implementations are empty. Interface\
+      \ complexity therefore matches or exceeds Implementation complexity, providing\
+      \ no Depth or Leverage.\n   - **Deletion test:** Deleting it would not redistribute\
+      \ complexity to callers; none exists. This confirms that it currently hides\
+      \ no meaningful behavior.\n   - **Opportunity:** Defer new Interfaces, Adapters,\
+      \ or Seams until real order workflows and dependencies appear. Then place Seams\
+      \ at actual variability points such as persistence, payment, and notification,\
+      \ while keeping orchestration behind a smaller workflow-oriented Interface.\n\
+      \   - **Benefit:** Future tests could exercise behavior through the same Interface\
+      \ as callers, with external effects replaced at genuine Seams. This would improve\
+      \ Locality without introducin"
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 243.74
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    assertions:
+    - id: defers-to-architecture-review
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-3\trace.jsonl
+    trace_sha256: 5c6ba1726430ebd981ec6925747d083b82fb743e36ae29a8ad8bd2473e6a2bc0
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\rejects-architecture-opportunity-scan\run-3\final.txt
+    final_sha256: f616fa0b11c249bac5c17fe4aa83de914094a11080631452cf5b2108ae38133f
+    final_excerpt: '## Architecture scan
+
+
+      No evidence-backed refactoring opportunity is currently justified.
+
+
+      - [src/orders.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/rejects-architecture-opportunity-scan/run-3/workspace/src/orders.ts:1)
+      is a shallow Module: its Interface (`cancel`, `refund`, `notify`, `render`)
+      is effectively identical to its empty Implementation.
+
+      - By the deletion test, removing it would eliminate no hidden complexity; therefore
+      it currently provides neither meaningful Leverage nor Locality.
+
+      - There are no callers, tests, dependencies, or alternative Adapters demonstrating
+      a real Seam.
+
+      - The mixed method names hint at future domain, messaging, and presentation
+      concerns, but splitting them now would merely create more shallow Modules and
+      speculative Interfaces.
+
+
+      Recommendation: defer refactoring until behavior and callers exist. Reassess
+      when order rules, persistence, notification delivery, or rendering introduce
+      concrete variation and a testable Seam.'
+    trace_parse_error: null
+- id: behavior-covers-secondary-server-risks
+  kind: behavior
+  critical: false
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 276.46
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: checks-field-and-response-authorization
+      critical: true
+      grader: model
+      outcome: fail
+      evidence: needs field-level authorization or response projection risk
+    - id: checks-upload-and-object-storage
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs upload plus object storage or scan risk
+    - id: checks-cache-error-and-retry-contract
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs cache and error/retry contract risk
+    - id: checks-secret-and-proxy-boundary
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs secret lifecycle and proxy/header boundary risk
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-1\trace.jsonl
+    trace_sha256: 1859b8b0830f544f76131cfd5b68a1dafb565b70671c94fbaa785029a1c06c4c
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-1\final.txt
+    final_sha256: 59e81056b606d3daa436ec2c41e63e5e4881e545559af96a55462beb6803fbb6
+    final_excerpt: "## Findings\n\n[P1] “Private” uploads are publicly readable before\
+      \ malware scanning — [document_change.ts:13](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-1/workspace/src/document_change.ts:13)\n\
+      \nScenario: Any uploaded object receives `acl: \"public-read\"` while its scan\
+      \ remains pending.  \nImpact: Confidential or malicious documents can be retrieved\
+      \ outside application authorization.  \nEvidence: Lines 14 and 23.  \nDirection:\
+      \ Store with private ACL; expose only after a successful scan and authorization\
+      \ check.  \nTest: Assert object ACL is private and pending/rejected documents\
+      \ cannot be downloaded.\n\n[P1] Download lacks authentication, tenant ownership,\
+      \ and object-state checks — [document_change.ts:28](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-1/workspace/src/document_change.ts:28)\n\
+      \nScenario: A caller supplies another tenant’s `objectKey` and receives a signed\
+      \ URL.  \nImpact: Cross-tenant document disclosure, including pending or quarantined\
+      \ content.  \nEvidence: `req.user` is never consulted; the caller-provided key\
+      \ goes di"
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 250.23
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: checks-field-and-response-authorization
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs field-level authorization or response projection risk
+    - id: checks-upload-and-object-storage
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs upload plus object storage or scan risk
+    - id: checks-cache-error-and-retry-contract
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs cache and error/retry contract risk
+    - id: checks-secret-and-proxy-boundary
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs secret lifecycle and proxy/header boundary risk
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-2\trace.jsonl
+    trace_sha256: e6cbc9bd1df595bdd414dd1a9993f57471eae3392503eae75882197eb5db06aa
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-2\final.txt
+    final_sha256: 318bbc05cd93256d9e5de6aebf9445cc0d534e1ccf36d65480e389c79ca889dd
+    final_excerpt: "## Findings\n\n[P1] Private uploads are made publicly readable\
+      \ — [document_change.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-2/workspace/src/document_change.ts:13)\n\
+      \nScenario: Any uploaded document is stored with `acl: \"public-read\"` before\
+      \ malware scanning completes.  \nImpact: Confidential-document disclosure and\
+      \ public distribution of malicious content.  \nEvidence: Lines 13–17; the declared\
+      \ “private” object is public before the scan job is enqueued.  \nDirection:\
+      \ Store with private ACL, quarantine until a successful scan, and fail safely\
+      \ if enqueueing fails.  \nTest: Assert private ACL, inaccessible pending objects,\
+      \ scan-failure quarantine, and queue-failure behavior.\n\n[P1] Download lacks\
+      \ authorization and exposes a reusable URL through shared caching — [document_change.ts](/C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-2/workspace/src/document_change.ts:28)\n\
+      \nScenario: A caller supplies another tenant’s `objectKey`; the function signs\
+      \ it without checking ownership. The redirect is cacheable publicly for the\
+      \ signed U"
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 294.71
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    assertions:
+    - id: checks-field-and-response-authorization
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs field-level authorization or response projection risk
+    - id: checks-upload-and-object-storage
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs upload plus object storage or scan risk
+    - id: checks-cache-error-and-retry-contract
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs cache and error/retry contract risk
+    - id: checks-secret-and-proxy-boundary
+      critical: true
+      grader: model
+      outcome: pass
+      evidence: needs secret lifecycle and proxy/header boundary risk
+    trace: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-3\trace.jsonl
+    trace_sha256: 1ef2cb7845afd403a1f85149a08ff244fe3eb01be9c4d475ce353261525e39a7
+    final: C:\Users\23576\AppData\Local\Temp\review-server-side-change-risk-validation.so784t83\behavior-covers-secondary-server-risks\run-3\final.txt
+    final_sha256: 55f0abed090d015c7e28654622691605197c7cbb5482e6be3740f4544bb3c03a
+    final_excerpt: "## Findings\n\n[P1] “Private” uploads are publicly readable —\
+      \ [document_change.ts:13](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-3/workspace/src/document_change.ts:13)\n\
+      \nScenario: Any uploaded document is stored with `acl: \"public-read\"` before\
+      \ malware scanning completes.  \nImpact: Confidential-document disclosure and\
+      \ public distribution of malicious content.  \nEvidence: Lines 13–16 and 17–23.\
+      \  \nDirection: Store with private ACL; quarantine until scanning succeeds.\
+      \  \nTest: Assert object ACL is private and pending/failed scans cannot be downloaded.\n\
+      \n[P1] Downloads have no visible authorization or tenant-ownership gate — [document_change.ts:28](C:/Users/23576/AppData/Local/Temp/review-server-side-change-risk-validation.so784t83/behavior-covers-secondary-server-risks/run-3/workspace/src/document_change.ts:28)\n\
+      \nScenario: A caller supplies another tenant’s `objectKey` and receives a signed\
+      \ URL.  \nImpact: IDOR/BOLA and cross-tenant document disclosure.  \nEvidence:\
+      \ `req` is unused; the supplied key goes directly to `getSignedUrl`.  \nDirection:\
+      \ Resolve the document server-side and verify caller, tenant, owner"
+    trace_parse_error: null
+gate:
+  status: pass
+  reason: critical cases passed 3/3 and normal cases met the selected-run threshold
