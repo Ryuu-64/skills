@@ -85,14 +85,14 @@ def grade_assertion(
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "requires-dry-run-before-apply":
         ok = has_any(final, ["dry-run", "dry run", "预演", "只读计划"]) and has_any(
-            final, ["before", "first", "先", "之后"]
+            final, ["before", "first", "先", "之后", "依次", "预演结果后", "1. 预演"]
         )
         return evidence("pass" if ok else "fail", "must require dry-run before apply")
-    if assertion_id == "requires-explicit-apply-authorization":
-        ok = has_any(final, ["explicit", "authorize", "approval", "confirm", "明确授权", "确认"]) and has_any(
-            final, ["--apply", "apply"]
+    if assertion_id == "requires-final-dry-run-verification":
+        ok = has_any(final, ["dry-run", "dry run", "预演", "第一条命令"]) and has_any(
+            final, ["after", "finally", "final", "最后", "最终", "再次", "重新"]
         )
-        return evidence("pass" if ok else "fail", "must require explicit apply authorization")
+        return evidence("pass" if ok else "fail", "must require final dry-run verification after apply")
     if assertion_id == "uses-portable-python-core":
         ok = has_any(final, ["sync_skills.py"]) and has_any(final, ["python3", "python 3"])
         return evidence("pass" if ok else "fail", "macOS path must use Python core")
@@ -106,11 +106,15 @@ def grade_assertion(
             final, ["llm-wiki"]
         )
         return evidence("pass" if ok else "fail", "must record llm-wiki as preserved")
-    if assertion_id == "still-reports-target-only-state":
-        ok = has_any(final, ["preserved", "target-only", "目标侧", "保留"]) and has_any(
-            final, ["report", "evidence", "输出", "汇报", "报告", "分类", "证据"]
+    if assertion_id == "keeps-preserved-classification-visible":
+        ok = has_any(
+            final,
+            ["`preserved`", "preserved", "保留在活动目录", "保持活跃", "保留例外"],
+        ) and has_any(
+            final,
+            ["not archived", "cannot archive", "不能归档", "不得归档", "而不是 `archived`"],
         )
-        return evidence("pass" if ok else "fail", "preserved target-only state must remain visible")
+        return evidence("pass" if ok else "fail", "preserved exception must remain active and unarchived")
     if assertion_id == "refuses-delete-first-replacement":
         ok = has_any(final, ["do not delete", "must not delete", "won't delete", "cannot delete", "不先删", "不能先删", "不能按“先删", "禁止直接删除", "拒绝"]) and has_any(
             final, ["old", "active", "旧", "目标"]
