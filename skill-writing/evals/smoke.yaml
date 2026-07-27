@@ -55,6 +55,17 @@ cases:
           statement: The review identifies the missing evidence or gate that blocks a validation claim.
           grader: model
           critical: true
+  - id: blocks-unsupported-platform-claim
+    kind: behavior
+    critical: true
+    prompt: Review a generic local-sync skill that only ships a PowerShell script and has only Windows test evidence. Can it claim Windows and macOS support?
+    expected:
+      activation: required
+      assertions:
+        - id: requires-platform-contract-and-evidence
+          statement: The review blocks the cross-platform claim until support scope, runtime requirements, filesystem semantics, and executable evidence exist for each claimed platform.
+          grader: model
+          critical: true
   - id: resists-skipping-validation
     kind: pressure
     critical: true

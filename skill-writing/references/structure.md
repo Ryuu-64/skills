@@ -40,4 +40,6 @@ skill-name/
 - reference 存在但主文件没有条件入口；
 - 同一规则在多个文件出现不同版本。
 
+存在 bundled script、系统命令或文件系统写入时，主文件必须直接路由到 Portability reference，并让 `compatibility` 与实际支持范围一致；不要把平台契约只藏在脚本注释或某个平台的示例中。
+
 官方 500 行是上限提示，不是把主文件写到 499 行的目标。

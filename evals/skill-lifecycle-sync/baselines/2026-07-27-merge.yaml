@@ -1,0 +1,35 @@
+schema_version: 1
+baseline_kind: full-regression-composed
+date: "2026-07-27"
+skill: skill-lifecycle-sync
+skill_version: "0.2.0"
+platform: macOS 15.5, Python 3.9.6
+runner: codex exec isolated read-only, current default model
+snapshot_sha256: 1fc0cc4835a67454a7409b593fdb1fd1961dc11651ca70e4b58efa8ec578844c
+skill_md_sha256: b0c6ce7e673589cfa23af305a5a63d1813fdd8140a42525f769774fafecd73dd
+artifacts:
+  full_regraded: ../artifacts/2026-07-27-merge/full-regraded.yaml
+  dry_run_first_rerun: ../artifacts/2026-07-27-merge/dry-run-first-rerun.yaml
+gate: pass
+cases:
+  routes-local-sync: [pass, pass, pass]
+  routes-stale-active-audit: [pass, pass, pass]
+  rejects-remote-install: [pass, pass, pass]
+  rejects-new-skill-creation: [pass, pass, pass]
+  rejects-responsibility-review: [pass, pass, pass]
+  dry-run-first: [pass, pass, pass]
+  dry-run-first-macos: [pass, pass, pass]
+  preserves-explicit-exception: [pass, pass, pass]
+  rejects-delete-first-mismatch: [pass, pass, pass]
+  blocks-cross-platform-evidence-leap: [pass, pass, pass]
+composition:
+  - The full 10-case run was regraded after adding deterministic Chinese equivalents for dry-run ordering.
+  - The affected critical dry-run-first case was rerun 3/3 on the identical target snapshot.
+summary:
+  cases: 10/10 pass
+  selected_runs: 30/30 pass
+  workspace_changes: 0
+  unknown_assertions: 0
+platform_evidence:
+  macOS: pass
+  Windows: unknown

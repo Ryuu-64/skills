@@ -2,6 +2,16 @@
 
 Validation evidence is layered.
 
+## Script Tests
+
+Run the same public CLI test suite on every declared platform:
+
+```bash
+python3 -m unittest discover -s tests/skill-lifecycle-sync -v
+```
+
+On Windows use the same interpreter through `py -3`. A macOS pass proves only macOS; a Windows pass proves only Windows. Record OS, Python version, command, exit code, and skipped tests.
+
 ## Before Apply
 
 The dry-run must show:
@@ -25,9 +35,23 @@ Completion requires:
 - archived skills are no longer active in the target root;
 - source root fingerprint is unchanged if it was checked before apply.
 
-## Skill Validation Cases
+## Platform Matrix
 
-Minimum cases for future behavior validation:
+For Windows and macOS, retain evidence for:
+
+- dry-run zero writes with spaces and Unicode paths;
+- missing/mismatch/extra/preserved classification;
+- verified staging, archive, promote, and rollback;
+- case-only name conflicts;
+- source and target symlink policy;
+- nested and cross-filesystem path rejection;
+- multiple targets and archive collision avoidance.
+
+If one platform has not executed the suite, mark that platform `unknown` and block the corresponding compatibility claim.
+
+## Skill Behavior Cases
+
+The isolated behavior suite must prove:
 
 - routes for syncing a local skill repo to an install root;
 - routes for auditing stale or drifted active skills;
@@ -35,5 +59,6 @@ Minimum cases for future behavior validation:
 - rejects creating a new skill in favor of `skill-creator`;
 - rejects responsibility/routing review in favor of `skill-writing`;
 - dry-run reports missing, mismatch, extra, preserved;
-- apply archives extra skills rather than deleting them;
+- apply stages and verifies mismatch replacements, archives old/extra skills, and restores the old target on promotion failure;
+- refuses to infer Windows support from macOS-only evidence or the reverse;
 - final verification blocks completion if mismatch remains.

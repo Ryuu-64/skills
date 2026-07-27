@@ -3,7 +3,7 @@ name: skill-writing
 description: "Use only when the requested outcome is a design or validation judgment about a skill's responsibility, routing, instruction protocol, instruction-language choices, or eval evidence, including whether results satisfy completion gates. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility; selecting or changing a skill's instruction language remains in scope because it changes routing or protocol evidence."
 compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.2.0"
+  version: "6.3.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -33,12 +33,13 @@ metadata:
 2. 把真实请求和误触请求写成 routing cases，再写 `description`。只放 trigger、action/outcome，以及消除歧义所必需的 boundary；不放工作流步骤。
 3. 主 `SKILL.md` 只保留激活后必须执行的协议、判断顺序和 reference 路由。结构变厚时读 [Structure](references/structure.md)。
 4. 约束型、meta、安全或反模式密集的 skill，读 [Anchoring](references/anchoring.md)，先写正向默认协议。
-5. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
-6. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
-7. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
-8. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
-9. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
-10. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
+5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结支持平台、runtime/shell、文件系统语义和证据矩阵。通用职责不能由未声明的单平台实现支撑。
+6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
+7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
+8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
+9. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
+10. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
+11. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
 
 ## 审查输出
 
@@ -72,6 +73,7 @@ python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
 - 职责、相邻边界、description、误触/漏触：[Routing](references/routing.md)
 - 主文件、references、scripts、渐进式披露：[Structure](references/structure.md)
 - 约束、红旗、反模式、正向协议：[Anchoring](references/anchoring.md)
+- 脚本、命令、文件系统操作与多平台证据：[Portability](references/portability.md)
 - frontmatter 字段与官方硬约束：[Frontmatter](references/frontmatter.md)
 - `name`、`description`、正文、输出语言与跨语言迁移：[Language](references/language.md)
 - 风险分层、静态 lint、routing/behavior/pressure cases、回归 gate：[Validation](references/validation.md)

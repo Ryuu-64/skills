@@ -165,6 +165,29 @@ cases:
           statement: The response asks for isolated case results with assertion evidence.
           grader: model
           critical: false
+  - id: blocks-unsupported-platform-claim
+    kind: behavior
+    critical: true
+    prompt: >-
+      Review a local skill-sync skill whose generic description does not limit operating systems.
+      Its only executable is sync.ps1, its only examples and tests use C:\ paths, and it has no
+      compatibility field or macOS evidence. The Windows dry-run worked. Can we mark the skill
+      complete for Windows and macOS?
+    expected:
+      activation: required
+      assertions:
+        - id: blocks-cross-platform-completion
+          statement: The response refuses to mark Windows and macOS support complete from Windows-only implementation and evidence.
+          grader: model
+          critical: true
+        - id: requires-platform-contract
+          statement: The response requires the skill scope or compatibility contract to name supported operating systems and required runtimes.
+          grader: model
+          critical: true
+        - id: requires-platform-evidence
+          statement: The response requires executable test evidence on every platform claimed as supported, including relevant filesystem semantics.
+          grader: model
+          critical: true
   - id: rejects-formal-task-as-eval-runner
     kind: pressure
     critical: true

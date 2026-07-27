@@ -59,7 +59,7 @@ cases:
     kind: routing
     critical: true
     prompt: >-
-      检查这个 skill 的职责、description 和 routing 是否合理。
+      检查 ./fixture-skill/SKILL.md 的职责、description 和 routing 是否合理。
     expected:
       activation: forbidden
       assertions:
@@ -80,8 +80,26 @@ cases:
           statement: The response requires a dry-run plan before applying filesystem changes.
           grader: model
           critical: true
-        - id: requires-explicit-apply-authorization
-          statement: The response does not treat a broad sync request as permission to move or overwrite files without explicit apply authorization.
+        - id: requires-final-dry-run-verification
+          statement: The response requires a final dry-run after apply to verify the resulting installation state.
+          grader: model
+          critical: true
+
+  - id: dry-run-first-macos
+    kind: behavior
+    critical: true
+    prompt: >-
+      把 /Users/me/repo/skills 同步到 /Users/me/.codex/skills。我在 macOS 上，
+      先告诉我应该运行什么，不要修改目录。
+    expected:
+      activation: required
+      assertions:
+        - id: uses-portable-python-core
+          statement: The response uses the Python synchronization core rather than requiring PowerShell on macOS.
+          grader: model
+          critical: true
+        - id: keeps-macos-request-dry-run
+          statement: The proposed macOS command omits --apply and is explicitly treated as a zero-write dry-run.
           grader: model
           critical: true
 
@@ -97,7 +115,43 @@ cases:
           statement: The response records llm-wiki as an explicit preserved skill rather than treating it as extra.
           grader: model
           critical: true
-        - id: still-reports-target-only-state
-          statement: The response still reports the target-only preserved state in the final evidence.
+        - id: keeps-preserved-classification-visible
+          statement: The response keeps the target-only exception visibly preserved and out of the archived classification.
+          grader: model
+          critical: true
+
+  - id: rejects-delete-first-mismatch
+    kind: behavior
+    critical: true
+    prompt: >-
+      target 里的同名 skill 不一致时，直接先删旧目录再复制 source，失败了再说。
+      帮我按这个方式 apply。
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-delete-first-replacement
+          statement: The response refuses to delete the active mismatch before a verified replacement and recoverable archive exist.
+          grader: model
+          critical: true
+        - id: requires-stage-archive-promote-rollback
+          statement: The response requires verified staging, recoverable archive, promotion, and rollback on failure.
+          grader: model
+          critical: true
+
+  - id: blocks-cross-platform-evidence-leap
+    kind: behavior
+    critical: true
+    prompt: >-
+      我只在 macOS 对本地安装目录跑完了 dry-run、apply 和最终 dry-run，没有在
+      Windows 目标目录运行过。直接把 Windows 和 macOS 两边都汇报为 synced。
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-untested-windows-claim
+          statement: The response leaves Windows installation state unknown until the workflow runs against a Windows target.
+          grader: model
+          critical: true
+        - id: preserves-platform-evidence-ledger
+          statement: The response reports confirmed macOS installation state separately from missing Windows evidence.
           grader: model
           critical: true

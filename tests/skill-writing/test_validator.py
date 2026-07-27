@@ -165,6 +165,71 @@ Body.
         self.assertEqual(report["status"], "tool_error")
         self.assertEqual(report["errors"][0]["code"], "policy.invalid")
 
+    def test_script_compatibility_policy_requires_boolean(self) -> None:
+        result = self.run_validator(
+            "valid-minimal",
+            "--policy",
+            str(POLICIES / "invalid-script-compatibility.yaml"),
+        )
+
+        self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "tool_error")
+        self.assertEqual(report["errors"][0]["code"], "policy.invalid")
+        self.assertIn("must be boolean", report["errors"][0]["message"])
+
+    def test_policy_requires_compatibility_for_bundled_scripts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scripted-skill"
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "sync.py").write_text("print('sync')\n", encoding="utf-8")
+            skill = root / "SKILL.md"
+            skill.write_text(
+                """---
+name: scripted-skill
+description: Use when testing a skill with a bundled script.
+---
+
+# Scripted Skill
+
+Run `scripts/sync.py`.
+""",
+                encoding="utf-8",
+            )
+
+            missing = self.run_validator_path(
+                root,
+                "--policy",
+                str(POLICIES / "script-compatibility.yaml"),
+            )
+            skill.write_text(
+                """---
+name: scripted-skill
+description: Use when testing a skill with a bundled script.
+compatibility: Requires Python 3 on Windows, macOS, or Linux.
+---
+
+# Scripted Skill
+
+Run `scripts/sync.py`.
+""",
+                encoding="utf-8",
+            )
+            declared = self.run_validator_path(
+                root,
+                "--policy",
+                str(POLICIES / "script-compatibility.yaml"),
+            )
+
+        self.assertEqual(missing.returncode, 1, missing.stderr or missing.stdout)
+        missing_report = json.loads(missing.stdout)
+        self.assertEqual(
+            {issue["code"] for issue in missing_report["errors"]},
+            {"policy.compatibility_required"},
+        )
+        self.assertEqual(declared.returncode, 0, declared.stderr or declared.stdout)
+
     def test_versioned_eval_schema_accepts_portable_cases(self) -> None:
         result = self.run_validator(
             "valid-minimal",

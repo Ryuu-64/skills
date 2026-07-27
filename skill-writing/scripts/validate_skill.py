@@ -28,6 +28,7 @@ POLICY_KEYS = {
     "schema_version",
     "required_metadata_keys",
     "allowed_root_entries",
+    "require_compatibility_for_scripts",
     "skill_rules",
 }
 POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
@@ -317,6 +318,8 @@ def load_policy(path: Path, yaml: Any) -> dict[str, Any]:
         raise ValueError(f"Unknown policy keys: {', '.join(unknown)}")
     if type(policy.get("schema_version")) is not int or policy["schema_version"] != 1:
         raise ValueError("policy schema_version must be integer 1")
+    if type(policy.get("require_compatibility_for_scripts", False)) is not bool:
+        raise ValueError("require_compatibility_for_scripts must be boolean")
 
     for field in ("required_metadata_keys", "allowed_root_entries"):
         values = string_list(policy.get(field, []), field)
@@ -349,6 +352,19 @@ def add_policy_findings(
     for key in policy.get("required_metadata_keys", []):
         if not isinstance(metadata, dict) or key not in metadata:
             issue(errors, "policy.metadata_required", f"repository policy requires metadata.{key}")
+
+    scripts = root / "scripts"
+    has_bundled_script = scripts.is_dir() and any(path.is_file() for path in scripts.rglob("*"))
+    if (
+        policy.get("require_compatibility_for_scripts", False)
+        and has_bundled_script
+        and not frontmatter.get("compatibility")
+    ):
+        issue(
+            errors,
+            "policy.compatibility_required",
+            "repository policy requires compatibility when bundled scripts are present",
+        )
 
     allowed = set(policy.get("allowed_root_entries", []))
     if allowed:
