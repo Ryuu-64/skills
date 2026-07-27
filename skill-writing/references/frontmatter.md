@@ -15,6 +15,8 @@
 
 不要增加未被规范接受的 frontmatter key。
 
+官方规范允许省略 `compatibility`，但仓库 policy 可以加严。当前仓库启用 `require_compatibility_for_scripts`：只要 skill 分发 bundled script，`compatibility` 就是条件必填，至少声明所需 runtime/shell 和实际支持的平台边界。字段存在不证明兼容性；完成声明仍需满足主入口直达的 Portability 和 Validation reference 的平台证据 gate。
+
 ## description
 
 最小结构：

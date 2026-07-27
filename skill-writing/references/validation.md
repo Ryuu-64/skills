@@ -13,8 +13,9 @@
 | Behavior | 核心协议、判断顺序、输出或完成契约 | 正常与边界行为案例 |
 | Pressure | 约束、meta、安全、授权或停止条件 | 时间、权威、疲劳、沉没成本等压力案例 |
 | Script/schema | scripts、policy 或 eval schema | Static + 脚本单元测试与失败路径 |
+| Portability | 声明多平台支持，或包含脚本、系统命令、路径/文件系统操作 | 支持矩阵 + 每个声明平台的可执行测试与平台失败路径 |
 
-Script/schema 与行为层级并行。例如修改 meta skill 的 validator，需要脚本测试，也可能需要 Pressure。
+Script/schema、Portability 与行为层级并行。例如跨平台文件同步脚本同时需要脚本单元测试、每个声明平台的运行证据，以及授权/失败回滚行为案例。
 
 ## 2. 静态 lint
 
@@ -33,6 +34,8 @@ python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
 Validator 只检查官方 frontmatter、确定性文件完整性、显式 policy 和 case schema。它不执行 prompt，也不证明 routing 或行为正确。`--eval-file` 通过只能写成“案例 schema 通过”。
 
 Policy 必须显式传入、带 `schema_version`、拒绝未知 key，并且只能加严官方规范；不允许 executable hooks。
+
+当 policy 启用 `require_compatibility_for_scripts` 时，bundled script 存在而 frontmatter 缺少 `compatibility` 必须静态失败。这只证明声明存在，不证明声明真实；平台真实性按主入口直达的 Portability reference 证据矩阵判断。
 
 修改 validator 或 schema 时运行：
 
@@ -80,6 +83,8 @@ cases:
 
 本仓库不常驻特定平台的行为 runner。没有执行记录时必须报告“未验证”，不能把案例文件本身当成通过证据。
 
+跨平台声明必须按平台记账。Windows 上的运行不能证明 macOS，macOS 上的运行也不能证明 Windows；容器、兼容层、静态阅读或相同 runtime 的推断只能标为 inference/unknown，除非目标契约明确把它们定义为支持环境。平台证据至少记录 OS/runtime、测试命令、退出码和失败路径结果。
+
 ## 5. 隔离执行
 
 每次 run：
@@ -115,4 +120,5 @@ Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的
 - [ ] 对应 routing / behavior / pressure 案例已隔离运行。
 - [ ] Critical 3/3；normal ≥2/3；无回归。
 - [ ] Compact baseline 与详细 artifact 均有明确位置。
+- [ ] 脚本/命令/文件系统 skill 已声明支持平台和 runtime，并有每个平台的新鲜测试证据；缺失平台标为 `unknown`，没有扩大完成声明。
 - [ ] 未把 schema 检查、理论建议或自评冒充行为证据。
