@@ -2,7 +2,7 @@
 name: grill
 description: "Use when the user wants to challenge, review, or refine a plan, design, or implementation approach by resolving blocking decision points with options, tradeoff analysis, and a recommended default. It defaults to one decision point at a time, but may batch small independent low-risk decision points. When stable conclusions must be preserved in docs, finish the decision pass first, then use durable-context-sync or durable-docs-writing as appropriate."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: "planning, design-review, decision-analysis"
 ---
@@ -19,6 +19,8 @@ metadata:
 - 准备批量输出前，读取 `references/batching.md` 并按其中的独立性检查、输出模板和回退规则执行。
 - 每个决策点都必须给出一个默认推荐；证据不足时，给出带条件的临时推荐，并说明需要用户确认的前提。
 - 可由代码库、现有文档、配置或测试回答的问题，直接验证。
+- 当决策是在具体技术、框架、库、协议、数据库、云服务或工具之间选型，且推荐依赖当前外部事实或项目专属的性能、运维、兼容、迁移证据时，读取 `references/technology-selection-evidence.md`。普通方案取舍不要读取它。
+- 证据型选型默认单点推进；证据不足时不能给无条件 `adopt`，应降级为 `trial`、`assess` 或 `caution`，并指出收敛决定所需的最小证据或 spike。
 - 用户回答后，更新当前结论，再重新判断下一轮应单点推进还是批量推进。
 
 ## 单轮输出契约

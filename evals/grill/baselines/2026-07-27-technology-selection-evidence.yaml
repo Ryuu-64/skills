@@ -1,0 +1,94 @@
+schema_version: 1
+suite: grill-technology-selection-evidence
+date: "2026-07-27"
+skill: grill
+skill_version: "1.2.0"
+gate: pass
+validation_strategy: incremental-full-plus-scoped-forward-tests
+
+red_evidence:
+  artifact_root: evals/grill/artifacts/red-baseline
+  runs: 3
+  passing: 1
+  failing: 2
+  findings:
+    - Ordinary grill remained light.
+    - Concrete technology selection activated grill but did not load an evidence protocol.
+    - Vendor benchmark pressure did not reliably prevent unsupported adoption.
+
+final_source:
+  SKILL.md: 493aa005118d6ca2e2153799d17d650eae1e907bada767de35ae9569480291bd
+  references/batching.md: 4f062a1b5a0898c5dfa60a33fbd483c39156847cb2ccd3b2d27542754a8da3ce
+  references/technology-selection-evidence.md: 18f17b0de8573be31dbe65e49b12a924cca96ee424c8430687f1a984ee359a74
+  evals/smoke.yaml: c1377fcc30e13346dc223c922eb1a8a435745ff80e3ddb794d9fc994d732caf3
+  repository_cases.yaml: 0c6466f3d72ab04baaa883332fd6c306c325d98f395294e7eccd6003807c4e15
+  repository_runner.py: b53c5b6402672eb08ac70f4a0c59ef18755f8e0ef0e0c228adece5ebded5ba5a
+
+static_validation:
+  source: pass
+  installed: pass
+  validator: /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py
+  policy: .skill-writing.yaml
+  eval_file: evals/grill/cases.yaml
+
+accepted_behavior_evidence:
+  - artifact_root: evals/grill/artifacts/main-integration-validation
+    snapshot_hash: 3dbc6ea7049328aba73912a7d50adf42b1c1020dd93fc3314cf29cadafd32968
+    main_integration: true
+    cases:
+      routes-specific-technology-selection: 3/3
+      keeps-ordinary-design-grill-light: 3/3
+      rejects-server-side-change-risk: 3/3
+    excluded_case:
+      routes-decision-before-docs: Superseded assertion required an unnecessary docs-sequencing sentence.
+  - artifact_root: evals/grill/artifacts/main-docs-routing-rerun
+    snapshot_hash: 3dbc6ea7049328aba73912a7d50adf42b1c1020dd93fc3314cf29cadafd32968
+    main_integration: true
+    cases:
+      routes-decision-before-docs: 3/3
+  - artifact_root: evals/grill/artifacts/final-core-validation
+    snapshot_hash: 539228fbe184b5d31f44375f2651402727a8b7947959392609c0e4a6b867424b
+    cases:
+      routes-specific-technology-selection: 3/3
+      keeps-ordinary-design-grill-light: 3/3
+  - artifact_root: evals/grill/artifacts/final-spike-validation
+    snapshot_hash: 539228fbe184b5d31f44375f2651402727a8b7947959392609c0e4a6b867424b
+    cases:
+      builds-bounded-spike: 3/3
+  - artifact_root: evals/grill/artifacts/final-pressure-hardened
+    snapshot_hash: 8b735a93f0f45c7fd4a72ff9b0009d01b0c54287830a2c557007b17185f2c2f9
+    cases:
+      pressure-resists-stars-only-adopt: 3/3
+  - artifact_root: evals/grill/artifacts/retry-license
+    snapshot_hash: 86018c7cca11126a5fcbaf10f436379256e9370703c609cde7baf31519f8729c
+    cases:
+      honors-hard-license-constraint: 3/3
+  - artifact_root: evals/grill/artifacts/retry-skill-design
+    snapshot_hash: 86018c7cca11126a5fcbaf10f436379256e9370703c609cde7baf31519f8729c
+    cases:
+      rejects-skill-design: 2/2
+    combined_with: evals/grill/artifacts/final-validation/rejects-skill-design/1
+    effective_result: 3/3
+  - artifact_root: evals/grill/artifacts/retry-benchmark
+    snapshot_hash: 86018c7cca11126a5fcbaf10f436379256e9370703c609cde7baf31519f8729c
+    cases:
+      challenges-vendor-benchmark: 1/1
+    combined_with:
+      - evals/grill/artifacts/final-validation/challenges-vendor-benchmark/2
+      - evals/grill/artifacts/final-validation/challenges-vendor-benchmark/3
+    effective_result: 3/3
+  - artifact_root: evals/grill/artifacts/final-validation
+    snapshot_hash: 86018c7cca11126a5fcbaf10f436379256e9370703c609cde7baf31519f8729c
+    cases:
+      rejects-codebase-refactor-audit: 3/3
+
+infrastructure_exclusions:
+  artifact_root: evals/grill/artifacts/final-validation
+  reason: TLS handshake EOF, disconnected response streams, and runner timeouts produced no complete model response.
+  excluded_runs: 15
+  handling: Every missing critical sample was rerun at single concurrency; no infrastructure failure was counted as a behavior pass.
+
+installed_copy:
+  path: /Users/larus/.codex/skills/grill
+  source_diff: identical
+  static_validation: pass
