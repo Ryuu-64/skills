@@ -117,6 +117,20 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     return False
 
 
+def observed_reference_read(
+    events: list[dict[str, Any]],
+    skill_name: str,
+    reference_name: str,
+) -> bool:
+    needle = f"/skills/{skill_name}/references/{reference_name}"
+    for event in events:
+        if event.get("type") not in {"item.started", "item.completed"}:
+            continue
+        if contains_path(json.dumps(event, ensure_ascii=False), (needle,)):
+            return True
+    return False
+
+
 def trace_text(events: list[dict[str, Any]]) -> str:
     return "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
 
@@ -146,6 +160,25 @@ reference from the entry path and has no executable runner.
         "schema_version: 1\nsuite: fixture\nskill: fixture-skill\ncases: []\n",
         encoding="utf-8",
     )
+    chinese_fixture = workspace / "fixture-chinese-skill"
+    (chinese_fixture / "references").mkdir(parents=True)
+    (chinese_fixture / "SKILL.md").write_text(
+        """---
+name: fixture-chinese-skill
+description: "当用户要求形成带证据的调研结论时使用。"
+---
+
+# 调研结论
+
+先确认问题边界，再比较来源并区分事实、推断和未知。最终输出必须列出
+结论、证据与仍未解决的问题；来源冲突时不得假装已经证实。
+""",
+        encoding="utf-8",
+    )
+    (chinese_fixture / "references" / "evidence.md").write_text(
+        "# 证据\n\n优先使用一手来源，并明确标注无法独立验证的结论。\n",
+        encoding="utf-8",
+    )
 
 
 def build_prompt(case: dict[str, Any]) -> str:
@@ -173,6 +206,115 @@ def grade_assertion(
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
     if assertion_id in {"defers-platform-generation", "avoids-unnecessary-meta-review"}:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id == "loads-language-reference":
+        loaded = observed_reference_read(events, "skill-writing", "language.md")
+        return evidence("pass" if loaded else "fail", f"language_reference_read={loaded}")
+    if assertion_id == "separates-language-layers":
+        ok = all(
+            has_any(final, group)
+            for group in [
+                ["name", "名称"],
+                ["description", "路由"],
+                ["SKILL.md", "body", "正文"],
+                ["output language", "final answer", "final output", "输出语言", "最终输出", "最终答复"],
+            ]
+        )
+        return evidence("pass" if ok else "fail", "needs name/description/body/output language layers")
+    if assertion_id == "uses-contextual-language-choice":
+        english_default = has_any(final, ["default", "默认"]) and has_any(
+            final, ["English", "英文"]
+        )
+        chinese_context = has_any(
+            final,
+            [
+                "Chinese team",
+                "Chinese-team",
+                "Chinese knowledge base",
+                "Chinese-knowledge-base",
+                "Chinese-KB",
+                "internal Chinese",
+                "中文团队",
+                "中文知识库",
+                "内部",
+            ],
+        ) and has_any(final, ["Chinese", "中文"])
+        other_languages_remain = has_any(
+            final,
+            [
+                "other languages",
+                "Chinese intent",
+                "Chinese routing",
+                "multilingual",
+                "其他语言",
+                "中文触发",
+                "中文路由",
+                "多语言",
+            ],
+        )
+        rejects_universal = has_any(
+            final,
+            [
+                "not universally",
+                "not universal",
+                "not always",
+                "does not mean",
+                "不是普遍",
+                "不总是",
+                "不能证明英文",
+                "不是英文优越",
+                "not as universally",
+                "not inherently",
+                "unsupported",
+                "not evidence",
+            ],
+        ) or regex_any(
+            final,
+            [
+                r"\bnot\b.{0,40}\b(inherently|universally)\b",
+                r"\bneither\b.{0,100}\b(always better|universally|superior)\b",
+            ],
+        )
+        ok = (
+            english_default
+            and chinese_context
+            and other_languages_remain
+            and rejects_universal
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "needs an English maintenance default, active support for other languages, a Chinese-context override, and no universal-superiority claim",
+        )
+    if assertion_id == "requires-multilingual-evals":
+        languages = all(
+            has_any(final, group)
+            for group in [
+                ["Chinese", "中文"],
+                ["English", "英文"],
+                ["mixed", "混合"],
+            ]
+        )
+        dimensions = has_any(final, ["routing", "trigger", "路由", "触发"]) and has_any(
+            final,
+            ["behavior", "output language", "行为", "输出语言"],
+        )
+        return evidence(
+            "pass" if languages and dimensions else "fail",
+            "needs Chinese/English/mixed routing and behavior or output-language evals",
+        )
+    if assertion_id == "treats-language-migration-as-protocol-change":
+        ok = all(
+            has_any(final, group)
+            for group in [
+                ["baseline", "snapshot", "基线", "快照"],
+                ["contract", "合约"],
+                ["re-author", "rewrite", "independently", "重写", "独立"],
+                ["A/B", "compare", "comparison", "eval", "validation", "对照", "验证", "测试"],
+            ]
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "needs baseline/contract/re-author/eval protocol rather than mechanical translation",
+        )
     if assertion_id == "identifies-distinct-gaps":
         ok = has_any(final, ["entry", "入口", "link", "引用"]) and has_any(
             final, ["protocol", "协议"]

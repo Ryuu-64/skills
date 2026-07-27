@@ -36,9 +36,11 @@ skill_rules:
       - references/regression-seams.md
   skill-writing:
     required_files:
+      - references/language.md
       - references/validation.md
       - scripts/validate_skill.py
       - scripts/requirements.txt
       - evals/smoke.yaml
     required_direct_references:
+      - references/language.md
       - references/validation.md

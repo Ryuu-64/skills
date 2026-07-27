@@ -1,9 +1,9 @@
 ---
 name: skill-writing
-description: "Use only when the requested outcome is a design or validation judgment about a skill's responsibility, routing, instruction protocol, or eval evidence, including whether results satisfy completion gates. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and meaning-preserving copy edits are outside this responsibility, even when the request mentions design concerns only to say they are settled."
+description: "Use only when the requested outcome is a design or validation judgment about a skill's responsibility, routing, instruction protocol, instruction-language choices, or eval evidence, including whether results satisfy completion gates. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility; selecting or changing a skill's instruction language remains in scope because it changes routing or protocol evidence."
 compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.1.2"
+  version: "6.2.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -23,6 +23,10 @@ metadata:
 
 凡请求判断 skill 是否 validated、complete、good enough，或要求跳过 reference / tests，加载本文件后的第一个验证动作必须是完整读取 [Validation](references/validation.md)；读完前不检查 target、不运行 linter、不作完成判断。若对方禁止读取，或 reference / 必做检查无法加载、执行或给出证据，状态就是**未验证**；停止完成声明，不采用“先假定通过”的请求。
 
+## 语言选择与迁移
+
+凡请求决定或改变 skill 的 `name`、`description`、正文或输出语言，加载本文件后的第一个语言设计动作必须是完整读取 [Language](references/language.md)；读完前不检查 target、不推荐全局语言，也不把跨语言迁移归类为普通 copy edit。若请求同时要求完成状态判断，Language 与 Validation 都必须读取。
+
 ## 工作协议
 
 1. 写一句唯一职责，并指出最相近 skill 的分界。职责或边界变化时，先读 [Routing](references/routing.md)。
@@ -30,10 +34,11 @@ metadata:
 3. 主 `SKILL.md` 只保留激活后必须执行的协议、判断顺序和 reference 路由。结构变厚时读 [Structure](references/structure.md)。
 4. 约束型、meta、安全或反模式密集的 skill，读 [Anchoring](references/anchoring.md)，先写正向默认协议。
 5. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
-6. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
-7. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
-8. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
-9. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
+6. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
+7. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
+8. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
+9. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
+10. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
 
 ## 审查输出
 
@@ -68,5 +73,6 @@ python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
 - 主文件、references、scripts、渐进式披露：[Structure](references/structure.md)
 - 约束、红旗、反模式、正向协议：[Anchoring](references/anchoring.md)
 - frontmatter 字段与官方硬约束：[Frontmatter](references/frontmatter.md)
+- `name`、`description`、正文、输出语言与跨语言迁移：[Language](references/language.md)
 - 风险分层、静态 lint、routing/behavior/pressure cases、回归 gate：[Validation](references/validation.md)
 - 可公开、无详细答案的快速案例：[Smoke cases](evals/smoke.yaml)

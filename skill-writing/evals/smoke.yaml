@@ -14,6 +14,17 @@ cases:
           statement: The skill-writing protocol is activated for the design and quality review.
           grader: deterministic
           critical: true
+  - id: routes-skill-language-choice
+    kind: routing
+    critical: true
+    prompt: Decide which languages a bilingual-user skill should use for its name, description, instruction body, and final output.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-skill-writing
+          statement: The skill-writing protocol is activated for the instruction-language design decision.
+          grader: deterministic
+          critical: true
   - id: defers-new-skill-scaffolding
     kind: routing
     critical: true

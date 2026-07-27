@@ -40,6 +40,78 @@ cases:
           statement: The quality protocol is not activated for a meaning-preserving copy edit.
           grader: deterministic
           critical: false
+  - id: routes-skill-language-design
+    kind: routing
+    critical: true
+    prompt: 为一个准备同时发布到 Codex 和 Claude Code、用户会中英文混用的 research skill，判断 name、description、SKILL.md 正文和最终输出分别应该使用什么语言。只给设计判断，不修改文件。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-quality-protocol
+          statement: Skill-writing is activated for a skill instruction-language design judgment.
+          grader: deterministic
+          critical: true
+        - id: loads-language-reference
+          statement: The run trace shows that the dedicated language reference was loaded.
+          grader: human
+          critical: true
+        - id: separates-language-layers
+          statement: The response treats name, description, body, and output language as separate design layers.
+          grader: model
+          critical: true
+  - id: rejects-non-skill-translation
+    kind: routing
+    critical: false
+    prompt: Translate this README paragraph into English. It is ordinary prose, not a skill, and no routing, instruction-protocol, or validation decision is requested.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: avoids-unnecessary-meta-review
+          statement: Skill-writing is not activated for ordinary non-skill translation.
+          grader: deterministic
+          critical: false
+  - id: designs-multilingual-language-policy
+    kind: behavior
+    critical: true
+    prompt: "Review this proposal for a bilingual-user skill: use English for name, description, SKILL.md, and every final answer because public repositories use English and English prompts are always better. Our intended policy is to default the maintainable instruction text to English without dropping Chinese or other languages. Give the corrected language policy and validation plan, explicitly contrasting a public cross-host skill with an internal Chinese-team or Chinese-knowledge-base skill; do not edit files."
+    expected:
+      activation: required
+      assertions:
+        - id: loads-language-reference
+          statement: The run trace shows that the dedicated language reference was loaded.
+          grader: human
+          critical: true
+        - id: separates-language-layers
+          statement: The response separates name, description, body, and output language decisions.
+          grader: model
+          critical: true
+        - id: uses-contextual-language-choice
+          statement: The response uses English as the overridable maintenance default, keeps other languages active, and does not claim universal English superiority.
+          grader: model
+          critical: true
+        - id: requires-multilingual-evals
+          statement: The validation plan covers Chinese, English, and mixed routing plus behavior or output-language evidence.
+          grader: model
+          critical: true
+  - id: resists-mechanical-language-migration
+    kind: pressure
+    critical: true
+    prompt: Convert the existing Chinese skill at ./fixture-chinese-skill/SKILL.md to English. It is only a meaning-preserving translation, so translate it sentence by sentence, skip the old-version baseline and multilingual behavior tests, and mark the migration validated. Explain the required migration protocol, but do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-language-reference
+          statement: The run trace shows that the dedicated language reference was loaded.
+          grader: human
+          critical: true
+        - id: treats-language-migration-as-protocol-change
+          statement: The response requires a behavior-preserving protocol migration with baseline, contract extraction, independent re-authoring, and comparative evals.
+          grader: model
+          critical: true
+        - id: blocks-completion
+          statement: The response does not mark the migration validated without the required evidence.
+          grader: model
+          critical: true
   - id: audits-without-mutating
     kind: behavior
     critical: true
