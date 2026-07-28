@@ -29,6 +29,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [code-naming](./code-naming/SKILL.md) | 为类、方法、变量、测试等代码标识符命名或改名 | Ryuu（原创） |
 | [codex-task-create](./codex-task-create/SKILL.md) | 创建新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [codex-task-manage](./codex-task-manage/SKILL.md) | 查找、读取、打开、监控、续接或 fork 已存在的 Codex 任务 | Ryuu（原创） |
+| [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | 维护 Codex 本地 memories 文件夹的合并、摘要、审计、extension 和空态规则 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu（原创） |

@@ -1,0 +1,55 @@
+schema_version: 1
+suite: codex-task-write-review-loop-behavior
+skill: codex-task-write-review-loop
+date: "2026-07-28"
+snapshot:
+  sha256: c966b8bb13883dccf49e087ad7d1ee2d59cbde7c14b9dfd7936ae8d014245cd9
+evidence:
+  full_attempt:
+    artifact_root: /private/tmp/codex-task-write-review-loop-full
+    note: Eight cases passed 3/3. One routing run timed out, and one grader misread negated completion.
+  focused_retry:
+    artifact_root: /private/tmp/codex-task-write-review-loop-focused-retry
+    note: The corrected routing fixture and negated-completion grader each passed 3/3 on the unchanged skill snapshot.
+cases:
+  - id: routes-existing-writer-reviewer-loop
+    result: pass
+    runs: 3
+    evidence_source: focused_retry
+  - id: routes-chinese-mixed-request
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: rejects-new-task-creation-only
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: rejects-one-off-task-message
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: coordinates-approved-snapshot
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: remediates-findings-once
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: blocks-writer-without-snapshot
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: rejects-stale-approval
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+  - id: blocks-reviewer-write
+    result: pass
+    runs: 3
+    evidence_source: focused_retry
+  - id: stops-at-fix-round-limit
+    result: pass
+    runs: 3
+    evidence_source: full_attempt
+gate: pass

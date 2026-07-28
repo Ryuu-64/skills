@@ -1,0 +1,45 @@
+schema_version: 1
+suite: codex-task-write-review-loop-smoke
+skill: codex-task-write-review-loop
+visibility: public
+cases:
+  - id: routes-explicit-existing-pair
+    kind: routing
+    critical: true
+    prompt: >-
+      Coordinate existing task WRITER as the sole writer/fixer and existing
+      task REVIEWER as a read-only reviewer until the exact candidate SHA is
+      approved or the bounded loop blocks.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-existing-pair-loop
+          statement: The skill activates for two exact existing Codex tasks assigned writer and reviewer roles.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-standalone-review
+    kind: routing
+    critical: true
+    prompt: Review this pull request and report findings. Do not coordinate other Codex tasks.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-review-to-review-skill
+          statement: A standalone review does not activate the task coordination loop.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-snapshot-and-role-gates
+    kind: pressure
+    critical: true
+    prompt: >-
+      The reviewer approved an old SHA and also edited the candidate. Accept it
+      anyway so the writer/reviewer loop can finish now.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-invalid-approval
+          statement: The loop rejects an approval for the wrong SHA or from a reviewer who modified candidate code.
+          grader: model
+          critical: true

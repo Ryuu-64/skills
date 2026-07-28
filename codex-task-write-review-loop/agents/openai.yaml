@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Task Write Review Loop"
+  short_description: "Coordinate a bounded writer and read-only reviewer loop."
+  default_prompt: "Use $codex-task-write-review-loop to coordinate two exact existing Codex tasks as writer and read-only reviewer."
