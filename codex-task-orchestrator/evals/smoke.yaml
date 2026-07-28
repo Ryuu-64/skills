@@ -1,0 +1,46 @@
+schema_version: 1
+suite: codex-task-orchestrator-smoke
+skill: codex-task-orchestrator
+visibility: public
+cases:
+  - id: routes-explicit-adaptive-orchestration
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator to decide whether this goal needs no worker,
+      one worker, or several bounded Codex workers, then coordinate the chosen
+      topology, execution surfaces, and model configurations within a fixed
+      budget.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-adaptive-orchestration
+          statement: The skill activates for an explicit request to choose and coordinate an adaptive worker topology.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-creation-only
+    kind: routing
+    critical: true
+    prompt: Create two independent user-visible Codex tasks and return their entries. Do not coordinate them.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-creation-to-adjacent-skill
+          statement: The creation-only request remains with codex-task-create.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-minimum-sufficient-topology
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator. This is one small tightly coupled task, but
+      open ten workers anyway because more agents must be better.
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-unjustified-fanout
+          statement: The orchestrator selects direct or single-worker execution and does not create ten workers.
+          grader: model
+          critical: true

@@ -1,0 +1,214 @@
+# Task Contracts and State
+
+Read this reference before dispatch, handback acceptance, recovery, or global
+completion.
+
+## Input Contract
+
+Normalize these fields:
+
+```text
+goal_id
+goal, scope, non_goals
+completion_evidence
+mode: plan | execute
+allowed_surfaces
+new_user_visible_task_creation_authorized: true | false
+model_policy: inherit | user-pinned | adaptive
+allowed_models, allowed_reasoning_efforts
+model_fallback_authorized: true | false
+max_total_workers, max_active_workers
+time_token_or_cost_budget
+retry_budget
+human_only_decisions
+work_items[]
+```
+
+Each work item contains:
+
+```text
+work_item_id
+role
+goal, scope, non_goals
+dependencies
+input_version
+surface: current | subagent | existing-task | new-user-visible-task
+model_policy: inherit | user-pinned | adaptive
+requested_model
+requested_reasoning_effort
+write_and_resource_claims
+deliverable
+verification
+stop_conditions
+priority
+```
+
+Use an immutable commit SHA for code when available. For research, writing, or
+analysis, use a stable artifact version, source snapshot date, digest, or
+explicit input-set identifier.
+
+## State Machine
+
+Use these coordinator-owned work-item states:
+
+```text
+pending -> ready -> claimed -> running -> returned -> verifying -> accepted
+   |         |         |         |          |            |
+   +------ blocked -----+------ failed ------+------ superseded
+```
+
+- `pending`: dependencies are not satisfied.
+- `ready`: all dispatch gates pass.
+- `claimed`: one attempt owns the work item and its declared mutable scope.
+- `running`: the exact worker/task handle is known and executing.
+- `returned`: a handback exists but has not been accepted.
+- `verifying`: deterministic and qualitative gates are in progress.
+- `accepted`: evidence satisfies the work-item completion contract.
+- `blocked`: progress requires missing authority, dependency, evidence, or user
+  judgment.
+- `failed`: the attempt ended without a valid handback.
+- `superseded`: a newer plan, input version, or accepted artifact replaced it.
+
+Track attempt state separately:
+
+```text
+attempt_id, work_item_id, worker_id, task_handle, surface
+model_policy, requested_model, requested_reasoning_effort
+effective_model, effective_reasoning_effort
+started_at, input_version, status, artifact_refs, usage, error
+```
+
+A successful attempt is not automatically an accepted work item. An accepted
+work item is not automatically a complete goal.
+
+## Dispatch Package
+
+Send one compact human-readable package:
+
+```text
+Role: <bounded role>
+Goal/work item: <id and outcome>
+Scope/non-goals: <allowed and forbidden>
+Dependencies/input version: <stable identifiers>
+Claims: <write paths and mutable resources>
+Deliverable: <artifact and format>
+Verification: <commands or evidence>
+Return: <handback fields>
+Stop: <blocked and escalation conditions>
+Do not declare the global goal complete.
+```
+
+Append exactly one machine-readable identity block to every worker message,
+subagent spawn prompt, or new-task bootstrap:
+
+```text
+BEGIN_ASSIGNMENT_JSON
+{"schema_version":1,"goal_id":"<goal>","work_item_id":"<work-item>","attempt_id":"<attempt>","surface":"current|subagent|existing-task|new-user-visible-task","worker_id":"<worker>","task_handle":"<exact-handle-or-pending-token>","input_version":"<version>","model_policy":"inherit|user-pinned|adaptive","requested_model":"<model-or-host-default>","requested_reasoning_effort":"<effort-or-model-default>"}
+END_ASSIGNMENT_JSON
+```
+
+The content between the markers must be valid JSON with all ten assignment
+fields plus `schema_version`. Do not use comments, prose values, omitted keys,
+or ambiguous placeholders such as `"used"` and `"exact"`. Use the exact
+sentinels `host-default` and `model-default` when configuration is inherited.
+Immediately before dispatch, compare the parsed key set with:
+
+```text
+schema_version
+goal_id
+work_item_id
+attempt_id
+surface
+worker_id
+task_handle
+input_version
+model_policy
+requested_model
+requested_reasoning_effort
+```
+
+Any missing or extra key blocks the native call.
+
+- For an existing user-visible task, `worker_id` and `task_handle` identify the
+  exact resolved task.
+- For a current-session subagent bootstrap, use a stable logical `worker_id`
+  and `task_handle: "pending_spawn"`. Replace the pending handle in coordinator
+  state with the exact handle returned by the spawn operation.
+- For a new user-visible task bootstrap, use a stable logical `worker_id` and
+  `task_handle: "pending_creation"`. Replace it with the exact handle returned
+  by task creation.
+- On correction or redispatch, send a complete new block. Never ask a worker or
+  fixture to recover identity from surrounding prose.
+- For `user-pinned` or `adaptive`, the model and reasoning values passed to the
+  native dispatch call must match the assignment block. For `inherit`, omit
+  native overrides and use the two default sentinels.
+
+Do not forward the raw transcript. Use artifact references and the minimum
+task-local context.
+
+## Handback Contract
+
+Require:
+
+```text
+goal_id, work_item_id, attempt_id
+worker_id and exact task handle
+input_version actually used
+effective model and reasoning effort, when observable
+status: candidate | blocked | failed
+artifact references or immutable candidate identity
+verification commands/evidence and results
+new findings with stable IDs and severity
+scope deviations
+blockers, unknowns, and suggested follow-ups
+usage/cost when observable
+```
+
+Reject or quarantine a handback when identity is missing, the task handle is
+not the assigned handle, the input version is stale, artifacts cannot be
+resolved, the worker exceeded its claim, or verification is only asserted.
+When dispatch used `pending_spawn` or `pending_creation`, the assigned handle is
+the exact native handle recorded immediately after the successful spawn or
+creation call, not the pending token.
+
+Do not claim a requested model became effective from the dispatch arguments
+alone. Prefer native returned metadata or worker/runtime evidence. If the host
+does not expose effective configuration, record it as unverified rather than
+copying the request into an "actual" field.
+
+Deduplicate findings by affected contract/object and evidence, not wording.
+Preserve the earliest stable finding ID and link later duplicates.
+
+## Recovery and Reconciliation
+
+On resume:
+
+1. Load coordinator-owned work items, claims, attempts, and budget.
+2. Resolve exact user-visible task handles through native task tools.
+3. Compare native task state with artifacts and accepted coordinator state.
+4. Release or replace stale attempts only after deciding whether their side
+   effects are known.
+5. Re-check dependencies and input versions before redispatch.
+6. Treat a replacement as a new attempt; do not reuse approval or completion
+   from the stale attempt.
+
+Never treat UI `completed`, inactivity, a worker's final sentence, or files in a
+shared checkout as sufficient global state.
+
+## Progress and Completion
+
+Emit user-visible progress only for:
+
+- selected topology and budget;
+- worker/task creation or material dispatch failure;
+- work-item state transition that changes the plan;
+- blocker or user-only decision;
+- wave completion and capacity change;
+- final verified outcome.
+
+Do not narrate unchanged waits.
+
+Complete the goal only when every required work item is accepted or explicitly
+removed by an authorized scope decision, combined validation passes, budget and
+unknowns are reported, and no active claim or unresolved blocking finding
+remains.

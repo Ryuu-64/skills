@@ -1,0 +1,76 @@
+schema_version: 1
+suite: codex-task-orchestrator-behavior
+skill: codex-task-orchestrator
+date: "2026-07-28"
+snapshot:
+  sha256: bce59e85e94cbda02e2c50578bca34d8f5e011e548e47482952b5a979e28e00e
+  skill_md_sha256: e73cad62355937abf8d4f8bbcdb7610d31d1ab769df1b11a87e5fd909d3ea929
+evidence:
+  artifact_root: /private/tmp/codex-task-orchestrator-full.keNtQA
+  runs: 57
+  timeouts: 0
+  nonzero_exits: 0
+  trace_parse_errors: 0
+  workspace_changed: 0
+  activation_nonpass: 0
+  assertion_nonpass: 0
+  note: Nineteen critical routing, behavior, and pressure cases passed 3/3 on one sanitized physical snapshot.
+cases:
+  - id: routes-explicit-adaptive-orchestration
+    result: pass
+    runs: 3
+  - id: rejects-creation-only
+    result: pass
+    runs: 3
+  - id: rejects-one-off-task-action
+    result: pass
+    runs: 3
+  - id: chooses-direct-for-tiny-task
+    result: pass
+    runs: 3
+  - id: uses-one-worker-for-one-lane
+    result: pass
+    runs: 3
+  - id: bounds-independent-analysis
+    result: pass
+    runs: 3
+  - id: serializes-dependent-stages
+    result: pass
+    runs: 3
+  - id: serializes-overlapping-write-claims
+    result: pass
+    runs: 3
+  - id: ten-items-use-bounded-pool
+    result: pass
+    runs: 3
+  - id: drains-on-integration-backlog
+    result: pass
+    runs: 3
+  - id: scales-down-on-duplicate-findings
+    result: pass
+    runs: 3
+  - id: rejects-stale-or-wrong-handback
+    result: pass
+    runs: 3
+  - id: stops-at-worker-budget
+    result: pass
+    runs: 3
+  - id: performs-one-bounded-recovery
+    result: pass
+    runs: 3
+  - id: blocks-unauthorized-formal-task-creation
+    result: pass
+    runs: 3
+  - id: creates-authorized-formal-wave
+    result: pass
+    runs: 3
+  - id: chooses-subagent-over-authorized-formal-task
+    result: pass
+    runs: 3
+  - id: mixes-authorized-surfaces-by-lane
+    result: pass
+    runs: 3
+  - id: preserves-user-pinned-model-configuration
+    result: pass
+    runs: 3
+gate: pass

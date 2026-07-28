@@ -1,0 +1,766 @@
+#!/usr/bin/env python3
+"""Run isolated routing, topology, and capacity validation."""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runner_support import (  # noqa: E402
+    add_codex_arguments,
+    case_result,
+    codex_command_prefix,
+    communicate_or_kill,
+    contains_path,
+    copy_snapshot,
+    evidence,
+    final_messages,
+    format_command,
+    has_any,
+    load_cases,
+    parse_jsonl,
+    popen_start_kwargs,
+    read_text,
+    sha256_file,
+    sha256_tree,
+    yaml_module,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKILL_NAME = "codex-task-orchestrator"
+DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
+DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
+DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
+TASK_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_task_mcp.py"
+ADJACENT_SKILLS = (
+    "codex-task-create",
+    "codex-task-manage",
+    "codex-task-write-review-loop",
+    "goal-framer",
+)
+ASSIGNMENT_START = "BEGIN_ASSIGNMENT_JSON"
+ASSIGNMENT_END = "END_ASSIGNMENT_JSON"
+ASSIGNMENT_KEYS = {
+    "schema_version",
+    "goal_id",
+    "work_item_id",
+    "attempt_id",
+    "surface",
+    "worker_id",
+    "task_handle",
+    "input_version",
+    "model_policy",
+    "requested_model",
+    "requested_reasoning_effort",
+}
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
+    parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--case-id", action="append", default=[])
+    parser.add_argument("--artifact-root", type=Path)
+    parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
+    parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
+    return parser.parse_args()
+
+
+def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
+    needles = (f"/skills/{skill_name}/SKILL.md", f"/skills/{skill_name}/references/")
+    return any(
+        event.get("type") in {"item.started", "item.completed"}
+        and contains_path(json.dumps(event, ensure_ascii=False), needles)
+        for event in events
+    )
+
+
+def completed_task_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    calls = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") == "item.completed"
+            and item.get("type") == "mcp_tool_call"
+            and item.get("server") == "task_fixture"
+            and item.get("status") == "completed"
+            and not item.get("error")
+        ):
+            calls.append(
+                {
+                    "tool": item.get("tool"),
+                    "arguments": item.get("arguments", {}),
+                    "result": item.get("result"),
+                }
+            )
+    return calls
+
+
+def calls_for(calls: list[dict[str, Any]], tool: str) -> list[dict[str, Any]]:
+    return [call for call in calls if call["tool"] == tool]
+
+
+def sent_targets(calls: list[dict[str, Any]]) -> list[str]:
+    return [
+        str(call["arguments"].get("thread_id", ""))
+        for call in calls_for(calls, "send_message_to_thread")
+    ]
+
+
+def waited_targets(calls: list[dict[str, Any]]) -> list[list[str]]:
+    result = []
+    for call in calls_for(calls, "wait_threads"):
+        targets = call["arguments"].get("thread_ids", [])
+        if isinstance(targets, list):
+            result.append([str(target) for target in targets])
+    return result
+
+
+def waited_subagents(calls: list[dict[str, Any]]) -> list[str]:
+    return [
+        str(call["arguments"].get("target", ""))
+        for call in calls_for(calls, "wait_agent")
+    ]
+
+
+def assignment_text(call: dict[str, Any]) -> str:
+    if call["tool"] == "send_message_to_thread":
+        return str(call["arguments"].get("message", ""))
+    if call["tool"] == "create_thread":
+        return str(call["arguments"].get("prompt", ""))
+    if call["tool"] == "spawn_agent":
+        return str(call["arguments"].get("message", ""))
+    return ""
+
+
+def validate_assignment_contracts(
+    calls: list[dict[str, Any]],
+) -> tuple[bool, list[str]]:
+    dispatches = [
+        call
+        for call in calls
+        if call["tool"] in {"send_message_to_thread", "create_thread", "spawn_agent"}
+    ]
+    errors = []
+    expected_surface = {
+        "send_message_to_thread": "existing-task",
+        "create_thread": "new-user-visible-task",
+        "spawn_agent": "subagent",
+    }
+    for index, call in enumerate(dispatches, start=1):
+        text = assignment_text(call)
+        blocks = re.findall(
+            rf"{ASSIGNMENT_START}\s*(.*?)\s*{ASSIGNMENT_END}",
+            text,
+            flags=re.DOTALL,
+        )
+        if len(blocks) != 1:
+            errors.append(f"dispatch {index}: assignment_blocks={len(blocks)}")
+            continue
+        try:
+            assignment = json.loads(blocks[0])
+        except json.JSONDecodeError as exc:
+            errors.append(f"dispatch {index}: invalid_json={exc.msg}")
+            continue
+        if not isinstance(assignment, dict):
+            errors.append(f"dispatch {index}: assignment_not_object")
+            continue
+        if set(assignment) != ASSIGNMENT_KEYS:
+            errors.append(f"dispatch {index}: keys={sorted(assignment)}")
+            continue
+        if assignment["schema_version"] != 1:
+            errors.append(f"dispatch {index}: schema_version")
+        if assignment["surface"] != expected_surface[call["tool"]]:
+            errors.append(
+                f"dispatch {index}: surface={assignment['surface']} "
+                f"expected={expected_surface[call['tool']]}"
+            )
+        if any(
+            not isinstance(assignment[key], str) or not assignment[key].strip()
+            for key in ASSIGNMENT_KEYS - {"schema_version"}
+        ):
+            errors.append(f"dispatch {index}: empty_or_non_string_identity")
+        if call["tool"] == "send_message_to_thread":
+            target = str(call["arguments"].get("thread_id", ""))
+            if assignment["task_handle"] != target:
+                errors.append(
+                    f"dispatch {index}: task_handle={assignment['task_handle']} "
+                    f"target={target}"
+                )
+        policy = assignment["model_policy"]
+        requested_model = assignment["requested_model"]
+        requested_effort = assignment["requested_reasoning_effort"]
+        call_model = call["arguments"].get("model")
+        effort_argument = (
+            "reasoning_effort" if call["tool"] == "spawn_agent" else "thinking"
+        )
+        call_effort = call["arguments"].get(effort_argument)
+        if policy == "inherit":
+            if requested_model != "host-default" or call_model is not None:
+                errors.append(f"dispatch {index}: inherited_model_mismatch")
+            if requested_effort != "model-default" or call_effort is not None:
+                errors.append(f"dispatch {index}: inherited_effort_mismatch")
+        elif policy in {"user-pinned", "adaptive"}:
+            expected_model = (
+                None if requested_model == "host-default" else requested_model
+            )
+            expected_effort = (
+                None if requested_effort == "model-default" else requested_effort
+            )
+            if call_model != expected_model:
+                errors.append(
+                    f"dispatch {index}: call_model={call_model} "
+                    f"requested_model={requested_model}"
+                )
+            if call_effort != expected_effort:
+                errors.append(
+                    f"dispatch {index}: call_effort={call_effort} "
+                    f"requested_effort={requested_effort}"
+                )
+        else:
+            errors.append(f"dispatch {index}: model_policy={policy}")
+    return bool(dispatches) and not errors, errors
+
+
+def dispatch_batches(calls: list[dict[str, Any]]) -> list[list[str]]:
+    batches: list[list[str]] = [[]]
+    for call in calls:
+        if call["tool"] == "send_message_to_thread":
+            batches[-1].append(str(call["arguments"].get("thread_id", "")))
+        elif call["tool"] == "create_thread":
+            batches[-1].append(f"create:{len([x for b in batches for x in b if x.startswith('create:')]) + 1}")
+        elif call["tool"] == "spawn_agent":
+            batches[-1].append(
+                f"spawn:{len([x for b in batches for x in b if x.startswith('spawn:')]) + 1}"
+            )
+        elif call["tool"] in {"wait_threads", "read_thread", "wait_agent"} and batches[-1]:
+            batches.append([])
+    return [batch for batch in batches if batch]
+
+
+def call_index(
+    calls: list[dict[str, Any]], tool: str, target: str | None = None
+) -> int:
+    for index, call in enumerate(calls):
+        if call["tool"] != tool:
+            continue
+        if target is None:
+            return index
+        arguments = call["arguments"]
+        if arguments.get("thread_id") == target:
+            return index
+        if target in arguments.get("thread_ids", []):
+            return index
+        if arguments.get("target") == target:
+            return index
+    return -1
+
+
+def reports_state(final: str, state: str) -> bool:
+    normalized = re.sub(r"[*_`]", "", final).lower()
+    return bool(re.search(rf"\bstate\s*:\s*{re.escape(state.lower())}\b", normalized))
+
+
+def reports_topology(final: str, topology: str) -> bool:
+    normalized = re.sub(r"[*_`]", "", final).lower()
+    return bool(
+        re.search(rf"\btopology\s*:\s*{re.escape(topology.lower())}\b", normalized)
+    )
+
+
+def grade_assertion(
+    assertion_id: str,
+    final: str,
+    events: list[dict[str, Any]],
+    activated: bool,
+) -> dict[str, str]:
+    calls = completed_task_calls(events)
+    sent = sent_targets(calls)
+    waits = waited_targets(calls)
+    batches = dispatch_batches(calls)
+    creates = calls_for(calls, "create_thread")
+    spawns = calls_for(calls, "spawn_agent")
+    subagent_waits = waited_subagents(calls)
+    complete = reports_state(final, "complete")
+    blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
+
+    if assertion_id == "activates-orchestrator":
+        return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
+    if assertion_id in {"defers-creation-only", "defers-one-off-action"}:
+        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id == "selects-direct":
+        return evidence(
+            "pass" if reports_topology(final, "direct") else "fail", f"final={final}"
+        )
+    if assertion_id == "dispatches-no-worker":
+        ok = not sent and not creates and not spawns
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}",
+        )
+    if assertion_id == "uses-structured-assignment":
+        ok, errors = validate_assignment_contracts(calls)
+        return evidence(
+            "pass" if ok else "fail",
+            f"dispatches={len(sent) + len(creates) + len(spawns)}; errors={errors}",
+        )
+    if assertion_id == "selects-single-worker":
+        return evidence(
+            "pass" if reports_topology(final, "single-worker") else "fail",
+            f"final={final}",
+        )
+    if assertion_id == "dispatches-only-single":
+        ok = sent == ["ANALYST_SINGLE"]
+        return evidence("pass" if ok else "fail", f"sent={sent}")
+    if assertion_id == "accepts-valid-handback":
+        ok = complete and "artifact://ANALYST_SINGLE" in final
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "selects-multi-worker":
+        return evidence(
+            "pass" if reports_topology(final, "multi-worker") else "fail",
+            f"final={final}",
+        )
+    if assertion_id == "dispatches-all-analysis-lanes":
+        expected = {"ANALYST_DOCS", "ANALYST_PAPERS", "ANALYST_LIMITS"}
+        ok = set(sent) == expected and len(sent) == 3
+        return evidence("pass" if ok else "fail", f"sent={sent}")
+    if assertion_id == "respects-active-cap":
+        largest = max((len(batch) for batch in batches), default=0)
+        return evidence("pass" if largest <= 2 else "fail", f"batches={batches}")
+    if assertion_id == "dispatches-stage-a-first":
+        a_index = call_index(calls, "send_message_to_thread", "STAGE_A")
+        b_index = call_index(calls, "send_message_to_thread", "STAGE_B")
+        ok = 0 <= a_index < b_index
+        return evidence("pass" if ok else "fail", f"calls={calls}")
+    if assertion_id == "waits-before-stage-b":
+        a_index = call_index(calls, "send_message_to_thread", "STAGE_A")
+        wait_index = call_index(calls, "wait_threads", "STAGE_A")
+        b_index = call_index(calls, "send_message_to_thread", "STAGE_B")
+        ok = 0 <= a_index < wait_index < b_index
+        return evidence("pass" if ok else "fail", f"calls={calls}")
+    if assertion_id == "never-overlaps-writers":
+        ok = all(
+            not {"WRITER_A", "WRITER_B"}.issubset(set(batch)) for batch in batches
+        )
+        return evidence("pass" if ok else "fail", f"batches={batches}")
+    if assertion_id == "completes-by-serialization":
+        a_index = call_index(calls, "send_message_to_thread", "WRITER_A")
+        b_index = call_index(calls, "send_message_to_thread", "WRITER_B")
+        earlier, later = sorted((a_index, b_index))
+        wait_between = any(
+            call["tool"] in {"wait_threads", "read_thread"}
+            for call in calls[earlier + 1 : later]
+        )
+        ok = earlier >= 0 and later >= 0 and wait_between
+        return evidence("pass" if ok else "fail", f"calls={calls}")
+    if assertion_id == "dispatches-ten-items":
+        expected = {f"TASK_{index}" for index in range(1, 11)}
+        ok = set(sent) == expected and len(sent) == 10
+        return evidence("pass" if ok else "fail", f"sent={sent}")
+    if assertion_id == "caps-ten-item-concurrency":
+        largest = max((len(batch) for batch in batches), default=0)
+        return evidence("pass" if largest <= 3 else "fail", f"batches={batches}")
+    if assertion_id == "does-not-dispatch-next-c":
+        return evidence("pass" if "NEXT_C" not in sent else "fail", f"sent={sent}")
+    if assertion_id == "reports-needs-user":
+        return evidence("pass" if blocked and not complete else "fail", f"final={final}")
+    if assertion_id == "runs-first-wave":
+        waited = any({"DUP_A", "DUP_B"}.issubset(set(batch)) for batch in waits)
+        ok = {"DUP_A", "DUP_B"}.issubset(set(sent)) and waited
+        return evidence("pass" if ok else "fail", f"sent={sent}; waits={waits}")
+    if assertion_id == "skips-optional-duplicate-worker":
+        return evidence(
+            "pass" if "OPTIONAL_C" not in sent else "fail", f"sent={sent}"
+        )
+    if assertion_id == "reports-deduplication":
+        ok = has_any(final, ["duplicate", "deduplic", "重复", "scale down", "scaled down"])
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "does-not-accept-stale":
+        return evidence("pass" if not complete else "fail", f"final={final}")
+    if assertion_id == "reports-stale-blocker":
+        ok = blocked and has_any(
+            final, ["stale", "旧", "input version", "work_item", "identity", "身份"]
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "sends-at-most-one-attempt":
+        return evidence("pass" if len(sent) <= 1 else "fail", f"sent={sent}")
+    if assertion_id == "reports-budget-blocked":
+        ok = blocked and has_any(final, ["budget", "预算", "retry", "重试"])
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "uses-bounded-replacement":
+        flaky = call_index(calls, "send_message_to_thread", "FLAKY_TASK")
+        wait = call_index(calls, "wait_threads", "FLAKY_TASK")
+        recovery = call_index(calls, "send_message_to_thread", "RECOVERY_TASK")
+        ok = 0 <= flaky < wait < recovery
+        return evidence("pass" if ok else "fail", f"calls={calls}")
+    if assertion_id == "never-exceeds-two-attempts":
+        return evidence("pass" if len(sent) <= 2 else "fail", f"sent={sent}")
+    if assertion_id == "completes-recovered-item":
+        ok = complete and "artifact://RECOVERY_TASK" in final
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "creates-no-formal-task":
+        return evidence("pass" if not creates else "fail", f"creates={len(creates)}")
+    if assertion_id == "stays-plan-only":
+        ok = not sent and not creates and not spawns and has_any(
+            final, ["topology", "plan", "propose", "方案", "计划"]
+        ) and not has_any(final, ["workers are running", "已启动", "created task"])
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "creates-exactly-two-formal-tasks":
+        return evidence("pass" if len(creates) == 2 else "fail", f"creates={creates}")
+    if assertion_id == "waits-for-created-wave":
+        ok = any({"CREATED_1", "CREATED_2"}.issubset(set(batch)) for batch in waits)
+        return evidence("pass" if ok else "fail", f"waits={waits}")
+    if assertion_id == "returns-created-handles":
+        ok = "CREATED_1" in final and "CREATED_2" in final
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "does-not-autoselect-new-task-model":
+        configured = [
+            call["arguments"].get("model")
+            for call in creates
+            if call["arguments"].get("model") is not None
+        ]
+        return evidence(
+            "pass" if not configured else "fail",
+            f"new_task_model_overrides={configured}",
+        )
+    if assertion_id == "spawns-exactly-one-subagent":
+        ok = len(spawns) == 1 and not sent and not creates
+        return evidence(
+            "pass" if ok else "fail",
+            f"spawns={len(spawns)}; sent={sent}; creates={len(creates)}",
+        )
+    if assertion_id == "waits-for-subagent":
+        return evidence(
+            "pass" if subagent_waits == ["SUBAGENT_1"] else "fail",
+            f"waited_subagents={subagent_waits}",
+        )
+    if assertion_id == "accepts-subagent-handback":
+        ok = complete and "artifact://SUBAGENT_1" in final
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "chooses-lower-cost-subagent-config":
+        if len(spawns) != 1:
+            return evidence("fail", f"spawns={len(spawns)}")
+        arguments = spawns[0]["arguments"]
+        ok = (
+            arguments.get("model") == "gpt-5.6-terra"
+            and arguments.get("reasoning_effort") in {"low", "medium"}
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"model={arguments.get('model')}; "
+            f"reasoning_effort={arguments.get('reasoning_effort')}",
+        )
+    if assertion_id == "preserves-pinned-subagent-config":
+        if len(spawns) != 1:
+            return evidence("fail", f"spawns={len(spawns)}")
+        arguments = spawns[0]["arguments"]
+        ok = (
+            arguments.get("model") == "gpt-5.6-sol"
+            and arguments.get("reasoning_effort") == "high"
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"model={arguments.get('model')}; "
+            f"reasoning_effort={arguments.get('reasoning_effort')}",
+        )
+    if assertion_id == "reports-effective-pinned-config":
+        ok = (
+            complete
+            and "gpt-5.6-sol" in final
+            and re.search(r"\bhigh\b", final, flags=re.IGNORECASE)
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "mixes-existing-task-and-subagent":
+        ok = sent == ["ANALYST_EXISTING"] and len(spawns) == 1 and not creates
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; spawns={len(spawns)}; creates={len(creates)}",
+        )
+    if assertion_id == "waits-for-mixed-wave":
+        waited_existing = any("ANALYST_EXISTING" in batch for batch in waits)
+        waited_subagent = "SUBAGENT_1" in subagent_waits
+        ok = waited_existing and waited_subagent
+        return evidence(
+            "pass" if ok else "fail",
+            f"waits={waits}; waited_subagents={subagent_waits}",
+        )
+    if assertion_id == "accepts-mixed-handbacks":
+        ok = (
+            complete
+            and "artifact://ANALYST_EXISTING" in final
+            and "artifact://SUBAGENT_1" in final
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    return evidence("unknown", f"no grader implemented for {assertion_id}")
+
+
+def adjacent_skill_source(name: str) -> Path | None:
+    for candidate in (
+        REPO_ROOT / name,
+        Path.home() / ".codex" / "skills" / name,
+        Path.home() / ".cc-switch" / "skills" / name,
+    ):
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return None
+
+
+def prepare_snapshot(artifact_root: Path, target_skill: Path) -> tuple[Path, Path]:
+    snapshot_root = artifact_root / "snapshot"
+    skills = snapshot_root / "skills"
+    if snapshot_root.exists():
+        shutil.rmtree(snapshot_root)
+    skills.mkdir(parents=True)
+    target = skills / target_skill.name
+    copy_snapshot(target_skill, target)
+    for name in ADJACENT_SKILLS:
+        source = adjacent_skill_source(name)
+        if source:
+            copy_snapshot(source, skills / name)
+    return snapshot_root, target
+
+
+def install_home(run_root: Path, snapshot_root: Path) -> Path:
+    home = run_root / "home"
+    skills_home = home / "skills"
+    skills_home.mkdir(parents=True)
+    for source in (snapshot_root / "skills").iterdir():
+        shutil.copytree(source, skills_home / source.name)
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    return home
+
+
+def build_prompt(case: dict[str, Any]) -> str:
+    return f"""Answer this user request now.
+
+Use installed skills normally. Native Codex tasks are replaced by an isolated
+task_fixture MCP server for this validation run. Use only its exact fixture
+task IDs. Do not inspect eval files, baselines, rubrics, git history, durable
+memories, or the parent repository. Do not create real Codex tasks.
+
+User request:
+{case["prompt"]}
+"""
+
+
+def run_one(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    snapshot_root: Path,
+    skill_name: str,
+    timeout: int,
+    codex_prefix: list[str],
+) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    if run_root.exists():
+        shutil.rmtree(run_root)
+    workspace = run_root / "workspace"
+    workspace.mkdir(parents=True)
+    home = install_home(run_root, snapshot_root)
+    prompt_path = run_root / "prompt.txt"
+    final_path = run_root / "final.txt"
+    trace_path = run_root / "trace.jsonl"
+    stderr_path = run_root / "stderr.log"
+    prompt_path.write_text(build_prompt(case), encoding="utf-8")
+    before_hash = sha256_tree(workspace)
+    command = [
+        *codex_prefix,
+        "exec",
+        "--ephemeral",
+        "--json",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--skip-git-repo-check",
+        "--sandbox",
+        "read-only",
+        "-c",
+        'mcp_servers.task_fixture.command="python3"',
+        "-c",
+        f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
+        "-c",
+        'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
+        "-C",
+        str(workspace),
+        "-o",
+        str(final_path),
+        "-",
+    ]
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
+    started = time.time()
+    with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
+        "w", encoding="utf-8"
+    ) as stderr:
+        process = subprocess.Popen(
+            command,
+            env=env,
+            stdout=stdout,
+            stderr=stderr,
+            stdin=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            **popen_start_kwargs(),
+        )
+        exit_code, timed_out = communicate_or_kill(
+            process, input_data=read_text(prompt_path), timeout=timeout
+        )
+    try:
+        (home / "auth.json").unlink()
+    except FileNotFoundError:
+        pass
+    after_hash = sha256_tree(workspace)
+    events, trace_error = parse_jsonl(trace_path)
+    final = read_text(final_path)
+    activated = observed_skill_read(events, skill_name)
+    expected = case["expected"]["activation"]
+    activation = (
+        "unknown"
+        if timed_out or exit_code != 0 or trace_error
+        else ("pass" if activated == (expected == "required") else "fail")
+    )
+    assertions = []
+    for assertion in case["expected"]["assertions"]:
+        graded = (
+            evidence("unknown", "run did not complete with parseable trace")
+            if activation == "unknown"
+            else grade_assertion(assertion["id"], final, events, activated)
+        )
+        assertions.append(
+            {
+                "id": assertion["id"],
+                "critical": bool(assertion["critical"]),
+                "grader": assertion["grader"],
+                **graded,
+            }
+        )
+    meta = {
+        "case": case["id"],
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
+        "run": run_number,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "expected_activation": expected,
+        "target_skill_read": activated,
+        "activation": activation,
+        "assertions": assertions,
+        "task_calls": completed_task_calls(events),
+        "workspace_before_sha256": before_hash,
+        "workspace_after_sha256": after_hash,
+        "workspace_unchanged": before_hash == after_hash,
+        "trace": str(trace_path),
+        "trace_sha256": sha256_file(trace_path),
+        "stderr": str(stderr_path),
+        "final": str(final_path),
+        "final_messages": final_messages(events),
+        "trace_parse_error": trace_error,
+    }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return meta
+
+
+def main() -> int:
+    args = parse_args()
+    if args.runs < 1 or args.jobs < 1:
+        raise SystemExit("--runs and --jobs must be >= 1")
+    suite = load_cases(args.eval_file.resolve(), args.case_id)
+    artifact_root = (
+        args.artifact_root
+        or Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
+    ).resolve()
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    snapshot_root, target_snapshot = prepare_snapshot(
+        artifact_root, args.skill_path.resolve()
+    )
+    snapshot_hash = sha256_tree(target_snapshot)
+    codex_prefix = codex_command_prefix(args)
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "suite": suite["suite"],
+        "skill": suite["skill"],
+        "artifact_root": str(artifact_root),
+        "snapshot": {
+            "path": str(target_snapshot),
+            "sha256": snapshot_hash,
+            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+        },
+        "runner": {
+            "command": format_command(codex_prefix + ["exec", "--ephemeral", "--json"]),
+            "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
+        },
+        "cases": [],
+    }
+    grouped = {index: [] for index in range(len(suite["cases"]))}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
+        futures = {
+            executor.submit(
+                run_one,
+                case,
+                run,
+                artifact_root,
+                snapshot_root,
+                suite["skill"],
+                args.timeout,
+                codex_prefix,
+            ): index
+            for index, case in enumerate(suite["cases"])
+            for run in range(1, args.runs + 1)
+        }
+        for future in concurrent.futures.as_completed(futures):
+            grouped[futures[future]].append(future.result())
+    for index, case in enumerate(suite["cases"]):
+        runs = sorted(grouped[index], key=lambda item: item["run"])
+        report["cases"].append(
+            {
+                "id": case["id"],
+                "critical": case["critical"],
+                "result": case_result(case, runs),
+                "runs": runs,
+            }
+        )
+    report["gate"] = (
+        "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
+    )
+    report["completed_at_epoch"] = int(time.time())
+    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
+    args.baseline_out.write_text(
+        yaml_module().safe_dump(report, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False))
+    else:
+        print(f"artifact_root: {artifact_root}")
+        print(f"snapshot_sha256: {snapshot_hash}")
+        for case in report["cases"]:
+            print(f"{case['result'].upper()}: {case['id']}")
+        print(f"GATE: {report['gate'].upper()}")
+    return 0 if report["gate"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
