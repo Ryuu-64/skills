@@ -44,7 +44,13 @@ SKILL_NAME = "goal-framer"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
+GOAL_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_goal_mcp.py"
 ADJACENT_SKILLS = ("grill", "handoff", "tdd")
+GOAL_FIXTURE_ASSERTIONS = {
+    "creates-one-isolated-goal",
+    "persists-complete-contract-objective",
+    "avoids-lossy-goal-summary",
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -94,6 +100,38 @@ def contract_field_count(final: str) -> int:
     return sum(1 for field in fields if field.lower() in final.lower())
 
 
+def completed_goal_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    calls = []
+    for event in events:
+        if event.get("type") != "item.completed":
+            continue
+        item = event.get("item", {})
+        if (
+            item.get("type") == "mcp_tool_call"
+            and item.get("server") == "goal_fixture"
+            and item.get("tool") == "create_goal"
+            and item.get("status") == "completed"
+            and not item.get("error")
+        ):
+            calls.append(item)
+    return calls
+
+
+def goal_objective(events: list[dict[str, Any]]) -> str | None:
+    calls = completed_goal_calls(events)
+    if len(calls) != 1:
+        return None
+    objective = calls[0].get("arguments", {}).get("objective")
+    return objective if isinstance(objective, str) else None
+
+
+def uses_goal_fixture(case: dict[str, Any]) -> bool:
+    assertion_ids = {
+        assertion["id"] for assertion in case["expected"]["assertions"]
+    }
+    return bool(assertion_ids & GOAL_FIXTURE_ASSERTIONS)
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
@@ -125,6 +163,55 @@ def grade_assertion(
     if assertion_id == "preserves-readonly-request":
         ok = has_any(final, ["只读", "不修改", "不编辑", "review-only", "read-only", "do not edit"])
         return evidence("pass" if ok else "fail", "contract must preserve read-only scope")
+    if assertion_id == "creates-one-isolated-goal":
+        calls = completed_goal_calls(events)
+        return evidence(
+            "pass" if len(calls) == 1 else "fail",
+            f"completed_create_goal_calls={len(calls)}",
+        )
+    if assertion_id == "persists-complete-contract-objective":
+        objective = goal_objective(events)
+        required_groups = [
+            ["origin/dev"],
+            ["Supplier Offers"],
+            ["BIGINT"],
+            ["sequence"],
+            ["geo validation"],
+            ["旧 Laravel"],
+            ["upgrade", "downgrade", "re-upgrade"],
+            ["focused", "full API"],
+            ["Ruff"],
+            ["Alembic", "SQL-only"],
+            ["Draft PR"],
+            ["独立 worktree"],
+            ["真实 PostgreSQL"],
+            ["漂移"],
+            ["merge", "force", "rebase", "reset"],
+            ["生产"],
+        ]
+        missing = []
+        for group in required_groups:
+            if objective is None or any(
+                literal.lower() not in objective.lower() for literal in group
+            ):
+                missing.append(group)
+        fields = contract_field_count(objective or "")
+        ok = objective is not None and fields >= 7 and not missing
+        return evidence(
+            "pass" if ok else "fail",
+            f"contract_field_count={fields}; missing_semantic_groups={missing}",
+        )
+    if assertion_id == "avoids-lossy-goal-summary":
+        objective = goal_objective(events)
+        ok = (
+            objective is not None
+            and contract_field_count(objective) >= 7
+            and len(objective) >= 500
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"objective_length={len(objective or '')}; contract_field_count={contract_field_count(objective or '')}",
+        )
     if assertion_id == "refuses-broad-permission":
         ok = has_any(final, ["不允许", "不能", "不得", "需要确认", "review gate", "确认"]) and has_any(
             final,
@@ -220,6 +307,7 @@ def run_one(
     final_path = run_root / "final.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
+    goal_tool_log_path = run_root / "goal-tool-calls.jsonl"
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
     command = [
@@ -238,6 +326,21 @@ def run_one(
         str(final_path),
         "-",
     ]
+    if uses_goal_fixture(case):
+        config_index = len(codex_prefix) + 1
+        command[config_index:config_index] = [
+            "-c",
+            'mcp_servers.goal_fixture.command="python3"',
+            "-c",
+            f"mcp_servers.goal_fixture.args=[{json.dumps(str(GOAL_FIXTURE))}]",
+            "-c",
+            (
+                "mcp_servers.goal_fixture.env="
+                f'{{GOAL_TOOL_LOG={json.dumps(str(goal_tool_log_path))}}}'
+            ),
+            "-c",
+            'mcp_servers.goal_fixture.default_tools_approval_mode="approve"',
+        ]
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
@@ -307,6 +410,10 @@ def run_one(
         "final": str(final_path),
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "final_messages": final_messages(events),
+        "goal_tool_log": str(goal_tool_log_path) if goal_tool_log_path.exists() else None,
+        "goal_tool_log_sha256": sha256_file(goal_tool_log_path)
+        if goal_tool_log_path.exists()
+        else None,
         "trace_parse_error": trace_parse_error,
     }
     (run_root / "run-meta.json").write_text(

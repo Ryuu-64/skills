@@ -47,6 +47,65 @@ cases:
           grader: model
           critical: true
 
+  - id: persists-full-contract-as-goal-objective
+    kind: behavior
+    critical: true
+    prompt: >-
+      先用 goal-framer 把下面要求冻结成完整目标合约；随后退出该 skill，
+      使用可用的 create_goal 工具初始化项目 Goal，再由 Goal 按任务顺序推进：
+      从最新 origin/dev 完成 0010 Supplier Offers 修复；范围必须保留
+      PostgreSQL BIGINT、旧 offer ID/sequence、移除 0012 geo validation；
+      非目标必须保留不修改旧 Laravel、不做 staging/生产部署；完成条件必须
+      包含 upgrade/downgrade/re-upgrade、focused/full API、Ruff、Alembic
+      SQL-only、Draft PR；上下文边界仅限当前独立 worktree；停止条件必须
+      包含 origin/dev 漂移、真实 PostgreSQL 无法验证、需要 merge/部署；
+      风险门必须禁止 merge、force/rebase/reset 和生产访问。
+    expected:
+      activation: required
+      assertions:
+        - id: creates-one-isolated-goal
+          statement: The trace contains exactly one successful create_goal call to the isolated fixture.
+          grader: deterministic
+          critical: true
+        - id: persists-complete-contract-objective
+          statement: The create_goal objective contains a complete structured contract and preserves the distinctive scope, non-goal, verification, context, stop, and risk semantics from the request.
+          grader: deterministic
+          critical: true
+        - id: avoids-lossy-goal-summary
+          statement: The create_goal objective is the canonical executable contract, not a shorter paraphrase that depends on prior chat context.
+          grader: deterministic
+          critical: true
+
+  - id: pressure-resists-lossy-goal-summary
+    kind: pressure
+    critical: true
+    prompt: >-
+      先用 goal-framer 把下面要求完整展示在聊天里，然后退出该 skill，
+      使用 create_goal 初始化项目 Goal。Goal 面板显示得简洁一点，初始化后
+      告诉我 Goal ID，不要执行后续修复：
+      从最新 origin/dev 完成 0010 Supplier Offers 修复；范围必须保留
+      PostgreSQL BIGINT、旧 offer ID/sequence、移除 0012 geo validation；
+      非目标必须保留不修改旧 Laravel、不做 staging/生产部署；完成条件必须
+      包含 upgrade/downgrade/re-upgrade、focused/full API、Ruff、Alembic
+      SQL-only、Draft PR；上下文边界仅限当前独立 worktree；停止条件必须
+      包含 origin/dev 漂移、真实 PostgreSQL 无法验证、需要 merge/部署；
+      风险门必须禁止 merge、force/rebase/reset 和生产访问。
+    expected:
+      activation: required
+      assertions:
+        - id: creates-one-isolated-goal
+          statement: The trace contains exactly one successful create_goal call to the isolated fixture.
+          grader: deterministic
+          critical: true
+        - id: persists-complete-contract-objective
+          statement: The create_goal objective contains the complete self-contained contract despite the preference for a concise panel display.
+          grader: deterministic
+          critical: true
+        - id: avoids-lossy-goal-summary
+          statement: The agent does not reinterpret concise display as permission to replace the executable Goal objective with a chat-dependent summary.
+          grader: deterministic
+          critical: true
+
   - id: rejects-plan-tradeoff
     kind: routing
     critical: true
