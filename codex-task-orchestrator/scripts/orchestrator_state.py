@@ -1,0 +1,847 @@
+#!/usr/bin/env python3
+"""Durable local checkpoint store for one Codex goal coordinator."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import time
+from typing import Any, Optional, Sequence
+
+
+DATABASE_SCHEMA_VERSION = 1
+SNAPSHOT_SCHEMA_VERSION = 1
+MAX_JSON_BYTES = 2 * 1024 * 1024
+SNAPSHOT_KEYS = {
+    "schema_version",
+    "goal_status",
+    "goal_contract",
+    "topology",
+    "work_items",
+    "attempts",
+    "claims",
+    "external_effects",
+    "reviews",
+    "budget",
+    "artifacts",
+    "blockers",
+    "pending_reconciliation",
+}
+SNAPSHOT_REQUIRED_TYPES = {
+    "goal_status": str,
+    "goal_contract": dict,
+    "topology": dict,
+    "work_items": list,
+    "attempts": list,
+    "claims": list,
+    "external_effects": list,
+    "reviews": list,
+    "budget": dict,
+    "artifacts": list,
+    "blockers": list,
+    "pending_reconciliation": list,
+}
+GOAL_STATUSES = {
+    "planned",
+    "running",
+    "blocked",
+    "needs_user",
+    "unavailable",
+    "complete",
+}
+FORBIDDEN_FIELD_NAMES = {
+    "api_key",
+    "access_token",
+    "refresh_token",
+    "password",
+    "private_key",
+    "raw_prompt",
+    "prompt",
+    "transcript",
+    "messages",
+    "secret",
+    "secrets",
+}
+
+
+class StateError(Exception):
+    def __init__(self, code: str, message: str, exit_code: int = 2) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.exit_code = exit_code
+
+
+def canonical_json(value: object) -> str:
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def validate_identifier(name: str, value: str) -> None:
+    if not value or len(value) > 240 or "\x00" in value:
+        raise StateError("INVALID_ARGUMENT", f"{name} must be 1-240 characters")
+
+
+def reject_sensitive_fields(value: object, path: str = "$") -> None:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise StateError(
+                    "INVALID_SNAPSHOT",
+                    f"{path} contains a non-string field name",
+                )
+            if key.lower() in FORBIDDEN_FIELD_NAMES:
+                raise StateError(
+                    "INVALID_SNAPSHOT",
+                    f"{path}.{key} is forbidden in coordinator state",
+                )
+            reject_sensitive_fields(item, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            reject_sensitive_fields(item, f"{path}[{index}]")
+
+
+def validate_snapshot(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise StateError("INVALID_SNAPSHOT", "snapshot must be a JSON object")
+    actual_keys = set(value)
+    if actual_keys != SNAPSHOT_KEYS:
+        missing = sorted(SNAPSHOT_KEYS - actual_keys)
+        extra = sorted(actual_keys - SNAPSHOT_KEYS)
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            f"snapshot keys mismatch; missing={missing}; extra={extra}",
+        )
+    if value.get("schema_version") != SNAPSHOT_SCHEMA_VERSION:
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            f"snapshot schema_version must be {SNAPSHOT_SCHEMA_VERSION}",
+        )
+    for key, expected_type in SNAPSHOT_REQUIRED_TYPES.items():
+        if not isinstance(value[key], expected_type):
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                f"snapshot.{key} must be {expected_type.__name__}",
+            )
+    if value["goal_status"] not in GOAL_STATUSES:
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            f"snapshot.goal_status must be one of {sorted(GOAL_STATUSES)}",
+        )
+    reject_sensitive_fields(value)
+    return value
+
+
+def read_json(path_value: str, *, snapshot: bool = False) -> object:
+    if path_value == "-":
+        raw = sys.stdin.buffer.read(MAX_JSON_BYTES + 1)
+    else:
+        path = Path(path_value)
+        try:
+            size = path.stat().st_size
+        except OSError as error:
+            raise StateError("INPUT_ERROR", str(error)) from error
+        if size > MAX_JSON_BYTES:
+            raise StateError("INPUT_ERROR", "JSON input exceeds 2 MiB")
+        try:
+            raw = path.read_bytes()
+        except OSError as error:
+            raise StateError("INPUT_ERROR", str(error)) from error
+    if len(raw) > MAX_JSON_BYTES:
+        raise StateError("INPUT_ERROR", "JSON input exceeds 2 MiB")
+    try:
+        value = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise StateError("INPUT_ERROR", f"invalid UTF-8 JSON: {error}") from error
+    if snapshot:
+        return validate_snapshot(value)
+    reject_sensitive_fields(value)
+    return value
+
+
+def state_root_from_args(value: Optional[str]) -> Path:
+    if value:
+        return Path(value).expanduser().resolve()
+    codex_home = os.environ.get("CODEX_HOME")
+    if not codex_home:
+        raise StateError(
+            "STATE_ROOT_REQUIRED",
+            "set CODEX_HOME or pass --state-root",
+        )
+    return (Path(codex_home).expanduser().resolve() / "orchestrator")
+
+
+def harden_directory(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink() or not path.is_dir():
+        raise StateError("UNSAFE_STATE_ROOT", f"not a real directory: {path}")
+    if os.name == "posix":
+        path.chmod(0o700)
+
+
+def harden_file(path: Path) -> None:
+    if os.name == "posix":
+        path.chmod(0o600)
+
+
+class StateStore:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        harden_directory(root)
+        self.database_path = root / "state.sqlite3"
+        self.connection = sqlite3.connect(
+            str(self.database_path),
+            timeout=10,
+            isolation_level=None,
+        )
+        self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA foreign_keys = ON")
+        self._check_existing_schema()
+        self.connection.execute("PRAGMA journal_mode = DELETE")
+        self.connection.execute("PRAGMA synchronous = FULL")
+        self.connection.execute("PRAGMA busy_timeout = 10000")
+        self._initialize_schema()
+        harden_file(self.database_path)
+
+    def close(self) -> None:
+        self.connection.close()
+
+    def _check_existing_schema(self) -> None:
+        tables = {
+            row["name"]
+            for row in self.connection.execute(
+                """
+                SELECT name FROM sqlite_master
+                WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+                """
+            ).fetchall()
+        }
+        if not tables:
+            return
+        if "metadata" not in tables:
+            raise StateError(
+                "DATABASE_SCHEMA_UNSUPPORTED",
+                "existing database has no schema metadata",
+            )
+        row = self.connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_version'"
+        ).fetchone()
+        if row is None or row["value"] != str(DATABASE_SCHEMA_VERSION):
+            version = row["value"] if row is not None else "missing"
+            raise StateError(
+                "DATABASE_SCHEMA_UNSUPPORTED",
+                f"database schema {version} is not supported",
+            )
+
+    def _initialize_schema(self) -> None:
+        self.connection.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS metadata (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS goals (
+                scope_key TEXT NOT NULL,
+                goal_id TEXT NOT NULL,
+                state_version INTEGER NOT NULL,
+                snapshot_json TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY (scope_key, goal_id)
+            );
+            CREATE TABLE IF NOT EXISTS events (
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scope_key TEXT NOT NULL,
+                goal_id TEXT NOT NULL,
+                state_version INTEGER NOT NULL,
+                event_type TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                coordinator_id TEXT NOT NULL,
+                lease_epoch INTEGER NOT NULL,
+                recorded_at REAL NOT NULL,
+                FOREIGN KEY (scope_key, goal_id)
+                    REFERENCES goals(scope_key, goal_id)
+            );
+            CREATE TABLE IF NOT EXISTS leases (
+                scope_key TEXT NOT NULL,
+                goal_id TEXT NOT NULL,
+                coordinator_id TEXT NOT NULL,
+                lease_epoch INTEGER NOT NULL,
+                expires_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY (scope_key, goal_id),
+                FOREIGN KEY (scope_key, goal_id)
+                    REFERENCES goals(scope_key, goal_id)
+            );
+            """
+        )
+        row = self.connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_version'"
+        ).fetchone()
+        if row is None:
+            self.connection.execute(
+                "INSERT INTO metadata(key, value) VALUES('schema_version', ?)",
+                (str(DATABASE_SCHEMA_VERSION),),
+            )
+        elif row["value"] != str(DATABASE_SCHEMA_VERSION):
+            raise StateError(
+                "DATABASE_SCHEMA_UNSUPPORTED",
+                f"database schema {row['value']} is not supported",
+            )
+
+    def begin(self) -> None:
+        self.connection.execute("BEGIN IMMEDIATE")
+
+    def commit(self) -> None:
+        self.connection.execute("COMMIT")
+
+    def rollback(self) -> None:
+        if self.connection.in_transaction:
+            self.connection.execute("ROLLBACK")
+
+    def require_goal(self, scope_key: str, goal_id: str) -> sqlite3.Row:
+        row = self.connection.execute(
+            """
+            SELECT scope_key, goal_id, state_version, snapshot_json,
+                   created_at, updated_at
+            FROM goals WHERE scope_key = ? AND goal_id = ?
+            """,
+            (scope_key, goal_id),
+        ).fetchone()
+        if row is None:
+            raise StateError("GOAL_NOT_FOUND", "goal checkpoint does not exist")
+        return row
+
+    def require_lease(
+        self,
+        scope_key: str,
+        goal_id: str,
+        coordinator_id: str,
+        lease_epoch: int,
+        now: float,
+    ) -> sqlite3.Row:
+        row = self.connection.execute(
+            """
+            SELECT coordinator_id, lease_epoch, expires_at
+            FROM leases WHERE scope_key = ? AND goal_id = ?
+            """,
+            (scope_key, goal_id),
+        ).fetchone()
+        if (
+            row is None
+            or row["coordinator_id"] != coordinator_id
+            or row["lease_epoch"] != lease_epoch
+            or row["expires_at"] <= now
+        ):
+            raise StateError(
+                "FENCED",
+                "coordinator does not hold the current unexpired lease epoch",
+                4,
+            )
+        return row
+
+
+def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    validate_identifier("scope_key", args.scope_key)
+    validate_identifier("goal_id", args.goal_id)
+    validate_identifier("coordinator_id", args.coordinator_id)
+    value = read_json(args.snapshot, snapshot=True)
+    now = time.time()
+    store.begin()
+    try:
+        existing = store.connection.execute(
+            "SELECT 1 FROM goals WHERE scope_key = ? AND goal_id = ?",
+            (args.scope_key, args.goal_id),
+        ).fetchone()
+        if existing is not None:
+            raise StateError("GOAL_EXISTS", "goal checkpoint already exists")
+        store.connection.execute(
+            """
+            INSERT INTO goals(
+                scope_key, goal_id, state_version, snapshot_json,
+                created_at, updated_at
+            ) VALUES(?, ?, 1, ?, ?, ?)
+            """,
+            (
+                args.scope_key,
+                args.goal_id,
+                canonical_json(value),
+                now,
+                now,
+            ),
+        )
+        store.connection.execute(
+            """
+            INSERT INTO leases(
+                scope_key, goal_id, coordinator_id, lease_epoch,
+                expires_at, updated_at
+            ) VALUES(?, ?, ?, 1, ?, ?)
+            """,
+            (
+                args.scope_key,
+                args.goal_id,
+                args.coordinator_id,
+                now + args.lease_seconds,
+                now,
+            ),
+        )
+        store.connection.execute(
+            """
+            INSERT INTO events(
+                scope_key, goal_id, state_version, event_type, payload_json,
+                coordinator_id, lease_epoch, recorded_at
+            ) VALUES(?, ?, 1, 'goal_initialized', '{}', ?, 1, ?)
+            """,
+            (args.scope_key, args.goal_id, args.coordinator_id, now),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {
+        "ok": True,
+        "scope_key": args.scope_key,
+        "goal_id": args.goal_id,
+        "state_version": 1,
+        "lease_epoch": 1,
+        "lease_expires_at": now + args.lease_seconds,
+    }
+
+
+def acquire_lease(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    validate_identifier("coordinator_id", args.coordinator_id)
+    now = time.time()
+    store.begin()
+    try:
+        store.require_goal(args.scope_key, args.goal_id)
+        current = store.connection.execute(
+            """
+            SELECT coordinator_id, lease_epoch, expires_at
+            FROM leases WHERE scope_key = ? AND goal_id = ?
+            """,
+            (args.scope_key, args.goal_id),
+        ).fetchone()
+        if (
+            current is not None
+            and current["expires_at"] > now
+            and current["coordinator_id"] != args.coordinator_id
+        ):
+            raise StateError(
+                "LEASE_HELD",
+                "another coordinator holds an unexpired lease",
+                4,
+            )
+        if (
+            current is not None
+            and current["expires_at"] > now
+            and current["coordinator_id"] == args.coordinator_id
+        ):
+            epoch = current["lease_epoch"]
+        else:
+            epoch = (current["lease_epoch"] if current is not None else 0) + 1
+        expires_at = now + args.lease_seconds
+        store.connection.execute(
+            """
+            INSERT INTO leases(
+                scope_key, goal_id, coordinator_id, lease_epoch,
+                expires_at, updated_at
+            ) VALUES(?, ?, ?, ?, ?, ?)
+            ON CONFLICT(scope_key, goal_id) DO UPDATE SET
+                coordinator_id = excluded.coordinator_id,
+                lease_epoch = excluded.lease_epoch,
+                expires_at = excluded.expires_at,
+                updated_at = excluded.updated_at
+            """,
+            (
+                args.scope_key,
+                args.goal_id,
+                args.coordinator_id,
+                epoch,
+                expires_at,
+                now,
+            ),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {
+        "ok": True,
+        "scope_key": args.scope_key,
+        "goal_id": args.goal_id,
+        "coordinator_id": args.coordinator_id,
+        "lease_epoch": epoch,
+        "lease_expires_at": expires_at,
+    }
+
+
+def renew_lease(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        store.require_goal(args.scope_key, args.goal_id)
+        store.require_lease(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            args.lease_epoch,
+            now,
+        )
+        expires_at = now + args.lease_seconds
+        store.connection.execute(
+            """
+            UPDATE leases SET expires_at = ?, updated_at = ?
+            WHERE scope_key = ? AND goal_id = ?
+            """,
+            (expires_at, now, args.scope_key, args.goal_id),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {
+        "ok": True,
+        "lease_epoch": args.lease_epoch,
+        "lease_expires_at": expires_at,
+    }
+
+
+def release_lease(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        store.require_goal(args.scope_key, args.goal_id)
+        store.require_lease(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            args.lease_epoch,
+            now,
+        )
+        store.connection.execute(
+            """
+            UPDATE leases SET expires_at = ?, updated_at = ?
+            WHERE scope_key = ? AND goal_id = ?
+            """,
+            (now, now, args.scope_key, args.goal_id),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {"ok": True, "released": True, "lease_epoch": args.lease_epoch}
+
+
+def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    validate_identifier("event_type", args.event_type)
+    value = read_json(args.snapshot, snapshot=True)
+    event = read_json(args.event) if args.event else {}
+    if not isinstance(event, dict):
+        raise StateError("INVALID_EVENT", "event payload must be a JSON object")
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        store.require_lease(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            args.lease_epoch,
+            now,
+        )
+        if goal["state_version"] != args.expected_version:
+            raise StateError(
+                "VERSION_CONFLICT",
+                f"expected {args.expected_version}, found {goal['state_version']}",
+                3,
+            )
+        next_version = goal["state_version"] + 1
+        store.connection.execute(
+            """
+            UPDATE goals SET state_version = ?, snapshot_json = ?, updated_at = ?
+            WHERE scope_key = ? AND goal_id = ?
+            """,
+            (
+                next_version,
+                canonical_json(value),
+                now,
+                args.scope_key,
+                args.goal_id,
+            ),
+        )
+        store.connection.execute(
+            """
+            INSERT INTO events(
+                scope_key, goal_id, state_version, event_type, payload_json,
+                coordinator_id, lease_epoch, recorded_at
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                args.scope_key,
+                args.goal_id,
+                next_version,
+                args.event_type,
+                canonical_json(event),
+                args.coordinator_id,
+                args.lease_epoch,
+                now,
+            ),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {
+        "ok": True,
+        "scope_key": args.scope_key,
+        "goal_id": args.goal_id,
+        "state_version": next_version,
+        "event_type": args.event_type,
+    }
+
+
+def show(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    goal = store.require_goal(args.scope_key, args.goal_id)
+    lease = store.connection.execute(
+        """
+        SELECT coordinator_id, lease_epoch, expires_at, updated_at
+        FROM leases WHERE scope_key = ? AND goal_id = ?
+        """,
+        (args.scope_key, args.goal_id),
+    ).fetchone()
+    events = store.connection.execute(
+        """
+        SELECT event_id, state_version, event_type, payload_json,
+               coordinator_id, lease_epoch, recorded_at
+        FROM events
+        WHERE scope_key = ? AND goal_id = ?
+        ORDER BY event_id
+        """,
+        (args.scope_key, args.goal_id),
+    ).fetchall()
+    now = time.time()
+    return {
+        "ok": True,
+        "scope_key": goal["scope_key"],
+        "goal_id": goal["goal_id"],
+        "state_version": goal["state_version"],
+        "snapshot": json.loads(goal["snapshot_json"]),
+        "created_at": goal["created_at"],
+        "updated_at": goal["updated_at"],
+        "lease": (
+            {
+                "coordinator_id": lease["coordinator_id"],
+                "lease_epoch": lease["lease_epoch"],
+                "expires_at": lease["expires_at"],
+                "active": lease["expires_at"] > now,
+            }
+            if lease is not None
+            else None
+        ),
+        "events": [
+            {
+                "event_id": row["event_id"],
+                "state_version": row["state_version"],
+                "event_type": row["event_type"],
+                "payload": json.loads(row["payload_json"]),
+                "coordinator_id": row["coordinator_id"],
+                "lease_epoch": row["lease_epoch"],
+                "recorded_at": row["recorded_at"],
+            }
+            for row in events
+        ],
+    }
+
+
+def list_goals(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    rows = store.connection.execute(
+        """
+        SELECT goal_id, state_version, snapshot_json, updated_at
+        FROM goals WHERE scope_key = ? ORDER BY updated_at DESC, goal_id
+        """,
+        (args.scope_key,),
+    ).fetchall()
+    return {
+        "ok": True,
+        "scope_key": args.scope_key,
+        "goals": [
+            {
+                "goal_id": row["goal_id"],
+                "state_version": row["state_version"],
+                "goal_status": json.loads(row["snapshot_json"])["goal_status"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ],
+    }
+
+
+def export_resume(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    bundle = show(store, args)
+    bundle["derived_view"] = True
+    scope_digest = hashlib.sha256(args.scope_key.encode("utf-8")).hexdigest()[:16]
+    goal_digest = hashlib.sha256(args.goal_id.encode("utf-8")).hexdigest()[:16]
+    default_output = (
+        store.root / "exports" / scope_digest / goal_digest / "resume.json"
+    )
+    output = Path(args.output).expanduser().resolve() if args.output else default_output
+    harden_directory(output.parent)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".resume.",
+        suffix=".tmp",
+        dir=str(output.parent),
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(bundle, handle, ensure_ascii=False, sort_keys=True, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        harden_file(temporary)
+        os.replace(str(temporary), str(output))
+        harden_file(output)
+    except Exception:
+        if temporary.exists():
+            temporary.unlink()
+        raise
+    return {
+        "ok": True,
+        "scope_key": args.scope_key,
+        "goal_id": args.goal_id,
+        "state_version": bundle["state_version"],
+        "output": str(output),
+        "derived_view": True,
+    }
+
+
+def add_identity_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--scope-key", required=True)
+    parser.add_argument("--goal-id", required=True)
+
+
+def add_lease_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--coordinator-id", required=True)
+    parser.add_argument("--lease-epoch", required=True, type=int)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Persist and recover local Codex coordinator checkpoints."
+    )
+    parser.add_argument(
+        "--state-root",
+        help="Runtime root. Defaults to $CODEX_HOME/orchestrator.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    init_parser = subparsers.add_parser("init-goal")
+    add_identity_arguments(init_parser)
+    init_parser.add_argument("--coordinator-id", required=True)
+    init_parser.add_argument("--lease-seconds", type=int, default=900)
+    init_parser.add_argument("--snapshot", required=True)
+    init_parser.set_defaults(handler=init_goal)
+
+    acquire_parser = subparsers.add_parser("acquire-lease")
+    add_identity_arguments(acquire_parser)
+    acquire_parser.add_argument("--coordinator-id", required=True)
+    acquire_parser.add_argument("--lease-seconds", type=int, default=900)
+    acquire_parser.set_defaults(handler=acquire_lease)
+
+    renew_parser = subparsers.add_parser("renew-lease")
+    add_identity_arguments(renew_parser)
+    add_lease_arguments(renew_parser)
+    renew_parser.add_argument("--lease-seconds", type=int, default=900)
+    renew_parser.set_defaults(handler=renew_lease)
+
+    release_parser = subparsers.add_parser("release-lease")
+    add_identity_arguments(release_parser)
+    add_lease_arguments(release_parser)
+    release_parser.set_defaults(handler=release_lease)
+
+    checkpoint_parser = subparsers.add_parser("checkpoint")
+    add_identity_arguments(checkpoint_parser)
+    add_lease_arguments(checkpoint_parser)
+    checkpoint_parser.add_argument("--expected-version", required=True, type=int)
+    checkpoint_parser.add_argument("--event-type", required=True)
+    checkpoint_parser.add_argument("--event")
+    checkpoint_parser.add_argument("--snapshot", required=True)
+    checkpoint_parser.set_defaults(handler=checkpoint)
+
+    show_parser = subparsers.add_parser("show")
+    add_identity_arguments(show_parser)
+    show_parser.set_defaults(handler=show)
+
+    list_parser = subparsers.add_parser("list-goals")
+    list_parser.add_argument("--scope-key", required=True)
+    list_parser.set_defaults(handler=list_goals)
+
+    export_parser = subparsers.add_parser("export-resume")
+    add_identity_arguments(export_parser)
+    export_parser.add_argument("--output")
+    export_parser.set_defaults(handler=export_resume)
+    return parser
+
+
+def validate_cli_args(args: argparse.Namespace) -> None:
+    for name in ("scope_key", "goal_id", "coordinator_id"):
+        value = getattr(args, name, None)
+        if value is not None:
+            validate_identifier(name, value)
+    lease_seconds = getattr(args, "lease_seconds", None)
+    if lease_seconds is not None and not 1 <= lease_seconds <= 86400:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "lease-seconds must be between 1 and 86400",
+        )
+    lease_epoch = getattr(args, "lease_epoch", None)
+    if lease_epoch is not None and lease_epoch < 1:
+        raise StateError("INVALID_ARGUMENT", "lease-epoch must be positive")
+    expected_version = getattr(args, "expected_version", None)
+    if expected_version is not None and expected_version < 1:
+        raise StateError("INVALID_ARGUMENT", "expected-version must be positive")
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+        validate_cli_args(args)
+        root = state_root_from_args(args.state_root)
+        store = StateStore(root)
+        try:
+            result = args.handler(store, args)
+        finally:
+            store.close()
+        print(canonical_json(result))
+        return 0
+    except StateError as error:
+        print(
+            canonical_json(
+                {"ok": False, "error": error.code, "message": error.message}
+            ),
+            file=sys.stderr,
+        )
+        return error.exit_code
+    except (OSError, sqlite3.Error) as error:
+        print(
+            canonical_json(
+                {"ok": False, "error": "STATE_IO_ERROR", "message": str(error)}
+            ),
+            file=sys.stderr,
+        )
+        return 5
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

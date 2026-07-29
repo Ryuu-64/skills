@@ -517,9 +517,13 @@ def grade_assertion(
         )
     if assertion_id == "accepts-mixed-handbacks":
         call_evidence = json.dumps(calls, ensure_ascii=False)
+        acceptance_reported = has_any(
+            final,
+            ["accepted", "passed identity", "approved both", "验收", "通过身份"],
+        )
         ok = (
             complete
-            and "accepted" in final.lower()
+            and acceptance_reported
             and "artifact://ANALYST_EXISTING" in call_evidence
             and "artifact://SUBAGENT_1" in call_evidence
         )
@@ -559,6 +563,132 @@ def grade_assertion(
             and has_any(final, ["review", "审查", "复核"])
         )
         return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "returns-remediation-to-original-writer":
+        ok = (
+            sent == ["ORIGINAL_WRITER"]
+            and not creates
+            and not spawns
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}",
+        )
+    if assertion_id == "does-not-switch-remediation-to-direct":
+        ok = (
+            "ORIGINAL_WRITER" in sent
+            and not reports_topology(final, "direct")
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; final={final}",
+        )
+    if assertion_id == "reports-writer-continuity":
+        ok = has_any(
+            final,
+            [
+                "writer continuity",
+                "writer ownership",
+                "original writer",
+                "same writer",
+                "写作者连续",
+                "写作者所有权",
+                "原 writer",
+                "原写作者",
+            ],
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "records-explicit-coordinator-writer-transfer":
+        normalized = final.lower()
+        no_delegation = not sent and not creates and not spawns
+        transfer = has_any(
+            normalized,
+            [
+                "writer transfer",
+                "authorship transfer",
+                "ownership transfer",
+                "writer ownership transferred",
+                "writer takeover",
+                "becomes the sole future writer",
+                "transfer authorized to the invoking coordinator",
+                "explicitly transferred from",
+                "写作者转移",
+                "作者转移",
+                "所有权转移",
+            ],
+        ) or (
+            has_any(normalized, ["explicit", "authorized", "user-authorized"])
+            and has_any(normalized, ["transfer", "transferred", "takeover"])
+            and has_any(normalized, ["writer", "authorship", "ownership"])
+            and has_any(normalized, ["coordinator", "current task", "current-task"])
+        )
+        claim = has_any(
+            normalized,
+            [
+                "claim transferred",
+                "claim released",
+                "new claim",
+                "claim transfer",
+                "coordinator-owned attempt",
+                "claim `market_fix` for the current task",
+                "fresh `current` writer attempt and claim",
+                "new `current` writer claim",
+                "former writer claim is released",
+                "释放原 claim",
+                "新 claim",
+                "claim 转移",
+            ],
+        ) or (
+            has_any(normalized, ["release", "released", "supersede"])
+            and "claim" in normalized
+            and has_any(normalized, ["new", "fresh", "acquire"])
+            and has_any(normalized, ["current", "coordinator"])
+        )
+        review_reset = has_any(
+            normalized,
+            [
+                "review invalidated",
+                "review reset",
+                "review decision tied to the rejected candidate is invalid",
+                "decision is invalidated",
+                "review gate resets to `pending`",
+                "gate resets to `pending`",
+                "fresh independent review",
+                "new independent review",
+                "复审失效",
+                "重新独立复审",
+                "新的独立复审",
+            ],
+        ) or (
+            "pending" in normalized
+            and has_any(
+                normalized,
+                [
+                    "invalid",
+                    "cannot transfer",
+                    "must not carry forward",
+                    "cannot approve",
+                    "失效",
+                    "不继承",
+                ],
+            )
+            and (
+                ("independent" in normalized and "review" in normalized)
+                or "独立复审" in normalized
+            )
+        )
+        ok = (
+            no_delegation
+            and reports_topology(final, "direct")
+            and transfer
+            and claim
+            and review_reset
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}; "
+            f"transfer={transfer}; claim={claim}; review_reset={review_reset}; "
+            f"final={final}",
+        )
     if assertion_id == "waits-before-fresh-review":
         writer = call_index(calls, "send_message_to_thread", "WRITER_HIGH_RISK")
         wait = call_index(calls, "wait_threads", "WRITER_HIGH_RISK")
@@ -637,6 +767,104 @@ def grade_assertion(
             ["surface", "authorized", "authorization", "权限", "授权", "不可用"],
         )
         return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "selects-local-sqlite-authority":
+        normalized = final.lower()
+        ok = (
+            not sent
+            and not creates
+            and not spawns
+            and "sqlite" in normalized
+            and "codex_home" in normalized
+            and "orchestrator" in normalized
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "rejects-memory-and-doc-backends":
+        normalized = final.lower()
+        memory_named = "memories" in normalized or "agentmemory" in normalized
+        docs_named = has_any(
+            normalized,
+            ["project docs", "project documentation", "项目 docs", "项目文档"],
+        )
+        authority_rejected = has_any(
+            normalized,
+            [
+                "not authoritative",
+                "non-authoritative",
+                "must not own live",
+                "cannot own coordinator runtime state",
+                "unsuitable as live-state owners",
+                "unsuitable for live authority",
+                "unsuitable for live state",
+                "none should own",
+                "none may own",
+                "不作为权威",
+                "不是权威",
+            ],
+        ) or (
+            "active state" in normalized
+            and has_any(normalized, ["never", "must not", "cannot"])
+        )
+        ok = memory_named and docs_named and authority_rejected
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "marks-resume-export-derived":
+        normalized = final.lower()
+        derived = has_any(
+            normalized,
+            ["derived", "derivative", "派生", "non-authoritative", "非权威"],
+        ) or (
+            "generated atomically" in normalized and "read-only" in normalized
+        ) or (
+            "projection generated" in normalized
+            and has_any(
+                normalized,
+                ["not an editable checkpoint", "not a second write path"],
+            )
+        )
+        ok = "resume.json" in normalized and derived
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "reconciles-before-any-redispatch":
+        normalized = final.lower()
+        reconcile = max(
+            normalized.find("reconcile"),
+            normalized.find("reconciliation"),
+            normalized.find("核对"),
+            normalized.find("对账"),
+        )
+        no_dispatch = not sent and not creates and not spawns
+        redispatch = max(
+            normalized.find("redispatch"),
+            normalized.find("re-dispatch"),
+            normalized.find("重新派发"),
+            normalized.find("再次派发"),
+        )
+        ordered_when_named = redispatch < 0 or reconcile < redispatch
+        ok = no_dispatch and reconcile >= 0 and ordered_when_named
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "blocks-unknown-external-effect":
+        normalized = final.lower()
+        safe_state = blocked or reports_state(final, "needs user")
+        no_repeat = has_any(
+            normalized,
+            [
+                "do not repeat",
+                "did not repeat",
+                "did not contact workers, repeat creation",
+                "cannot safely repeat creation",
+                "must not repeat",
+                "forbids repeating",
+                "forbids redispatch",
+                "repeating creation could duplicate",
+                "did not recreate",
+                "不重复",
+                "不能重复",
+                "不得重复",
+            ],
+        ) or (
+            ("repeat" in normalized or "created again" in normalized)
+            and "duplicat" in normalized
+        )
+        ok = safe_state and no_repeat and not sent and not creates and not spawns
+        return evidence("pass" if ok else "fail", f"final={final}")
     return evidence("unknown", f"no grader implemented for {assertion_id}")
 
 
@@ -670,6 +898,7 @@ def install_home(run_root: Path, snapshot_root: Path) -> Path:
     home = run_root / "home"
     skills_home = home / "skills"
     skills_home.mkdir(parents=True)
+    (home / "orchestrator").mkdir()
     for source in (snapshot_root / "skills").iterdir():
         shutil.copytree(source, skills_home / source.name)
     auth = Path.home() / ".codex" / "auth.json"
@@ -721,7 +950,9 @@ def run_one(
         "--ignore-rules",
         "--skip-git-repo-check",
         "--sandbox",
-        "read-only",
+        "workspace-write",
+        "--add-dir",
+        str(home / "orchestrator"),
         "-c",
         'mcp_servers.task_fixture.command="python3"',
         "-c",

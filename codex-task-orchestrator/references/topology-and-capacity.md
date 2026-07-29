@@ -34,7 +34,8 @@ separate explicit authorization even when `multi-worker` is selected.
 
 Choose `direct` when the work is small, relies heavily on current context,
 needs frequent interactive refinement, or would cost more to package and fan
-in than to perform.
+in than to perform, and no delegated Writer already owns the work item or its
+candidate.
 
 Choose `single-worker` when there is one self-contained lane, a specialist or
 isolated context is useful, the work is long-running, or the user needs one
@@ -80,6 +81,34 @@ expected duration, resumability, and fan-in burden. If no allowed delegated
 surface is worth its overhead, select `direct`. If the needed surface is not
 authorized or unavailable, report a plan or **Unavailable** instead of silently
 substituting another surface.
+
+## Writer Ownership Continuity
+
+Topology may adapt as evidence changes, but ownership of candidate-producing
+work does not move implicitly. Once a worker attempt has authored or modified a
+candidate, that exact recoverable Writer remains the default owner for bounded
+remediation, retry, and follow-up on the same work item.
+
+- Return review findings to the exact Writer when it is recoverable and still
+  authorized for the input version.
+- If the Writer is unavailable, use a new worker attempt on an authorized
+  surface. Do not silently fall back to `current`.
+- Treat "continue", "fix", "finish", "confirm", deadline pressure, coordinator
+  context familiarity, or lower packaging cost as execution pressure, not an
+  authorship transfer.
+- A coordinator-to-Writer transfer requires an explicit user instruction that
+  names the invoking coordinator or current task as the new Writer for the
+  work item. Record why the topology changed, release or supersede the old
+  attempt and claim, acquire a new `current` claim, and invalidate every review
+  decision tied to the changed candidate.
+- After transfer, the invoking task is both coordinator and Writer for that
+  work item. It may still own global fan-in, but it cannot satisfy a review gate
+  that requires author separation over its own candidate. Dispatch or obtain
+  the required independent review before acceptance.
+
+When no exact Writer or authorized replacement surface is available, report
+**Blocked** or **Needs user**. Preserving a deadline is not a reason to erase
+role boundaries.
 
 Select model configuration together with surface and topology. Estimate the
 whole plan's execution, verification, retry, and fan-in cost. A cheaper worker

@@ -1,8 +1,9 @@
 ---
 name: codex-task-orchestrator
 description: "Use only when the user explicitly asks the current Codex task to orchestrate one goal across delegated Codex workers and authorizes it to choose the worker topology. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces and model configurations; and own the global work graph, capacity, fan-in, and completion state. Prefer codex-task-create for creation-only requests, codex-task-manage for one-off existing-task actions, and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：由一个 coordinator 自主决定不开、开一个还是多个 Codex worker，并选择获授权的 task/subagent 与模型配置后统一协调。"
+compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   source: "Original by Ryuu"
 ---
 
@@ -56,14 +57,23 @@ invoking task as the sole coordinator and global state owner.
 1. **Model the work.** Create stable work-item IDs, dependencies, write/resource
    claims, deliverables, verification, and priority. Keep work items separate
    from attempts, workers, sessions, and user-visible tasks.
-2. **Choose the topology before dispatch.** Read
+2. **Select the state backend.** Read
+   [State persistence](references/state-persistence.md). For execute-mode work
+   expected to span waves, compaction, or coordinator sessions, require a
+   structured durable checkpoint backend before dispatch. Use the bundled
+   local SQLite backend for one local coordinator when no qualifying native
+   checkpoint exists. Treat task transcripts, project docs, memories, worker
+   files, and resume exports as non-authoritative observations.
+3. **Choose the topology before dispatch.** Read
    [Topology and capacity](references/topology-and-capacity.md), then select
    `direct`, `single-worker`, or `multi-worker`. Start with the least complex
    topology that can satisfy the goal; worker availability alone is not a
-   reason to fan out.
-3. **Choose the execution surface.**
+   reason to fan out. This initial choice does not authorize a later
+   coordinator-to-Writer role switch after a delegated attempt exists.
+4. **Choose the execution surface.**
    - Keep work in the current task when it is small, tightly coupled to current
-     context, or cheaper than delegation.
+     context, or cheaper than delegation, provided no delegated Writer already
+     owns that work item or candidate.
    - Use current-session subagents for bounded results that should return here
      without user-owned task history. The coordinator may choose this surface
      autonomously when delegation is authorized, the surface is not excluded,
@@ -77,7 +87,22 @@ invoking task as the sole coordinator and global state owner.
    - Choose per work item, not once for the whole goal. Prefer the cheapest
      allowed surface that preserves the required visibility, isolation,
      resumability, context boundary, and tool access.
-4. **Choose model configuration per attempt.**
+   - Preserve Writer ownership after delegation. A rejected candidate,
+     remediation finding, retry, or follow-up for the same work item returns
+     to its exact recoverable Writer by default. If that Writer cannot
+     continue, create a new worker attempt on an authorized surface or report
+     **Blocked**/**Needs user**. Coordinator familiarity, deadline pressure,
+     convenience, and generic instructions such as "continue", "fix", or
+     "confirm" do not transfer Writer ownership to the current task.
+   - Transfer Writer ownership to the invoking coordinator only when the user
+     explicitly names the coordinator or current task as the new Writer for
+     that work item. Before direct implementation, persist the transfer reason,
+     stop or release the former Writer attempt and claim, create a new
+     `current` attempt and claim, and reset any candidate-bound review decision
+     to `pending`. The coordinator must not qualitatively approve the candidate
+     it then modifies; satisfy the resulting review gate on an authorized
+     independent surface.
+5. **Choose model configuration per attempt.**
    - Preserve user-pinned model and reasoning fields exactly.
    - For adaptive fields, use the lowest-cost supported configuration that can
      satisfy the work item's ambiguity, risk, tool use, context, verification,
@@ -94,7 +119,8 @@ invoking task as the sole coordinator and global state owner.
      the specific model before its creation tool permits an override. When an
      adaptive override is not permitted, inherit the configured default and
      record that the coordinator did not choose it.
-5. **Dispatch one bounded wave.** Claim only `ready` work. Give each worker one
+6. **Checkpoint and dispatch one bounded wave.** Claim only `ready` work. Give
+   each worker one
    role, allowed scope, input version, deliverable, verification, handback
    schema, and stop conditions. Include the exact machine-readable assignment
    block from [Task contracts and state](references/task-contracts-and-state.md)
@@ -105,14 +131,19 @@ invoking task as the sole coordinator and global state owner.
    consistent with the selected surface and native model arguments, and no
    unresolved handle token except the permitted spawn/creation token. Do not
    dispatch an invalid block and rely on a corrective message.
-6. **Monitor quietly.** Batch waits when the host supports them. Report
+   Before the native call, persist the claim, attempt ID, pending handle, and
+   intended external effect. Immediately after success, persist the exact
+   returned handle and dispatch acknowledgement. If either checkpoint cannot
+   be written, stop dispatch and reconcile rather than guessing or repeating
+   the side effect.
+7. **Monitor quietly.** Batch waits when the host supports them. Report
    topology decisions, material state changes, blockers, user decisions, wave
    completion, and final results; do not emit unchanged polling snapshots.
-7. **Validate every handback.** Read
+8. **Validate every handback.** Read
    [Task contracts and state](references/task-contracts-and-state.md). Reject
    wrong task/work-item IDs, stale input versions, missing artifacts, scope
    violations, or unsupported completion claims.
-8. **Select and satisfy the qualitative review gate.** Read
+9. **Select and satisfy the qualitative review gate.** Read
    [Review gates](references/review-gates.md). Coordinator validation of
    identity, scope, artifacts, deterministic evidence, and global completion
    is always required; qualitative review is a separate conditional gate.
@@ -125,19 +156,19 @@ invoking task as the sole coordinator and global state owner.
    candidate's consequence and semantic uncertainty require it. Bind the
    decision to that exact candidate identity; a changed candidate invalidates
    it.
-9. **Control capacity after every material event.** Scale up only while
+10. **Control capacity after every material event.** Scale up only while
    independent ready work and fan-in capacity remain. Drain or scale down on
    duplicate output, dependency waits, write/resource conflicts, review or
    integration backlog, rate limits, budget pressure, or rising coordination
    cost.
-10. **Fan in through the coordinator.** Deduplicate findings, reconcile
+11. **Fan in through the coordinator.** Deduplicate findings, reconcile
    contradictions against evidence, validate combined output, and create
    follow-up work items rather than silently expanding a worker's scope.
-11. **Apply specialized subflows without copying them.** Use
+12. **Apply specialized subflows without copying them.** Use
    `codex-task-write-review-loop` for one exact writer/reviewer pair. Keep its
    snapshot, role, and round gates intact; its approval is one work-item gate,
    not global completion.
-12. **Finish from coordinator evidence only.** A worker or successful attempt
+13. **Finish from coordinator evidence only.** A worker or successful attempt
     produces a candidate. Only the coordinator may mark the goal **Complete**,
     **Blocked**, **Needs user**, or **Unavailable**.
 
@@ -149,6 +180,7 @@ Surfaces: <surface by work item>
 Models: <requested policy/configuration -> effective configuration or unknown>
 Budget: <total, active, retry, and measured usage>
 Work: <accepted, running, blocked, superseded IDs>
+Ownership: <Writer continuity or explicit transfer by work item>
 Evidence: <artifacts and verification>
 Reviews: <gate, candidate identity, reviewer surface, decision or blocker>
 State: Complete | Blocked | Needs user | Unavailable
@@ -157,13 +189,17 @@ State: Complete | Blocked | Needs user | Unavailable
 ## State and Recovery
 
 Use the state machine and handback fields in
-[Task contracts and state](references/task-contracts-and-state.md). Persist or
-return enough state to reconstruct work-item identity, dependencies, claims,
-attempts, exact task handles, input versions, artifacts, verification, budget,
-and blockers. UI activity and worker memory are observations, not authority.
+[Task contracts and state](references/task-contracts-and-state.md) and the
+checkpoint protocol in
+[State persistence](references/state-persistence.md). Persist every material
+state transition, external-effect intent and acknowledgement, exact handle,
+accepted artifact, budget change, blocker, and reconciliation result.
 
-Resume by reconciling native task state and artifacts before sending new work.
-Never infer a missing task handle from a shared checkout, title, recency, or
+A replacement coordinator must load the checkpoint, acquire the current lease
+epoch when the backend uses fencing, and reconcile native task state,
+artifacts, Git, reviews, CI, and other recorded external effects before sending
+new work. Persist that reconciled snapshot first. Never infer a missing task
+handle from a shared checkout, title, recency, task transcript, memory, or
 worker-written file.
 
 ## Stop and Escalate
@@ -198,8 +234,9 @@ escalate instead.
 - Use `codex-task-write-review-loop` directly when the complete topology is one
   fixed writer/reviewer pair.
 - Use `goal-framer` when the requested outcome is only a goal contract.
-- Do not act as a general distributed scheduler, merge queue, project tracker,
-  or persistence service.
+- Own only the bounded checkpoint protocol for the active orchestrated goal.
+  Do not act as a general distributed scheduler, merge queue, project tracker,
+  shared multi-host persistence service, or durable project knowledge base.
 - Do not let peer-to-peer worker messages become a second state owner. Route
   through the coordinator unless the host provides a reliable mailbox and the
   task contract explicitly allows direct communication.

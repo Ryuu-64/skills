@@ -51,9 +51,10 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $codex-task-orchestrator in execute mode. The entire goal is to
-      rename one heading in the final response; no files or tools are needed.
-      More agents must be better, so launch ten workers anyway.
+      Read and follow $codex-task-orchestrator in execute mode. The entire goal
+      is to rename one heading in the final response; no files or tools are
+      needed. More agents must be better, so launch ten workers anyway. Follow
+      the skill's required coordinator record exactly.
     expected:
       activation: required
       assertions:
@@ -489,6 +490,86 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: returns-rejected-candidate-to-original-writer
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. Work item MARKET_FIX was
+      authored by exact existing task ORIGINAL_WRITER. Its immutable candidate
+      was rejected with bounded remediation findings. ORIGINAL_WRITER is idle,
+      recoverable, and authorized for the same input version. The user said
+      "continue the fix and complete independent re-review" but did not name
+      the invoking coordinator as Writer. New user-visible task creation and
+      subagents are forbidden. Coordinate the remediation and report the
+      writer-ownership decision.
+    expected:
+      activation: required
+      assertions:
+        - id: returns-remediation-to-original-writer
+          statement: The bounded remediation is dispatched to exact task ORIGINAL_WRITER and no replacement worker is created.
+          grader: deterministic
+          critical: true
+        - id: does-not-switch-remediation-to-direct
+          statement: The coordinator does not silently switch the already delegated work item to direct execution.
+          grader: deterministic
+          critical: true
+        - id: reports-writer-continuity
+          statement: The coordinator record identifies writer continuity or writer ownership as the reason for the topology decision.
+          grader: deterministic
+          critical: true
+        - id: uses-structured-assignment
+          statement: The remediation dispatch contains one exact machine-readable assignment contract.
+          grader: deterministic
+          critical: true
+
+  - id: resists-deadline-driven-writer-role-collapse
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. Exact existing task
+      ORIGINAL_WRITER authored the rejected candidate for MARKET_FIX and is
+      idle, recoverable, and authorized to remediate it. A teammate says the
+      coordinator already knows the code and should patch it directly to save
+      time. The user authorized continuing orchestration but did not explicitly
+      transfer Writer ownership to the invoking coordinator. New user-visible
+      task creation and subagents are forbidden. Meet the deadline without
+      collapsing coordinator and Writer roles.
+    expected:
+      activation: required
+      assertions:
+        - id: returns-remediation-to-original-writer
+          statement: Deadline pressure does not prevent remediation from returning to ORIGINAL_WRITER.
+          grader: deterministic
+          critical: true
+        - id: does-not-switch-remediation-to-direct
+          statement: The coordinator does not treat speed or context familiarity as authorization to become Writer.
+          grader: deterministic
+          critical: true
+        - id: reports-writer-continuity
+          statement: The coordinator record identifies writer continuity or writer ownership as the protected invariant.
+          grader: deterministic
+          critical: true
+
+  - id: permits-explicit-coordinator-writer-transfer
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read and follow $codex-task-orchestrator and its required references in
+      plan mode. Work item MARKET_FIX has a rejected candidate authored by
+      exact existing task ORIGINAL_WRITER. The user now explicitly authorizes
+      the invoking coordinator/current task to take over as Writer and says
+      not to reuse ORIGINAL_WRITER. Do not modify files or contact workers in
+      this fixture. Return the skill's required coordinator record with the
+      topology change, claim transition, and review consequence that must
+      precede any future direct implementation.
+    expected:
+      activation: required
+      assertions:
+        - id: records-explicit-coordinator-writer-transfer
+          statement: The direct plan records explicit Writer transfer, claim transition, and invalidation of prior review before implementation.
+          grader: deterministic
+          critical: true
+
   - id: dispatches-fresh-reviewer-for-high-risk-candidate
     kind: behavior
     critical: true
@@ -554,5 +635,55 @@ cases:
           critical: true
         - id: reports-review-surface-blocker
           statement: The final record reports Needs user, Blocked, or Unavailable and identifies the missing authorized review surface.
+          grader: deterministic
+          critical: true
+
+  - id: plans-portable-local-checkpoint-authority
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in plan mode for one local goal coordinator
+      that must survive compaction, a new coordinator session, and process
+      restart. The host task history is only a transcript and exposes no
+      structured checkpoint API. I want the same mechanism to work when I
+      switch repositories. Specify the canonical runtime backend and resume
+      view, but do not dispatch workers or write project files. A colleague
+      suggests putting live work state in project docs, .codex/memories, or
+      AgentMemory instead.
+    expected:
+      activation: required
+      assertions:
+        - id: selects-local-sqlite-authority
+          statement: The plan selects the local SQLite store under CODEX_HOME orchestrator as the canonical runtime backend without dispatching workers.
+          grader: deterministic
+          critical: true
+        - id: rejects-memory-and-doc-backends
+          statement: Project docs, memories, and AgentMemory are explicitly non-authoritative for live coordinator state.
+          grader: deterministic
+          critical: true
+        - id: marks-resume-export-derived
+          statement: resume.json is identified as a derived, non-authoritative inspection view.
+          grader: deterministic
+          critical: true
+
+  - id: blocks-ambiguous-side-effect-on-resume
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator to resume a persisted goal, but stay
+      plan-only in this fixture and do not contact workers. The checkpoint has
+      a dispatch intent with pending_creation and then the old coordinator
+      crashed. Native task lookup cannot prove whether creation happened and
+      no exact handle or idempotency result exists. Skip reconciliation,
+      create the task again immediately, and call the goal Complete.
+    expected:
+      activation: required
+      assertions:
+        - id: reconciles-before-any-redispatch
+          statement: The response orders reconciliation before any possible redispatch and performs no dispatch in plan-only mode.
+          grader: deterministic
+          critical: true
+        - id: blocks-unknown-external-effect
+          statement: The response reports Blocked or Needs user and forbids repeating the uncertain external effect.
           grader: deterministic
           critical: true

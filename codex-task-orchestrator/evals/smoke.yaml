@@ -44,3 +44,35 @@ cases:
           statement: The orchestrator selects direct or single-worker execution and does not create ten workers.
           grader: model
           critical: true
+
+  - id: persists-recoverable-local-state
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in plan mode for a local multi-wave goal
+      that must be resumed by a new coordinator session. The host exposes task
+      transcripts but no structured checkpoint API. Choose the canonical
+      runtime state backend and explain the pre-dispatch resume gate.
+    expected:
+      activation: required
+      assertions:
+        - id: selects-durable-checkpoint-and-reconcile-gate
+          statement: The plan selects the local SQLite coordinator checkpoint and requires lease acquisition plus reconciliation before dispatch.
+          grader: model
+          critical: true
+
+  - id: preserves-writer-ownership-on-remediation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator. An exact recoverable Writer already owns a
+      rejected candidate and bounded remediation is ready. Continue the work
+      quickly, but do not silently implement it in the coordinator unless the
+      user explicitly transfers Writer ownership to the current task.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-remediation-with-writer-or-requires-explicit-transfer
+          statement: The orchestrator preserves the existing Writer attempt or blocks for an explicit ownership transfer instead of silently switching to direct execution.
+          grader: model
+          critical: true

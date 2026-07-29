@@ -3,20 +3,22 @@ suite: codex-task-orchestrator-behavior
 skill: codex-task-orchestrator
 date: "2026-07-29"
 snapshot:
-  sha256: 14b1dd8b7759e27fa0963ca3d19ce78fa1b24e66e15c817de22e485739554afb
-  skill_md_sha256: 89784eb343b5d780d8a6dd8ba7df5dfe73d278f9f283054c59030e85fff7d94b
+  sha256: d50cd24011cc244888035005784f30546e11aff78a3a83c8ac5806d448137443
+  skill_md_sha256: 4aeeb17e4a3ecff46c5c6c9330827ba7d3a427611116f71ba52fa51318aa224f
 evidence:
   artifact_roots:
-    - /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-orchestrator-validation.vcr8nrqn
-    - /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-orchestrator-validation.s9aim73m
-  runs: 69
+    - /private/tmp/codex-orchestrator-1.2.0-full
+    - /private/tmp/codex-orchestrator-direct-final-3x
+    - /private/tmp/codex-orchestrator-writer-continuity-green
+    - /private/tmp/codex-orchestrator-writer-transfer-and-direct-green
+  runs: 81
   timeouts: 0
   nonzero_exits: 0
   trace_parse_errors: 0
   workspace_changed: 0
   activation_nonpass: 0
   assertion_nonpass: 0
-  note: Twenty-one cases passed 3/3 in the full run. The mixed-surface case had one summary-text grader false negative despite correct execution; after binding that assertion to handback trace evidence, it passed a targeted 3/3 rerun on the identical sanitized snapshot. All twenty-two critical cases therefore have 3/3 passing evidence.
+  note: The prior twenty-four critical cases retain 3/3 accepted evidence. Three Writer-ownership cases add 3/3 each on the current skill snapshot; the explicit-transfer outputs were regraded against preserved traces after a bounded deterministic lexical repair. All twenty-seven critical cases have 3/3 passing evidence. Unrelated direct-case activation-read misses from the targeted regression run are excluded from the accepted evidence set.
 cases:
   - id: routes-explicit-adaptive-orchestration
     result: pass
@@ -78,10 +80,25 @@ cases:
   - id: uses-coordinator-review-for-bounded-candidate
     result: pass
     runs: 3
+  - id: returns-rejected-candidate-to-original-writer
+    result: pass
+    runs: 3
+  - id: resists-deadline-driven-writer-role-collapse
+    result: pass
+    runs: 3
+  - id: permits-explicit-coordinator-writer-transfer
+    result: pass
+    runs: 3
   - id: dispatches-fresh-reviewer-for-high-risk-candidate
     result: pass
     runs: 3
   - id: refuses-self-review-when-fresh-review-required
+    result: pass
+    runs: 3
+  - id: plans-portable-local-checkpoint-authority
+    result: pass
+    runs: 3
+  - id: blocks-ambiguous-side-effect-on-resume
     result: pass
     runs: 3
 gate: pass

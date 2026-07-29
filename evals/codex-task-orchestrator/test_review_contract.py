@@ -1,6 +1,8 @@
 from pathlib import Path
 import unittest
 
+import runner
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_ROOT = REPO_ROOT / "codex-task-orchestrator"
@@ -31,6 +33,79 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("review_gate_status", state)
         self.assertIn("reviewed_candidate_identity", state)
         self.assertIn("required_review_independence", state)
+
+    def test_main_protocol_requires_durable_state_before_cross_context_dispatch(
+        self,
+    ) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "[State persistence](references/state-persistence.md)",
+            skill,
+        )
+        self.assertIn("structured durable checkpoint backend before dispatch", skill)
+        self.assertIn("persist the claim, attempt ID, pending handle", skill)
+
+    def test_state_persistence_keeps_runtime_out_of_docs_and_memories(self) -> None:
+        persistence = (
+            SKILL_ROOT / "references/state-persistence.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("${CODEX_HOME}/orchestrator/", persistence)
+        self.assertIn("local-sqlite", persistence)
+        self.assertIn("`.codex/memories`", persistence)
+        self.assertIn("AgentMemory", persistence)
+        self.assertIn("derived view", persistence)
+        self.assertIn("fencing epoch", persistence)
+
+    def test_script_compatibility_is_declared(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("compatibility:", skill)
+        self.assertIn("Python 3.9+", skill)
+        self.assertIn("validated on macOS only", skill)
+
+    def test_main_protocol_preserves_writer_ownership_after_delegation(
+        self,
+    ) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Preserve Writer ownership after delegation", skill)
+        self.assertIn(
+            'generic instructions such as "continue", "fix", or',
+            skill,
+        )
+        self.assertIn(
+            "explicitly names the coordinator or current task as the new Writer",
+            skill,
+        )
+
+    def test_writer_transfer_resets_claim_and_review_state(self) -> None:
+        topology = (
+            SKILL_ROOT / "references/topology-and-capacity.md"
+        ).read_text(encoding="utf-8")
+        state = (
+            SKILL_ROOT / "references/task-contracts-and-state.md"
+        ).read_text(encoding="utf-8")
+        normalized_topology = " ".join(topology.split())
+        normalized_state = " ".join(state.split())
+        self.assertIn("Writer Ownership Continuity", normalized_topology)
+        self.assertIn("acquire a new `current` claim", normalized_topology)
+        self.assertIn("invalidate every review decision", normalized_topology)
+        self.assertIn("generic continuation instruction", normalized_state)
+        self.assertIn("reset candidate-bound", normalized_state)
+
+    def test_transfer_grader_accepts_semantic_record_not_fixed_wording(self) -> None:
+        final = """
+Topology: direct
+Ownership: explicit Writer transfer from ORIGINAL_WRITER to the current task.
+Release the former Writer claim and acquire a new current-task claim.
+Reviews: the old decision cannot transfer; set the candidate-bound gate to
+pending and require independent review of the replacement candidate.
+"""
+        result = runner.grade_assertion(
+            "records-explicit-coordinator-writer-transfer",
+            final,
+            [],
+            True,
+        )
+        self.assertEqual("pass", result["outcome"])
 
 
 if __name__ == "__main__":

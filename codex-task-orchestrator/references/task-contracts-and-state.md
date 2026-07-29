@@ -79,6 +79,7 @@ Track attempt state separately:
 
 ```text
 attempt_id, work_item_id, worker_id, task_handle, surface
+role_owner, ownership_source, ownership_transfer_reason
 model_policy, requested_model, requested_reasoning_effort
 effective_model, effective_reasoning_effort
 started_at, input_version, status, artifact_refs, usage, error
@@ -99,6 +100,14 @@ review_evidence
 
 A successful attempt is not automatically an accepted work item. An accepted
 work item is not automatically a complete goal.
+
+Writer ownership is attempt state, not an inference from who currently has
+context or access to the checkout. After a candidate-producing attempt exists,
+bounded remediation stays with its exact recoverable Writer. A replacement
+worker gets a new attempt and claim. A `current` replacement is allowed only
+after an explicit user instruction names the invoking coordinator/current task
+as the new Writer; persist that authorization and transfer reason before any
+candidate edit.
 
 ## Dispatch Package
 
@@ -207,16 +216,28 @@ Preserve the earliest stable finding ID and link later duplicates.
 
 On resume:
 
-1. Load coordinator-owned work items, claims, attempts, and budget.
-2. Resolve exact user-visible task handles through native task tools.
-3. Compare native task state with artifacts and accepted coordinator state.
-4. Release or replace stale attempts only after deciding whether their side
+1. Load the canonical checkpoint and journal described by the State
+   Persistence reference linked from the main skill.
+2. Acquire the current lease or fencing epoch before writing state.
+3. Resolve exact user-visible task handles through native task tools.
+4. Compare native task state with artifacts and accepted coordinator state.
+5. Reconcile every external-effect intent without an acknowledgement; if its
+   result cannot be identified safely, block instead of repeating it.
+6. Release or replace stale attempts only after deciding whether their side
    effects are known.
-5. Re-check dependencies and input versions before redispatch.
-6. Treat a replacement as a new attempt; do not reuse approval or completion
+7. Re-check dependencies and input versions before redispatch.
+8. Treat a replacement as a new attempt; do not reuse approval or completion
    from the stale attempt.
-7. Reset `review_gate_status` to `pending` when the candidate identity changed;
+9. Reset `review_gate_status` to `pending` when the candidate identity changed;
    never carry a decision to a replacement candidate.
+10. Persist the reconciled snapshot before any new dispatch.
+
+For a Writer transfer, additionally persist the old attempt as released,
+failed, blocked, or superseded; release its claim; create the replacement
+attempt with its exact role owner and surface; acquire the new claim; record
+the explicit authorization and transfer reason; and reset candidate-bound
+review state before implementation starts. A generic continuation instruction
+is not transfer authorization.
 
 Never treat UI `completed`, inactivity, a worker's final sentence, or files in a
 shared checkout as sufficient global state.

@@ -1,0 +1,415 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = (
+    REPO_ROOT
+    / "codex-task-orchestrator"
+    / "scripts"
+    / "orchestrator_state.py"
+)
+
+
+def snapshot(**overrides: object) -> dict[str, object]:
+    value: dict[str, object] = {
+        "schema_version": 1,
+        "goal_status": "running",
+        "goal_contract": {
+            "objective": "Ship a recoverable coordinator",
+            "scope": ["skill"],
+            "non_goals": ["project tracker"],
+            "completion_evidence": ["tests"],
+            "stop_conditions": ["authority missing"],
+        },
+        "topology": {
+            "kind": "single-worker",
+            "max_total_workers": 2,
+            "max_active_workers": 1,
+        },
+        "work_items": [],
+        "attempts": [],
+        "claims": [],
+        "external_effects": [],
+        "reviews": [],
+        "budget": {"retry_remaining": 1},
+        "artifacts": [],
+        "blockers": [],
+        "pending_reconciliation": [],
+    }
+    value.update(overrides)
+    return value
+
+
+class StateCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory(prefix="orchestrator state ")
+        self.state_root = Path(self.temp_dir.name) / "状态 root"
+        self.snapshot_path = Path(self.temp_dir.name) / "snapshot.json"
+        self.snapshot_path.write_text(
+            json.dumps(snapshot(), ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def run_cli(
+        self,
+        *args: str,
+        expected_exit: int = 0,
+        env: dict[str, str] | None = None,
+    ) -> dict[str, object]:
+        command = [
+            sys.executable,
+            str(SCRIPT),
+            "--state-root",
+            str(self.state_root),
+            *args,
+        ]
+        result = subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            expected_exit,
+            msg=f"stdout={result.stdout}\nstderr={result.stderr}",
+        )
+        stream = result.stdout if result.stdout.strip() else result.stderr
+        return json.loads(stream)
+
+    def init_goal(
+        self,
+        *,
+        scope_key: str = "repo:ilease",
+        goal_id: str = "GOAL-1",
+        coordinator_id: str = "coord-a",
+    ) -> dict[str, object]:
+        return self.run_cli(
+            "init-goal",
+            "--scope-key",
+            scope_key,
+            "--goal-id",
+            goal_id,
+            "--coordinator-id",
+            coordinator_id,
+            "--lease-seconds",
+            "300",
+            "--snapshot",
+            str(self.snapshot_path),
+        )
+
+    def test_init_show_and_list_are_restart_safe(self) -> None:
+        created = self.init_goal()
+        self.assertEqual(created["state_version"], 1)
+        self.assertEqual(created["lease_epoch"], 1)
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        self.assertEqual(shown["snapshot"]["goal_status"], "running")
+        self.assertEqual(shown["lease"]["coordinator_id"], "coord-a")
+
+        listed = self.run_cli("list-goals", "--scope-key", "repo:ilease")
+        self.assertEqual([item["goal_id"] for item in listed["goals"]], ["GOAL-1"])
+
+        database = self.state_root / "state.sqlite3"
+        self.assertTrue(database.is_file())
+        if os.name == "posix":
+            self.assertEqual(database.stat().st_mode & 0o777, 0o600)
+
+    def test_checkpoint_appends_event_and_rejects_stale_version(self) -> None:
+        self.init_goal()
+        updated_snapshot = snapshot(goal_status="blocked")
+        updated_path = Path(self.temp_dir.name) / "updated.json"
+        updated_path.write_text(json.dumps(updated_snapshot), encoding="utf-8")
+        event_path = Path(self.temp_dir.name) / "event.json"
+        event_path.write_text(
+            json.dumps({"blocker_id": "B-1", "owner": "user"}),
+            encoding="utf-8",
+        )
+
+        updated = self.run_cli(
+            "checkpoint",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--event-type",
+            "blocked",
+            "--event",
+            str(event_path),
+            "--snapshot",
+            str(updated_path),
+        )
+        self.assertEqual(updated["state_version"], 2)
+
+        conflict = self.run_cli(
+            "checkpoint",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--event-type",
+            "stale-write",
+            "--snapshot",
+            str(updated_path),
+            expected_exit=3,
+        )
+        self.assertEqual(conflict["error"], "VERSION_CONFLICT")
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        self.assertEqual(shown["state_version"], 2)
+        self.assertEqual(shown["events"][-1]["event_type"], "blocked")
+
+    def test_lease_takeover_fences_previous_coordinator(self) -> None:
+        self.init_goal()
+        released = self.run_cli(
+            "release-lease",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+        )
+        self.assertTrue(released["released"])
+
+        acquired = self.run_cli(
+            "acquire-lease",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-b",
+            "--lease-seconds",
+            "300",
+        )
+        self.assertEqual(acquired["lease_epoch"], 2)
+
+        fenced = self.run_cli(
+            "checkpoint",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--event-type",
+            "late-write",
+            "--snapshot",
+            str(self.snapshot_path),
+            expected_exit=4,
+        )
+        self.assertEqual(fenced["error"], "FENCED")
+
+    def test_active_lease_blocks_competing_coordinator(self) -> None:
+        self.init_goal()
+        blocked = self.run_cli(
+            "acquire-lease",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-b",
+            "--lease-seconds",
+            "300",
+            expected_exit=4,
+        )
+        self.assertEqual(blocked["error"], "LEASE_HELD")
+
+    def test_unknown_schema_and_sensitive_fields_fail_closed(self) -> None:
+        invalid_path = Path(self.temp_dir.name) / "invalid.json"
+        invalid_path.write_text(
+            json.dumps(snapshot(schema_version=2)),
+            encoding="utf-8",
+        )
+        invalid = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(invalid_path),
+            expected_exit=2,
+        )
+        self.assertEqual(invalid["error"], "INVALID_SNAPSHOT")
+
+        sensitive_path = Path(self.temp_dir.name) / "sensitive.json"
+        sensitive_path.write_text(
+            json.dumps(snapshot(raw_prompt="do not persist this")),
+            encoding="utf-8",
+        )
+        sensitive = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-2",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(sensitive_path),
+            expected_exit=2,
+        )
+        self.assertEqual(sensitive["error"], "INVALID_SNAPSHOT")
+
+    def test_same_goal_id_is_isolated_by_scope(self) -> None:
+        self.init_goal(scope_key="repo:first")
+        self.init_goal(scope_key="repo:second")
+        first = self.run_cli("list-goals", "--scope-key", "repo:first")
+        second = self.run_cli("list-goals", "--scope-key", "repo:second")
+        self.assertEqual(len(first["goals"]), 1)
+        self.assertEqual(len(second["goals"]), 1)
+
+    def test_resume_export_is_a_derived_atomic_view(self) -> None:
+        self.init_goal()
+        exported = self.run_cli(
+            "export-resume",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        output_path = Path(exported["output"])
+        self.assertTrue(output_path.is_file())
+        bundle = json.loads(output_path.read_text(encoding="utf-8"))
+        self.assertEqual(bundle["state_version"], 1)
+        self.assertEqual(bundle["snapshot"]["goal_status"], "running")
+        self.assertTrue(bundle["derived_view"])
+        if os.name == "posix":
+            self.assertEqual(output_path.stat().st_mode & 0o777, 0o600)
+
+    def test_default_root_requires_codex_home(self) -> None:
+        env = os.environ.copy()
+        env.pop("CODEX_HOME", None)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "list-goals",
+                "--scope-key",
+                "repo:ilease",
+            ],
+            cwd=REPO_ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stderr)["error"], "STATE_ROOT_REQUIRED")
+
+    def test_snapshot_can_be_read_from_stdin_without_workspace_helper_file(
+        self,
+    ) -> None:
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--state-root",
+                str(self.state_root),
+                "init-goal",
+                "--scope-key",
+                "repo:stdin",
+                "--goal-id",
+                "GOAL-STDIN",
+                "--coordinator-id",
+                "coord-a",
+                "--snapshot",
+                "-",
+            ],
+            cwd=REPO_ROOT,
+            input=json.dumps(snapshot()),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(json.loads(result.stdout)["state_version"], 1)
+
+    def test_unknown_database_schema_fails_without_creating_current_tables(
+        self,
+    ) -> None:
+        self.state_root.mkdir(parents=True)
+        database = self.state_root / "state.sqlite3"
+        connection = sqlite3.connect(database)
+        connection.execute(
+            "CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO metadata(key, value) VALUES('schema_version', '99')"
+        )
+        connection.commit()
+        connection.close()
+
+        result = self.run_cli(
+            "list-goals",
+            "--scope-key",
+            "repo:ilease",
+            expected_exit=2,
+        )
+        self.assertEqual(result["error"], "DATABASE_SCHEMA_UNSUPPORTED")
+
+        connection = sqlite3.connect(database)
+        tables = {
+            row[0]
+            for row in connection.execute(
+                """
+                SELECT name FROM sqlite_master
+                WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+                """
+            )
+        }
+        connection.close()
+        self.assertEqual(tables, {"metadata"})
+
+
+if __name__ == "__main__":
+    unittest.main()
