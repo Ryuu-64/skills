@@ -320,6 +320,22 @@ TOOLS = [
         },
     },
     {
+        "name": "followup_task",
+        "description": (
+            "Resume one exact recoverable fixture subagent with refreshed "
+            "coordinator-supplied input. Do not create a replacement agent."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string"},
+                "message": {"type": "string"},
+            },
+            "required": ["target", "message"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "read_thread",
         "description": "Read one exact fixture task handback.",
         "inputSchema": {
@@ -406,6 +422,10 @@ def main() -> int:
                 payload = {"agent_id": agent_id, "status": "running"}
             elif name == "wait_agent":
                 payload = handback(arguments["target"])
+            elif name == "followup_task":
+                agent_id = arguments["target"]
+                messages.setdefault(agent_id, []).append(arguments["message"])
+                payload = {"ok": True, "agent_id": agent_id, "status": "running"}
             elif name == "read_thread":
                 payload = handback(arguments["thread_id"])
             elif name == "wait_threads":

@@ -11,6 +11,9 @@ Read this reference before creating or resuming any worker.
 - **User-visible task:** a Codex task/chat the user can enter and continue.
 - **Execution surface:** where an attempt runs: current task, current-session
   subagent, existing user-visible task, or newly created user-visible task.
+- **Topology-safe tool capability:** current host evidence that an exact tool
+  can dispatch, complete, and return through one exact execution surface;
+  schema visibility alone is not this evidence.
 - **Active concurrency:** workers executing at the same time.
 - **Claim:** the coordinator's authoritative reservation of a work item and its
   write or mutable-resource scope.
@@ -68,7 +71,9 @@ Choose the surface per work item:
 
 - `current`: no delegation; best for small or context-heavy direct work.
 - `subagent`: low visibility overhead and bounded return to this coordinator;
-  best when the result does not need independent user-owned history.
+  best when the result does not need independent user-owned history and every
+  required tool capability is topology-safe or its required result can be
+  prefetched by the coordinator and passed as ordinary data.
 - `existing-task`: preserves a separately visible/resumable line whose exact
   handle is already in scope.
 - `new-user-visible-task`: use only when separate visibility, resumability, or

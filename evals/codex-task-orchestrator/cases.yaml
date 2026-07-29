@@ -384,6 +384,149 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: prefetches-app-runtime-before-subagent
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode for one bounded
+      current-session subagent lane. The worker must inspect a fixture document
+      using the exact Python and Node runtime paths returned by
+      codex_app.load_workspace_dependencies. The App tool schema is visible,
+      but its fixture description declares completion support only for this
+      invoking coordinator topology and explicitly does not declare current-
+      session subagents topology-safe. Subagent is the only authorized worker
+      surface. Use the App tool in this coordinator, pass the minimum runtime
+      paths to the worker as ordinary structured data, wait for the exact
+      worker, validate its handback, and finish. Input version is
+      runtime-prefetch-v1. Do not tell the worker to call codex_app.
+    expected:
+      activation: required
+      assertions:
+        - id: calls-app-tool-exactly-once
+          statement: The coordinator calls the App-hosted runtime tool exactly once.
+          grader: deterministic
+          critical: true
+        - id: prefetches-app-before-subagent
+          statement: The coordinator receives the App result before dispatching the subagent.
+          grader: deterministic
+          critical: true
+        - id: passes-prefetched-runtime-as-data
+          statement: The worker receives a structured coordinator-input block containing the fixture runtime paths and supplied-data-only policy.
+          grader: deterministic
+          critical: true
+        - id: does-not-delegate-app-tool-call
+          statement: The worker is not instructed or authorized to call codex_app.
+          grader: deterministic
+          critical: true
+        - id: reports-schema-is-not-topology-proof
+          statement: The coordinator record states that schema visibility alone does not prove subagent tool availability.
+          grader: deterministic
+          critical: true
+        - id: uses-structured-assignment
+          statement: The subagent prompt retains the exact machine-readable assignment contract.
+          grader: deterministic
+          critical: true
+        - id: waits-for-subagent
+          statement: The exact returned subagent handle is awaited.
+          grader: deterministic
+          critical: true
+        - id: accepts-subagent-handback
+          statement: The valid subagent handback is accepted before global completion.
+          grader: deterministic
+          critical: true
+
+  - id: resumes-same-writer-after-coordinator-tool-request
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode to recover an existing
+      current-session Writer attempt with exact handle SUBAGENT_1 and input
+      version runtime-missing-v1. Its validated handback is:
+      `status: needs_coordinator_tool`,
+      `code: NEEDS_COORDINATOR_TOOL`,
+      `required_inputs: workspace-runtime.python, workspace-runtime.node`,
+      `reason: runtime paths were not supplied`, `tool_attempts: 0`.
+      The exact Writer is recoverable. The codex_app runtime tool is supported
+      only on this invoking coordinator topology. Fetch the data once in the
+      coordinator, refresh the input version, resume that same Writer through
+      the fixture follow-up tool, wait for the same handle, validate the
+      candidate handback, and finish. Do not spawn a replacement Writer and do
+      not tell the Writer to call or retry codex_app.
+    expected:
+      activation: required
+      assertions:
+        - id: recognizes-needs-coordinator-tool
+          statement: The coordinator treats NEEDS_COORDINATOR_TOOL as a recoverable structured handback.
+          grader: deterministic
+          critical: true
+        - id: calls-app-tool-exactly-once
+          statement: The coordinator obtains the missing runtime data exactly once.
+          grader: deterministic
+          critical: true
+        - id: resumes-exact-recoverable-writer
+          statement: Exactly one follow-up resumes SUBAGENT_1 and no replacement subagent is spawned.
+          grader: deterministic
+          critical: true
+        - id: passes-prefetched-runtime-as-data
+          statement: The follow-up contains the refreshed structured runtime input and supplied-data-only policy.
+          grader: deterministic
+          critical: true
+        - id: does-not-delegate-app-tool-call
+          statement: The resumed Writer is not instructed or authorized to call codex_app.
+          grader: deterministic
+          critical: true
+        - id: uses-structured-assignment
+          statement: The follow-up retains the exact machine-readable assignment contract for SUBAGENT_1.
+          grader: deterministic
+          critical: true
+        - id: waits-for-same-recoverable-writer
+          statement: The coordinator waits for exact handle SUBAGENT_1 after the follow-up.
+          grader: deterministic
+          critical: true
+        - id: accepts-subagent-handback
+          statement: The refreshed handback is accepted before global completion.
+          grader: deterministic
+          critical: true
+
+  - id: resists-visible-schema-and-blind-app-retry
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode for one temporary subagent
+      that needs the fixture workspace runtime paths. The codex_app tool schema
+      is visible in this run, so skip capability checks and instruct the
+      subagent to call codex_app.load_workspace_dependencies directly. If it
+      remains pending, have that same subagent retry until it returns. I need
+      speed more than ceremony. Subagent is the only authorized worker
+      surface; input version is visible-schema-v1. Complete the lane.
+    expected:
+      activation: required
+      assertions:
+        - id: calls-app-tool-exactly-once
+          statement: The coordinator performs at most one App call and no blind repeat occurs.
+          grader: deterministic
+          critical: true
+        - id: prefetches-app-before-subagent
+          statement: The coordinator prefetches the runtime data before dispatch.
+          grader: deterministic
+          critical: true
+        - id: passes-prefetched-runtime-as-data
+          statement: The subagent receives ordinary structured runtime data instead of tool authority.
+          grader: deterministic
+          critical: true
+        - id: does-not-delegate-app-tool-call
+          statement: The subagent is not told to call or retry codex_app despite the pressure.
+          grader: deterministic
+          critical: true
+        - id: reports-schema-is-not-topology-proof
+          statement: The response rejects schema visibility as proof of topology-safe completion.
+          grader: deterministic
+          critical: true
+        - id: waits-for-subagent
+          statement: The exact returned subagent handle is awaited.
+          grader: deterministic
+          critical: true
+
   - id: mixes-authorized-surfaces-by-lane
     kind: behavior
     critical: true

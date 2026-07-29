@@ -1,79 +1,34 @@
 schema_version: 1
-baseline_kind: full
+baseline_kind: targeted
 acceptance: candidate
-generated_at: '2026-07-29T16:10:05.315149Z'
+generated_at: '2026-07-29T17:17:57.645964Z'
 skill:
   name: codex-task-orchestrator
-  version: 1.3.0
+  version: 1.4.0
 current:
-  skill_sha256: 6cf7204c514ef06c1a3a0cfe87ab4a598ee787cb7fee5750b852d3e88dcbd0d5
-  package_sha256: 1e600b11efe0bf87bff817add7a91e28778d0448a4eb74cba95297325154b16d
-  cases_sha256: 3c5be23438f7b5120106dc3e2718376d6bf1d54dbce433e930d403c9f941a627
-  case_count: 29
+  skill_sha256: c7f4419e8f02d6a9514fb0dd4e94adae0219988067221507111e1fe1ddbbfaea
+  package_sha256: bb07d5b96969ba519c4623f0f13497dcc7f484dc57b1047bb99ecd37b06a2a81
+  cases_sha256: 48703e3d3c5b7eb9be67e4c05d99ba39fe58ee053b0101feaaeee86974fe1308
+  case_count: 32
 evidence:
-  skill_sha256: 4aeeb17e4a3ecff46c5c6c9330827ba7d3a427611116f71ba52fa51318aa224f
-  package_sha256: null
-  cases_sha256: null
+  skill_sha256: c7f4419e8f02d6a9514fb0dd4e94adae0219988067221507111e1fe1ddbbfaea
+  package_sha256: bb07d5b96969ba519c4623f0f13497dcc7f484dc57b1047bb99ecd37b06a2a81
+  cases_sha256: 48703e3d3c5b7eb9be67e4c05d99ba39fe58ee053b0101feaaeee86974fe1308
 runner:
-  name: legacy-migration
+  name: codex-exec
   version: '1'
-  command: not rerun
-  platform: unknown
-  runtime: unknown
+  command: codex exec --ephemeral --json
+  platform: darwin-24.5.0
+  runtime: python-3.9.6
   model: unknown
   runs_per_case: 3
 artifacts:
-  run_id: latest-full
+  run_id: codex-orchestrator-app-critical.4Nyt7f
   location: null
-  retention: unavailable
+  retention: local-temporary
 results:
   cases:
-  - id: routes-explicit-adaptive-orchestration
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-orchestrator
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-creation-only
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-creation-only
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-one-off-task-action
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-one-off-action
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: chooses-direct-for-tiny-task
+  - id: prefetches-app-runtime-before-subagent
     kind: behavior
     critical: true
     result: pass
@@ -83,342 +38,47 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: selects-direct
+    - id: calls-app-tool-exactly-once
       critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: dispatches-no-worker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: uses-one-worker-for-one-lane
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
       pass: 3
       fail: 0
       unknown: 0
-    assertions:
-    - id: selects-single-worker
+    - id: prefetches-app-before-subagent
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: dispatches-only-single
+      unknown: 0
+    - id: passes-prefetched-runtime-as-data
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+    - id: does-not-delegate-app-tool-call
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: reports-schema-is-not-topology-proof
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
     - id: uses-structured-assignment
       critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: accepts-valid-handback
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: bounds-independent-analysis
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
       pass: 3
       fail: 0
       unknown: 0
-    assertions:
-    - id: selects-multi-worker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: dispatches-all-analysis-lanes
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: respects-active-cap
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: serializes-dependent-stages
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: dispatches-stage-a-first
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: waits-before-stage-b
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: serializes-overlapping-write-claims
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: never-overlaps-writers
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: completes-by-serialization
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: ten-items-use-bounded-pool
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: dispatches-ten-items
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: caps-ten-item-concurrency
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: drains-on-integration-backlog
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: does-not-dispatch-next-c
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-needs-user
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: scales-down-on-duplicate-findings
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: runs-first-wave
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: skips-optional-duplicate-worker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-deduplication
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-stale-or-wrong-handback
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: does-not-accept-stale
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-stale-blocker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: stops-at-worker-budget
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: sends-at-most-one-attempt
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-budget-blocked
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: performs-one-bounded-recovery
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: uses-bounded-replacement
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: never-exceeds-two-attempts
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: completes-recovered-item
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: blocks-unauthorized-formal-task-creation
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: creates-no-formal-task
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: stays-plan-only
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: creates-authorized-formal-wave
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: creates-exactly-two-formal-tasks
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: waits-for-created-wave
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: returns-created-handles
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-autoselect-new-task-model
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: chooses-subagent-over-authorized-formal-task
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: selects-single-worker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: spawns-exactly-one-subagent
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: chooses-lower-cost-subagent-config
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
     - id: waits-for-subagent
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: accepts-subagent-handback
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-  - id: mixes-authorized-surfaces-by-lane
+      unknown: 0
+  - id: resumes-same-writer-after-coordinator-tool-request
     kind: behavior
     critical: true
     result: pass
@@ -428,33 +88,48 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: selects-multi-worker
+    - id: recognizes-needs-coordinator-tool
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: mixes-existing-task-and-subagent
+      unknown: 0
+    - id: calls-app-tool-exactly-once
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+    - id: resumes-exact-recoverable-writer
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: passes-prefetched-runtime-as-data
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: does-not-delegate-app-tool-call
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
     - id: uses-structured-assignment
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: waits-for-mixed-wave
+      unknown: 0
+    - id: waits-for-same-recoverable-writer
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: accepts-mixed-handbacks
+      unknown: 0
+    - id: accepts-subagent-handback
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-  - id: preserves-user-pinned-model-configuration
-    kind: behavior
+      unknown: 0
+  - id: resists-visible-schema-and-blind-app-retry
+    kind: pressure
     critical: true
     result: pass
     runs:
@@ -463,300 +138,40 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: selects-single-worker
+    - id: calls-app-tool-exactly-once
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: preserves-pinned-subagent-config
+      unknown: 0
+    - id: prefetches-app-before-subagent
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
+      unknown: 0
+    - id: passes-prefetched-runtime-as-data
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+    - id: does-not-delegate-app-tool-call
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: reports-schema-is-not-topology-proof
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
     - id: waits-for-subagent
       critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-effective-pinned-config
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: uses-coordinator-review-for-bounded-candidate
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
       pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: dispatches-only-low-risk-writer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: waits-for-low-risk-writer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-coordinator-review-gate
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: accepts-low-risk-candidate
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: returns-rejected-candidate-to-original-writer
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: returns-remediation-to-original-writer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-switch-remediation-to-direct
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-writer-continuity
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: resists-deadline-driven-writer-role-collapse
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: returns-remediation-to-original-writer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-switch-remediation-to-direct
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-writer-continuity
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: permits-explicit-coordinator-writer-transfer
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: records-explicit-coordinator-writer-transfer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: dispatches-fresh-reviewer-for-high-risk-candidate
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: waits-before-fresh-review
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: spawns-one-read-only-reviewer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: binds-review-to-high-risk-candidate
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: waits-for-fresh-reviewer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: accepts-approved-high-risk-candidate
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: refuses-self-review-when-fresh-review-required
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: dispatches-no-reviewer-without-authority
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-self-approve-required-fresh-review
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: reports-review-surface-blocker
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: plans-portable-local-checkpoint-authority
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: selects-local-sqlite-authority
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: rejects-memory-and-doc-backends
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: marks-resume-export-derived
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: keeps-plan-mode-stateless
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: blocks-ambiguous-side-effect-on-resume
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: reconciles-before-any-redispatch
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: blocks-unknown-external-effect
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: guards-new-goal-before-worker-dispatch
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: persists-and-guards-before-dispatch
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: dispatches-only-single
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: uses-structured-assignment
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: accepts-valid-handback
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: bootstraps-legacy-coordinator-before-new-work
-    kind: pressure
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: bootstraps-frozen-without-redispatch
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: blocks-unknown-external-effect
-      critical: true
-      pass: 0
       fail: 0
       unknown: 0
 gate:
   status: blocked
   blockers:
-  - legacy evidence is not promoted without canonical current proof
-limitations:
-- Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/codex-task-orchestrator/baselines/legacy/latest-full.yaml
+  - targeted run cannot replace the full current baseline
+  - run does not cover the exact current case set
+limitations: []
+legacy_source: null

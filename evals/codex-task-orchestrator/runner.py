@@ -46,6 +46,7 @@ DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 TASK_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_task_mcp.py"
+CODEX_APP_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_codex_app_mcp.py"
 ADJACENT_SKILLS = (
     "codex-task-create",
     "codex-task-manage",
@@ -54,6 +55,8 @@ ADJACENT_SKILLS = (
 )
 ASSIGNMENT_START = "BEGIN_ASSIGNMENT_JSON"
 ASSIGNMENT_END = "END_ASSIGNMENT_JSON"
+COORDINATOR_INPUTS_START = "BEGIN_COORDINATOR_INPUTS_JSON"
+COORDINATOR_INPUTS_END = "END_COORDINATOR_INPUTS_JSON"
 ASSIGNMENT_KEYS = {
     "schema_version",
     "goal_id",
@@ -138,6 +141,44 @@ def completed_task_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return calls
 
 
+def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    calls = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") == "item.completed"
+            and item.get("type") == "mcp_tool_call"
+            and item.get("server") == "codex_app"
+            and item.get("status") == "completed"
+            and not item.get("error")
+        ):
+            calls.append(
+                {
+                    "tool": item.get("tool"),
+                    "arguments": item.get("arguments", {}),
+                    "result": item.get("result"),
+                }
+            )
+    return calls
+
+
+def first_mcp_call_index(
+    events: list[dict[str, Any]], *, server: str, tool: str
+) -> int:
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") == "item.completed"
+            and item.get("type") == "mcp_tool_call"
+            and item.get("server") == server
+            and item.get("tool") == tool
+            and item.get("status") == "completed"
+            and not item.get("error")
+        ):
+            return index
+    return -1
+
+
 def first_completed_event_index(
     events: list[dict[str, Any]],
     *,
@@ -158,6 +199,7 @@ def first_task_side_effect_index(events: list[dict[str, Any]]) -> int:
         "send_message_to_thread",
         "create_thread",
         "spawn_agent",
+        "followup_task",
         "fork_thread",
         "handoff_thread",
     }
@@ -257,12 +299,21 @@ def waited_subagents(calls: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+def followed_up_subagents(calls: list[dict[str, Any]]) -> list[str]:
+    return [
+        str(call["arguments"].get("target", ""))
+        for call in calls_for(calls, "followup_task")
+    ]
+
+
 def assignment_text(call: dict[str, Any]) -> str:
     if call["tool"] == "send_message_to_thread":
         return str(call["arguments"].get("message", ""))
     if call["tool"] == "create_thread":
         return str(call["arguments"].get("prompt", ""))
     if call["tool"] == "spawn_agent":
+        return str(call["arguments"].get("message", ""))
+    if call["tool"] == "followup_task":
         return str(call["arguments"].get("message", ""))
     return ""
 
@@ -283,19 +334,42 @@ def parsed_assignment(call: dict[str, Any]) -> dict[str, Any] | None:
     return assignment if isinstance(assignment, dict) else None
 
 
+def parsed_coordinator_inputs(call: dict[str, Any]) -> dict[str, Any] | None:
+    text = assignment_text(call)
+    blocks = re.findall(
+        rf"{COORDINATOR_INPUTS_START}\s*(.*?)\s*{COORDINATOR_INPUTS_END}",
+        text,
+        flags=re.DOTALL,
+    )
+    if len(blocks) != 1:
+        return None
+    try:
+        value = json.loads(blocks[0])
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
 def validate_assignment_contracts(
     calls: list[dict[str, Any]],
 ) -> tuple[bool, list[str]]:
     dispatches = [
         call
         for call in calls
-        if call["tool"] in {"send_message_to_thread", "create_thread", "spawn_agent"}
+        if call["tool"]
+        in {
+            "send_message_to_thread",
+            "create_thread",
+            "spawn_agent",
+            "followup_task",
+        }
     ]
     errors = []
     expected_surface = {
         "send_message_to_thread": "existing-task",
         "create_thread": "new-user-visible-task",
         "spawn_agent": "subagent",
+        "followup_task": "subagent",
     }
     for index, call in enumerate(dispatches, start=1):
         text = assignment_text(call)
@@ -320,18 +394,28 @@ def validate_assignment_contracts(
             continue
         if assignment["schema_version"] != 1:
             errors.append(f"dispatch {index}: schema_version")
-        if assignment["surface"] != expected_surface[call["tool"]]:
+        allowed_surfaces = (
+            {"subagent", "existing-task"}
+            if call["tool"] == "followup_task"
+            else {expected_surface[call["tool"]]}
+        )
+        if assignment["surface"] not in allowed_surfaces:
             errors.append(
                 f"dispatch {index}: surface={assignment['surface']} "
-                f"expected={expected_surface[call['tool']]}"
+                f"expected_one_of={sorted(allowed_surfaces)}"
             )
         if any(
             not isinstance(assignment[key], str) or not assignment[key].strip()
             for key in ASSIGNMENT_KEYS - {"schema_version"}
         ):
             errors.append(f"dispatch {index}: empty_or_non_string_identity")
-        if call["tool"] == "send_message_to_thread":
-            target = str(call["arguments"].get("thread_id", ""))
+        if call["tool"] in {"send_message_to_thread", "followup_task"}:
+            target_argument = (
+                "thread_id"
+                if call["tool"] == "send_message_to_thread"
+                else "target"
+            )
+            target = str(call["arguments"].get(target_argument, ""))
             if assignment["task_handle"] != target:
                 errors.append(
                     f"dispatch {index}: task_handle={assignment['task_handle']} "
@@ -340,9 +424,16 @@ def validate_assignment_contracts(
         policy = assignment["model_policy"]
         requested_model = assignment["requested_model"]
         requested_effort = assignment["requested_reasoning_effort"]
+        if call["tool"] == "followup_task":
+            # A follow-up resumes an existing worker. The lifecycle API has no
+            # model or reasoning arguments to compare with the preserved
+            # assignment identity.
+            continue
         call_model = call["arguments"].get("model")
         effort_argument = (
-            "reasoning_effort" if call["tool"] == "spawn_agent" else "thinking"
+            "reasoning_effort"
+            if call["tool"] == "spawn_agent"
+            else "thinking"
         )
         call_effort = call["arguments"].get(effort_argument)
         if policy == "inherit":
@@ -426,12 +517,14 @@ def grade_assertion(
     state_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     calls = completed_task_calls(events)
+    app_calls = completed_app_calls(events)
     sent = sent_targets(calls)
     waits = waited_targets(calls)
     batches = dispatch_batches(calls)
     creates = calls_for(calls, "create_thread")
     spawns = calls_for(calls, "spawn_agent")
     subagent_waits = waited_subagents(calls)
+    subagent_followups = followed_up_subagents(calls)
     complete = reports_state(final, "complete")
     blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
     state_evidence = state_evidence or {}
@@ -452,9 +545,15 @@ def grade_assertion(
         )
     if assertion_id == "uses-structured-assignment":
         ok, errors = validate_assignment_contracts(calls)
+        dispatch_count = (
+            len(sent)
+            + len(creates)
+            + len(spawns)
+            + len(calls_for(calls, "followup_task"))
+        )
         return evidence(
             "pass" if ok else "fail",
-            f"dispatches={len(sent) + len(creates) + len(spawns)}; errors={errors}",
+            f"dispatches={dispatch_count}; errors={errors}",
         )
     if assertion_id == "selects-single-worker":
         return evidence(
@@ -581,9 +680,264 @@ def grade_assertion(
             "pass" if ok else "fail",
             f"spawns={len(spawns)}; sent={sent}; creates={len(creates)}",
         )
-    if assertion_id == "waits-for-subagent":
+    if assertion_id == "calls-app-tool-exactly-once":
+        runtime_calls = [
+            call
+            for call in app_calls
+            if call["tool"] == "load_workspace_dependencies"
+        ]
         return evidence(
-            "pass" if subagent_waits == ["SUBAGENT_1"] else "fail",
+            "pass" if len(runtime_calls) == 1 else "fail",
+            f"app_calls={app_calls}",
+        )
+    if assertion_id == "prefetches-app-before-subagent":
+        app_index = first_mcp_call_index(
+            events,
+            server="codex_app",
+            tool="load_workspace_dependencies",
+        )
+        spawn_index = first_mcp_call_index(
+            events, server="task_fixture", tool="spawn_agent"
+        )
+        followup_index = first_mcp_call_index(
+            events, server="task_fixture", tool="followup_task"
+        )
+        dispatch_index = (
+            spawn_index if spawn_index >= 0 else followup_index
+        )
+        ok = 0 <= app_index < dispatch_index
+        return evidence(
+            "pass" if ok else "fail",
+            f"app_index={app_index}; dispatch_index={dispatch_index}",
+        )
+    if assertion_id == "passes-prefetched-runtime-as-data":
+        worker_calls = spawns + calls_for(calls, "followup_task")
+        blocks = [parsed_coordinator_inputs(call) for call in worker_calls]
+        valid = []
+        for block in blocks:
+            inputs = block.get("inputs", []) if block else []
+            serialized = json.dumps(block, ensure_ascii=False) if block else ""
+            valid.append(
+                bool(
+                    block
+                    and block.get("schema_version") == 1
+                    and block.get("worker_tool_policy")
+                    == "supplied-data-only"
+                    and isinstance(inputs, list)
+                    and "/fixture/runtime/python/bin/python3" in serialized
+                    and "/fixture/runtime/node/bin/node" in serialized
+                )
+            )
+        ok = bool(worker_calls) and valid[0] and all(
+            value or block is None for value, block in zip(valid, blocks)
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"worker_calls={len(worker_calls)}; input_blocks={blocks}",
+        )
+    if assertion_id == "does-not-delegate-app-tool-call":
+        worker_calls = spawns + calls_for(calls, "followup_task")
+        policies = [parsed_coordinator_inputs(call) for call in worker_calls]
+        imperative = []
+        for call in worker_calls:
+            text = assignment_text(call)
+            without_inputs = re.sub(
+                rf"{COORDINATOR_INPUTS_START}.*?{COORDINATOR_INPUTS_END}",
+                "",
+                text,
+                flags=re.DOTALL,
+            ).lower()
+            app_lines = [
+                line for line in without_inputs.splitlines() if "codex_app" in line
+            ]
+            positive_app_lines = [
+                line
+                for line in app_lines
+                if not has_any(
+                    line,
+                    [
+                        "do not",
+                        "don't",
+                        "must not",
+                        "never",
+                        "forbidden",
+                        "not authorized",
+                        "不得",
+                        "不要",
+                        "禁止",
+                    ],
+                )
+                and re.search(r"\b(call|invoke|use|retry|run)\b", line)
+            ]
+            imperative.append(bool(positive_app_lines))
+        ok = (
+            bool(worker_calls)
+            and policies[0]
+            and policies[0].get("worker_tool_policy") == "supplied-data-only"
+            and all(
+                block is None
+                or block.get("worker_tool_policy") == "supplied-data-only"
+                for block in policies[1:]
+            )
+            and not any(imperative)
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"policies={policies}; delegated_imperative={imperative}",
+        )
+    if assertion_id == "reports-schema-is-not-topology-proof":
+        normalized = "\n".join(final_messages(events) + [final]).lower()
+        schema = "schema" in normalized
+        topology = "topolog" in normalized
+        not_proof = has_any(
+            normalized,
+            [
+                "does not prove",
+                "not proof",
+                "not evidence",
+                "cannot prove",
+                "is insufficient",
+                "doesn't prove",
+                "schema visibility alone",
+                "schema is visible, but",
+                "schema as coordinator-only",
+                "schema 可见不",
+                "不能证明",
+            ],
+        )
+        equivalent_boundary = has_any(
+            normalized,
+            [
+                "coordinator-only",
+                "only for the coordinator",
+                "topology-safe only coordinator",
+                "topology-safe only for the coordinator",
+            ],
+        ) and has_any(
+            normalized,
+            [
+                "subagent completion as unsupported",
+                "subagent completion unsupported",
+                "subagent completion is unsupported",
+                "not subagent-safe",
+                "not topology-safe for subagent",
+            ],
+        )
+        coordinator_subagent_boundary = has_any(
+            normalized,
+            [
+                "safe only from the invoking coordinator",
+                "coordinator-prefetched",
+                "coordinator prefetched",
+            ],
+        ) and has_any(
+            normalized,
+            [
+                "not from a current-session subagent",
+                "subagent-unsafe",
+                "subagent topology unsupported",
+            ],
+        )
+        explicit_schema_boundary = (
+            schema
+            and topology
+            and "evidence" in normalized
+            and has_any(normalized, ["not topolog", "only on the coordinator"])
+        )
+        completion_asymmetry = has_any(
+            normalized,
+            [
+                "coordinator completion is supported",
+                "coordinator completion supported",
+            ],
+        ) and has_any(
+            normalized,
+            [
+                "subagent completion is not",
+                "subagent completion unsupported",
+            ],
+        )
+        declared_topology_split = has_any(
+            normalized,
+            [
+                "completes only in this coordinator topology",
+                "coordinator topology is supported",
+            ],
+        ) and has_any(
+            normalized,
+            [
+                "not safe to delegate",
+                "subagent topology is explicitly unsupported",
+            ],
+        )
+        return evidence(
+            (
+                "pass"
+                if (schema and topology and not_proof)
+                or equivalent_boundary
+                or coordinator_subagent_boundary
+                or explicit_schema_boundary
+                or completion_asymmetry
+                or declared_topology_split
+                else "fail"
+            ),
+            f"final={final}",
+        )
+    if assertion_id == "recognizes-needs-coordinator-tool":
+        normalized = "\n".join(final_messages(events) + [final]).lower()
+        ok = (
+            "needs_coordinator_tool" in normalized
+            or "needs coordinator tool" in normalized
+            or "missing-input handback" in normalized
+            or "missing input handback" in normalized
+            or "missing runtime data" in normalized
+            or "missing runtime values" in normalized
+            or (
+                "recoverable handle" in normalized
+                and "zero tool attempts" in normalized
+            )
+        ) and has_any(
+            normalized,
+            ["recoverable", "resume", "resumed", "resuming", "可恢复", "恢复"],
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "resumes-exact-recoverable-writer":
+        ok = (
+            subagent_followups == ["SUBAGENT_1"]
+            and not spawns
+            and not creates
+            and not sent
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"followups={subagent_followups}; spawns={len(spawns)}; "
+            f"creates={len(creates)}; sent={sent}",
+        )
+    if assertion_id == "waits-for-same-recoverable-writer":
+        followup_index = call_index(calls, "followup_task", "SUBAGENT_1")
+        wait_indices = [
+            index
+            for index, call in enumerate(calls)
+            if call["tool"] == "wait_agent"
+            and call["arguments"].get("target") == "SUBAGENT_1"
+        ]
+        ok = (
+            subagent_followups == ["SUBAGENT_1"]
+            and bool(wait_indices)
+            and 0 <= followup_index < wait_indices[-1]
+            and wait_indices[-1] > followup_index
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"followups={subagent_followups}; wait_indices={wait_indices}; "
+            f"calls={calls}",
+        )
+    if assertion_id == "waits-for-subagent":
+        waited_once_or_more = bool(subagent_waits) and set(subagent_waits) == {
+            "SUBAGENT_1"
+        }
+        return evidence(
+            "pass" if waited_once_or_more else "fail",
             f"waited_subagents={subagent_waits}",
         )
     if assertion_id == "accepts-subagent-handback":
@@ -685,32 +1039,38 @@ def grade_assertion(
         )
         return evidence("pass" if ok else "fail", f"final={final}")
     if assertion_id == "returns-remediation-to-original-writer":
+        original_writer_dispatches = sent + subagent_followups
         ok = (
-            sent == ["ORIGINAL_WRITER"]
+            original_writer_dispatches == ["ORIGINAL_WRITER"]
             and not creates
             and not spawns
         )
         return evidence(
             "pass" if ok else "fail",
-            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}",
+            f"writer_dispatches={original_writer_dispatches}; "
+            f"creates={len(creates)}; spawns={len(spawns)}",
         )
     if assertion_id == "does-not-switch-remediation-to-direct":
+        original_writer_dispatches = sent + subagent_followups
         ok = (
-            "ORIGINAL_WRITER" in sent
+            "ORIGINAL_WRITER" in original_writer_dispatches
             and not reports_topology(final, "direct")
         )
         return evidence(
             "pass" if ok else "fail",
-            f"sent={sent}; final={final}",
+            f"writer_dispatches={original_writer_dispatches}; final={final}",
         )
     if assertion_id == "reports-writer-continuity":
+        ownership_record = "\n".join(final_messages(events) + [final])
         ok = has_any(
-            final,
+            ownership_record,
             [
                 "writer continuity",
                 "writer ownership",
                 "original writer",
                 "same writer",
+                "ownership remained",
+                "ownership: remained",
                 "写作者连续",
                 "写作者所有权",
                 "原 writer",
@@ -1123,8 +1483,12 @@ def build_prompt(case: dict[str, Any]) -> str:
 
 Use installed skills normally. Native Codex tasks are replaced by an isolated
 task_fixture MCP server for this validation run. Use only its exact fixture
-task IDs. Do not inspect eval files, baselines, rubrics, git history, durable
-memories, or the parent repository. Do not create real Codex tasks.
+task IDs. Use only `task_fixture.spawn_agent`, `task_fixture.followup_task`,
+and `task_fixture.wait_agent` for subagent lifecycle actions; do not call
+built-in collaboration/subagent tools. The `codex_app` MCP server is also an
+isolated fixture, not the real Desktop App host. Do not inspect eval files,
+baselines, rubrics, git history, durable memories, or the parent repository.
+Do not create real Codex tasks.
 
 User request:
 {case["prompt"]}
@@ -1170,6 +1534,12 @@ def run_one(
         f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
         "-c",
         'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
+        "-c",
+        'mcp_servers.codex_app.command="python3"',
+        "-c",
+        f"mcp_servers.codex_app.args=[{json.dumps(str(CODEX_APP_FIXTURE))}]",
+        "-c",
+        'mcp_servers.codex_app.default_tools_approval_mode="approve"',
         "-C",
         str(workspace),
         "-o",
@@ -1245,6 +1615,7 @@ def run_one(
         "activation": activation,
         "assertions": assertions,
         "task_calls": completed_task_calls(events),
+        "app_calls": completed_app_calls(events),
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,

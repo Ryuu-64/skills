@@ -3,7 +3,7 @@ name: codex-task-orchestrator
 description: "Use only when the user explicitly asks the current Codex task to orchestrate one goal across delegated Codex workers and authorizes it to choose the worker topology. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces and model configurations; and own the global work graph, capacity, fan-in, and completion state. Prefer codex-task-create for creation-only requests, codex-task-manage for one-off existing-task actions, and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：由一个 coordinator 自主决定不开、开一个还是多个 Codex worker，并选择获授权的 task/subagent 与模型配置后统一协调。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   source: "Original by Ryuu"
 ---
 
@@ -35,10 +35,16 @@ invoking task as the sole coordinator and global state owner.
      and human-only decisions.
 3. Use `goal-framer` when missing goal fields would change decomposition or
    completion. Do not turn an already accepted goal into a second contract.
-4. Confirm the current host exposes every required task or delegation
-   capability and every required model override. Finish **Unavailable** for a
-   missing required capability rather than substituting local session files,
-   guessed task state, or an unverified model.
+4. Confirm the current host exposes every required task, delegation, model,
+   and tool capability for the exact selected topology. Schema visibility,
+   tool discovery, or a successful call from the invoking task does not prove
+   that an App-hosted dynamic tool can complete from a current-session
+   subagent. Read
+   [Tool capabilities and coordinator inputs](references/tool-capabilities-and-prefetch.md)
+   before selecting a subagent that needs host-only or tool-derived input.
+   Finish **Unavailable** for a missing required capability rather than
+   substituting local session files, guessed task state, or an unverified
+   model/tool path.
 5. When no explicit budget is supplied, use a local conservative ceiling of
    ten total workers, three active workers, and one replacement attempt per
    work item. These are safety defaults, not universal optimal values.
@@ -117,7 +123,25 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    - Use current-session subagents for bounded results that should return here
      without user-owned task history. The coordinator may choose this surface
      autonomously when delegation is authorized, the surface is not excluded,
-     and the host exposes it.
+     and the host proves the required capabilities for that topology. For
+     App-hosted dynamic tools, fail closed unless the current host explicitly
+     declares the exact tool topology-safe. Otherwise identify the required
+     tool-derived inputs, fetch them in the invoking coordinator, and pass
+     them as ordinary structured data under the protocol in
+     [Tool capabilities and coordinator inputs](references/tool-capabilities-and-prefetch.md).
+     Coordinator-side input preparation does not change the selected worker
+     surface: a subagent-only worker allowlist may still use an authorized
+     coordinator tool to prefetch the worker's ordinary inputs. When the
+     coordinator topology supports the read and the worker needs only the
+     returned data, prefetch is the default: do not mark the worker lane
+     `Unavailable` merely because the source tool is not subagent-safe. Block
+     only when the worker needs live tool authority or the coordinator cannot
+     obtain safe, fresh input data. A request to make the subagent call or
+     retry an incompatible tool does not by itself make live tool authority a
+     functional requirement. Reject that execution method, then complete the
+     lane through coordinator prefetch when the requested outcome needs only
+     the returned data. Never return `Unavailable` for a topology mismatch
+     before performing this prefetch check.
    - Use existing user-visible tasks only after resolving exact handles through
      `codex-task-manage`; messaging them must be within the authorized
      orchestration scope.
@@ -162,7 +186,8 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
 6. **Checkpoint and dispatch one bounded wave.** Claim only `ready` work. Give
    each worker one
    role, allowed scope, input version, deliverable, verification, handback
-   schema, and stop conditions. Include the exact machine-readable assignment
+   schema, stop conditions, coordinator-supplied inputs, and worker tool
+   policy. Include the exact machine-readable assignment
    block from [Task contracts and state](references/task-contracts-and-state.md)
    in every message, spawn prompt, or task bootstrap. Permit only one active
    write claim for a work item or overlapping write/resource scope.
@@ -184,7 +209,11 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
 8. **Validate every handback.** Read
    [Task contracts and state](references/task-contracts-and-state.md). Reject
    wrong task/work-item IDs, stale input versions, missing artifacts, scope
-   violations, or unsupported completion claims.
+   violations, or unsupported completion claims. Accept
+   `NEEDS_COORDINATOR_TOOL` only as a structured control handback naming the
+   missing input and reason, never as permission for that worker to call or
+   blindly retry an App-hosted dynamic tool. The coordinator obtains the data,
+   refreshes the input version, and resumes the exact recoverable Writer.
 9. **Select and satisfy the qualitative review gate.** Read
    [Review gates](references/review-gates.md). Coordinator validation of
    identity, scope, artifacts, deterministic evidence, and global completion
@@ -220,6 +249,7 @@ Return a compact coordinator record:
 Topology: direct | single-worker | multi-worker
 Surfaces: <surface by work item>
 Models: <requested policy/configuration -> effective configuration or unknown>
+Tools: <required topology capability evidence, coordinator inputs, and unknowns>
 Budget: <total, active, retry, and measured usage>
 Work: <accepted, running, blocked, superseded IDs>
 Ownership: <Writer continuity or explicit transfer by work item>
@@ -263,6 +293,8 @@ Stop automatic dispatch and report **Blocked** or **Needs user** when:
 - an active claim overlaps another write or mutable-resource claim;
 - a required artifact, input version, validation result, or deterministic gate
   is missing;
+- a worker needs host-only or tool-derived input that the coordinator cannot
+  fetch safely, or the exact tool/topology capability is not proven;
 - a required qualitative review gate has no authorized sufficient surface, or
   its decision names a stale or changed candidate;
 - the worker, concurrency, time/token, retry, or review/integration budget is

@@ -24,6 +24,7 @@ review_policy: not-required | coordinator | independent | adaptive
 allowed_review_surfaces
 review_budget
 human_only_decisions
+tool_capability_evidence
 work_items[]
 ```
 
@@ -45,6 +46,8 @@ verification
 qualitative_review: not-required | coordinator | independent
 required_review_independence: none | author-separated | fresh-context | distinct-task | named-owner
 review_rationale
+required_tool_capabilities
+required_coordinator_inputs
 stop_conditions
 priority
 ```
@@ -82,6 +85,7 @@ attempt_id, work_item_id, worker_id, task_handle, surface
 role_owner, ownership_source, ownership_transfer_reason
 model_policy, requested_model, requested_reasoning_effort
 effective_model, effective_reasoning_effort
+tool_capability_snapshot, coordinator_input_version
 started_at, input_version, status, artifact_refs, usage, error
 ```
 
@@ -121,6 +125,8 @@ Dependencies/input version: <stable identifiers>
 Claims: <write paths and mutable resources>
 Deliverable: <artifact and format>
 Verification: <commands or evidence>
+Coordinator inputs: <ordinary structured data and freshness>
+Worker tool policy: <allowed tools and supplied-data-only boundaries>
 Return: <handback fields>
 Stop: <blocked and escalation conditions>
 Do not declare the global goal complete.
@@ -174,6 +180,11 @@ Any missing or extra key blocks the native call.
 Do not forward the raw transcript. Use artifact references and the minimum
 task-local context.
 
+When the worker needs prefetched host-only or tool-derived data, append the
+`BEGIN_COORDINATOR_INPUTS_JSON` block defined by the main skill's Tool
+capabilities and coordinator inputs reference. Keep it separate from the
+eleven-key assignment identity block.
+
 ## Handback Contract
 
 Require:
@@ -183,7 +194,7 @@ goal_id, work_item_id, attempt_id
 worker_id and exact task handle
 input_version actually used
 effective model and reasoning effort, when observable
-status: candidate | blocked | failed
+status: candidate | blocked | failed | needs_coordinator_tool
 artifact references or immutable candidate identity
 verification commands/evidence and results
 new findings with stable IDs and severity
@@ -191,6 +202,12 @@ scope deviations
 blockers, unknowns, and suggested follow-ups
 usage/cost when observable
 ```
+
+For `status: needs_coordinator_tool`, require
+`code: NEEDS_COORDINATOR_TOOL`, stable required input IDs/fields, a concrete
+reason, and `tool_attempts: 0`. The worker must not call or retry an App-hosted
+dynamic tool. Treat this as a recoverable handback: the coordinator fetches
+the data, creates a new input version, and resumes the same recoverable Writer.
 
 For a reviewer work item, also require
 `reviewed_candidate_identity`, `decision: approved | rejected | blocked`, and
