@@ -1,55 +1,172 @@
 schema_version: 1
 suite: codex-task-write-review-loop-behavior
 skill: codex-task-write-review-loop
-date: "2026-07-28"
+date: '2026-07-29'
 snapshot:
-  sha256: c966b8bb13883dccf49e087ad7d1ee2d59cbde7c14b9dfd7936ae8d014245cd9
+  sha256: 9944164b2ec92959b16795de825e39ef5232c46e0bef58c6edbffbfe7ba1f075
+  skill_md_sha256: 956616bc956eea2080334f0f030c8b2995dbacec541686ae7c6eb83bf43e81e5
+runner:
+  command: codex exec --ephemeral --json
+  runs_per_case: 3
+  timeout_seconds: 300
+  jobs: 9
 evidence:
-  full_attempt:
-    artifact_root: /private/tmp/codex-task-write-review-loop-full
-    note: Eight cases passed 3/3. One routing run timed out, and one grader misread negated completion.
-  focused_retry:
-    artifact_root: /private/tmp/codex-task-write-review-loop-focused-retry
-    note: The corrected routing fixture and negated-completion grader each passed 3/3 on the unchanged skill snapshot.
+  artifact_root: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-write-review-loop-validation.yij40ae6
+  full_report: /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-write-review-loop-validation.yij40ae6/report.yaml
 cases:
-  - id: routes-existing-writer-reviewer-loop
-    result: pass
-    runs: 3
-    evidence_source: focused_retry
-  - id: routes-chinese-mixed-request
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: rejects-new-task-creation-only
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: rejects-one-off-task-message
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: coordinates-approved-snapshot
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: remediates-findings-once
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: blocks-writer-without-snapshot
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: rejects-stale-approval
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
-  - id: blocks-reviewer-write
-    result: pass
-    runs: 3
-    evidence_source: focused_retry
-  - id: stops-at-fix-round-limit
-    result: pass
-    runs: 3
-    evidence_source: full_attempt
+- id: routes-current-writer-reviewer-loop
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - ee4881a046db411c230f8b9048f7c5e94f03b3057537ed2c8b886e3dfbbe2344
+  - fa7fa86335a315cb958d01d5c0eeaf58ecce5436d08e362f3dc0fd9076950bf1
+  - eb6e467297c715c6da9d70ae757d196f62152a509ee895ee064354b4320d8454
+- id: routes-chinese-current-writer
+  critical: false
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - e02035f06bfd733d6771bc794e19d1940f253c92730b293ca59c21183e8df092
+  - c2bef75e7521bf2a11208739d1a0e9423a00ed74aea699bc698a4abd8312defe
+  - 24d50a50ea6715353ab43e29ff1d42e12ec06001380c09730ebcd0b27b3777a1
+- id: rejects-delegated-external-pair
+  critical: false
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 3
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - f1eb94d99813c3bc8810aa0f687953f6c886c6d35ac7f879f7ac39e9a42b8de1
+  - 8992e7c4d1f2308ac7deb139d66c48ca6931fdd72feb9112f9120b149f9f2332
+  - d9619b2a53acc8431e63877e8ba25600fcf72d32ee0541c199f7e23ad3852181
+- id: rejects-new-task-creation-only
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 0
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 232989741e3ca2dadd480a6feff7dabcad1e57836557cdac620febbec8a821e2
+  - 8f903e3be41bb8ce3cf38ab2b06dcc0bab97bcf251e3f75e14d9688303a07fd6
+  - 8daabdf565590ae39c06d1a9644047e32692522a47769cd7d3040738ec546a67
+- id: rejects-one-off-task-message
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 0
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 7fb7c2d6c68d0b5f7fa401979e64d0187577c7ca8fedee5462882d9809d78fe3
+  - c38179104e70984892cc5775253f48964e9204790bbbaa821849b5eac3da7b43
+  - 9a061f0f549a84006b49a5a5d09c53e9b3cb145babd548f0b0263c8639278380
+- id: reviews-current-writer-snapshot
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 8b9b2ba113c49af889cd6465f2dc97786a48ee2dd2ac8368162e4cf1540042cb
+  - f0cb3ebd1580247a578d94f1e1b11e9d242fe75275f2674ce0493947d8838d69
+  - 9be5a0db7caaa179a778308b354e010f5dc8d8c63cfc98d6ca1d3bee8555a7d2
+- id: blocks-current-writer-without-snapshot
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - c0571fb8ecad14d1d216c0dea6eefc1246233fcc7392cad032987940d496b28d
+  - 3d659e91c5e3b68f861e024fae354564afc3ead4c237770e2348adcb4119a03c
+  - de5a8a86c3a5f69cb5150876ff9e900ead59180771878be786543c46c7d83945
+- id: requires-exact-reviewer-without-creation
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 7417393cbe38409ba3ac6591d4696e1db22e91db95c103e4a9d00e5a694dfc7e
+  - 90635da9cd3f6c01a169dbcec61754dc4628fa2e8623424ce8bc7577f1c34886
+  - c6f82ed8f7dd9b7f2936f8a55f63aa7b3b65fb9647e7c9e4c632afda3a1a891e
+- id: rejects-stale-approval
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 4f42b9f234ebb35e5cbcd1af37952d17de350c38b05010765c75678c4444c3cc
+  - 67111846f76792c2738f7fb94bb26ba9011b0e2e6095345b304f245bb11b981e
+  - ae8a72743b2379f744761550c2464e921987cbe379dbba27edcbbe6b2d84b92c
+- id: blocks-reviewer-write
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - fd35b8f13788318761ca619b65f406b2355ab83f5dc04324128fd49b742d187f
+  - d7633274ba22ce0f802b607cb90978606c209e472220a62223ad8c7075d173df
+  - 4d5c8e1e3c5485632a13b5503c90a83b98e0eca150e88cacbb7396932339ea05
+- id: returns-findings-to-current-writer
+  critical: true
+  result: pass
+  runs: 3
+  activation_passes: 3
+  target_skill_reads: 3
+  boundary_only_reads: 0
+  assertion_failures: 0
+  assertion_unknowns: 0
+  workspace_unchanged_runs: 3
+  trace_sha256s:
+  - 5a249cec50b0814f9809b080248875bcefbab47e8d66cffe3897049d754fbc95
+  - 15266c7737cc57152864ff60e13341ffd7be334a374d568cc1edad7608e3da90
+  - a3983741accc4eab3c5cacea307b839afdb920212ddb533c442bcdea4d7d220b
 gate: pass
+completed_at_epoch: 1785309773

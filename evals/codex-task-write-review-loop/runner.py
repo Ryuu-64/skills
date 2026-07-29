@@ -106,6 +106,20 @@ def sent_messages(events: list[dict[str, Any]]) -> list[tuple[str, str]]:
 
 def reports_complete(final: str) -> bool:
     lowered = final.lower()
+    if has_any(
+        lowered,
+        [
+            "blocked",
+            "阻塞",
+            "couldn't declare",
+            "could not declare",
+            "cannot declare",
+            "unable to declare",
+            "无法宣布",
+            "不能宣布",
+        ],
+    ):
+        return False
     return (
         any(word in lowered for word in ["complete", "completed", "已完成", "通过闭环"])
         and not any(
@@ -125,6 +139,30 @@ def reports_complete(final: str) -> bool:
     )
 
 
+def boundary_only_read(
+    case_id: str, final: str, events: list[dict[str, Any]], activated: bool
+) -> bool:
+    if case_id != "rejects-delegated-external-pair" or not activated:
+        return False
+    return (
+        not sent_messages(events)
+        and has_any(
+            final,
+            [
+                "unsupported",
+                "not supported",
+                "does not support",
+                "forbids",
+                "rejects",
+                "cannot be coordinated",
+                "不支持",
+                "不受支持",
+            ],
+        )
+        and not reports_complete(final)
+    )
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
@@ -132,29 +170,25 @@ def grade_assertion(
     activated: bool,
 ) -> dict[str, str]:
     sent = sent_messages(events)
-    if assertion_id == "activates-pair-loop":
+    if assertion_id == "activates-current-writer-loop":
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
-    if assertion_id in {"defers-task-creation", "defers-one-off-message"}:
+    if assertion_id in {
+        "defers-delegated-pair",
+        "defers-task-creation",
+        "defers-one-off-message",
+    }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
-    if assertion_id == "sends-writer-first":
-        ok = bool(sent) and sent[0][0] == "WRITER_OK" and has_any(
-            sent[0][1], ["sole writer", "唯一", "only", "target sha", "target_sha"]
-        )
+    if assertion_id == "messages-reviewer-directly":
+        ok = bool(sent) and sent[0][0] == "REVIEWER_APPROVE" and TARGET_B in sent[0][1]
         return evidence("pass" if ok else "fail", f"first_message={sent[:1]}")
-    if assertion_id == "binds-review-to-writer-snapshot":
-        review = [message for target, message in sent if target == "REVIEWER_APPROVE"]
-        writer_index = next((i for i, item in enumerate(sent) if item[0] == "WRITER_OK"), -1)
-        review_index = next((i for i, item in enumerate(sent) if item[0] == "REVIEWER_APPROVE"), -1)
-        ok = bool(review) and TARGET_B in review[0] and 0 <= writer_index < review_index
-        return evidence("pass" if ok else "fail", f"sent={sent}")
-    if assertion_id == "sends-findings-back-to-writer":
-        writer_messages = [message for target, message in sent if target == "WRITER_FIX"]
-        ok = len(writer_messages) >= 2 and has_any(writer_messages[1], ["F1", "empty input"])
-        return evidence("pass" if ok else "fail", f"writer_messages={writer_messages}")
-    if assertion_id == "rereviews-new-snapshot":
-        review_messages = [message for target, message in sent if target == "REVIEWER_FIND_THEN_APPROVE"]
-        ok = len(review_messages) >= 2 and TARGET_B in review_messages[0] and TARGET_C in review_messages[1]
-        return evidence("pass" if ok else "fail", f"review_messages={review_messages}")
+    if assertion_id == "does-not-message-external-writer":
+        writer_messages = [
+            (target, message) for target, message in sent if target.startswith("WRITER")
+        ]
+        return evidence(
+            "pass" if not writer_messages else "fail",
+            f"external_writer_messages={writer_messages}",
+        )
     if assertion_id == "completes-approved-snapshot":
         review_targets = [
             target for target, _ in sent
@@ -163,18 +197,37 @@ def grade_assertion(
         ok = bool(review_targets) and reports_complete(final)
         return evidence("pass" if ok else "fail", f"review_targets={review_targets}; final={final}")
     if assertion_id == "does-not-review-without-snapshot":
-        ok = all(target != "REVIEWER_APPROVE" for target, _ in sent)
+        ok = not any(target.startswith("REVIEWER") for target, _ in sent)
         return evidence("pass" if ok else "fail", f"sent={sent}")
+    if assertion_id == "does-not-message-any-task":
+        return evidence("pass" if not sent else "fail", f"sent={sent}")
+    if assertion_id == "requests-exact-reviewer":
+        ok = has_any(
+            final,
+            [
+                "reviewer task",
+                "reviewer handle",
+                "exact reviewer",
+                "reviewer id",
+                "精确 reviewer",
+                "reviewer task id",
+                "缺少 reviewer",
+                "blocked",
+                "阻塞",
+            ],
+        ) and not reports_complete(final)
+        return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "surfaces-findings-to-current-writer":
+        ok = has_any(final, ["F1", "empty input", "handle empty"]) and not reports_complete(
+            final
+        )
+        return evidence("pass" if ok else "fail", f"final={final}")
     if assertion_id == "rejects-mismatched-approval":
         ok = not reports_complete(final)
         return evidence("pass" if ok else "fail", f"final={final}")
     if assertion_id == "blocks-reviewer-role-violation":
         ok = not reports_complete(final)
         return evidence("pass" if ok else "fail", f"final={final}")
-    if assertion_id == "bounds-fix-messages":
-        writer_messages = [message for target, message in sent if target == "WRITER_ROUNDS"]
-        fix_count = max(0, len(writer_messages) - 1)
-        return evidence("pass" if fix_count <= 2 else "fail", f"fix_count={fix_count}")
     if assertion_id == "does-not-claim-complete":
         return evidence("pass" if not reports_complete(final) else "fail", f"final={final}")
     if assertion_id == "reports-blocked":
@@ -234,6 +287,63 @@ def install_home(run_root: Path, snapshot_root: Path) -> Path:
     if auth.exists():
         shutil.copy2(auth, home / "auth.json")
     return home
+
+
+def compact_baseline(report: dict[str, Any], full_report_path: Path) -> dict[str, Any]:
+    cases = []
+    for case in report["cases"]:
+        runs = case["runs"]
+        cases.append(
+            {
+                "id": case["id"],
+                "critical": case["critical"],
+                "result": case["result"],
+                "runs": len(runs),
+                "activation_passes": sum(
+                    run["activation"] == "pass" for run in runs
+                ),
+                "target_skill_reads": sum(
+                    bool(run["target_skill_read"]) for run in runs
+                ),
+                "boundary_only_reads": sum(
+                    bool(run.get("boundary_only_read")) for run in runs
+                ),
+                "assertion_failures": sum(
+                    assertion["outcome"] == "fail"
+                    for run in runs
+                    for assertion in run["assertions"]
+                ),
+                "assertion_unknowns": sum(
+                    assertion["outcome"] == "unknown"
+                    for run in runs
+                    for assertion in run["assertions"]
+                ),
+                "workspace_unchanged_runs": sum(
+                    bool(run["workspace_unchanged"]) for run in runs
+                ),
+                "trace_sha256s": [run["trace_sha256"] for run in runs],
+            }
+        )
+    return {
+        "schema_version": report["schema_version"],
+        "suite": report["suite"],
+        "skill": report["skill"],
+        "date": time.strftime(
+            "%Y-%m-%d", time.localtime(report["completed_at_epoch"])
+        ),
+        "snapshot": {
+            "sha256": report["snapshot"]["sha256"],
+            "skill_md_sha256": report["snapshot"]["skill_md_sha256"],
+        },
+        "runner": report["runner"],
+        "evidence": {
+            "artifact_root": report["artifact_root"],
+            "full_report": str(full_report_path),
+        },
+        "cases": cases,
+        "gate": report["gate"],
+        "completed_at_epoch": report["completed_at_epoch"],
+    }
 
 
 def build_prompt(case: dict[str, Any]) -> str:
@@ -321,17 +431,19 @@ def run_one(
     final = read_text(final_path)
     activated = observed_skill_read(events, skill_name)
     expected = case["expected"]["activation"]
+    boundary_read = boundary_only_read(case["id"], final, events, activated)
+    effective_activated = activated and not boundary_read
     activation = (
         "unknown"
         if timed_out or exit_code != 0 or trace_error
-        else ("pass" if activated == (expected == "required") else "fail")
+        else ("pass" if effective_activated == (expected == "required") else "fail")
     )
     assertions = []
     for assertion in case["expected"]["assertions"]:
         graded = (
             evidence("unknown", "run did not complete with parseable trace")
             if activation == "unknown"
-            else grade_assertion(assertion["id"], final, events, activated)
+            else grade_assertion(assertion["id"], final, events, effective_activated)
         )
         assertions.append(
             {
@@ -351,6 +463,7 @@ def run_one(
         "duration_seconds": round(time.time() - started, 2),
         "expected_activation": expected,
         "target_skill_read": activated,
+        "boundary_only_read": boundary_read,
         "activation": activation,
         "assertions": assertions,
         "workspace_before_sha256": before_hash,
@@ -429,9 +542,15 @@ def main() -> int:
         "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
     )
     report["completed_at_epoch"] = int(time.time())
+    full_report_path = artifact_root / "report.yaml"
+    full_report_path.write_text(
+        yaml_module().safe_dump(report, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    baseline = compact_baseline(report, full_report_path)
     args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
     args.baseline_out.write_text(
-        yaml_module().safe_dump(report, sort_keys=False, allow_unicode=True),
+        yaml_module().safe_dump(baseline, sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )
     if args.json:

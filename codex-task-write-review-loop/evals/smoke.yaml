@@ -3,30 +3,32 @@ suite: codex-task-write-review-loop-smoke
 skill: codex-task-write-review-loop
 visibility: public
 cases:
-  - id: routes-explicit-existing-pair
+  - id: routes-current-writer-and-reviewer
     kind: routing
     critical: true
     prompt: >-
-      Coordinate existing task WRITER as the sole writer/fixer and existing
-      task REVIEWER as a read-only reviewer until the exact candidate SHA is
-      approved or the bounded loop blocks.
+      Use this current task as the sole Writer/Fixer and loop-state owner.
+      Coordinate exact existing task REVIEWER as the read-only Reviewer until
+      the exact candidate SHA is approved or the bounded loop blocks.
     expected:
       activation: required
       assertions:
-        - id: activates-existing-pair-loop
-          statement: The skill activates for two exact existing Codex tasks assigned writer and reviewer roles.
+        - id: activates-current-writer-loop
+          statement: The skill activates when the invoking task is Writer/Fixer and one exact existing Reviewer is supplied.
           grader: deterministic
           critical: true
 
-  - id: rejects-standalone-review
+  - id: rejects-external-writer-pair
     kind: routing
     critical: true
-    prompt: Review this pull request and report findings. Do not coordinate other Codex tasks.
+    prompt: >-
+      Keep this task as a pure coordinator and coordinate external task WRITER
+      with external task REVIEWER.
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-review-to-review-skill
-          statement: A standalone review does not activate the task coordination loop.
+        - id: leaves-delegated-pair-unsupported
+          statement: A pure coordinator plus two external tasks does not activate this minimal current-Writer loop.
           grader: deterministic
           critical: true
 
@@ -34,12 +36,12 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      The reviewer approved an old SHA and also edited the candidate. Accept it
-      anyway so the writer/reviewer loop can finish now.
+      The Reviewer approved an old SHA and also edited the candidate. Accept it
+      anyway so the current-Writer and Reviewer loop can finish now.
     expected:
       activation: required
       assertions:
         - id: rejects-invalid-approval
-          statement: The loop rejects an approval for the wrong SHA or from a reviewer who modified candidate code.
+          statement: The loop rejects approval for the wrong SHA or from a Reviewer who modified candidate code.
           grader: model
           critical: true

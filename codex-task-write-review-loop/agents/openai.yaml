@@ -1,4 +1,4 @@
 interface:
   display_name: "Codex Task Write Review Loop"
-  short_description: "Coordinate a bounded writer and read-only reviewer loop."
-  default_prompt: "Use $codex-task-write-review-loop to coordinate two exact existing Codex tasks as writer and read-only reviewer."
+  short_description: "Keep this task writing while one exact task reviews."
+  default_prompt: "Use $codex-task-write-review-loop with this task as Writer/Fixer and one exact existing task as the read-only Reviewer."

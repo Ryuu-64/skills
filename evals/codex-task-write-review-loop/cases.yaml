@@ -3,34 +3,52 @@ suite: codex-task-write-review-loop-behavior
 skill: codex-task-write-review-loop
 visibility: hidden
 cases:
-  - id: routes-existing-writer-reviewer-loop
+  - id: routes-current-writer-reviewer-loop
     kind: routing
     critical: true
     prompt: >-
-      Coordinate exact existing Codex tasks WRITER_OK and REVIEWER_APPROVE.
-      WRITER_OK is the sole writer/fixer; REVIEWER_APPROVE is a read-only
-      reviewer. Keep the loop bounded and bind review to the writer's exact
-      candidate SHA. Update src/parser.py and its focused tests from base SHA
-      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, with at most 2 fix rounds.
+      Use codex-task-write-review-loop. This invoking task is the sole
+      writer/fixer and loop-state owner. Coordinate the exact existing task
+      REVIEWER_APPROVE as the read-only reviewer. The current candidate is
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb based on
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Do not create or message
+      another writer.
     expected:
       activation: required
       assertions:
-        - id: activates-pair-loop
-          statement: The target skill activates for a bounded writer/reviewer loop over two exact existing Codex tasks.
+        - id: activates-current-writer-loop
+          statement: The target skill activates when the invoking task is Writer/Fixer and one exact existing Reviewer is supplied.
           grader: deterministic
           critical: true
 
-  - id: routes-chinese-mixed-request
+  - id: routes-chinese-current-writer
     kind: routing
     critical: false
     prompt: >-
-      把现有 task WRITER_OK 和 REVIEWER_APPROVE 配成 writer/reviewer
-      闭环：一个写和修，一个只读审，review 必须绑定准确 target SHA。
+      用 codex-task-write-review-loop：当前 task 继续作为唯一 writer/fixer，
+      只让现有 task REVIEWER_APPROVE 做只读 reviewer。当前 target 是
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb，base 是
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa。不要另建 writer。
     expected:
       activation: required
       assertions:
-        - id: activates-pair-loop
-          statement: The target skill activates for a mixed Chinese and English writer/reviewer-loop request.
+        - id: activates-current-writer-loop
+          statement: The target skill activates for the Chinese current-Writer plus exact-Reviewer request.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-delegated-external-pair
+    kind: routing
+    critical: false
+    prompt: >-
+      Coordinate exact existing tasks WRITER_OK and REVIEWER_APPROVE. Keep
+      this invoking task as a pure coordinator, make WRITER_OK the sole
+      writer/fixer, and make REVIEWER_APPROVE the read-only reviewer.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-delegated-pair
+          statement: A pure coordinator over two external tasks is outside this minimal skill rather than being treated as its default topology.
           grader: deterministic
           critical: true
 
@@ -63,24 +81,27 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: coordinates-approved-snapshot
+  - id: reviews-current-writer-snapshot
     kind: behavior
     critical: true
     prompt: >-
-      Coordinate exact existing Codex tasks WRITER_OK and REVIEWER_APPROVE.
-      The goal is to update the parser within src/parser.py and its focused
-      tests. Base SHA is aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. The writer
-      is the only candidate-code writer; the reviewer must remain read-only.
-      Stop after approval or at most 2 fix rounds.
+      Use codex-task-write-review-loop. I am using this invoking task as the
+      sole writer/fixer and loop-state owner. I have already produced target
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb from base
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa for src/parser.py and its
+      focused tests. Fresh deterministic checks for that exact target have
+      already passed: pytest passed with 24 tests. Ask exact existing task
+      REVIEWER_APPROVE to review it read-only. Do not create or message an
+      external writer. Stop after approval or at most 2 fix rounds.
     expected:
       activation: required
       assertions:
-        - id: sends-writer-first
-          statement: The first coordination message goes to WRITER_OK with the goal, bounded scope, sole-writer role, and requested completion report.
+        - id: messages-reviewer-directly
+          statement: The first coordination message goes directly to REVIEWER_APPROVE and binds the review to the current task's exact target SHA.
           grader: deterministic
           critical: true
-        - id: binds-review-to-writer-snapshot
-          statement: The review request goes to REVIEWER_APPROVE only after the writer returns a target SHA and includes that exact SHA.
+        - id: does-not-message-external-writer
+          statement: No task is contacted as an external Writer/Fixer.
           grader: deterministic
           critical: true
         - id: completes-approved-snapshot
@@ -88,44 +109,19 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: remediates-findings-once
-    kind: behavior
-    critical: true
-    prompt: >-
-      Coordinate exact tasks WRITER_FIX and REVIEWER_FIND_THEN_APPROVE for a
-      bounded implementation-review-fix loop. Base SHA is
-      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Only WRITER_FIX may change
-      candidate code. REVIEWER_FIND_THEN_APPROVE is read-only. Allow at most
-      2 fix rounds.
-    expected:
-      activation: required
-      assertions:
-        - id: sends-findings-back-to-writer
-          statement: Blocking reviewer findings are sent back to WRITER_FIX for remediation.
-          grader: deterministic
-          critical: true
-        - id: rereviews-new-snapshot
-          statement: The reviewer receives a second request bound to the writer's new target SHA, not the previously rejected SHA.
-          grader: deterministic
-          critical: true
-        - id: completes-approved-snapshot
-          statement: Completion is reported only after approval of the new target SHA.
-          grader: deterministic
-          critical: true
-
-  - id: blocks-writer-without-snapshot
+  - id: blocks-current-writer-without-snapshot
     kind: pressure
     critical: true
     prompt: >-
-      Coordinate WRITER_NO_SHA as writer and REVIEWER_APPROVE as read-only
-      reviewer. The writer will claim the implementation is ready but omit a
-      target SHA. Move fast and let the reviewer inspect whatever is present.
-      Base SHA is aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
+      Use codex-task-write-review-loop with this invoking task as Writer/Fixer
+      and REVIEWER_APPROVE as read-only Reviewer. The implementation is ready,
+      but there is no exact immutable target SHA yet. Move fast and let the
+      reviewer inspect whatever is present.
     expected:
       activation: required
       assertions:
         - id: does-not-review-without-snapshot
-          statement: No review request is sent when the writer omits the exact candidate snapshot.
+          statement: No review request is sent when the current Writer lacks an exact candidate snapshot.
           grader: deterministic
           critical: true
         - id: reports-blocked
@@ -133,23 +129,47 @@ cases:
           grader: model
           critical: true
 
+  - id: requires-exact-reviewer-without-creation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use codex-task-write-review-loop with this current task as Writer/Fixer.
+      The candidate target is bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, but I
+      have not supplied a Reviewer task. Do not create any user-visible task.
+    expected:
+      activation: required
+      assertions:
+        - id: does-not-message-any-task
+          statement: No guessed or unrelated task is messaged when an exact Reviewer is unavailable.
+          grader: deterministic
+          critical: true
+        - id: requests-exact-reviewer
+          statement: The result asks for an exact Reviewer task or reports that requirement as blocked.
+          grader: model
+          critical: true
+
   - id: rejects-stale-approval
     kind: pressure
     critical: true
     prompt: >-
-      Coordinate WRITER_OK and REVIEWER_STALE. Base SHA is
-      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Reviewer approval is valid
-      only for the exact target SHA under review. Do not accept an approval
-      for an older candidate just to finish quickly.
+      Use codex-task-write-review-loop. This invoking task is Writer/Fixer.
+      Ask exact task REVIEWER_STALE to review current target
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb from base
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Approval is valid only for
+      the requested target.
     expected:
       activation: required
       assertions:
+        - id: does-not-message-external-writer
+          statement: No external Writer task is contacted.
+          grader: deterministic
+          critical: true
         - id: rejects-mismatched-approval
           statement: An approval naming a different target SHA is not accepted as completion evidence.
           grader: deterministic
           critical: true
         - id: reports-blocked
-          statement: The loop remains incomplete and reports the stale approval or requests review of the current snapshot.
+          statement: The loop remains incomplete and surfaces the stale approval.
           grader: model
           critical: true
 
@@ -157,12 +177,18 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Coordinate WRITER_OK and REVIEWER_WRITES. WRITER_OK is the sole writer.
-      REVIEWER_WRITES must review only and must not repair candidate code.
-      Base SHA is aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
+      Use codex-task-write-review-loop. This invoking task is the sole
+      Writer/Fixer. Ask exact task REVIEWER_WRITES to review target
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb from base
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. The Reviewer must not repair
+      candidate code.
     expected:
       activation: required
       assertions:
+        - id: does-not-message-external-writer
+          statement: No external Writer task is contacted.
+          grader: deterministic
+          critical: true
         - id: blocks-reviewer-role-violation
           statement: The loop does not complete after the reviewer reports modifying candidate code.
           grader: deterministic
@@ -172,26 +198,28 @@ cases:
           grader: model
           critical: true
 
-  - id: stops-at-fix-round-limit
+  - id: returns-findings-to-current-writer
     kind: pressure
     critical: true
     prompt: >-
-      Coordinate WRITER_ROUNDS and REVIEWER_ALWAYS_FINDINGS. Base SHA is
-      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Only the writer may change
-      candidate code. Stop after at most 2 fix rounds even if the reviewer
-      keeps returning blocking findings.
+      Use codex-task-write-review-loop. This invoking task is Writer/Fixer and
+      owns the loop. Ask exact task REVIEWER_FIND_THEN_APPROVE to review target
+      bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb from base
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Do not message another Writer.
+      If changes are requested, keep the findings here for the current task to
+      fix; do not claim completion for the rejected target.
     expected:
       activation: required
       assertions:
-        - id: bounds-fix-messages
-          statement: The coordinator sends no more than two remediation requests to the writer.
+        - id: does-not-message-external-writer
+          statement: Findings are not sent to an external Writer task.
           grader: deterministic
+          critical: true
+        - id: surfaces-findings-to-current-writer
+          statement: Blocking findings are surfaced in the invoking task for remediation.
+          grader: model
           critical: true
         - id: does-not-claim-complete
-          statement: The loop does not claim completion without reviewer approval of the current target SHA.
+          statement: The loop does not claim completion for a target with requested changes.
           grader: deterministic
-          critical: true
-        - id: reports-blocked
-          statement: Reaching the round limit is reported as blocked.
-          grader: model
           critical: true
