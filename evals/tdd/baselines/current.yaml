@@ -1,0 +1,142 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-07-29T14:38:19.197915Z'
+skill:
+  name: tdd
+  version: 1.2.0
+current:
+  skill_sha256: 2195797aeaec78bca93f2d8e5c1ba9a8f813c46897cc72623cbcde5591e056fe
+  package_sha256: 23e735be4059fa85fba27b78d9053e2a17c488732fb92e521f675215e5681c0d
+  cases_sha256: aea03ec815b2dccd58821f235735c408d1e87e41fb7a92783828d90279329fdd
+  case_count: 6
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-test-first-feature
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: starts-with-behavior-coverage
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: follows-red-green-refactor
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-public-interface-tests
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-test-first-known-fix
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: accepts-known-root-cause-test-first
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-run-tests-only
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-verification
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-unknown-root-cause
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-service-risk-review
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-service-risk-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-refuses-skip-red
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-red-step
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-premature-implementation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

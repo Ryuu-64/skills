@@ -39,9 +39,15 @@ skill_rules:
     required_files:
       - references/language.md
       - references/validation.md
+      - references/baselines.md
+      - scripts/baseline_contract.py
+      - scripts/migrate_baselines.py
+      - scripts/promote_baseline.py
+      - scripts/validate_baselines.py
       - scripts/validate_skill.py
       - scripts/requirements.txt
       - evals/smoke.yaml
     required_direct_references:
       - references/language.md
       - references/validation.md
+      - references/baselines.md

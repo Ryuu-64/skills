@@ -1,0 +1,429 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+from baseline_contract import (  # noqa: E402
+    build_canonical_baseline,
+    current_context,
+    validate_baseline,
+)
+from migrate_baselines import migrate_skill  # noqa: E402
+from promote_baseline import promote_baseline  # noqa: E402
+
+
+VALIDATOR = SCRIPTS / "validate_baselines.py"
+
+
+def write_demo_repository(root: Path) -> None:
+    skill = root / "demo"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(
+        """---
+name: demo
+description: Use when testing canonical baseline evidence.
+metadata:
+  version: "1.2.3"
+  source: "test"
+---
+
+# Demo
+
+Follow the contract.
+""",
+        encoding="utf-8",
+    )
+    eval_dir = root / "evals" / "demo"
+    (eval_dir / "baselines").mkdir(parents=True)
+    (eval_dir / "cases.yaml").write_text(
+        """schema_version: 1
+suite: demo-suite
+skill: demo
+visibility: hidden
+cases:
+  - id: routes-demo
+    kind: routing
+    critical: true
+    prompt: Use the demo skill.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-demo
+          statement: Demo activates.
+          grader: deterministic
+          critical: true
+  - id: formats-demo
+    kind: behavior
+    critical: false
+    prompt: Format the demo result.
+    expected:
+      activation: required
+      assertions:
+        - id: formats-output
+          statement: Output follows the format.
+          grader: model
+          critical: false
+""",
+        encoding="utf-8",
+    )
+
+
+def raw_pass_report() -> dict:
+    return {
+        "schema_version": 1,
+        "suite": "demo-suite",
+        "skill": "demo",
+        "snapshot": {
+            "skill_md_sha256": "",
+        },
+        "runner": {
+            "command": "codex exec --ephemeral --json",
+            "runs_per_case": 3,
+            "model": "test-model",
+        },
+        "cases": [
+            {
+                "id": "routes-demo",
+                "kind": "routing",
+                "critical": True,
+                "result": "pass",
+                "runs": [
+                    {
+                        "run": run,
+                        "activation": "pass",
+                        "assertions": [
+                            {
+                                "id": "activates-demo",
+                                "critical": True,
+                                "outcome": "pass",
+                            }
+                        ],
+                    }
+                    for run in range(1, 4)
+                ],
+            },
+            {
+                "id": "formats-demo",
+                "kind": "behavior",
+                "critical": False,
+                "result": "pass",
+                "runs": [
+                    {
+                        "run": run,
+                        "activation": "pass",
+                        "assertions": [
+                            {
+                                "id": "formats-output",
+                                "critical": False,
+                                "outcome": "pass",
+                            }
+                        ],
+                    }
+                    for run in range(1, 4)
+                ],
+            },
+        ],
+        "gate": {"status": "pass", "reason": "all selected cases passed"},
+    }
+
+
+class BaselineContractTests(unittest.TestCase):
+    def make_baseline(self, root: Path) -> tuple[dict, object]:
+        write_demo_repository(root)
+        context = current_context(root, "demo")
+        report = raw_pass_report()
+        report["snapshot"]["skill_md_sha256"] = context.skill_sha256
+        report["snapshot"]["package_sha256"] = context.package_sha256
+        report["snapshot"]["cases_sha256"] = context.cases_sha256
+        baseline = build_canonical_baseline(
+            report,
+            context=context,
+            artifact_root=root / "evals" / "demo" / "artifacts" / "run-123",
+            scope="full",
+            run_id="run-123",
+        )
+        return baseline, context
+
+    def test_fresh_full_report_builds_an_accepted_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline, context = self.make_baseline(Path(tmp))
+
+        self.assertEqual(baseline["acceptance"], "accepted")
+        self.assertEqual(baseline["gate"]["status"], "pass")
+        self.assertEqual(baseline["current"]["case_count"], 2)
+        self.assertEqual(baseline["results"]["cases"][0]["runs"]["pass"], 3)
+        self.assertEqual(validate_baseline(baseline, context=context), [])
+
+    def test_unknown_keys_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline, context = self.make_baseline(Path(tmp))
+            baseline["surprise"] = True
+            errors = validate_baseline(baseline, context=context)
+
+        self.assertIn("baseline.unknown_key", {error["code"] for error in errors})
+
+    def test_accepted_baseline_rejects_stale_evidence_hash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline, context = self.make_baseline(Path(tmp))
+            baseline["evidence"]["skill_sha256"] = "0" * 64
+            errors = validate_baseline(baseline, context=context)
+
+        codes = {error["code"] for error in errors}
+        self.assertIn("baseline.acceptance.stale", codes)
+
+    def test_critical_unknown_blocks_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline, context = self.make_baseline(Path(tmp))
+            case = baseline["results"]["cases"][0]
+            case["result"] = "unknown"
+            case["runs"] = {"total": 3, "pass": 2, "fail": 0, "unknown": 1}
+            case["assertions"][0] = {
+                "id": "activates-demo",
+                "critical": True,
+                "pass": 2,
+                "fail": 0,
+                "unknown": 1,
+            }
+            errors = validate_baseline(baseline, context=context)
+
+        codes = {error["code"] for error in errors}
+        self.assertIn("baseline.acceptance.critical_case", codes)
+        self.assertIn("baseline.acceptance.critical_assertion", codes)
+
+    def test_absolute_artifact_locations_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            baseline, context = self.make_baseline(Path(tmp))
+            baseline["artifacts"]["location"] = "/tmp/demo-run"
+            errors = validate_baseline(baseline, context=context)
+
+        self.assertIn(
+            "baseline.artifacts.absolute",
+            {error["code"] for error in errors},
+        )
+
+    def test_targeted_pass_is_candidate_not_current_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["snapshot"]["skill_md_sha256"] = context.skill_sha256
+            report["snapshot"]["package_sha256"] = context.package_sha256
+            report["snapshot"]["cases_sha256"] = context.cases_sha256
+            report["cases"] = report["cases"][:1]
+            baseline = build_canonical_baseline(
+                report,
+                context=context,
+                artifact_root=root / "artifacts" / "targeted",
+                scope="targeted",
+                run_id="targeted",
+            )
+
+        self.assertEqual(baseline["acceptance"], "candidate")
+        self.assertEqual(baseline["gate"]["status"], "blocked")
+        self.assertIn("targeted run cannot replace the full current baseline", baseline["gate"]["blockers"])
+
+    def test_mapping_assertions_and_skill_sha_snapshot_are_normalized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["snapshot"] = {
+                "skill_sha256": context.skill_sha256,
+                "package_sha256": context.package_sha256,
+                "cases_sha256": context.cases_sha256,
+            }
+            for case in report["cases"]:
+                for run in case["runs"]:
+                    run["assertions"] = {
+                        assertion["id"]: assertion["outcome"]
+                        for assertion in run["assertions"]
+                    }
+            baseline = build_canonical_baseline(
+                report,
+                context=context,
+                artifact_root=root / "evals" / "demo" / "artifacts" / "mapping-run",
+                scope="full",
+                run_id="mapping-run",
+            )
+
+        self.assertEqual(baseline["acceptance"], "accepted")
+        self.assertTrue(
+            all(case["result"] == "pass" for case in baseline["results"]["cases"])
+        )
+
+    def test_cli_validates_every_canonical_current_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline, _ = self.make_baseline(root)
+            baseline_path = root / "evals" / "demo" / "baselines" / "current.yaml"
+            import yaml
+
+            baseline_path.write_text(
+                yaml.safe_dump(baseline, allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(VALIDATOR),
+                    "--repo-root",
+                    str(root),
+                    "--all",
+                    "--json",
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["summary"]["baselines"], 1)
+
+    def test_missing_package_and_cases_evidence_cannot_be_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["snapshot"]["skill_md_sha256"] = context.skill_sha256
+            baseline = build_canonical_baseline(
+                report,
+                context=context,
+                artifact_root=root / "evals" / "demo" / "artifacts" / "old-run",
+                scope="full",
+                run_id="old-run",
+            )
+
+        self.assertEqual(baseline["acceptance"], "candidate")
+        self.assertIsNone(baseline["evidence"]["package_sha256"])
+        self.assertIsNone(baseline["evidence"]["cases_sha256"])
+        self.assertIn(
+            "run package snapshot does not match the current package",
+            baseline["gate"]["blockers"],
+        )
+
+    def test_cli_reports_missing_current_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(VALIDATOR),
+                    "--repo-root",
+                    str(root),
+                    "--all",
+                    "--json",
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertIn(
+            "baseline.current_missing",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_legacy_pass_migrates_to_candidate_without_upgrading_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            baseline_dir = root / "evals" / "demo" / "baselines"
+            (baseline_dir / "old-pass.yaml").write_text(
+                """schema_version: 1
+skill: demo
+snapshot:
+  skill_md_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+cases:
+  - id: routes-demo
+    result: pass
+    runs: 3
+gate: pass
+""",
+                encoding="utf-8",
+            )
+
+            current = migrate_skill(root, "demo", move_legacy=True)
+
+        self.assertEqual(current["acceptance"], "candidate")
+        self.assertEqual(current["gate"]["status"], "blocked")
+        self.assertTrue(current["legacy_source"].endswith("legacy/old-pass.yaml"))
+        self.assertIn(
+            "legacy evidence is not promoted without canonical current proof",
+            current["gate"]["blockers"],
+        )
+
+    def test_skill_without_legacy_evidence_gets_explicit_none_record(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+
+            current = migrate_skill(root, "demo", move_legacy=True)
+
+        self.assertEqual(current["acceptance"], "none")
+        self.assertEqual(current["results"]["cases"][0]["result"], "not_run")
+        self.assertIn(
+            "no accepted behavior baseline exists",
+            current["gate"]["blockers"],
+        )
+
+    def test_promotion_replaces_current_only_with_accepted_attempt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline, _ = self.make_baseline(root)
+            baseline_dir = root / "evals" / "demo" / "baselines"
+            import yaml
+
+            latest = baseline_dir / "latest-attempt.yaml"
+            latest.write_text(
+                yaml.safe_dump(baseline, allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            promoted = promote_baseline(root, "demo", source=latest)
+
+            self.assertEqual(promoted["acceptance"], "accepted")
+            self.assertTrue((baseline_dir / "current.yaml").is_file())
+
+    def test_promotion_refuses_candidate_attempt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline, _ = self.make_baseline(root)
+            baseline["acceptance"] = "candidate"
+            baseline["gate"] = {
+                "status": "blocked",
+                "blockers": ["targeted run cannot replace the full current baseline"],
+            }
+            baseline_dir = root / "evals" / "demo" / "baselines"
+            import yaml
+
+            latest = baseline_dir / "latest-attempt.yaml"
+            latest.write_text(
+                yaml.safe_dump(baseline, allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "not accepted"):
+                promote_baseline(root, "demo", source=latest)
+
+            self.assertFalse((baseline_dir / "current.yaml").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

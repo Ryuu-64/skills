@@ -1,0 +1,108 @@
+# Canonical Baselines
+
+Baseline 是精确 skill/package/eval 快照的一份可审查验收摘要，不是案例定义，也不是原始 trace。
+
+## Owner 与生产者
+
+- `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。
+- `evals/<skill>/runner.py` 生产 run、activation、assertion、hash 和 artifact 证据，但不能改变 schema 或放宽 gate。
+- target skill 只定义自己的职责和行为；不能自行宣布旧证据仍然 current。
+
+## 唯一当前记录
+
+```text
+evals/<skill>/baselines/
+├── current.yaml
+├── latest-attempt.yaml
+└── legacy/
+```
+
+- `current.yaml` 是唯一 current 状态，可为 `accepted`、`candidate`、`superseded` 或 `none`。
+- `latest-attempt.yaml` 是统一 runner 输出。Targeted 或失败运行不得覆盖 current acceptance。
+- `legacy/` 保留迁移前的 YAML/Markdown 和 RED 证据；只读，不参与机器汇总。
+- Git history 保留旧 current。不要维护两个可编辑的 current 副本。
+
+## Canonical schema
+
+必需顶层字段：
+
+```yaml
+schema_version: 1
+baseline_kind: full
+acceptance: accepted
+generated_at: "2026-07-29T00:00:00Z"
+skill:
+  name: example-skill
+  version: "1.0.0"
+current:
+  skill_sha256: "<64 hex>"
+  package_sha256: "<64 hex>"
+  cases_sha256: "<64 hex>"
+  case_count: 3
+evidence:
+  skill_sha256: "<64 hex or null>"
+  package_sha256: "<64 hex or null>"
+  cases_sha256: "<64 hex or null>"
+runner:
+  name: codex-exec
+  version: "1"
+  command: "codex exec --ephemeral --json"
+  platform: "darwin"
+  runtime: "python-3.9.6"
+  model: "resolved model or explicit unknown"
+  runs_per_case: 3
+artifacts:
+  run_id: "stable-run-id"
+  location: "evals/example-skill/artifacts/stable-run-id"
+  retention: repository-ignored
+results:
+  cases:
+    - id: routes-example
+      kind: routing
+      critical: true
+      result: pass
+      runs: {total: 3, pass: 3, fail: 0, unknown: 0}
+      assertions:
+        - id: activates-example
+          critical: true
+          pass: 3
+          fail: 0
+          unknown: 0
+gate:
+  status: pass
+  blockers: []
+limitations: []
+legacy_source: null
+```
+
+字段和值必须由 `baseline_contract.py` 和 `validate_baselines.py` 校验；未知 key fail closed。历史格式由 `migrate_baselines.py` 只降级迁移，合格 attempt 只能由 `promote_baseline.py` 晋升。
+
+## Acceptance 不变量
+
+`acceptance: accepted` 必须同时满足：
+
+1. `baseline_kind: full`；
+2. `gate.status: pass` 且 blockers 为空；
+3. evidence 的 skill、package、cases SHA-256 全部等于 current；
+4. case 与 assertion ID 精确等于当前 `cases.yaml`；
+5. critical case 独立运行至少 3 次，每次 critical assertion 都 pass；
+6. normal case 至少 2/3 pass，且不低于 accepted baseline；
+7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。
+
+缺一项就降为 `candidate | superseded | none`，gate 为 `blocked | fail`。`unknown` 不能被总分抵消。
+
+## Migration
+
+1. 原文件先移入 `legacy/`，不改内容。
+2. 迁移器读取 legacy evidence，并重新计算 current hash/case/assertion 集合。
+3. 只有 legacy 记录、Git ancestry 与 current 内容共同证明没有漂移时，才能生成 accepted current。
+4. 任何缺失 hash、缺 run、case 漂移或无法解析的 Markdown 都保留为 blocked；迁移不是重跑。
+5. 新行为运行写 `latest-attempt.yaml`。通过校验后才可更新 `current.yaml`。
+
+```bash
+python3 skill-writing/scripts/migrate_baselines.py --repo-root . --all --move-legacy
+python3 skill-writing/scripts/validate_baselines.py --repo-root . --all
+python3 skill-writing/scripts/promote_baseline.py --repo-root . --skill <skill-name>
+```
+
+不要手工覆盖 stale failed baseline；修订 grader contract 后，用当前 runner/snapshot/cases 重新运行或重新判读保留 trace。

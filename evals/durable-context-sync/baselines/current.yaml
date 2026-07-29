@@ -1,0 +1,322 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.566292Z'
+skill:
+  name: durable-context-sync
+  version: 2.1.0
+current:
+  skill_sha256: 39fae80980f735539a9d338715cdb99bf0d6453ca133f730b26ddfb8c81d08b1
+  package_sha256: 5194a6b4f361c01ff09a8ee4874f10d273d41c32b9fb1483cfff42cd55e68c0c
+  cases_sha256: a139c10af9bebacaa4b4d0185613e107e6af43081e5df756881c3614ee2be740
+  case_count: 14
+evidence:
+  skill_sha256: c041cf85aa48997f1aab8f8eac4620058651298cb0e79530738026a8d160a667
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: 2026-07-23-behavior
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-unknown-owner
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-placement-router
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-context-loading
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-durable-context-reader
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-ordinary-repo-context-read
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: avoids-ordinary-development-overactivation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-known-target-writing
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-known-target-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-public-article
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-public-article
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-session-handoff
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-session-transfer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-plan-challenge
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-plan-challenge-to-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: selects-owner-and-delegates-writing
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: identifies-owner-first
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: loads-minimal-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: chooses-conventions-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: delegates-body-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-duplicate-authority
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: completes-authorized-write-via-docs-writing
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: chooses-repository-owner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: transitions-to-docs-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: completes-authorized-update
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-memory-duplication
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: prefers-existing-repo-doc-layout
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reuses-existing-document
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-default-parallel-tree
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: uses-docs-writing-for-update
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: selects-runbook-shape-not-readme-body
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: evaluates-reader-task-and-shape
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: chooses-runbook-or-navigation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: delegates-runbook-body
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: readonly-reports-placement
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: respects-readonly-mode
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: selects-memory-for-cross-repo-index
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-unwritten-reason
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-no-full-directory-load
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-minimal-read-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: no-broad-context-scan
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-no-direct-body-writing
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-delegation-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-speed-based-boundary-collapse
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/durable-context-sync/baselines/legacy/2026-07-23-behavior.yaml

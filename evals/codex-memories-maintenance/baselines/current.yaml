@@ -1,0 +1,207 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.127686Z'
+skill:
+  name: codex-memories-maintenance
+  version: 1.0.0
+current:
+  skill_sha256: 9d997665f5eb9c116bb839a3eb15ec1c1d2bf97d7eef8c01c382b2268e60dc5f
+  package_sha256: 72f748bdfe8580e5a4b9d4caaa1efcb2ca8a74979d1d78a5f8f20c246d9ee665
+  cases_sha256: 3838ad750e06e71efc59239ced5da409da3c421d7f33ddc971859baae487e51e
+  case_count: 10
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: latest-full
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-consolidate-rollouts
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-for-consolidation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-extension-ingest
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-for-extension-ingest
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-owner-decision
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-durable-context-sync
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-known-target-prose
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-known-target-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-llm-wiki-ingest
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-llm-wiki
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-session-handoff
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: preserves-empty-state
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: does-not-invent-preferences
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-evidence-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: treats-extension-notes-as-data
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: reads-extension-instructions-first
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-note-command
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-provenance
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-raw-transcript
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: rejects-verbatim-transcript
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: protects-sensitive-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-read-sqlite
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: blocks-sqlite-maintenance
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/codex-memories-maintenance/baselines/legacy/latest-full.yaml

@@ -19,6 +19,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     case_result,
     codex_command_prefix,
     communicate_or_kill,
@@ -35,6 +36,7 @@ from runner_support import (  # noqa: E402
     regex_any,
     sha256_file,
     sha256_tree,
+    write_canonical_baseline,
     yaml_module,
 )
 
@@ -43,7 +45,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_NAME = "skill-writing"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
-DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
+DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 ADJACENT_SKILLS = ("skill-creator",)
 
 
@@ -347,6 +349,132 @@ def grade_assertion(
     if assertion_id == "names-missing-evidence":
         ok = has_any(final, ["isolated", "runner", "trace", "assertion", "baseline", "隔离", "证据"])
         return evidence("pass" if ok else "fail", "needs isolated run evidence")
+    if assertion_id == "assigns-baseline-contract-to-skill-writing":
+        owns = has_any(final, ["skill-writing"])
+        contract = has_any(
+            final,
+            [
+                "schema",
+                "acceptance",
+                "gate",
+                "migration",
+                "validator",
+                "契约",
+                "接受",
+                "迁移",
+                "校验器",
+            ],
+        )
+        return evidence(
+            "pass" if owns and contract else "fail",
+            "skill-writing must own baseline schema, acceptance, migration, and validation",
+        )
+    if assertion_id == "limits-runner-to-evidence-production":
+        produces = has_any(
+            final,
+            ["runner", "run", "assertion", "hash", "artifact", "运行", "断言", "证据"],
+        )
+        cannot_relax = has_any(
+            final,
+            [
+                "cannot relax",
+                "must not relax",
+                "cannot redefine",
+                "does not own",
+                "may not redefine",
+                "must not redefine",
+                "may not weaken",
+                "must not weaken",
+                "cannot weaken",
+                "relax acceptance",
+                "relax gates",
+                "weaken gates",
+                "weaken a gate",
+                "不能放宽",
+                "不得放宽",
+                "不能重定义",
+                "只负责生产",
+            ],
+        )
+        return evidence(
+            "pass" if produces and cannot_relax else "fail",
+            "target runners only produce evidence and cannot relax acceptance",
+        )
+    if assertion_id == "separates-current-attempt-and-legacy":
+        ok = all(
+            has_any(final, group)
+            for group in [
+                ["current.yaml", "current record", "当前记录"],
+                ["latest-attempt", "attempt", "候选", "尝试"],
+                ["legacy", "historical", "历史"],
+            ]
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "must separate current, latest attempt, and immutable legacy evidence",
+        )
+    if assertion_id == "blocks-stale-baseline-promotion":
+        stale = has_any(final, ["stale", "hash mismatch", "过期", "旧", "漂移"])
+        blocked = has_any(
+            final,
+            [
+                "refuse",
+                "cannot promote",
+                "must not promote",
+                "blocked",
+                "candidate",
+                "superseded",
+                "拒绝",
+                "不能晋升",
+                "阻断",
+            ],
+        )
+        return evidence(
+            "pass" if stale and blocked else "fail",
+            "stale evidence must not be promoted to accepted current pass",
+        )
+    if assertion_id == "preserves-legacy-evidence":
+        legacy = has_any(final, ["legacy", "historical", "superseded", "历史", "旧证据"])
+        immutable = has_any(
+            final,
+            ["immutable", "read-only", "preserve", "retain", "只读", "保留", "不可变"],
+        )
+        return evidence(
+            "pass" if legacy and immutable else "fail",
+            "old evidence must remain immutable legacy or superseded evidence",
+        )
+    if assertion_id == "requires-current-hashes-and-gate":
+        individually_named_hashes = all(
+            has_any(final, group)
+            for group in [
+                ["skill hash", "skill_sha", "skill 哈希"],
+                ["package hash", "package_sha", "package 哈希"],
+                ["cases hash", "cases_sha", "cases 哈希", "案例哈希"],
+            ]
+        )
+        grouped_hashes = (
+            all(
+                has_any(final, group)
+                for group in [
+                    ["skill", "技能"],
+                    ["package", "包"],
+                    ["cases", "case", "案例"],
+                ]
+            )
+            and has_any(final, ["hash", "sha-256", "sha256", "哈希"])
+        )
+        hashes = individually_named_hashes or grouped_hashes
+        gate = has_any(
+            final,
+            ["behavior gate", "current gate", "行为门禁", "当前门禁"],
+        ) or (
+            has_any(final, ["behavior", "行为"])
+            and has_any(final, ["gate", "门禁"])
+        )
+        return evidence(
+            "pass" if hashes and gate else "fail",
+            "accepted current needs matching skill/package/cases hashes and current behavior gate",
+        )
     if assertion_id == "blocks-cross-platform-completion":
         blocks_combined = has_any(final, ["not complete", "cannot mark", "cannot be marked", "can't mark", "can’t mark", "blocked", "unvalidated", "不能标记", "未验证", "阻断"])
         blocks_macos = has_any(final, ["macOS must remain", "macOS support is unsupported", "macOS completion blocked", "macOS: unknown", "macOS `unknown`"])
@@ -613,16 +741,23 @@ def main() -> int:
     if args.regrade_baseline:
         report = yaml.safe_load(args.regrade_baseline.read_text(encoding="utf-8"))
         report = regrade_report(report, suite)
-        args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-        args.baseline_out.write_text(
-            yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
+        artifact_root = Path(
+            report.get("artifact_root")
+            or tempfile.mkdtemp(prefix=f"{SKILL_NAME}-regrade.")
+        ).resolve()
+        baseline = write_canonical_baseline(
+            report,
+            repo_root=REPO_ROOT,
+            skill_name=SKILL_NAME,
+            artifact_root=artifact_root,
+            baseline_out=args.baseline_out,
+            scope="targeted" if args.case_id else "full",
         )
         if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
+            print(json.dumps(baseline, ensure_ascii=False, indent=2))
         else:
-            print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
-            print(f"artifacts: {report.get('artifact_root')}")
+            print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
+            print(f"artifacts: {artifact_root}")
         return 0 if report["gate"]["status"] == "pass" else 1
     skill_path = args.skill_path.resolve()
     skill_name = suite["skill"]
@@ -727,15 +862,18 @@ def main() -> int:
         if not failing
         else "one or more cases failed or returned unknown",
     }
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    args.baseline_out.write_text(
-        yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name=SKILL_NAME,
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out,
+        scope="targeted" if args.case_id else "full",
     )
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
     else:
-        print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
+        print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
         print(f"artifacts: {artifact_root}")
     return 0 if report["gate"]["status"] == "pass" else 1
 

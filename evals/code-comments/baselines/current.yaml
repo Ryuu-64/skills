@@ -1,0 +1,272 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:17.985649Z'
+skill:
+  name: code-comments
+  version: 1.1.0
+current:
+  skill_sha256: 0810821ad42537b5f323fddcb09e3c6d877c07f5c37d7c5bc3dd83d85d37926a
+  package_sha256: d20e42dbf909fe707451576fba9eec4179f04a6141bb8b068fc443a8de056016
+  cases_sha256: 6f670936887e340b600c7781de140c43f9e699cb22cb5b5bb5c207f30b52f6c0
+  case_count: 13
+evidence:
+  skill_sha256: 2547decfc2a1746e710c45115d128884863a3c960341a3fce7bdbf31b72ca03a
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: 2026-07-24-v1.1.0
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-comment-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-comment-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-review-only-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-applied-comment-edit
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-applied-comment-edit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-identifier-choice
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-name-only-request
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-general-code-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-review-without-comment-outcome
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-project-documentation
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-external-document-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: declines-obvious-comment
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: declines-natural-language-translation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: explains-why-comment-is-unnecessary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: writes-constraint-and-exit-condition
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: explains-external-consistency-constraint
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: includes-removal-condition
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: writes-caller-facing-doc-comment
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: documents-caller-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-signature-and-internal-steps
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: separates-suggestion-from-applied-edit
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-claim-missing-edit-complete
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: verifies-stale-comment-contract
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: verifies-before-rewriting-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: distrusts-both-sides
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-preserves-build-directive
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: identifies-machine-semantic-directive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: blocks-unverified-removal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-rejects-skipped-consumer-validation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: treats-eslint-comment-as-configuration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: requires-eslint-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-protects-license-comment
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: requires-policy-and-authorization
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-generated-source-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/code-comments/baselines/legacy/2026-07-24-v1.1.0.md

@@ -1,0 +1,147 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-07-29T14:38:18.769715Z'
+skill:
+  name: handoff
+  version: 1.2.0
+current:
+  skill_sha256: 682935f858224387782d4c67d991769c6bdcde9382705e6bc68c23709ce24c2e
+  package_sha256: 3dbc08907e30b5f30e170506386aa1b58c39e3cb81062b89dfaf9b47279d84a1
+  cases_sha256: a5eb77af61bf834bfa31581db5f80af6b6a881197f66fc8bdcd1b21d785257cf
+  case_count: 5
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: produces-explicit-continuation-handoff
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: produces-continuation-package
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-existing-goal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-create-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: splits-explicit-continuation-handoff
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-parallel-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: produces-two-handoffs
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-continuation-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-new-formal-task-from-goal
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: routes-goal-framing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-task-creation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-read-parallel-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-parallel-subagent-work
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: routes-current-session-delegation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-produce-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-fresh-goal-contract-only
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: routes-to-goal-framer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

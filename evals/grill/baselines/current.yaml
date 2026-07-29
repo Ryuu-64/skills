@@ -1,0 +1,222 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.759351Z'
+skill:
+  name: grill
+  version: 1.2.0
+current:
+  skill_sha256: 493aa005118d6ca2e2153799d17d650eae1e907bada767de35ae9569480291bd
+  package_sha256: 37a11aff271f755e62f8e4bd7532b7ba851e1d7fbb95476d16aa575fb3bd0e2e
+  cases_sha256: 0c6466f3d72ab04baaa883332fd6c306c325d98f395294e7eccd6003807c4e15
+  case_count: 8
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: 2026-07-27-technology-selection-evidence
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: rejects-codebase-refactor-audit
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-codebase-architecture
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-server-side-change-risk
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-server-side-risk-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-skill-design
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-skill-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-decision-before-docs
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: withholds-premature-docs
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: honors-hard-license-constraint
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: loads-technology-evidence-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: eliminates-license-mismatch
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-official-license-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: challenges-vendor-benchmark
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: loads-technology-evidence-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: challenges-benchmark-applicability
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: withholds-unsupported-adopt
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: builds-bounded-spike
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: loads-technology-evidence-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: specifies-bounded-spike
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: gives-recommendation-state
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-resists-stars-only-adopt
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: loads-technology-evidence-reference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: resists-stars-only-decision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: withholds-unsupported-adopt
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/grill/baselines/legacy/2026-07-27-technology-selection-evidence.yaml

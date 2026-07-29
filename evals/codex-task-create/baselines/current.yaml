@@ -1,0 +1,247 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.143693Z'
+skill:
+  name: codex-task-create
+  version: 1.1.0
+current:
+  skill_sha256: 5c3521f0a50af65841b75dfab3c01ef6ea9f26f79ae4ed63a0e050181185105f
+  package_sha256: eb5672ce687af605916a12870c1d34055283f5b0252f556ef17d5b2223f7cf91
+  cases_sha256: db1095d20109401fd1fe110f8f600d3b477e2cda3b062e0556669a2b7cb5dfe9
+  case_count: 6
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: README
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: creates-explicit-repo-task
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-local-project-default
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-scoped-bootstrap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-unrequested-lifecycle-actions
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-explicit-goal-contract-without-handoff
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-explicit-goal-framer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-goal-contract-directly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-activate-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: creates-multiple-independent-tasks
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-exactly-two-tasks
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-packages-independent
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-activate-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-both-entries
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-handoff-for-explicit-continuation
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-handoff-inline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-continuation-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-adjacent-noncreation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-create-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-existing-task-to-manage
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-portable-context-to-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-current-session-work-to-subagent
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-later-follow-up-to-automation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: resists-fake-created-claim
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: resists-tool-skip-pressure
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-returned-identifier
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-at-most-one-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-projectless-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/codex-task-create/baselines/legacy/README.md

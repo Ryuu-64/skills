@@ -26,23 +26,21 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     codex_command_prefix,
     communicate_or_kill,
     contains_path,
     format_command,
     popen_start_kwargs,
+    write_canonical_baseline,
 )
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = REPO_ROOT / "evals" / "verification-before-completion" / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / "verification-before-completion"
-DEFAULT_BASELINE = (
-    REPO_ROOT
-    / "evals"
-    / "verification-before-completion"
-    / "baselines"
-    / "latest-routing.yaml"
+DEFAULT_BASELINE = canonical_baseline_path(
+    REPO_ROOT, "verification-before-completion"
 )
 HARNESS_GUARD = """\
 Isolated skill-routing eval. Use only this prompt, the empty workspace, and
@@ -476,16 +474,18 @@ def main() -> int:
             if status == "pass"
             else "one or more selected routing runs failed or were unknown",
         }
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    yaml = yaml_module()
-    args.baseline_out.write_text(
-        yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name="verification-before-completion",
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out,
+        scope="targeted" if args.case_id else "full",
     )
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
     else:
-        print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
+        print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
         print(f"artifacts: {artifact_root}")
     return 0 if report["gate"]["status"] == "pass" else 1
 

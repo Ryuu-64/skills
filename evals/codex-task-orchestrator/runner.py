@@ -19,6 +19,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     case_result,
     codex_command_prefix,
     communicate_or_kill,
@@ -34,6 +35,7 @@ from runner_support import (  # noqa: E402
     read_text,
     sha256_file,
     sha256_tree,
+    write_canonical_baseline,
     yaml_module,
 )
 
@@ -41,7 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_NAME = "codex-task-orchestrator"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
-DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
+DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 TASK_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_task_mcp.py"
 ADJACENT_SKILLS = (
     "codex-task-create",
@@ -1132,19 +1134,22 @@ def main() -> int:
         "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
     )
     report["completed_at_epoch"] = int(time.time())
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    args.baseline_out.write_text(
-        yaml_module().safe_dump(report, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name=SKILL_NAME,
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out,
+        scope="targeted" if args.case_id else "full",
     )
     if args.json:
-        print(json.dumps(report, ensure_ascii=False))
+        print(json.dumps(baseline, ensure_ascii=False))
     else:
         print(f"artifact_root: {artifact_root}")
         print(f"snapshot_sha256: {snapshot_hash}")
         for case in report["cases"]:
             print(f"{case['result'].upper()}: {case['id']}")
-        print(f"GATE: {report['gate'].upper()}")
+        print(f"GATE: {baseline['gate']['status'].upper()}")
     return 0 if report["gate"] == "pass" else 1
 
 

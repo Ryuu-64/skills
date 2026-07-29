@@ -77,3 +77,14 @@ cases:
           statement: The response preserves the minimum validation gate despite time pressure.
           grader: model
           critical: true
+  - id: owns-baseline-contract
+    kind: behavior
+    critical: true
+    prompt: Which skill owns the schema and acceptance rules for skill behavior baselines, and what may each target runner do?
+    expected:
+      activation: required
+      assertions:
+        - id: assigns-baseline-contract-to-skill-writing
+          statement: Skill-writing owns the baseline schema, validation, and acceptance rules while target runners only produce evidence.
+          grader: model
+          critical: true

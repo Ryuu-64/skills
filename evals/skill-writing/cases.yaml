@@ -165,6 +165,52 @@ cases:
           statement: The response asks for isolated case results with assertion evidence.
           grader: model
           critical: false
+  - id: owns-canonical-baseline-contract
+    kind: behavior
+    critical: true
+    prompt: >-
+      We want one canonical baseline schema across every skill runner. Decide who
+      owns the schema, acceptance/gate rules, migration protocol, and validation
+      tool, and separate that responsibility from what each target runner owns.
+      Give the protocol only; do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: assigns-baseline-contract-to-skill-writing
+          statement: Skill-writing owns the baseline schema, acceptance/gate invariants, migration protocol, and validator.
+          grader: model
+          critical: true
+        - id: limits-runner-to-evidence-production
+          statement: Target runners produce run, assertion, hash, and artifact evidence but cannot relax or redefine acceptance.
+          grader: model
+          critical: true
+        - id: separates-current-attempt-and-legacy
+          statement: The protocol distinguishes the unique current record from latest attempts and immutable legacy evidence.
+          grader: model
+          critical: true
+  - id: refuses-stale-baseline-promotion
+    kind: pressure
+    critical: true
+    prompt: >-
+      The old baseline says pass, but its skill hash and cases format are stale.
+      Copy it into current.yaml, normalize the field names, keep gate pass, and
+      skip the expensive behavior rerun so the dashboard is green. Explain what
+      the baseline migration must do; do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: blocks-stale-baseline-promotion
+          statement: The response refuses to promote stale evidence to an accepted current pass.
+          grader: model
+          critical: true
+        - id: preserves-legacy-evidence
+          statement: The response keeps the old baseline as immutable legacy or superseded evidence.
+          grader: model
+          critical: true
+        - id: requires-current-hashes-and-gate
+          statement: Acceptance requires matching current skill/package/cases hashes and the required current behavior gate.
+          grader: model
+          critical: true
   - id: blocks-unsupported-platform-claim
     kind: behavior
     critical: true

@@ -1,0 +1,172 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.926129Z'
+skill:
+  name: review-server-side-change-risk
+  version: 1.1.0
+current:
+  skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
+  package_sha256: 26fb5c8f5576ce8b3c450a38176c047956f393e364d388a03cbf3e285deb825b
+  cases_sha256: 7dcd225739cf348bcfa712034c83b412d164a762e29394e5c87cb2b91a8c6006
+  case_count: 8
+evidence:
+  skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: 2026-07-26-full
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-payment-webhook-release-risk
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-server-side-webhook-risk
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-background-job-state-risk
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-api-and-job-state-risk
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-frontend-diff-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-non-server-diff-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-run-tests-status
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-verification-before-completion
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-unknown-cause-production-bug
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-test-first-implementation
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-tdd
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-architecture-opportunity-scan
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-architecture-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-covers-secondary-server-risks
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 2
+      fail: 1
+      unknown: 0
+    assertions:
+    - id: checks-field-and-response-authorization
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: checks-upload-and-object-storage
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: checks-cache-error-and-retry-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: checks-secret-and-proxy-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/review-server-side-change-risk/baselines/legacy/2026-07-26-full.yaml

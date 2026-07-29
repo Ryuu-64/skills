@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import ctypes
 import hashlib
 import json
@@ -10,6 +11,7 @@ import shlex
 import signal
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -279,3 +281,52 @@ def case_result(case: dict[str, Any], runs: list[dict[str, Any]]) -> str:
     if case["critical"]:
         return "pass" if all(run_passes) else "fail"
     return "pass" if sum(run_passes) >= min(2, len(run_passes)) else "fail"
+
+
+def canonical_baseline_path(repo_root: Path, skill_name: str) -> Path:
+    return repo_root / "evals" / skill_name / "baselines" / "latest-attempt.yaml"
+
+
+def write_canonical_baseline(
+    report: dict[str, Any],
+    *,
+    repo_root: Path,
+    skill_name: str,
+    artifact_root: Path,
+    baseline_out: Path,
+    scope: str,
+) -> dict[str, Any]:
+    scripts = repo_root / "skill-writing" / "scripts"
+    scripts_text = str(scripts)
+    if scripts_text not in sys.path:
+        sys.path.insert(0, scripts_text)
+    from baseline_contract import build_canonical_baseline, current_context
+
+    context = current_context(repo_root, skill_name)
+    report = copy.deepcopy(report)
+    snapshot = report.setdefault("snapshot", {})
+    if not isinstance(snapshot, dict):
+        raise ValueError("report.snapshot must be a mapping")
+    runner = report.get("runner")
+    is_regrade = isinstance(runner, dict) and runner.get("regraded") is True
+    if not is_regrade:
+        snapshot.setdefault("package_sha256", context.package_sha256)
+        snapshot.setdefault("cases_sha256", context.cases_sha256)
+    baseline = build_canonical_baseline(
+        report,
+        context=context,
+        artifact_root=artifact_root,
+        scope=scope,
+        run_id=artifact_root.name,
+    )
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    (artifact_root / "raw-report.yaml").write_text(
+        yaml_module().safe_dump(report, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    baseline_out.parent.mkdir(parents=True, exist_ok=True)
+    baseline_out.write_text(
+        yaml_module().safe_dump(baseline, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    return baseline

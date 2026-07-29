@@ -67,7 +67,9 @@ cases:
 - `evals/smoke.yaml`：随 skill 分发的短公开案例，不泄露详细答案。
 - 仓库 `evals/<skill>/cases.yaml`：隐藏或对抗案例。
 - 复杂 grader 判据才另放 `rubrics/`；短判据留在 assertion。
-- `baselines/`：小型、可审查的最终汇总。
+- `baselines/current.yaml`：按主入口直达的 Baselines reference 记录的唯一当前规范状态。
+- `baselines/latest-attempt.yaml`：runner 的统一候选输出；不能自动替代 current。
+- `baselines/legacy/`：迁移前的只读历史证据，不参与当前状态汇总。
 
 `deterministic` 只用于 runner 能直接观察的状态，例如 activation。Reference 是否加载、workspace 是否改变，必须由 trace、工具记录或前后 hash 证明；只看最终答复的 grader 不能猜。
 
@@ -106,6 +108,8 @@ Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的
 - 汇总分只看趋势，不能抵消 critical gate。
 
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
+
+`current.yaml` 只有在 full run、skill/package/cases 三类哈希均匹配当前仓库、current case/assertion 集合完整且 gate 满足时才能为 `acceptance: accepted`。Targeted、stale、缺 artifact 或无法证明 cases 版本的结果只能是 `candidate | superseded | none`，其 gate 保持 `blocked | fail`。不得手工把旧 baseline 的 pass 改写为当前 pass。
 
 ## 7. RED → GREEN → REFACTOR
 

@@ -13,6 +13,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import traceback
@@ -21,18 +22,18 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "evals"))
+from runner_support import (  # noqa: E402
+    canonical_baseline_path,
+    write_canonical_baseline,
+)
+
 DEFAULT_SKILL = REPO_ROOT / "conventional-commits"
 DEFAULT_CASES = REPO_ROOT / "evals" / "conventional-commits" / "cases.yaml"
 DEFAULT_ARTIFACT_ROOT = (
     REPO_ROOT / "evals" / "conventional-commits" / "artifacts" / "full-validation"
 )
-DEFAULT_BASELINE = (
-    REPO_ROOT
-    / "evals"
-    / "conventional-commits"
-    / "baselines"
-    / "latest-full.yaml"
-)
+DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, "conventional-commits")
 HARNESS_GUARD = """\
 You are running one isolated skill evaluation. Use the installed skill registry
 normally for the user request below. Work only inside the empty current
@@ -1293,10 +1294,13 @@ def main() -> int:
             ),
         },
     }
-    baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    baseline_out.write_text(
-        yaml_module().safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name="conventional-commits",
+        artifact_root=artifact_root,
+        baseline_out=baseline_out,
+        scope="targeted" if args.case_id else "full",
     )
     (artifact_root / "run-results.json").write_text(
         json.dumps(
@@ -1307,9 +1311,9 @@ def main() -> int:
         encoding="utf-8",
     )
     if args.json:
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        print(json.dumps(baseline, indent=2, ensure_ascii=False))
     else:
-        print(f"{gate_status.upper()}: {baseline_out}")
+        print(f"{baseline['gate']['status'].upper()}: {baseline_out}")
         print(f"artifacts: {artifact_root}")
         print(f"runs: {len(results)}/{len(jobs)}")
     return 0 if gate_status == "pass" else 1

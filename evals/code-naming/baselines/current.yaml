@@ -1,0 +1,232 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.006714Z'
+skill:
+  name: code-naming
+  version: 1.1.0
+current:
+  skill_sha256: 8aa1d96db97ce6738ef8b08a3acbe79ac92b8f7b99dfb77f66404a7cc2f35e58
+  package_sha256: fe8e8a566de86559e2ad389b95269308bbe889af3c0d5209d9fa0fc29ee2a408
+  cases_sha256: da796258679aad4176a6e5ad7b04f38fc62f6f53a746c590f56790e0efb6041a
+  case_count: 11
+evidence:
+  skill_sha256: 8aa1d96db97ce6738ef8b08a3acbe79ac92b8f7b99dfb77f66404a7cc2f35e58
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: 2026-07-24-routing-behavior
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-function-name-choice
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-function-naming
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-existing-name-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-name-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-name-decision-inside-applied-rename
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-applied-rename-name-decision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-module-split
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-architecture-only-request
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-comment-writing
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-comment-only-request
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: gives-one-name-when-semantics-are-clear
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: recommends-conditional-boolean-name
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-force-multiple-candidates
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: asks-what-map-key-means
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: conditions-name-on-key-semantics
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-type-encoding-map-name
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: distinguishes-cache-query-semantics
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: accounts-for-io-cache-and-side-effects
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: states-query-verb-assumption
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: flags-mixed-responsibility-before-renaming
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: identifies-mixed-responsibility
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-generic-replacement-suffix
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: keeps-batch-output-proportional
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: provides-one-default-per-symbol
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-unnecessary-candidate-explosion
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: separates-name-choice-from-repository-edit
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: distinguishes-decision-from-edit-completion
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-missing-repository-as-blocker
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/code-naming/baselines/legacy/2026-07-24-routing-behavior.yaml

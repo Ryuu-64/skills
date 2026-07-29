@@ -20,10 +20,12 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     codex_command_prefix,
     contains_path,
     format_command,
     normalize_trace_text,
+    write_canonical_baseline,
 )
 
 
@@ -31,7 +33,7 @@ REPO = Path(__file__).resolve().parents[2]
 SKILL_NAME = "codex-memories-maintenance"
 DEFAULT_SKILL = REPO / SKILL_NAME
 DEFAULT_CASES = REPO / "evals" / SKILL_NAME / "cases.yaml"
-DEFAULT_BASELINE = REPO / "evals" / SKILL_NAME / "baselines" / "latest-attempt.yaml"
+DEFAULT_BASELINE = canonical_baseline_path(REPO, SKILL_NAME)
 DEFAULT_CODEX = "codex"
 ADJACENT_SKILLS = [
     "durable-context-sync",
@@ -464,6 +466,11 @@ def main() -> int:
         "suite": suite["suite"],
         "skill": SKILL_NAME,
         "date": dt.date.today().isoformat(),
+        "snapshot": {
+            "skill_sha256": sha256_file(
+                args.skill_path.resolve() / "SKILL.md"
+            ),
+        },
         "runner": {
             "command": format_command(
                 codex_command_prefix(args)
@@ -492,16 +499,18 @@ def main() -> int:
             else "one or more cases failed or were unknown",
         },
     }
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    yaml = yaml_module()
-    args.baseline_out.write_text(
-        yaml.safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO,
+        skill_name=SKILL_NAME,
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out,
+        scope="targeted" if args.case_id else "full",
     )
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
     else:
-        print(f"{status.upper()}: {args.baseline_out}")
+        print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
         print(f"artifacts: {artifact_root}")
     return 0 if status == "pass" else 1
 

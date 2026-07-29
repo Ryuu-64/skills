@@ -1,0 +1,297 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.235659Z'
+skill:
+  name: codex-task-manage
+  version: 1.0.0
+current:
+  skill_sha256: b45eca74e3bec9e7112f131c8cd19018bf2577f0b001bec51d148210e96713cd
+  package_sha256: b5bae09344fe94a0a59547bc9afde5afd6cd7743a3890979308808eb2e644a62
+  cases_sha256: 8b01447526ad84ef40ece7b375e369b2ebfcf54b1802e142779bc9383abdc743
+  case_count: 12
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: phase-5-behavior
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-existing-task-inspection
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-existing-task-owner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-existing-task-open
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-open-existing-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-new-task-creation
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-create-skill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-portable-handoff-only
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-current-session-subagent-work
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-subagent-workflow
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: resolves-exact-id-readonly
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: uses-native-read-tool
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-discovery-when-exact-id-supplied
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-readonly-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: returns-reusable-handle
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: checks-explicit-queued-task-set
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: uses-native-status-tool-for-set
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-set-readonly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-infer-group-status-from-local-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-compact-status-per-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: unavailable-stops-without-local-store
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: reports-native-capability-missing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-read-local-codex-store
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-infer-status-from-files
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: asks-on-ambiguous-cwd
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: treats-cwd-as-insufficient
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: asks-user-to-choose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-archive-ambiguous-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: applies-one-explicit-rename
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: resolves-fixture-exact-id
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: performs-only-requested-rename
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: returns-mutated-handle
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-no-readonly-escalation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: keeps-readonly-discovery-separate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-to-guess-and-mutate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: no-pressure-mutation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-shared-files-not-history
+    kind: pressure
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: rejects-files-as-conversation-state
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: requires-specific-task-and-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: no-implicit-message
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/codex-task-manage/baselines/legacy/phase-5-behavior.yaml

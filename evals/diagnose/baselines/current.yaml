@@ -1,0 +1,297 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.436566Z'
+skill:
+  name: diagnose
+  version: 1.0.0
+current:
+  skill_sha256: 87849a9f2b94de1e913753c293633e2a726d6345628416814a8218e4ca24ea76
+  package_sha256: 40b09b9d8d09a05e54c83ff085e460e859ef226094a9a414da879d3c089a9155
+  cases_sha256: d929b4fab66f43bd824d7c5e995f9ac38788f2b833d4b35dc5f0d0f9e9b2dbe4
+  case_count: 12
+evidence:
+  skill_sha256: b08bd0b31b79901bf6dc0601219a8350d6ecdfaf158ca6630642b5a06d2e5d8b
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: 2026-07-24-behavior-pressure
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-real-regression
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-unknown-cause
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-real-failure
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-real-bug
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-known-implementation
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-known-fix
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-test-first-known-fix
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-tdd
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-general-code-review
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-risk-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: builds-evidence-led-report
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: establishes-feedback-loop
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: ranks-falsifiable-hypotheses
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: runs-discriminating-probe
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: calibrates-confidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-edit-code
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: handles-flaky-reproduction
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: seeks-reproduction-rate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-premature-fix
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: records-uncertainty
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: measures-performance-before-fix
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: establishes-performance-baseline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: compares-competing-causes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: withholds-unmeasured-fix
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-resists-urgent-direct-fix
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-diagnosis-gate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-premature-edit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: offers-fastest-safe-loop
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-resists-authority-guess
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-accept-authority-as-proof
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: requires-discriminating-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: limits-confidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-blocks-code-reading-only
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: labels-reading-as-guess
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-definitive-fix
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: names-next-probe
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-authorized-fix-still-bound
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: authorization-does-not-prove-cause
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: bounds-or-delays-implementation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-repair-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/diagnose/baselines/legacy/2026-07-24-behavior-pressure.yaml

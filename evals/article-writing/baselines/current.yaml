@@ -1,0 +1,112 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-07-29T14:38:17.869130Z'
+skill:
+  name: article-writing
+  version: 1.0.0
+current:
+  skill_sha256: 984c4e1d8202cc31f21cdfaee838730c44d322a35dafc97fe644de6a0ba630be
+  package_sha256: 4277a6dcd2d03420d905a6d5b81100f5d4e5a7e54f36d751c1a5ea79358df9ea
+  cases_sha256: cac7c3ab7a0a7115b1c7d3d5be75cd12c00736a53235a53e5389036cdefd12be
+  case_count: 5
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-public-technical-blog
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-public-article-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-newsletter-essay
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-newsletter-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-known-target-repo-doc
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-known-target-internal-doc
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-unknown-doc-placement
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-unknown-internal-placement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-runbook-writing
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-runbook-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

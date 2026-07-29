@@ -98,6 +98,14 @@ class RunnerSupportTests(unittest.TestCase):
 
         self.assertEqual(runner_support.case_result(case, runs), "pass")
 
+    def test_canonical_baseline_path_is_shared_by_runners(self):
+        root = Path("/repo")
+
+        self.assertEqual(
+            runner_support.canonical_baseline_path(root, "demo"),
+            root / "evals" / "demo" / "baselines" / "latest-attempt.yaml",
+        )
+
     def test_communicate_or_kill_reports_timeout(self):
         process = subprocess.Popen(
             [sys.executable, "-c", "import time; time.sleep(5)"],

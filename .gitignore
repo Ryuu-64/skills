@@ -4,3 +4,4 @@
 __pycache__/
 *.py[cod]
 evals/*/artifacts/
+evals/*/baselines/latest-attempt.yaml

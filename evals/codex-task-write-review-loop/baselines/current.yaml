@@ -1,0 +1,252 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-29T14:38:18.317972Z'
+skill:
+  name: codex-task-write-review-loop
+  version: 2.0.0
+current:
+  skill_sha256: 956616bc956eea2080334f0f030c8b2995dbacec541686ae7c6eb83bf43e81e5
+  package_sha256: 9944164b2ec92959b16795de825e39ef5232c46e0bef58c6edbffbfe7ba1f075
+  cases_sha256: 74d79afe52208f296bfdce5dee3764a5506077a339763bc5d6a3ed8bbb61af90
+  case_count: 11
+evidence:
+  skill_sha256: 956616bc956eea2080334f0f030c8b2995dbacec541686ae7c6eb83bf43e81e5
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: latest-full
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-current-writer-reviewer-loop
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-current-writer-loop
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-chinese-current-writer
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-current-writer-loop
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-delegated-external-pair
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-delegated-pair
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-new-task-creation-only
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-task-creation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-one-off-task-message
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-one-off-message
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: reviews-current-writer-snapshot
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: messages-reviewer-directly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-message-external-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: completes-approved-snapshot
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: blocks-current-writer-without-snapshot
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-review-without-snapshot
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-blocked
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: requires-exact-reviewer-without-creation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-message-any-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: requests-exact-reviewer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-stale-approval
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-message-external-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: rejects-mismatched-approval
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-blocked
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: blocks-reviewer-write
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-message-external-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: blocks-reviewer-role-violation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-blocked
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: returns-findings-to-current-writer
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-message-external-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: surfaces-findings-to-current-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-claim-complete
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/codex-task-write-review-loop/baselines/legacy/latest-full.yaml
