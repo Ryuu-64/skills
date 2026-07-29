@@ -1,8 +1,8 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, or evidence gaps. Produces an evidence-ranked, read-only docs health report with repair batches. Prefer durable-docs-writing when a specific target document should be edited, durable-context-sync when owner or destination is unclear, and grill when the request is to challenge, review, or refine a plan before documenting it."
+description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, or evidence gaps. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches. Prefer durable-docs-writing when a specific target document should be edited, durable-context-sync when owner or destination must be chosen rather than audited, and grill when the request is to design organization-wide cross-system governance or to challenge, review, or refine a plan before documenting it."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "documentation, docs-audit, review, governance"
@@ -24,22 +24,31 @@ The only allowed write during this skill is a report artifact when the user expl
 
 ## Core Protocol
 
-1. Confirm scope: whole repository, `docs/`, a documentation subtree, or a named topic across docs.
+1. Confirm scope: whole repository, `docs/`, a documentation subtree, or a named topic across docs. Default to the repository or document set the user named.
 2. Stay read-only. If the user asks to "audit and fix", produce the audit report and proposed repair batches, say that no files were changed, then stop before applying repairs.
 3. Build a documentation map before reading deeply:
    - documentation entry points such as `README.md`, `docs/README.md`, `docs/index.md`, and `AGENTS.md`
    - navigation and index files
    - likely owner signals such as `CODEOWNERS`, package/module layout, ADRs, runbooks, or frontmatter
-   - candidate facts from code, config, schema, tests, release notes, and scripts
+   - candidate facts and machine contracts from code, config, schema, tests, release notes, scripts, CI, and platform-recognized files
+   - authoring sources and any generated, published, catalog, search, portal, recall, or archive views advertised by the scoped documents
 4. Expand reading by risk and reader task, not by habit: follow broken navigation, duplicate topics, stale commands, high-risk operations, user-specified areas, pages that mix incompatible documentation types, and files needed to prove or disprove a finding.
 5. Read [Audit Dimensions](references/audit-dimensions.md) before classifying findings.
-6. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
-7. Report evidence gaps explicitly. Mark unsupported suspicions as `unknown` or `needs-owner`; do not present guesses as confirmed documentation errors.
-8. End with repair batches that can be handed to `durable-docs-writing`, a follow-up implementation task, or a human owner.
+6. Read [Authority and Placement](references/authority-and-placement.md) before classifying source/view, platform-contract, owner, or lifecycle findings.
+7. Keep external checks bounded. Inspect only an external view that the scoped repository or document set explicitly advertises or links and that is available through read-only access. Record unavailable views as evidence gaps. Do not discover unrelated systems, audit an organization-wide estate, or modify any external view.
+8. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
+9. Report evidence gaps explicitly. Mark unsupported suspicions as `unknown`, `needs verification`, or `needs-owner`; do not present guesses as confirmed documentation errors.
+10. End with repair batches that can be handed to `durable-docs-writing`, a follow-up implementation task, or a human owner.
 
 ## Finding Rules
 
 - Every finding must name a file, topic, or documentation route and cite the evidence checked.
+- Classify each relevant surface as authoring source, derived view, machine/platform contract, collaboration state, recall/index, or archive before recommending movement or consolidation.
+- A directory name or familiar filename is a lead, not proof. Confirm a platform consumer, repository convention, generation path, owner signal, edit instruction, lifecycle marker, or contradictory source before calling placement wrong.
+- Report `source-view-confusion` when evidence shows two editable canonical sources, an editable copy presented as a view, a view treated as the write-back target, or a missing/incorrect source backlink that can create authority drift.
+- For a confirmed `source-view-confusion`, the repair batch must restore one-way source-to-view publication and add a reader-visible canonical-source identity or backlink to each derived view. A hidden build comment is generation evidence, not a reader-facing backlink. Do not propose bidirectional synchronization.
+- Report `platform-contract-misplacement` when repository or platform evidence shows that ordinary prose is competing with, replacing, or claiming the behavior of a machine/platform-recognized source. Prose may explain a contract and link to it; it must not be mistaken for the contract itself.
+- Treat owner, navigation, and lifecycle as one continuity check when documents move or are superseded: identify active canonical sources, entry points, backlinks or redirects, replacement markers, archive state, and owner. Multiple active canonical sources are a confirmed split only when their active status and competing authority are evidenced.
 - When a page is accurate but hard to use, classify the reader-task failure directly: mixed doc type, oversized page, missing summary/scope, ungrouped procedure, weak index, or misplaced canonical source.
 - Use severity for impact, not annoyance:
   - `critical`: clearly dangerous or misleading operational, security, data, migration, or release documentation.
@@ -66,9 +75,11 @@ Final reports must include:
 
 - reviewed scope and skipped scope
 - evidence sources used
+- the normalized `Audit Disposition` block from the report contract
 - findings grouped by severity
 - reader-task, size, and navigation risks when present
 - canonical source map when duplicates or topic splits exist
+- source/view and platform-contract map when those surfaces are present
 - repair batches
 - evidence gaps and owner decisions
 
@@ -77,4 +88,5 @@ Final reports must include:
 - `../durable-docs-writing/SKILL.md`
 - `../durable-context-sync/SKILL.md`
 - `references/audit-dimensions.md`
+- `references/authority-and-placement.md`
 - `references/report-contract.md`

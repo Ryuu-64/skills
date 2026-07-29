@@ -12,6 +12,9 @@ Use this reference to classify docs-audit findings. Report only findings that ha
 | Navigation | Readers cannot reach important docs from the advertised entry points, or links/routes are stale. | `README.md`, `docs/README.md`, index files, link checks |
 | Ownership | The likely maintainer, module owner, or canonical source is unclear. | `CODEOWNERS`, module layout, frontmatter, ADRs, commit history |
 | Lifecycle | Draft, accepted, deprecated, superseded, stale, archived, or deleted status is missing or contradictory. | ADR state, status fields, replacement links, timestamps |
+| Source vs View | Authoring source is confused with a generated, published, catalog, search, portal, recall, or archive view; authority or write-back direction is split. | Edit instructions, generator/publisher config, generated banners, canonical backlinks, owner/version markers |
+| Platform Contract Placement | Ordinary prose competes with or claims the effect of a platform-recognized file, collaboration system, schema, source, config, or test contract. | Platform/repository rules, parser or CI behavior, fixed-location files, machine-readable sources, tests |
+| Lifecycle Continuity | A moved, renamed, superseded, archived, or duplicated topic has broken entry points, backlinks, redirects, replacement markers, active-source state, or owner continuity. | Indexes, inbound links, redirects, status/frontmatter, archive markers, owner files, search/catalog metadata |
 | Documentation Type | Tutorial, how-to, reference, and explanation content are mixed in ways that confuse reader intent. | Page structure, reader task, headings, Diataxis-style type boundary |
 | Reader Task Fit | A page is factually plausible but does not let its primary reader complete the intended task. | Target audience, entry point text, headings, task flow, examples, missing preconditions |
 | Size and Navigability | A document or doc set is too large or dense for its task without summary, scope, non-scope, anchors, index entries, or split pages. | Page length, heading structure, README/index links, table of contents, procedure grouping |
@@ -27,6 +30,7 @@ Use this reference to classify docs-audit findings. Report only findings that ha
 - `add-navigation`: canonical content exists but is not reachable from expected entry points.
 - `mark-stale`: facts cannot be safely updated yet, but readers need a warning.
 - `needs-owner`: maintainer decision needed before changing canonical source, lifecycle, or deletion.
+- `needs-verification`: platform, owner, generator, external-view, or backlink evidence is unavailable; verify before prescribing placement.
 - `no-action`: checked and acceptable, often noted for high-risk areas.
 
 ## Evidence Levels
@@ -34,8 +38,11 @@ Use this reference to classify docs-audit findings. Report only findings that ha
 - `confirmed`: direct proof from repository docs, code, config, schema, tests, ADRs, commands, or commit history.
 - `likely`: strong converging evidence but one validation surface is missing.
 - `unknown`: suspicious but not enough evidence to treat as an issue.
+- `needs verification`: a named platform, owner, generator, external view, or backlink surface must be checked before classification.
 - `needs-owner`: the next step is an ownership or product decision, not more agent inference.
 
 ## Reporting Standard
 
 Do not collapse evidence level into severity. A high-severity suspected deployment error with weak evidence is `unknown` or `needs-owner`, not `critical confirmed`.
+
+Directory and filename conventions are discovery clues only. Confirm the role, consumer, owner, generation path, edit direction, or lifecycle evidence before reporting `source-view-confusion` or `platform-contract-misplacement`.
