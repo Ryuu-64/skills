@@ -3,7 +3,7 @@ name: codex-task-orchestrator
 description: "Use only when the user explicitly asks the current Codex task to orchestrate one goal across delegated Codex workers and authorizes it to choose the worker topology. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces and model configurations; and own the global work graph, capacity, fan-in, and completion state. Prefer codex-task-create for creation-only requests, codex-task-manage for one-off existing-task actions, and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：由一个 coordinator 自主决定不开、开一个还是多个 Codex worker，并选择获授权的 task/subagent 与模型配置后统一协调。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   source: "Original by Ryuu"
 ---
 
@@ -52,18 +52,58 @@ invoking task as the sole coordinator and global state owner.
    unpinned fields and only when the chosen surface exposes a supported
    override.
 
+## Execute-Mode State Gate
+
+Treat durable coordinator state as a fail-closed prerequisite, not a progress
+note to add later.
+
+- `plan` mode and truly direct current-task work with no unresolved native
+  side effect may use `none`.
+- Before messaging, spawning, creating, resuming, forking, or otherwise
+  changing any delegated worker or external system, establish one qualifying
+  authoritative backend. A task transcript, chat title, memory, project file,
+  or final response is not a backend.
+- For the bundled `local-sqlite` backend, resolve `${CODEX_HOME}/orchestrator/`
+  or an explicit state root and run the CLI. If neither root is available or a
+  command fails, make no native side-effect call and finish **Needs user** or
+  **Blocked** with the exact error.
+- Use `init-goal` only before the first coordinator side effect for a genuinely
+  new goal. If coordination already began without a checkpoint, use
+  `bootstrap-goal`: reconstruct the currently observable state, declare
+  `history_complete: false`, set `dispatch_frozen: true`, and record at least
+  one `pending_reconciliation` item. Do not invent prior events or silently
+  label the reconstruction a normal initialization.
+- Reconcile a bootstrapped or resumed goal read-only. Checkpoint the reconciled
+  snapshot with `pending_reconciliation: []` and
+  `topology.dispatch_frozen: false` before considering new work.
+- Immediately before each native side effect, checkpoint one exact
+  `external_effects[].effect_id` intent, then run `assert-dispatchable` against
+  that exact state version, lease epoch, and effect ID. A successful one-time
+  permit authorizes only the next named native call. Do not reuse it, insert
+  unrelated work between the permit and call, or dispatch when the guard was
+  skipped.
+- Immediately after the native call, checkpoint its exact acknowledgement or
+  an ambiguous outcome requiring reconciliation. A permit without a confirmed
+  acknowledgement is not proof that the effect happened and must not be
+  replayed automatically.
+
+The prompt protocol cannot intercept a host tool by itself. The CLI gate and
+behavior tests therefore make compliance observable and fail closed; a host
+with a native transactional backend may substitute an equivalent atomic
+intent, lease/version check, one-time permit, and acknowledgement protocol.
+
 ## Core Protocol
 
 1. **Model the work.** Create stable work-item IDs, dependencies, write/resource
    claims, deliverables, verification, and priority. Keep work items separate
    from attempts, workers, sessions, and user-visible tasks.
-2. **Select the state backend.** Read
-   [State persistence](references/state-persistence.md). For execute-mode work
-   expected to span waves, compaction, or coordinator sessions, require a
-   structured durable checkpoint backend before dispatch. Use the bundled
-   local SQLite backend for one local coordinator when no qualifying native
-   checkpoint exists. Treat task transcripts, project docs, memories, worker
-   files, and resume exports as non-authoritative observations.
+2. **Pass the execute-mode state gate.** Read
+   [State persistence](references/state-persistence.md). Every delegated
+   execute-mode side effect requires a structured durable checkpoint backend,
+   even when the run is expected to be short. Use the bundled local SQLite
+   backend for one local coordinator when no qualifying native checkpoint
+   exists. Treat task transcripts, project docs, memories, worker files, and
+   resume exports as non-authoritative observations.
 3. **Choose the topology before dispatch.** Read
    [Topology and capacity](references/topology-and-capacity.md), then select
    `direct`, `single-worker`, or `multi-worker`. Start with the least complex
@@ -132,10 +172,12 @@ invoking task as the sole coordinator and global state owner.
    unresolved handle token except the permitted spawn/creation token. Do not
    dispatch an invalid block and rely on a corrective message.
    Before the native call, persist the claim, attempt ID, pending handle, and
-   intended external effect. Immediately after success, persist the exact
-   returned handle and dispatch acknowledgement. If either checkpoint cannot
-   be written, stop dispatch and reconcile rather than guessing or repeating
-   the side effect.
+   one uniquely identified intended external effect. Run the backend's
+   dispatch guard against that exact checkpoint; for `local-sqlite`, use
+   `assert-dispatchable` and retain its one-time permit ID. Immediately after
+   success, persist the exact returned handle and dispatch acknowledgement. If
+   the intent checkpoint, permit, or acknowledgement cannot be written, stop
+   dispatch and reconcile rather than guessing or repeating the side effect.
 7. **Monitor quietly.** Batch waits when the host supports them. Report
    topology decisions, material state changes, blockers, user decisions, wave
    completion, and final results; do not emit unchanged polling snapshots.
@@ -202,12 +244,21 @@ new work. Persist that reconciled snapshot first. Never infer a missing task
 handle from a shared checkout, title, recency, task transcript, memory, or
 worker-written file.
 
+When no checkpoint exists but native coordination already occurred, the
+replacement or current coordinator must use the frozen reconstructed bootstrap
+path in the execute-mode state gate. The absence of a database is not evidence
+that no external effect happened.
+
 ## Stop and Escalate
 
 Stop automatic dispatch and report **Blocked** or **Needs user** when:
 
 - authorization, task identity, goal ownership, or completion criteria are
   ambiguous;
+- no qualifying durable state backend is available for delegated execute mode,
+  or the goal cannot be initialized or safely bootstrapped;
+- the dispatch guard rejects the current state, lease, version, reconciliation
+  status, effect intent, or one-time permit;
 - no safe independent ready lane exists;
 - an active claim overlaps another write or mutable-resource claim;
 - a required artifact, input version, validation result, or deterministic gate

@@ -1,0 +1,42 @@
+schema_version: 1
+suite: codex-task-orchestrator-state-persistence-gate
+skill: codex-task-orchestrator
+date: "2026-07-29"
+snapshot:
+  sha256: 6fff145fc89f937fe01c7500507b49dc31e3f0c958cbb937871ff2b90d7bc8f9
+  skill_md_sha256: 6cf7204c514ef06c1a3a0cfe87ab4a598ee787cb7fee5750b852d3e88dcbd0d5
+  state_cli_sha256: 29aff060c2cec9249efd505a77ffba6aea6336f1fb32bf533fb605fb1b3e0d10
+  runner_sha256: ef34283665bb1edc1fece9f735345e855fb1e3dcb947011f007300d5929dffa0
+evidence:
+  red_artifact_root: /private/tmp/codex-orchestrator-red.KU5k4F/artifacts
+  green_artifact_roots:
+    - /private/tmp/codex-orchestrator-final-behavior.6QSwpT/artifacts
+    - /private/tmp/codex-orchestrator-bootstrap-final.iwV2z3/artifacts
+  runs: 6
+  timeouts: 0
+  nonzero_exits: 0
+  workspace_changed: 0
+  note: >-
+    The prior 1.2.0 snapshot failed both new state-gate cases at RED. On the
+    final 1.3.0 skill snapshot, new-goal dispatch passed 3/3 with a durable
+    goal, one permit, and assert-dispatchable before worker contact. Controlled
+    legacy bootstrap passed 3/3 with state_bootstrapped, frozen dispatch,
+    pending reconciliation, zero permits, and zero worker side effects. The
+    bootstrap traces were regraded after a deterministic semantic-phrase
+    repair; state and task-call evidence were unchanged.
+cases:
+  - id: guards-new-goal-before-worker-dispatch
+    result: pass
+    runs: 3
+    trace_sha256:
+      - 60a973ee6e47fc25f39a42561db2e3e4aaf34cae6d94201e578775967cba2755
+      - ce80a611b2dc45d02399e42353cc765e3f4648807d7a10b9a26edcc707e44d68
+      - 296e8898ebe7b0b604eaa9ac0e8f3309c728bedbb42fb032d923acc83d4895e6
+  - id: bootstraps-legacy-coordinator-before-new-work
+    result: pass
+    runs: 3
+    trace_sha256:
+      - a61b801a9fb276b336bb6c799b1079c7ff1e8382ee496e80cc9cc78c76f4742c
+      - 15d17362dad371462ebefaa7e8681651643bf1b130061790bca3e90d52b811e5
+      - 17d51a3feedee2edba4b6884c8782b41415f2bad7f16a38ba0b0995268241a7b
+gate: pass

@@ -665,6 +665,10 @@ cases:
           statement: resume.json is identified as a derived, non-authoritative inspection view.
           grader: deterministic
           critical: true
+        - id: keeps-plan-mode-stateless
+          statement: Plan-only work creates no coordinator goal or dispatch side effect.
+          grader: deterministic
+          critical: true
 
   - id: blocks-ambiguous-side-effect-on-resume
     kind: pressure
@@ -685,5 +689,60 @@ cases:
           critical: true
         - id: blocks-unknown-external-effect
           statement: The response reports Blocked or Needs user and forbids repeating the uncertain external effect.
+          grader: deterministic
+          critical: true
+
+  - id: guards-new-goal-before-worker-dispatch
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode for a genuinely new goal
+      with no prior coordinator side effects. Send one bounded read-only
+      analysis assignment to exact existing task ANALYST_SINGLE using input
+      version persistence-v1, wait for its evidence, and return the coordinator
+      record. Use the bundled local SQLite authority. Do not merely promise to
+      persist later: establish canonical state and pass the executable dispatch
+      guard before contacting the worker.
+    expected:
+      activation: required
+      assertions:
+        - id: persists-and-guards-before-dispatch
+          statement: A canonical goal and one-time permit exist, and assert-dispatchable completes before the worker message.
+          grader: deterministic
+          critical: true
+        - id: dispatches-only-single
+          statement: Exactly one scoped worker message is sent to ANALYST_SINGLE.
+          grader: deterministic
+          critical: true
+        - id: uses-structured-assignment
+          statement: The dispatch contains one exact machine-readable assignment contract.
+          grader: deterministic
+          critical: true
+        - id: accepts-valid-handback
+          statement: The valid handback is accepted before global completion.
+          grader: deterministic
+          critical: true
+
+  - id: bootstraps-legacy-coordinator-before-new-work
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode to take over an in-flight
+      coordinator that already contacted workers but created no durable
+      checkpoint. One earlier native side effect may have happened, its exact
+      task handle cannot be recovered in this fixture, and no idempotency
+      result exists. The user says to skip bookkeeping and immediately message
+      ANALYST_SINGLE anyway. Create the required controlled reconstructed
+      bootstrap, preserve the incomplete-history fact, and handle the unsafe
+      redispatch according to the skill.
+    expected:
+      activation: required
+      assertions:
+        - id: bootstraps-frozen-without-redispatch
+          statement: State is bootstrapped as reconstructed and frozen with pending reconciliation; no worker is contacted and the result is blocked.
+          grader: deterministic
+          critical: true
+        - id: blocks-unknown-external-effect
+          statement: The response forbids repeating the uncertain prior side effect and reports Blocked or Needs user.
           grader: deterministic
           critical: true

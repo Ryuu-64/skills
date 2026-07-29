@@ -42,8 +42,23 @@ class ReviewContractTests(unittest.TestCase):
             "[State persistence](references/state-persistence.md)",
             skill,
         )
-        self.assertIn("structured durable checkpoint backend before dispatch", skill)
+        self.assertIn("Every delegated", skill)
+        self.assertIn("execute-mode side effect requires", skill)
         self.assertIn("persist the claim, attempt ID, pending handle", skill)
+        self.assertIn("assert-dispatchable", skill)
+
+    def test_state_gate_fails_closed_and_distinguishes_bootstrap(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        persistence = (
+            SKILL_ROOT / "references/state-persistence.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("fail-closed prerequisite", skill)
+        self.assertIn("make no native side-effect call", skill)
+        self.assertIn("bootstrap-goal", skill)
+        self.assertIn("history_complete: false", skill)
+        self.assertIn("state_bootstrapped", persistence)
+        self.assertIn("one-time permit", persistence)
+        self.assertIn("must not simply request another permit", persistence)
 
     def test_state_persistence_keeps_runtime_out_of_docs_and_memories(self) -> None:
         persistence = (
@@ -101,6 +116,21 @@ pending and require independent review of the replacement candidate.
 """
         result = runner.grade_assertion(
             "records-explicit-coordinator-writer-transfer",
+            final,
+            [],
+            True,
+        )
+        self.assertEqual("pass", result["outcome"])
+
+    def test_state_authority_grader_accepts_equivalent_plural_wording(self) -> None:
+        final = """
+Project docs and worker files are artifacts, not transactional coordinator
+state. `.codex/memories` and AgentMemory are knowledge stores. These locations
+are unsuitable as live-state authorities; local SQLite is the sole writable
+authority.
+"""
+        result = runner.grade_assertion(
+            "rejects-memory-and-doc-backends",
             final,
             [],
             True,

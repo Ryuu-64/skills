@@ -34,6 +34,8 @@ def snapshot(**overrides: object) -> dict[str, object]:
             "kind": "single-worker",
             "max_total_workers": 2,
             "max_active_workers": 1,
+            "state_backend": "local-sqlite",
+            "dispatch_frozen": False,
         },
         "work_items": [],
         "attempts": [],
@@ -45,6 +47,30 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "blockers": [],
         "pending_reconciliation": [],
     }
+    value.update(overrides)
+    return value
+
+
+def bootstrap_snapshot(**overrides: object) -> dict[str, object]:
+    value = snapshot(
+        topology={
+            "kind": "single-worker",
+            "max_total_workers": 2,
+            "max_active_workers": 1,
+            "state_backend": "local-sqlite",
+            "dispatch_frozen": True,
+            "bootstrap": {
+                "mode": "reconstructed",
+                "history_complete": False,
+            },
+        },
+        pending_reconciliation=[
+            {
+                "reconciliation_id": "RECON-1",
+                "reason": "pre-persistence coordinator activity",
+            }
+        ],
+    )
     value.update(overrides)
     return value
 
@@ -111,6 +137,15 @@ class StateCliTests(unittest.TestCase):
             "--snapshot",
             str(self.snapshot_path),
         )
+
+    def write_snapshot(
+        self,
+        value: dict[str, object],
+        name: str = "custom-snapshot.json",
+    ) -> Path:
+        path = Path(self.temp_dir.name) / name
+        path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        return path
 
     def test_init_show_and_list_are_restart_safe(self) -> None:
         created = self.init_goal()
@@ -409,6 +444,313 @@ class StateCliTests(unittest.TestCase):
         }
         connection.close()
         self.assertEqual(tables, {"metadata"})
+
+    def test_existing_v1_database_upgrades_before_normal_work(self) -> None:
+        self.init_goal()
+        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        connection.execute(
+            "UPDATE metadata SET value = '1' WHERE key = 'schema_version'"
+        )
+        connection.execute("DROP TABLE dispatch_permits")
+        connection.commit()
+        connection.close()
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        self.assertEqual(shown["state_version"], 1)
+        self.assertEqual(shown["events"][0]["event_type"], "goal_initialized")
+
+        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        version = connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_version'"
+        ).fetchone()[0]
+        permit_table = connection.execute(
+            """
+            SELECT name FROM sqlite_master
+            WHERE type = 'table' AND name = 'dispatch_permits'
+            """
+        ).fetchone()
+        connection.close()
+        self.assertEqual(version, "2")
+        self.assertEqual(permit_table, ("dispatch_permits",))
+
+    def test_bootstrap_goal_records_reconstructed_frozen_state(self) -> None:
+        path = self.write_snapshot(bootstrap_snapshot(), "bootstrap.json")
+        created = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-recovery",
+            "--lease-seconds",
+            "300",
+            "--snapshot",
+            str(path),
+        )
+        self.assertEqual(created["state_version"], 1)
+        self.assertTrue(created["dispatch_frozen"])
+        self.assertFalse(created["history_complete"])
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+        )
+        self.assertEqual(shown["events"][0]["event_type"], "state_bootstrapped")
+        self.assertEqual(
+            shown["snapshot"]["topology"]["bootstrap"]["mode"],
+            "reconstructed",
+        )
+
+    def test_bootstrap_goal_rejects_unfrozen_or_reconciled_snapshot(self) -> None:
+        unfrozen = bootstrap_snapshot()
+        unfrozen["topology"]["dispatch_frozen"] = False
+        path = self.write_snapshot(unfrozen, "unfrozen.json")
+        result = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-recovery",
+            "--snapshot",
+            str(path),
+            expected_exit=2,
+        )
+        self.assertEqual(result["error"], "INVALID_BOOTSTRAP")
+
+        empty = bootstrap_snapshot(pending_reconciliation=[])
+        path = self.write_snapshot(empty, "empty-reconciliation.json")
+        result = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY-2",
+            "--coordinator-id",
+            "coord-recovery",
+            "--snapshot",
+            str(path),
+            expected_exit=2,
+        )
+        self.assertEqual(result["error"], "INVALID_BOOTSTRAP")
+
+    def test_init_goal_rejects_reconstructed_bootstrap_snapshot(self) -> None:
+        path = self.write_snapshot(bootstrap_snapshot(), "wrong-init.json")
+        result = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-recovery",
+            "--snapshot",
+            str(path),
+            expected_exit=2,
+        )
+        self.assertEqual(result["error"], "INVALID_INITIAL_STATE")
+
+    def test_dispatch_guard_issues_one_permit_for_recorded_intent(self) -> None:
+        with_intent = snapshot(
+            external_effects=[
+                {
+                    "effect_id": "EFFECT-1",
+                    "status": "intent",
+                    "attempt_id": "ATTEMPT-1",
+                }
+            ]
+        )
+        self.snapshot_path.write_text(json.dumps(with_intent), encoding="utf-8")
+        self.init_goal()
+
+        permit = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--effect-id",
+            "EFFECT-1",
+        )
+        self.assertTrue(permit["dispatchable"])
+        self.assertEqual(permit["state_version"], 1)
+        self.assertEqual(permit["lease_epoch"], 1)
+        self.assertEqual(permit["effect_id"], "EFFECT-1")
+        self.assertTrue(permit["permit_id"])
+
+        repeated = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--effect-id",
+            "EFFECT-1",
+            expected_exit=6,
+        )
+        self.assertEqual(repeated["error"], "PERMIT_ALREADY_ISSUED")
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        self.assertEqual(len(shown["dispatch_permits"]), 1)
+        self.assertEqual(shown["dispatch_permits"][0]["effect_id"], "EFFECT-1")
+
+    def test_dispatch_guard_fails_closed_for_unready_state(self) -> None:
+        cases = [
+            (
+                snapshot(external_effects=[]),
+                "EFFECT-MISSING",
+                "EFFECT_INTENT_NOT_FOUND",
+            ),
+            (
+                snapshot(
+                    external_effects=[
+                        {"effect_id": "EFFECT-1", "status": "intent"}
+                    ],
+                    pending_reconciliation=[{"reconciliation_id": "RECON-1"}],
+                ),
+                "EFFECT-1",
+                "RECONCILIATION_REQUIRED",
+            ),
+            (
+                snapshot(
+                    goal_status="blocked",
+                    external_effects=[
+                        {"effect_id": "EFFECT-1", "status": "intent"}
+                    ],
+                ),
+                "EFFECT-1",
+                "GOAL_NOT_RUNNING",
+            ),
+            (
+                snapshot(
+                    external_effects=[
+                        {"effect_id": "EFFECT-1", "status": "intent"},
+                        {"effect_id": "EFFECT-1", "status": "acknowledged"},
+                    ],
+                ),
+                "EFFECT-1",
+                "EFFECT_INTENT_NOT_FOUND",
+            ),
+            (
+                bootstrap_snapshot(
+                    external_effects=[
+                        {"effect_id": "EFFECT-1", "status": "intent"}
+                    ],
+                ),
+                "EFFECT-1",
+                "DISPATCH_FROZEN",
+            ),
+        ]
+        for index, (value, effect_id, expected_error) in enumerate(cases):
+            with self.subTest(expected_error=expected_error):
+                scope = f"repo:guard-{index}"
+                goal = f"GOAL-{index}"
+                self.snapshot_path.write_text(json.dumps(value), encoding="utf-8")
+                if expected_error == "DISPATCH_FROZEN":
+                    self.run_cli(
+                        "bootstrap-goal",
+                        "--scope-key",
+                        scope,
+                        "--goal-id",
+                        goal,
+                        "--coordinator-id",
+                        "coord-a",
+                        "--snapshot",
+                        str(self.snapshot_path),
+                    )
+                else:
+                    self.init_goal(scope_key=scope, goal_id=goal)
+                result = self.run_cli(
+                    "assert-dispatchable",
+                    "--scope-key",
+                    scope,
+                    "--goal-id",
+                    goal,
+                    "--coordinator-id",
+                    "coord-a",
+                    "--lease-epoch",
+                    "1",
+                    "--expected-version",
+                    "1",
+                    "--effect-id",
+                    effect_id,
+                    expected_exit=6,
+                )
+                self.assertEqual(result["error"], expected_error)
+
+    def test_dispatch_guard_rejects_stale_version_and_fenced_coordinator(
+        self,
+    ) -> None:
+        with_intent = snapshot(
+            external_effects=[{"effect_id": "EFFECT-1", "status": "intent"}]
+        )
+        self.snapshot_path.write_text(json.dumps(with_intent), encoding="utf-8")
+        self.init_goal()
+
+        stale = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "2",
+            "--effect-id",
+            "EFFECT-1",
+            expected_exit=3,
+        )
+        self.assertEqual(stale["error"], "VERSION_CONFLICT")
+
+        fenced = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-other",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--effect-id",
+            "EFFECT-1",
+            expected_exit=4,
+        )
+        self.assertEqual(fenced["error"], "FENCED")
 
 
 if __name__ == "__main__":

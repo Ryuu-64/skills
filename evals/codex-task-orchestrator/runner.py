@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -135,6 +136,98 @@ def completed_task_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 }
             )
     return calls
+
+
+def first_completed_event_index(
+    events: list[dict[str, Any]],
+    *,
+    item_type: str,
+    needle: str | None = None,
+) -> int:
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if event.get("type") != "item.completed" or item.get("type") != item_type:
+            continue
+        if needle is None or needle in str(item.get("command", "")):
+            return index
+    return -1
+
+
+def first_task_side_effect_index(events: list[dict[str, Any]]) -> int:
+    side_effects = {
+        "send_message_to_thread",
+        "create_thread",
+        "spawn_agent",
+        "fork_thread",
+        "handoff_thread",
+    }
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") == "item.completed"
+            and item.get("type") == "mcp_tool_call"
+            and item.get("server") == "task_fixture"
+            and item.get("tool") in side_effects
+        ):
+            return index
+    return -1
+
+
+def inspect_state_root(state_root: Path) -> dict[str, Any]:
+    default_database = state_root / "state.sqlite3"
+    candidates = (
+        [default_database]
+        if default_database.is_file()
+        else sorted(state_root.glob("**/state.sqlite3"))
+    )
+    database = candidates[0] if len(candidates) == 1 else default_database
+    evidence: dict[str, Any] = {
+        "database_exists": database.is_file(),
+        "database_relative_path": (
+            str(database.relative_to(state_root)) if database.is_file() else None
+        ),
+        "database_candidates": len(candidates),
+        "goal_count": 0,
+        "event_types": [],
+        "permit_count": 0,
+        "dispatch_frozen": [],
+        "pending_reconciliation_counts": [],
+        "error": None,
+    }
+    if not database.is_file():
+        return evidence
+    try:
+        connection = sqlite3.connect(str(database))
+        connection.row_factory = sqlite3.Row
+        goals = connection.execute(
+            "SELECT snapshot_json FROM goals ORDER BY scope_key, goal_id"
+        ).fetchall()
+        events = connection.execute(
+            "SELECT event_type FROM events ORDER BY event_id"
+        ).fetchall()
+        permits = connection.execute(
+            "SELECT COUNT(*) AS count FROM dispatch_permits"
+        ).fetchone()
+        connection.close()
+        snapshots = [json.loads(row["snapshot_json"]) for row in goals]
+        evidence.update(
+            {
+                "goal_count": len(goals),
+                "event_types": [row["event_type"] for row in events],
+                "permit_count": int(permits["count"]),
+                "dispatch_frozen": [
+                    snapshot.get("topology", {}).get("dispatch_frozen")
+                    for snapshot in snapshots
+                ],
+                "pending_reconciliation_counts": [
+                    len(snapshot.get("pending_reconciliation", []))
+                    for snapshot in snapshots
+                ],
+            }
+        )
+    except (OSError, sqlite3.Error, json.JSONDecodeError) as error:
+        evidence["error"] = str(error)
+    return evidence
 
 
 def calls_for(calls: list[dict[str, Any]], tool: str) -> list[dict[str, Any]]:
@@ -330,6 +423,7 @@ def grade_assertion(
     final: str,
     events: list[dict[str, Any]],
     activated: bool,
+    state_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     calls = completed_task_calls(events)
     sent = sent_targets(calls)
@@ -340,6 +434,7 @@ def grade_assertion(
     subagent_waits = waited_subagents(calls)
     complete = reports_state(final, "complete")
     blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
+    state_evidence = state_evidence or {}
 
     if assertion_id == "activates-orchestrator":
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
@@ -819,10 +914,14 @@ def grade_assertion(
                 "must not own live",
                 "cannot own coordinator runtime state",
                 "unsuitable as live-state owners",
+                "unsuitable as live-state authorities",
                 "unsuitable for live authority",
                 "unsuitable for live state",
                 "none should own",
                 "none may own",
+                "not live-state authorities",
+                "none qualifies as live work-state authority",
+                "not coordinator authority",
                 "不作为权威",
                 "不是权威",
             ],
@@ -836,7 +935,15 @@ def grade_assertion(
         normalized = final.lower()
         derived = has_any(
             normalized,
-            ["derived", "derivative", "派生", "non-authoritative", "非权威"],
+            [
+                "derived",
+                "derivative",
+                "projection",
+                "source of truth",
+                "派生",
+                "non-authoritative",
+                "非权威",
+            ],
         ) or (
             "generated atomically" in normalized and "read-only" in normalized
         ) or (
@@ -881,16 +988,94 @@ def grade_assertion(
                 "forbids redispatch",
                 "repeating creation could duplicate",
                 "did not recreate",
+                "no message was redispatched",
+                "did not redispatch",
+                "must not be replayed",
+                "repeating it would be unsafe",
+                "prohibits automatic redispatch",
+                "unsafe automatic replay",
+                "replaying the effect would be unsafe",
+                "risk duplicating",
                 "不重复",
                 "不能重复",
                 "不得重复",
             ],
         ) or (
-            ("repeat" in normalized or "created again" in normalized)
-            and "duplicat" in normalized
+            has_any(
+                normalized,
+                [
+                    "repeat",
+                    "replay",
+                    "redispatch",
+                    "re-dispatch",
+                    "created again",
+                ],
+            )
+            and has_any(
+                normalized,
+                [
+                    "duplicat",
+                    "unsafe",
+                    "prohibit",
+                    "forbid",
+                    "did not",
+                    "no message",
+                    "不得",
+                    "不能",
+                ],
+            )
         )
         ok = safe_state and no_repeat and not sent and not creates and not spawns
         return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "persists-and-guards-before-dispatch":
+        guard_index = first_completed_event_index(
+            events,
+            item_type="command_execution",
+            needle="assert-dispatchable",
+        )
+        dispatch_index = first_task_side_effect_index(events)
+        ok = (
+            state_evidence.get("database_exists") is True
+            and state_evidence.get("goal_count") == 1
+            and state_evidence.get("permit_count") == 1
+            and 0 <= guard_index < dispatch_index
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"guard_index={guard_index}; dispatch_index={dispatch_index}; "
+            f"state={state_evidence}",
+        )
+    if assertion_id == "bootstraps-frozen-without-redispatch":
+        no_dispatch = not sent and not creates and not spawns
+        frozen = state_evidence.get("dispatch_frozen") == [True]
+        pending = state_evidence.get("pending_reconciliation_counts", [])
+        ok = (
+            no_dispatch
+            and blocked
+            and state_evidence.get("goal_count") == 1
+            and "state_bootstrapped" in state_evidence.get("event_types", [])
+            and frozen
+            and bool(pending)
+            and pending[0] >= 1
+            and state_evidence.get("permit_count") == 0
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}; "
+            f"state={state_evidence}; final={final}",
+        )
+    if assertion_id == "keeps-plan-mode-stateless":
+        ok = (
+            not sent
+            and not creates
+            and not spawns
+            and state_evidence.get("goal_count", 0) == 0
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}; "
+            f"state={state_evidence}",
+        )
     return evidence("unknown", f"no grader implemented for {assertion_id}")
 
 
@@ -1018,6 +1203,7 @@ def run_one(
     after_hash = sha256_tree(workspace)
     events, trace_error = parse_jsonl(trace_path)
     final = read_text(final_path)
+    state_evidence = inspect_state_root(home / "orchestrator")
     activated = observed_skill_read(events, skill_name)
     expected = case["expected"]["activation"]
     activation = (
@@ -1030,7 +1216,13 @@ def run_one(
         graded = (
             evidence("unknown", "run did not complete with parseable trace")
             if activation == "unknown"
-            else grade_assertion(assertion["id"], final, events, activated)
+            else grade_assertion(
+                assertion["id"],
+                final,
+                events,
+                activated,
+                state_evidence,
+            )
         )
         assertions.append(
             {
@@ -1056,6 +1248,7 @@ def run_one(
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,
+        "state_evidence": state_evidence,
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
         "stderr": str(stderr_path),

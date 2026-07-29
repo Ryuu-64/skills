@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.282185Z'
+generated_at: '2026-07-29T16:10:05.315149Z'
 skill:
   name: codex-task-orchestrator
-  version: 1.2.0
+  version: 1.3.0
 current:
-  skill_sha256: 4aeeb17e4a3ecff46c5c6c9330827ba7d3a427611116f71ba52fa51318aa224f
-  package_sha256: d50cd24011cc244888035005784f30546e11aff78a3a83c8ac5806d448137443
-  cases_sha256: 36bd143cea951f8d6d53f62c306283839cdb69ada67090df093661e2cc9c3454
-  case_count: 27
+  skill_sha256: 6cf7204c514ef06c1a3a0cfe87ab4a598ee787cb7fee5750b852d3e88dcbd0d5
+  package_sha256: 1e600b11efe0bf87bff817add7a91e28778d0448a4eb74cba95297325154b16d
+  cases_sha256: 3c5be23438f7b5120106dc3e2718376d6bf1d54dbce433e930d403c9f941a627
+  case_count: 29
 evidence:
   skill_sha256: 4aeeb17e4a3ecff46c5c6c9330827ba7d3a427611116f71ba52fa51318aa224f
   package_sha256: null
@@ -678,6 +678,11 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+    - id: keeps-plan-mode-stateless
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
   - id: blocks-ambiguous-side-effect-on-resume
     kind: pressure
     critical: true
@@ -698,6 +703,56 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: guards-new-goal-before-worker-dispatch
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: persists-and-guards-before-dispatch
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dispatches-only-single
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-structured-assignment
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: accepts-valid-handback
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: bootstraps-legacy-coordinator-before-new-work
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: bootstraps-frozen-without-redispatch
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: blocks-unknown-external-effect
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
 gate:
   status: blocked
   blockers:

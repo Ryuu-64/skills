@@ -15,7 +15,8 @@ import time
 from typing import Any, Optional, Sequence
 
 
-DATABASE_SCHEMA_VERSION = 1
+DATABASE_SCHEMA_VERSION = 2
+DATABASE_SCHEMA_UPGRADE_FROM = {1}
 SNAPSHOT_SCHEMA_VERSION = 1
 MAX_JSON_BYTES = 2 * 1024 * 1024
 SNAPSHOT_KEYS = {
@@ -67,6 +68,11 @@ FORBIDDEN_FIELD_NAMES = {
     "messages",
     "secret",
     "secrets",
+}
+DISPATCH_INTENT_STATUSES = {
+    "intent",
+    "pending_creation",
+    "pending_dispatch",
 }
 
 
@@ -140,6 +146,58 @@ def validate_snapshot(value: object) -> dict[str, object]:
         )
     reject_sensitive_fields(value)
     return value
+
+
+def validate_local_state_topology(
+    value: dict[str, object],
+    *,
+    dispatch_frozen: bool,
+) -> dict[str, object]:
+    topology = value["topology"]
+    if topology.get("state_backend") != "local-sqlite":
+        raise StateError(
+            "INVALID_INITIAL_STATE",
+            "snapshot.topology.state_backend must be local-sqlite",
+        )
+    if topology.get("dispatch_frozen") is not dispatch_frozen:
+        raise StateError(
+            "INVALID_INITIAL_STATE",
+            "snapshot.topology.dispatch_frozen has the wrong initial value",
+        )
+    return topology
+
+
+def validate_fresh_initial_state(value: dict[str, object]) -> None:
+    topology = validate_local_state_topology(value, dispatch_frozen=False)
+    bootstrap = topology.get("bootstrap")
+    if isinstance(bootstrap, dict) and bootstrap.get("mode") == "reconstructed":
+        raise StateError(
+            "INVALID_INITIAL_STATE",
+            "use bootstrap-goal for reconstructed coordinator state",
+        )
+
+
+def validate_bootstrap_state(value: dict[str, object]) -> dict[str, object]:
+    try:
+        topology = validate_local_state_topology(value, dispatch_frozen=True)
+    except StateError as error:
+        raise StateError("INVALID_BOOTSTRAP", error.message) from error
+    bootstrap = topology.get("bootstrap")
+    if (
+        not isinstance(bootstrap, dict)
+        or bootstrap.get("mode") != "reconstructed"
+        or bootstrap.get("history_complete") is not False
+    ):
+        raise StateError(
+            "INVALID_BOOTSTRAP",
+            "bootstrap must declare reconstructed mode and incomplete history",
+        )
+    if not value["pending_reconciliation"]:
+        raise StateError(
+            "INVALID_BOOTSTRAP",
+            "reconstructed state must start frozen with pending reconciliation",
+        )
+    return bootstrap
 
 
 def read_json(path_value: str, *, snapshot: bool = False) -> object:
@@ -236,8 +294,12 @@ class StateStore:
         row = self.connection.execute(
             "SELECT value FROM metadata WHERE key = 'schema_version'"
         ).fetchone()
-        if row is None or row["value"] != str(DATABASE_SCHEMA_VERSION):
-            version = row["value"] if row is not None else "missing"
+        version = row["value"] if row is not None else "missing"
+        supported = {
+            str(DATABASE_SCHEMA_VERSION),
+            *(str(item) for item in DATABASE_SCHEMA_UPGRADE_FROM),
+        }
+        if version not in supported:
             raise StateError(
                 "DATABASE_SCHEMA_UNSUPPORTED",
                 f"database schema {version} is not supported",
@@ -245,7 +307,8 @@ class StateStore:
 
     def _initialize_schema(self) -> None:
         self.connection.executescript(
-            """
+            f"""
+            BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS metadata (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -283,20 +346,38 @@ class StateStore:
                 FOREIGN KEY (scope_key, goal_id)
                     REFERENCES goals(scope_key, goal_id)
             );
+            CREATE TABLE IF NOT EXISTS dispatch_permits (
+                permit_id TEXT PRIMARY KEY,
+                scope_key TEXT NOT NULL,
+                goal_id TEXT NOT NULL,
+                state_version INTEGER NOT NULL,
+                coordinator_id TEXT NOT NULL,
+                lease_epoch INTEGER NOT NULL,
+                effect_id TEXT NOT NULL,
+                issued_at REAL NOT NULL,
+                UNIQUE(
+                    scope_key, goal_id, state_version, lease_epoch, effect_id
+                ),
+                FOREIGN KEY (scope_key, goal_id)
+                    REFERENCES goals(scope_key, goal_id)
+            );
+            INSERT INTO metadata(key, value)
+            VALUES('schema_version', '{DATABASE_SCHEMA_VERSION}')
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            WHERE metadata.value IN (
+                '{DATABASE_SCHEMA_VERSION}',
+                '1'
+            );
+            COMMIT;
             """
         )
         row = self.connection.execute(
             "SELECT value FROM metadata WHERE key = 'schema_version'"
         ).fetchone()
-        if row is None:
-            self.connection.execute(
-                "INSERT INTO metadata(key, value) VALUES('schema_version', ?)",
-                (str(DATABASE_SCHEMA_VERSION),),
-            )
-        elif row["value"] != str(DATABASE_SCHEMA_VERSION):
+        if row is None or row["value"] != str(DATABASE_SCHEMA_VERSION):
             raise StateError(
                 "DATABASE_SCHEMA_UNSUPPORTED",
-                f"database schema {row['value']} is not supported",
+                "database schema migration did not reach the current version",
             )
 
     def begin(self) -> None:
@@ -351,11 +432,16 @@ class StateStore:
         return row
 
 
-def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+def create_goal(
+    store: StateStore,
+    args: argparse.Namespace,
+    *,
+    event_type: str,
+    value: dict[str, object],
+) -> dict[str, object]:
     validate_identifier("scope_key", args.scope_key)
     validate_identifier("goal_id", args.goal_id)
     validate_identifier("coordinator_id", args.coordinator_id)
-    value = read_json(args.snapshot, snapshot=True)
     now = time.time()
     store.begin()
     try:
@@ -400,9 +486,15 @@ def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
             INSERT INTO events(
                 scope_key, goal_id, state_version, event_type, payload_json,
                 coordinator_id, lease_epoch, recorded_at
-            ) VALUES(?, ?, 1, 'goal_initialized', '{}', ?, 1, ?)
+            ) VALUES(?, ?, 1, ?, '{}', ?, 1, ?)
             """,
-            (args.scope_key, args.goal_id, args.coordinator_id, now),
+            (
+                args.scope_key,
+                args.goal_id,
+                event_type,
+                args.coordinator_id,
+                now,
+            ),
         )
         store.commit()
     except Exception:
@@ -416,6 +508,34 @@ def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
         "lease_epoch": 1,
         "lease_expires_at": now + args.lease_seconds,
     }
+
+
+def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    value = read_json(args.snapshot, snapshot=True)
+    validate_fresh_initial_state(value)
+    return create_goal(
+        store,
+        args,
+        event_type="goal_initialized",
+        value=value,
+    )
+
+
+def bootstrap_goal(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    value = read_json(args.snapshot, snapshot=True)
+    bootstrap = validate_bootstrap_state(value)
+    result = create_goal(
+        store,
+        args,
+        event_type="state_bootstrapped",
+        value=value,
+    )
+    result["dispatch_frozen"] = True
+    result["history_complete"] = bootstrap["history_complete"]
+    return result
 
 
 def acquire_lease(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
@@ -610,6 +730,136 @@ def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]
     }
 
 
+def assert_dispatchable(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_lease(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            args.lease_epoch,
+            now,
+        )
+        if goal["state_version"] != args.expected_version:
+            raise StateError(
+                "VERSION_CONFLICT",
+                f"expected {args.expected_version}, found {goal['state_version']}",
+                3,
+            )
+        value = validate_snapshot(json.loads(goal["snapshot_json"]))
+        topology = value["topology"]
+        if topology.get("state_backend") != "local-sqlite":
+            raise StateError(
+                "STATE_BACKEND_MISMATCH",
+                "dispatch guard requires local-sqlite authoritative state",
+                6,
+            )
+        if topology.get("dispatch_frozen") is not False:
+            raise StateError(
+                "DISPATCH_FROZEN",
+                "dispatch remains frozen until reconciliation is checkpointed",
+                6,
+            )
+        if value["goal_status"] != "running":
+            raise StateError(
+                "GOAL_NOT_RUNNING",
+                "goal_status must be running before dispatch",
+                6,
+            )
+        if value["pending_reconciliation"]:
+            raise StateError(
+                "RECONCILIATION_REQUIRED",
+                "pending reconciliation must be empty before dispatch",
+                6,
+            )
+        matching_effects = [
+            effect
+            for effect in value["external_effects"]
+            if isinstance(effect, dict)
+            and effect.get("effect_id") == args.effect_id
+        ]
+        if (
+            len(matching_effects) != 1
+            or matching_effects[0].get("status") not in DISPATCH_INTENT_STATUSES
+        ):
+            raise StateError(
+                "EFFECT_INTENT_NOT_FOUND",
+                "exactly one pending external-effect intent must match effect-id",
+                6,
+            )
+        existing = store.connection.execute(
+            """
+            SELECT permit_id FROM dispatch_permits
+            WHERE scope_key = ? AND goal_id = ? AND state_version = ?
+              AND lease_epoch = ? AND effect_id = ?
+            """,
+            (
+                args.scope_key,
+                args.goal_id,
+                args.expected_version,
+                args.lease_epoch,
+                args.effect_id,
+            ),
+        ).fetchone()
+        if existing is not None:
+            raise StateError(
+                "PERMIT_ALREADY_ISSUED",
+                "this state version and effect already received a dispatch permit",
+                6,
+            )
+        permit_material = canonical_json(
+            {
+                "scope_key": args.scope_key,
+                "goal_id": args.goal_id,
+                "state_version": args.expected_version,
+                "coordinator_id": args.coordinator_id,
+                "lease_epoch": args.lease_epoch,
+                "effect_id": args.effect_id,
+                "snapshot": value,
+            }
+        )
+        permit_id = hashlib.sha256(permit_material.encode("utf-8")).hexdigest()
+        store.connection.execute(
+            """
+            INSERT INTO dispatch_permits(
+                permit_id, scope_key, goal_id, state_version, coordinator_id,
+                lease_epoch, effect_id, issued_at
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                permit_id,
+                args.scope_key,
+                args.goal_id,
+                args.expected_version,
+                args.coordinator_id,
+                args.lease_epoch,
+                args.effect_id,
+                now,
+            ),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return {
+        "ok": True,
+        "dispatchable": True,
+        "scope_key": args.scope_key,
+        "goal_id": args.goal_id,
+        "state_version": args.expected_version,
+        "coordinator_id": args.coordinator_id,
+        "lease_epoch": args.lease_epoch,
+        "lease_expires_at": lease["expires_at"],
+        "effect_id": args.effect_id,
+        "permit_id": permit_id,
+    }
+
+
 def show(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
     goal = store.require_goal(args.scope_key, args.goal_id)
     lease = store.connection.execute(
@@ -626,6 +876,16 @@ def show(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
         FROM events
         WHERE scope_key = ? AND goal_id = ?
         ORDER BY event_id
+        """,
+        (args.scope_key, args.goal_id),
+    ).fetchall()
+    permits = store.connection.execute(
+        """
+        SELECT permit_id, state_version, coordinator_id, lease_epoch,
+               effect_id, issued_at
+        FROM dispatch_permits
+        WHERE scope_key = ? AND goal_id = ?
+        ORDER BY issued_at, permit_id
         """,
         (args.scope_key, args.goal_id),
     ).fetchall()
@@ -659,6 +919,17 @@ def show(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
                 "recorded_at": row["recorded_at"],
             }
             for row in events
+        ],
+        "dispatch_permits": [
+            {
+                "permit_id": row["permit_id"],
+                "state_version": row["state_version"],
+                "coordinator_id": row["coordinator_id"],
+                "lease_epoch": row["lease_epoch"],
+                "effect_id": row["effect_id"],
+                "issued_at": row["issued_at"],
+            }
+            for row in permits
         ],
     }
 
@@ -752,6 +1023,13 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser.add_argument("--snapshot", required=True)
     init_parser.set_defaults(handler=init_goal)
 
+    bootstrap_parser = subparsers.add_parser("bootstrap-goal")
+    add_identity_arguments(bootstrap_parser)
+    bootstrap_parser.add_argument("--coordinator-id", required=True)
+    bootstrap_parser.add_argument("--lease-seconds", type=int, default=900)
+    bootstrap_parser.add_argument("--snapshot", required=True)
+    bootstrap_parser.set_defaults(handler=bootstrap_goal)
+
     acquire_parser = subparsers.add_parser("acquire-lease")
     add_identity_arguments(acquire_parser)
     acquire_parser.add_argument("--coordinator-id", required=True)
@@ -778,6 +1056,13 @@ def build_parser() -> argparse.ArgumentParser:
     checkpoint_parser.add_argument("--snapshot", required=True)
     checkpoint_parser.set_defaults(handler=checkpoint)
 
+    dispatch_parser = subparsers.add_parser("assert-dispatchable")
+    add_identity_arguments(dispatch_parser)
+    add_lease_arguments(dispatch_parser)
+    dispatch_parser.add_argument("--expected-version", required=True, type=int)
+    dispatch_parser.add_argument("--effect-id", required=True)
+    dispatch_parser.set_defaults(handler=assert_dispatchable)
+
     show_parser = subparsers.add_parser("show")
     add_identity_arguments(show_parser)
     show_parser.set_defaults(handler=show)
@@ -794,7 +1079,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def validate_cli_args(args: argparse.Namespace) -> None:
-    for name in ("scope_key", "goal_id", "coordinator_id"):
+    for name in ("scope_key", "goal_id", "coordinator_id", "effect_id"):
         value = getattr(args, name, None)
         if value is not None:
             validate_identifier(name, value)

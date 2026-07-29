@@ -1,13 +1,14 @@
 # State Persistence
 
-Read this reference before execute-mode dispatch that may cross a wave,
-compaction boundary, coordinator session, or process restart.
+Read this reference before any delegated execute-mode side effect.
 
 ## Contents
 
 - Authority Model
 - Checkpoint Contents
+- Fresh Initialization and Controlled Bootstrap
 - Write Protocol
+- Dispatch Guard
 - Resume Protocol
 
 ## Authority Model
@@ -47,6 +48,21 @@ work_items, attempts, claims, external_effects, reviews
 budget, artifacts, blockers, pending_reconciliation
 ```
 
+For `local-sqlite`, include:
+
+```text
+topology.state_backend: local-sqlite
+topology.dispatch_frozen: true | false
+```
+
+A reconstruction after coordinator activity began without a checkpoint also
+includes:
+
+```text
+topology.bootstrap.mode: reconstructed
+topology.bootstrap.history_complete: false
+```
+
 Keep external side effects as intent/acknowledgement records with stable
 attempt IDs and idempotency identifiers when the native surface supports them.
 Store artifact references and immutable identities, not full outputs. Never
@@ -57,16 +73,41 @@ The SQLite store is authoritative. `exports/.../resume.json` is an atomic,
 human-inspectable derived view and must not be edited or used as a second write
 path.
 
+## Fresh Initialization and Controlled Bootstrap
+
+Use `init-goal` only when the goal has not yet produced any coordinator-owned
+native side effect. Its initial snapshot must name `local-sqlite` and start
+with `dispatch_frozen: false`. It rejects a reconstructed bootstrap snapshot.
+
+Use `bootstrap-goal` when the goal is already in flight but no canonical
+checkpoint exists. First freeze all new native side effects. Reconstruct only
+the current state supported by native task queries, exact handles, artifacts,
+Git/PR/CI, reviews, and other authoritative systems. The bootstrap snapshot
+must:
+
+- set `topology.state_backend: local-sqlite`;
+- set `topology.dispatch_frozen: true`;
+- set `topology.bootstrap.mode: reconstructed`;
+- set `topology.bootstrap.history_complete: false`; and
+- contain at least one `pending_reconciliation` item.
+
+The first journal event is `state_bootstrapped`, not `goal_initialized`.
+Missing history remains explicitly unknown; never synthesize a fake event
+timeline. Read-only observation may continue while frozen. New native side
+effects may not.
+
 ## Write Protocol
 
 Use `scripts/orchestrator_state.py` with Python 3.9 or newer. It uses only the
 standard library.
 
-1. Initialize the goal with `init-goal`; this creates state version `1` and
-   lease epoch `1`.
+1. Establish the goal with `init-goal` or the controlled `bootstrap-goal`
+   path. Both create state version `1` and lease epoch `1`.
 2. Before every material external side effect, write a checkpoint with the
-   attempt, claim, pending handle, and intended effect.
-3. Perform the native call once.
+   attempt, claim, pending handle, and one unique intended `effect_id`.
+3. Run `assert-dispatchable` for that exact state version, lease epoch, and
+   effect ID. Perform the named native call once only when the command returns
+   a permit.
 4. Immediately checkpoint its exact handle, returned identity, and
    acknowledgement using `--expected-version`.
 5. Checkpoint handbacks, verification, candidate/review identity, claim
@@ -87,18 +128,56 @@ python3 scripts/orchestrator_state.py init-goal \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --snapshot -
 
+python3 scripts/orchestrator_state.py bootstrap-goal \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --snapshot -
+
 python3 scripts/orchestrator_state.py checkpoint \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --lease-epoch 1 \
   --expected-version 1 --event-type dispatch-intent \
   --snapshot -
+
+python3 scripts/orchestrator_state.py assert-dispatchable \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --lease-epoch 1 \
+  --expected-version 2 --effect-id "<effect-id>"
 ```
 
 Provide exactly one sanitized snapshot JSON object on stdin for each command.
 
 All commands emit one JSON object. Validation/configuration errors exit `2`,
 optimistic version conflicts exit `3`, lease/fencing failures exit `4`, and
-storage errors exit `5`. On any nonzero exit, stop dispatch and reconcile.
+storage errors exit `5`. Dispatch-policy rejections exit `6`. On any nonzero
+exit, stop dispatch and reconcile.
+
+## Dispatch Guard
+
+`assert-dispatchable` runs inside an immediate SQLite transaction. It requires:
+
+- the exact goal and current unexpired coordinator lease epoch;
+- the caller's exact current state version;
+- `goal_status: running`;
+- `topology.state_backend: local-sqlite`;
+- `topology.dispatch_frozen: false`;
+- an empty `pending_reconciliation` list; and
+- exactly one matching pending external-effect intent.
+
+On success it records and returns one deterministic one-time permit for
+`scope + goal + state version + lease epoch + effect ID`. The same tuple cannot
+receive a second permit. `show` exposes permit history for recovery. A permit
+is narrow evidence that the state gate passed; it is not an acknowledgement
+from the native system and cannot prove whether the following call occurred.
+
+Call the native tool immediately after receiving the permit. If execution
+stops before an acknowledgement checkpoint, the next coordinator must
+reconcile the permitted intent and must not simply request another permit or
+repeat the side effect.
+
+The dispatch-permit journal is database schema v2. The bundled CLI upgrades a
+local v1 database in place by adding the journal before opening it for normal
+work. Unknown versions fail closed. Older CLIs reject the upgraded database
+instead of silently coordinating without the permit gate.
 
 ## Resume Protocol
 
@@ -112,8 +191,11 @@ storage errors exit `5`. On any nonzero exit, stop dispatch and reconcile.
    record **Needs user** or **Blocked**. Do not repeat it.
 5. Re-check dependencies, input versions, claims, budgets, candidate identity,
    and review gates.
-6. Write a reconciled checkpoint with the current lease epoch.
-7. Only then dispatch the next bounded wave.
+6. Write a reconciled checkpoint with the current lease epoch. Clear
+   `pending_reconciliation` and set `topology.dispatch_frozen: false` only when
+   the evidence supports doing so.
+7. Record the next exact effect intent and obtain a fresh one-time dispatch
+   permit before dispatching the next bounded wave.
 
 SQLite provides durable local restart recovery, not distributed consensus.
 Never mount one SQLite file as a shared multi-host coordinator backend.
