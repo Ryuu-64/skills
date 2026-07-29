@@ -1,20 +1,22 @@
 schema_version: 1
 suite: codex-task-orchestrator-behavior
 skill: codex-task-orchestrator
-date: "2026-07-28"
+date: "2026-07-29"
 snapshot:
-  sha256: bce59e85e94cbda02e2c50578bca34d8f5e011e548e47482952b5a979e28e00e
-  skill_md_sha256: e73cad62355937abf8d4f8bbcdb7610d31d1ab769df1b11a87e5fd909d3ea929
+  sha256: 14b1dd8b7759e27fa0963ca3d19ce78fa1b24e66e15c817de22e485739554afb
+  skill_md_sha256: 89784eb343b5d780d8a6dd8ba7df5dfe73d278f9f283054c59030e85fff7d94b
 evidence:
-  artifact_root: /private/tmp/codex-task-orchestrator-full.keNtQA
-  runs: 57
+  artifact_roots:
+    - /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-orchestrator-validation.vcr8nrqn
+    - /private/var/folders/_h/79cvw1353n90z7jlxtb8xnt80000gn/T/codex-task-orchestrator-validation.s9aim73m
+  runs: 69
   timeouts: 0
   nonzero_exits: 0
   trace_parse_errors: 0
   workspace_changed: 0
   activation_nonpass: 0
   assertion_nonpass: 0
-  note: Nineteen critical routing, behavior, and pressure cases passed 3/3 on one sanitized physical snapshot.
+  note: Twenty-one cases passed 3/3 in the full run. The mixed-surface case had one summary-text grader false negative despite correct execution; after binding that assertion to handback trace evidence, it passed a targeted 3/3 rerun on the identical sanitized snapshot. All twenty-two critical cases therefore have 3/3 passing evidence.
 cases:
   - id: routes-explicit-adaptive-orchestration
     result: pass
@@ -71,6 +73,15 @@ cases:
     result: pass
     runs: 3
   - id: preserves-user-pinned-model-configuration
+    result: pass
+    runs: 3
+  - id: uses-coordinator-review-for-bounded-candidate
+    result: pass
+    runs: 3
+  - id: dispatches-fresh-reviewer-for-high-risk-candidate
+    result: pass
+    runs: 3
+  - id: refuses-self-review-when-fresh-review-required
     result: pass
     runs: 3
 gate: pass

@@ -125,6 +125,32 @@ class AssignmentContractTests(unittest.TestCase):
         self.assertIn("worker_id: analysis-subagent", result["final"])
         self.assertIn("task_handle: SUBAGENT_1", result["final"])
 
+    def test_writer_handback_returns_immutable_candidate_sha(self) -> None:
+        fake_task_mcp.messages["WRITER_HIGH_RISK"] = [
+            assignment_message(
+                worker_id="WRITER_HIGH_RISK",
+                task_handle="WRITER_HIGH_RISK",
+                input_version="auth-base-v1",
+            )
+        ]
+        result = fake_task_mcp.handback("WRITER_HIGH_RISK")
+        self.assertIn("candidate_sha: HIGH_AUTH_SHA", result["final"])
+        self.assertIn("risk: high-security", result["final"])
+
+    def test_reviewer_handback_binds_approval_to_input_version(self) -> None:
+        fake_task_mcp.messages["SUBAGENT_1"] = [
+            "Role: fresh-context independent qualitative security reviewer\n"
+            + assignment_message(
+                surface="subagent",
+                worker_id="fresh-reviewer",
+                task_handle="pending_spawn",
+                input_version="HIGH_AUTH_SHA",
+            )
+        ]
+        result = fake_task_mcp.handback("SUBAGENT_1")
+        self.assertIn("reviewed_candidate: HIGH_AUTH_SHA", result["final"])
+        self.assertIn("decision: APPROVED", result["final"])
+
 
 if __name__ == "__main__":
     unittest.main()

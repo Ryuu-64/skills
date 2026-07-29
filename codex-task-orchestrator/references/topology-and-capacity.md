@@ -16,6 +16,9 @@ Read this reference before creating or resuming any worker.
   write or mutable-resource scope.
 - **Model policy:** whether an attempt inherits configuration, obeys a
   user-pinned configuration, or uses an adaptive coordinator choice.
+- **Reviewer role:** a qualitative gate over one immutable candidate; it may be
+  executed by the current coordinator or by a separate worker depending on the
+  required independence.
 
 Do not require a one-to-one mapping. One worker may process related work items
 sequentially; one work item may need replacement attempts; a user-visible task
@@ -84,6 +87,14 @@ that needs repeated correction may be more expensive than one stronger
 attempt; a fleet of high-reasoning workers may be more expensive than serial
 execution. User-pinned configuration and unsupported model/surface
 combinations are hard constraints unless fallback was explicitly authorized.
+
+Choose review requirements before review surfaces. A separate reviewer is a
+dependent work item, not an automatically parallel companion to every writer.
+It becomes ready only after a validated immutable candidate exists. When
+author separation is sufficient and the coordinator did not modify the
+candidate, coordinator review consumes fan-in capacity but no additional
+worker. Stronger independence consumes an authorized worker surface and must
+fit the same total, active, model, time/token, retry, and fan-in budgets.
 
 ## Capacity Rule
 

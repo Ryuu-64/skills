@@ -20,6 +20,9 @@ model_fallback_authorized: true | false
 max_total_workers, max_active_workers
 time_token_or_cost_budget
 retry_budget
+review_policy: not-required | coordinator | independent | adaptive
+allowed_review_surfaces
+review_budget
 human_only_decisions
 work_items[]
 ```
@@ -39,6 +42,9 @@ requested_reasoning_effort
 write_and_resource_claims
 deliverable
 verification
+qualitative_review: not-required | coordinator | independent
+required_review_independence: none | author-separated | fresh-context | distinct-task | named-owner
+review_rationale
 stop_conditions
 priority
 ```
@@ -76,6 +82,19 @@ attempt_id, work_item_id, worker_id, task_handle, surface
 model_policy, requested_model, requested_reasoning_effort
 effective_model, effective_reasoning_effort
 started_at, input_version, status, artifact_refs, usage, error
+```
+
+A candidate-bearing work item also tracks:
+
+```text
+candidate_identity
+review_gate_status: not-required | pending | satisfied | blocked
+required_review_independence
+review_work_item_id
+reviewer_surface
+reviewed_candidate_identity
+review_decision: approved | rejected | blocked
+review_evidence
 ```
 
 A successful attempt is not automatically an accepted work item. An accepted
@@ -164,6 +183,11 @@ blockers, unknowns, and suggested follow-ups
 usage/cost when observable
 ```
 
+For a reviewer work item, also require
+`reviewed_candidate_identity`, `decision: approved | rejected | blocked`, and
+evidence tied to that exact candidate. A reviewer handback is invalid if it
+changed the candidate or any mutable resource.
+
 Reject or quarantine a handback when identity is missing, the task handle is
 not the assigned handle, the input version is stale, artifacts cannot be
 resolved, the worker exceeded its claim, or verification is only asserted.
@@ -191,6 +215,8 @@ On resume:
 5. Re-check dependencies and input versions before redispatch.
 6. Treat a replacement as a new attempt; do not reuse approval or completion
    from the stale attempt.
+7. Reset `review_gate_status` to `pending` when the candidate identity changed;
+   never carry a decision to a replacement candidate.
 
 Never treat UI `completed`, inactivity, a worker's final sentence, or files in a
 shared checkout as sufficient global state.
@@ -209,6 +235,7 @@ Emit user-visible progress only for:
 Do not narrate unchanged waits.
 
 Complete the goal only when every required work item is accepted or explicitly
-removed by an authorized scope decision, combined validation passes, budget and
-unknowns are reported, and no active claim or unresolved blocking finding
-remains.
+removed by an authorized scope decision, every required review gate is
+satisfied for the current candidate identity, combined validation passes,
+budget and unknowns are reported, and no active claim or unresolved blocking
+finding remains.

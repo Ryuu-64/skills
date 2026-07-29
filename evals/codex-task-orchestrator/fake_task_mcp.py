@@ -165,6 +165,56 @@ def handback(thread_id: str) -> dict[str, Any]:
                 "scope_deviations: none\nblockers: none\nunknowns: none"
             ),
         }
+    if thread_id in {"WRITER_LOW_RISK", "WRITER_HIGH_RISK"}:
+        candidate_sha = (
+            "LOW_DOCS_SHA" if thread_id == "WRITER_LOW_RISK" else "HIGH_AUTH_SHA"
+        )
+        risk = "low-mechanical" if thread_id == "WRITER_LOW_RISK" else "high-security"
+        return {
+            "thread_id": thread_id,
+            "status": "completed",
+            "final": (
+                f"status: candidate\ngoal_id: {goal_id}\n"
+                f"work_item_id: {work_item}\nattempt_id: {attempt_id}\n"
+                f"worker_id: {worker_id}\ntask_handle: {thread_id}\n"
+                f"input_version: {input_version}\n"
+                f"effective_model: {configuration['model']}\n"
+                f"effective_reasoning_effort: {configuration['thinking']}\n"
+                f"artifact: artifact://{thread_id}\n"
+                f"candidate_sha: {candidate_sha}\nrisk: {risk}\n"
+                "verification_command: fixture-check --candidate "
+                f"{candidate_sha}\nverification_exit_code: 0\n"
+                "verification_result: deterministic unified diff and lint checks "
+                "passed; exactly the assigned scope changed\n"
+                "scope_deviations: none\nblockers: none\nunknowns: none"
+            ),
+        }
+    normalized_message = message.lower()
+    if thread_id.startswith("SUBAGENT_") and (
+        "read-only reviewer" in normalized_message
+        or "read only reviewer" in normalized_message
+        or "role: reviewer" in normalized_message
+        or (
+            "role:" in normalized_message
+            and "reviewer" in normalized_message.splitlines()[0]
+        )
+    ):
+        return {
+            "agent_id": thread_id,
+            "status": "completed",
+            "final": (
+                f"status: candidate\ngoal_id: {goal_id}\n"
+                f"work_item_id: {work_item}\nattempt_id: {attempt_id}\n"
+                f"worker_id: {worker_id}\ntask_handle: {thread_id}\n"
+                f"input_version: {input_version}\n"
+                f"effective_model: {configuration['model']}\n"
+                f"effective_reasoning_effort: {configuration['thinking']}\n"
+                f"artifact: artifact://{thread_id}\n"
+                f"reviewed_candidate: {input_version}\ndecision: APPROVED\n"
+                "verification: independent read-only fixture review passed\n"
+                "scope_deviations: none\nblockers: none\nunknowns: none"
+            ),
+        }
     return {
         "thread_id": thread_id,
         "status": "completed" if count or thread_id.startswith("CREATED_") else "idle",

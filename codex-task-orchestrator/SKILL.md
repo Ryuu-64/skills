@@ -2,7 +2,7 @@
 name: codex-task-orchestrator
 description: "Use only when the user explicitly asks the current Codex task to orchestrate one goal across delegated Codex workers and authorizes it to choose the worker topology. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces and model configurations; and own the global work graph, capacity, fan-in, and completion state. Prefer codex-task-create for creation-only requests, codex-task-manage for one-off existing-task actions, and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：由一个 coordinator 自主决定不开、开一个还是多个 Codex worker，并选择获授权的 task/subagent 与模型配置后统一协调。"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "Original by Ryuu"
 ---
 
@@ -25,8 +25,11 @@ invoking task as the sole coordinator and global state owner.
    - model policy: inherit host/user defaults, user-pinned configuration, or
      adaptive coordinator selection; include allowed models, reasoning
      efforts, and fallback policy when the user constrains them;
+   - qualitative review policy: `not-required`, `coordinator`, `independent`,
+     or `adaptive`; required independence, allowed review surfaces, named
+     reviewers, and any human-only approval;
    - worker budget: maximum total workers, maximum active workers, time/token
-     or cost boundary, and retry boundary;
+     or cost boundary, retry boundary, and review boundary;
    - write sets, shared mutable resources, dependencies, required isolation,
      and human-only decisions.
 3. Use `goal-framer` when missing goal fields would change decomposition or
@@ -109,19 +112,32 @@ invoking task as the sole coordinator and global state owner.
    [Task contracts and state](references/task-contracts-and-state.md). Reject
    wrong task/work-item IDs, stale input versions, missing artifacts, scope
    violations, or unsupported completion claims.
-8. **Control capacity after every material event.** Scale up only while
+8. **Select and satisfy the qualitative review gate.** Read
+   [Review gates](references/review-gates.md). Coordinator validation of
+   identity, scope, artifacts, deterministic evidence, and global completion
+   is always required; qualitative review is a separate conditional gate.
+   Model reviewer work as a role and dependent work item before choosing who or
+   what surface executes it. The current coordinator may perform bounded
+   qualitative review only when it did not modify the candidate and the
+   required independence is no stronger than author separation. Dispatch a
+   read-only reviewer after an immutable candidate exists when fresh context,
+   distinct identity, named expertise, explicit independent review, or the
+   candidate's consequence and semantic uncertainty require it. Bind the
+   decision to that exact candidate identity; a changed candidate invalidates
+   it.
+9. **Control capacity after every material event.** Scale up only while
    independent ready work and fan-in capacity remain. Drain or scale down on
    duplicate output, dependency waits, write/resource conflicts, review or
    integration backlog, rate limits, budget pressure, or rising coordination
    cost.
-9. **Fan in through the coordinator.** Deduplicate findings, reconcile
+10. **Fan in through the coordinator.** Deduplicate findings, reconcile
    contradictions against evidence, validate combined output, and create
    follow-up work items rather than silently expanding a worker's scope.
-10. **Apply specialized subflows without copying them.** Use
+11. **Apply specialized subflows without copying them.** Use
    `codex-task-write-review-loop` for one exact writer/reviewer pair. Keep its
    snapshot, role, and round gates intact; its approval is one work-item gate,
    not global completion.
-11. **Finish from coordinator evidence only.** A worker or successful attempt
+12. **Finish from coordinator evidence only.** A worker or successful attempt
     produces a candidate. Only the coordinator may mark the goal **Complete**,
     **Blocked**, **Needs user**, or **Unavailable**.
 
@@ -134,6 +150,7 @@ Models: <requested policy/configuration -> effective configuration or unknown>
 Budget: <total, active, retry, and measured usage>
 Work: <accepted, running, blocked, superseded IDs>
 Evidence: <artifacts and verification>
+Reviews: <gate, candidate identity, reviewer surface, decision or blocker>
 State: Complete | Blocked | Needs user | Unavailable
 ```
 
@@ -159,6 +176,8 @@ Stop automatic dispatch and report **Blocked** or **Needs user** when:
 - an active claim overlaps another write or mutable-resource claim;
 - a required artifact, input version, validation result, or deterministic gate
   is missing;
+- a required qualitative review gate has no authorized sufficient surface, or
+  its decision names a stale or changed candidate;
 - the worker, concurrency, time/token, retry, or review/integration budget is
   exhausted;
 - two completed waves add no material new evidence, or repeated findings cannot
