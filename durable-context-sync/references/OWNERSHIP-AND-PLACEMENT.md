@@ -1,180 +1,175 @@
-# Ownership and Placement
+# Ownership and Canonical Placement
 
-用 Owner-first 解决“持久信息由谁拥有、应该落在哪”。
+Use this reference after proposing an owner candidate. It selects an
+authoritative system and lifecycle; it is not a universal repository directory
+template.
 
-## 顶层分流
+## Seven placement gates
 
-| 信息类型 | 权威 owner | 默认落点 |
-| --- | --- | --- |
-| 单仓功能、架构、约定、术语和决策 | 对应 repo | owner 仓库已有的权威文档入口；没有时再用 `docs/` |
-| 跨仓关系、本机工程索引、用户偏好、Codex 长期上下文 | 用户本地上下文 | `~/.codex/memories/` |
-| 面向公开读者的长文 | 文章作者或发布渠道 | 交给 `article-writing` |
-| session 续接材料 | 当前工作 session | 交给 `handoff` |
+Apply every gate in order. A later convenience must not override an earlier
+ownership or location contract.
 
-用户明确指定目标时，按其要求执行；目标明显违背信息 owner 时，先提示漂移、重复或团队不可见风险。
+1. **Owner** — Who can approve, correct, and retire this fact? Choose the system
+   that owner already governs.
+2. **Version coupling** — Must the content match a particular code, schema,
+   config, release, service, or product version? Strongly coupled facts stay in
+   the same version coordinate; cross-project material with an independent
+   owner may use an independent docs or knowledge repository.
+3. **Stability and lifecycle** — Separate stable facts from proposals, task
+   progress, review exchanges, run output, and other time-bound state. Keep
+   active state in its native collaboration/evidence system.
+4. **Authoring source versus view** — Decide where maintainers edit and review
+   the body. A portal, generated site, catalog, search index, mirror, summary,
+   or memory record may expose it without becoming another editing source.
+5. **Machine or platform contract** — Honor fixed paths and machine consumers
+   before human directory preferences.
+6. **Access and redaction** — Put unredacted material only where its owner and
+   intended readers are authorized. Publish a redacted derivative or restricted
+   view instead of copying secrets or internal details into a broader source.
+7. **Supersession and archive** — Define how the current entry becomes
+   `superseded`, `deprecated`, `archived`, `unmaintained`, version-frozen, or
+   removed from default navigation.
 
-## 落点顺序
+If no owner can maintain the result, or two systems both need to edit the same
+body, placement is unresolved. Stop before writing.
 
-1. 只读取识别 owner 和现有文档入口所需的仓库指引、索引或候选文件。
-2. 已有文档能服务同一读者和问题时，沿用其目录、术语与组织方式。
-3. 判断文档形态和粒度：目标必须匹配当前读者任务，不能只因为“能写进去”就混入不同形态的内容。工程文档形态与拆分信号见 `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`。
-4. 不创建与现有事实源平行的新目录或重复正文。
-5. 只有 owner 仓库没有合适入口时，才采用下方默认结构。
-
-## 单一事实源
-
-- 单仓项目事实写入 owner repo；需要跨仓发现时，memory 只写简短索引、owner 路径和用途。
-- memories 保存用户级、本机级、跨仓或没有单仓 owner 的长期上下文。
-- 同一正文不默认双写；需要多入口时，其他入口链接权威事实源。
-- owner 不明确时，先根据未来维护者和主要读者判断；仍无法归属的本地长期上下文进入 memories。
-
-## Repo Docs
-
-## 后备默认结构
-
-以下结构只在 owner 仓库没有既有文档约定或合适入口时使用。
+## Source and view invariant
 
 ```text
-docs/
-  plan/
-  references/
-    conventions.md
-    terminology.md
-  decisions/
-    adrs/
-  features/
-  architecture/
-  reviews/
+canonical authoring source
+  -> owner review and version history
+  -> generator or publisher
+  -> portal / catalog / search view
+  -> memory / summary / backlink
 ```
 
-## 落点规则
+There may be many views but only one canonical authoring source. A view must
+identify or link back to its source and owner. Prefer one-way generation or
+indexing; do not invent bidirectional synchronization.
 
-- 术语、命名边界、定义：`docs/references/terminology.md`
-- 跨模块开发约定、命名格式、文件格式、schema / config / DSL 书写规范：`docs/references/conventions.md`
-- 方案审查、计划过程、开放问题、候选取舍、短期计划细节：`docs/plan/`
-- 已定案的关键取舍：`docs/decisions/adrs/`
-- 从计划过程提炼后的功能流程、规则、边界、状态相关长期事实：`docs/features/`
-- 架构解释、模块边界、设计取舍：`docs/architecture/`
-- 操作、发布、迁移、恢复、排障步骤：优先沿用现有 runbook / ops 区域；没有时使用 `docs/runbooks/`
-- 评审结论、阶段性诊断、审查记录：`docs/reviews/`
+## Native owner routes
 
-## 决策原则
+### Source, schema, and tests
 
-1. 先问这条信息将来主要是“给谁查”的。
-2. 术语和定义优先归到 `references/`。
-3. 开发约定如果主要回答“代码、配置、schema、DSL 应该怎么写”，优先归到 `docs/references/conventions.md`。
-4. 已接受的架构决策优先归到 `decisions/adrs/`。
-5. 方案审查过程和短期计划细节优先归到 `plan/`。
-6. 功能级稳定事实不要塞进 ADR。
-7. 过程产物和审查结论不要冒充永久设计文档。
-8. README 主要作为入口和导航；长流程、架构解释、运行手册和多决策设计不要长期堆在 README。
+- Local API behavior and implementation-only rationale may belong in source
+  comments, docstrings, types, or tests.
+- API, event, data, config, and DSL contracts belong in the owner repository's
+  machine-readable schema or specification when a machine consumer exists.
+- Generated API reference and portals are views of that source, not manually
+  maintained parallel tables.
+- Do not move a machine-checkable contract into prose merely because `docs/`
+  looks more durable.
 
-## Plan
+### Repository root and platform-fixed locations
 
-### 什么时候写
+- Keep short entry and governance files such as `README`, license,
+  contribution, security, owner, and agent instructions at the repository or
+  directory location recognized by the host and repository policy.
+- Keep `CODEOWNERS`, issue/PR templates, community health files, and workflows
+  in the platform-recognized root or `.github/` location.
+- Stable `AGENTS.md` content is cross-task instruction and routing. Current
+  goal IDs, progress, validation results, and task-specific commit/push
+  authorization belong to the active task contract or execution plan.
+- Fixed discovery precedence is part of the contract; do not relocate these
+  files solely to fit a docs taxonomy.
 
-方案还在收敛中，内容主要服务当前实现或下一步决策，而不是长期功能查阅时，写 plan。
+### Owner repository prose
 
-典型内容：
+- Put project-specific architecture, feature behavior, migration contracts,
+  ADRs, operational runbooks, and project how-to/reference material under the
+  owner repository's existing documented layout.
+- Component- or operations-specific material may live beside that component or
+  operational surface when the same owner and version boundary apply.
+- Reuse an existing entry serving the same reader task. Do not create a
+  parallel `docs/` tree merely because another repository uses one.
+- Before declaring that no entry exists, recursively inspect filenames—not
+  every file body—under the repository's declared documentation, component,
+  and operations roots. A root-only or arbitrary maximum-depth listing is not
+  sufficient when those roots contain nested categories. Then read only the
+  plausible candidates.
+- When no prose entry exists, first select the reader task and document shape;
+  load `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`.
+  Directory examples are proposals subject to repository policy, not global
+  defaults.
 
-- 方案审查产生的问题、候选、推荐和拒绝理由
-- 当前计划、待确认前提、开放问题、下一步行动
-- 短期实现细节、阶段性取舍、尚未稳定的边界
+### Issues, PRs, projects, discussions, and CI
 
-### 放哪里
+- Keep RFC discussion, task status, open questions, short-term plans, review
+  exchanges, reviewer state, and next actions in the issue, PR, project,
+  discussion, or designated collaborative design system that owns their
+  metadata and lifecycle.
+- Keep per-run test counts, logs, screenshots, build output, transient SHAs,
+  dashboards, and runtime evidence in CI artifacts, logs, or observability
+  systems.
+- Do not generically copy these records into `docs/plan/` or `docs/reviews/`.
+  An explicit repository policy may designate a versioned proposal or review
+  archive, but that is an owner decision, not this skill's fallback.
+- After acceptance, promote only the reusable conclusion: a hard-to-reverse
+  decision to an ADR, a stable behavior or contract to reference/schema, and an
+  operational procedure to a runbook. Leave the discussion and run evidence in
+  their native history.
 
-默认放 `docs/plan/`。目录不存在时，只在有计划内容需要落地时创建。
+### Independent documentation owners
 
-### 不要放进 features
+- Use an independently owned, version-controlled docs repository for
+  cross-project developer guides, organization standards, public product docs,
+  onboarding, tutorials, or docs tooling that has no natural single code owner.
+- Keep service-specific facts in their service sources and link or generate
+  them into the independent docs view; do not hand-copy every service's facts.
+- Match product-version coupling deliberately. Do not freeze every release by
+  default; distinguish current, latest, unreleased, and unmaintained only when
+  readers and the owner require it.
 
-以下内容先留在 `docs/plan/`，不要直接写进 `docs/features/`：
+### Portals, wikis, and catalogs
 
-- 还在讨论中的候选方案
-- 只服务当前迭代的小细节
-- 没有从聊天过程提炼成稳定规则的记录
-- 将来读者不需要长期复用的流水账
+- Use portals, API sites, wikis, catalogs, search, alerting, and on-call tools
+  for centralized discovery, publication, and operational access.
+- Record the canonical source and owner in the view. If the portal itself has
+  an independent content owner and review lifecycle, it may be the source for
+  that independently owned content—not for imported service facts.
 
-只有当 plan 内容被提炼成稳定功能流程、业务规则、状态边界或长期约束时，才搬进 `docs/features/`。
+### Dedicated knowledge owners
 
-## Conventions
+- Use `llm-wiki` or another dedicated knowledge owner for cross-project
+  research, reusable methods, external-source synthesis, and concept
+  explanations when that knowledge base owns their review and lifecycle.
+- Adopted project rules still belong in the project owner source. The knowledge
+  page may explain or cite them without becoming a second project contract.
+- Follow the selected knowledge owner's own routing, source, citation,
+  redaction, and publication workflow.
 
-### 什么时候写
+### Memory and recall
 
-稳定结论主要约束开发者写法，而不是定义业务词汇、解释功能流程或记录一次架构取舍时，写 conventions。
+- Memory owns stable user preferences, local project indexes, path hints,
+  cross-session recall summaries, and canonical pointers.
+- A useful recall record contains the topic, canonical source/system,
+  last-verified date or revision, and a short non-authoritative summary.
+- Do not duplicate architecture, API/schema contracts, migration rules,
+  runbooks, task state, or review evidence into memory. Recall should send the
+  next agent back to the owner source.
 
-典型内容：
+### Archive and supersession
 
-- 文件后缀、目录命名、代码生成产物命名
-- schema、YAML、JSON、配置文件、DSL 的字段命名和格式
-- 跨模块共享的编码约定、测试命名约定、导入顺序约定
-- 需要未来开发者反复查阅的项目本地规则
+- Keep replaced decisions, frozen releases, and historical evidence in the
+  owner-approved archive, immutable artifact store, tag, or native task
+  history.
+- Mark the current source with a forward link when superseded and remove the
+  old item from default navigation or search where supported.
+- An archive preserves history; it is not the current canonical entry. Do not
+  silently fork an outdated page into a new current source.
 
-### 放哪里
+## User-specified targets
 
-默认放 `docs/references/conventions.md`。
+A user-provided path does not automatically prove ownership. If it conflicts
+with a machine contract, access boundary, or existing canonical source, report
+the conflict and propose the owner-correct target. Follow an explicit exception
+only when the user has authority over that owner and accepts the resulting
+lifecycle and duplication risk.
 
-当 conventions 已经按主题膨胀到单文件难以扫描时，才拆成 `docs/references/conventions/{topic}.md`，并在 `docs/references/conventions.md` 保留索引。
+## Handoff to writing
 
-### 不要放进 conventions
-
-- 业务术语、领域定义、命名边界：放 `docs/references/terminology.md`
-- 功能流程、业务规则、状态变化：稳定后放 `docs/features/`；还在计划中先放 `docs/plan/`
-- 难以回滚且缺上下文会令人惊讶的关键取舍：放 `docs/decisions/adrs/`
-- 某次 review、审查、诊断的阶段性结论：放 `docs/reviews/`
-
-## ADR
-
-### 什么时候写
-
-以下三个条件必须同时满足：
-
-1. 难以回滚
-2. 缺上下文会让未来读者惊讶
-3. 是真实权衡后的结果，而不是显而易见的默认选择
-
-### 放哪里
-
-`docs/decisions/adrs/`
-
-使用顺序编号：`0001-slug.md`、`0002-slug.md`，以此类推。目录不存在时，只在第一个 ADR 需要时创建。
-
-### 最小模板
-
-```markdown
-# ADR NNNN: 标题
-
-**日期：** YYYY-MM-DD
-**状态：** proposed | accepted | deprecated | superseded by ADR-NNNN
-
-## Context
-
-## Decision
-
-## Consequences
-```
-
-### 什么值得写成 ADR
-
-- 选择 PostgreSQL 而不是 Mongo 作为写入模型
-- 决定事件溯源 aggregates 而不是 CRUD
-- 承诺使用特定 API 风格（REST vs GraphQL vs gRPC）
-- 在特定边界引入队列或事件总线
-
-### 什么不值得写成 ADR
-
-- 添加一个工具函数
-- 重构函数签名
-- 选择变量名
-- 一次 PR 内可以完全回滚的实现细节
-
-## 事实源纪律
-
-- `README.md` 作为入口和索引，不承载所有项目事实。
-- 项目事实以 owner repo 为事实源，不只留在个人 wiki、memory 或聊天记录中。
-- ADR 只记录满足 ADR 门槛的关键取舍。
-- 术语、功能和架构分别进入匹配其读者问题的文档。
-
-## Related
-
-- `../../durable-docs-writing/references/DDD-MODELING.md`
-- `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`
+Once an internal prose target, facts, language, and authorization are known,
+load `durable-docs-writing` and let it own the body. If the selected source is
+schema, tests, code, an issue/PR/project record, CI, or another platform-native
+object, route to the workflow that owns that object instead of asking
+`durable-docs-writing` to manufacture a shadow page.

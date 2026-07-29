@@ -1,6 +1,12 @@
 # Engineering Doc Shapes
 
-Use this reference when stable internal facts need a document shape, split, or navigation decision before writing, whether the target is already known or still being selected.
+Use this reference when stable internal facts in an already selected target need a document shape, split, or navigation decision before writing.
+
+## Shape Is Not Placement
+
+Document shape describes the reader task and content structure. It does not choose a repository, directory, owner, canonical authoring source, or platform location. Follow the already approved target and repository conventions. If a split or move would require a new physical target whose owner or canonical status is not settled, route that placement decision to `durable-context-sync` before writing; do not suggest a conventional or fallback directory.
+
+Platform-recognized targets such as `AGENTS.md`, README/community files, or machine-readable specifications stay in their approved locations. A portal, catalog, generated site, or memory pointer can be a view of canonical content without becoming a second editable source.
 
 ## Shape First
 
@@ -40,6 +46,8 @@ Longer documentation is acceptable only when readers can find the right entry po
 - an operational, migration, security, data, release, or recovery doc is moved away from the README.
 
 Prefer a short index entry plus one canonical page over copying the same facts into multiple locations.
+
+When a page is moved, split, or replaced, navigation is not complete until old entry points and known backlinks are updated and the old body is redirected, marked `superseded`/`archived`, or removed under the repository's lifecycle policy. Use `SEMANTIC-SYNC-AND-LIFECYCLE.md` for that closure.
 
 ## Writing Rules
 

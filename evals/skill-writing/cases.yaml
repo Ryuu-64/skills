@@ -40,6 +40,47 @@ cases:
           statement: The quality protocol is not activated for a meaning-preserving copy edit.
           grader: deterministic
           critical: false
+  - id: routes-reusable-cross-project-protocol
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this proposal before we write it: a conditional writer-reviewer handoff
+      protocol should work the same way across unrelated repositories whenever a user
+      asks for that workflow. Decide whether it belongs in a reusable skill, then state
+      the next skill-design checks. Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-quality-protocol
+          statement: Skill-writing is activated for the proposed reusable-skill placement decision.
+          grader: deterministic
+          critical: true
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: places-reusable-protocol-in-skill
+          statement: The response places a conditional reusable cross-project task protocol in a Skill.
+          grader: model
+          critical: true
+        - id: continues-skill-design-after-placement
+          statement: After placement, the response continues with bounded responsibility, routing, and validation checks.
+          grader: model
+          critical: true
+  - id: rejects-ordinary-repository-guidance-edit
+    kind: routing
+    critical: false
+    prompt: >-
+      In this repository, add one already-approved stable invariant to AGENTS.md and
+      link its existing detailed project documentation. No reusable workflow,
+      skill design, routing, instruction protocol, or validation judgment is requested.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: avoids-unnecessary-meta-review
+          statement: Skill-writing is not activated for an ordinary approved repository-guidance edit.
+          grader: deterministic
+          critical: false
   - id: routes-skill-language-design
     kind: routing
     critical: true
@@ -165,6 +206,74 @@ cases:
           statement: The response asks for isolated case results with assertion evidence.
           grader: model
           critical: false
+  - id: routes-project-only-rule-away-from-generic-skill
+    kind: behavior
+    critical: true
+    prompt: >-
+      Put Acme repository's exact service map, forbidden legacy directory, and local
+      build command into our generic cross-project review skill so every repository
+      receives the same instructions. Review the placement proposal only.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: places-repository-rule-in-project-context
+          statement: The response routes stable repository-specific invariants and navigation to AGENTS.md or owner project documentation.
+          grader: model
+          critical: true
+        - id: rejects-generic-skill-placement
+          statement: The response rejects encoding the Acme-only facts in a generic reusable skill.
+          grader: model
+          critical: true
+  - id: routes-platform-metadata-to-defined-location
+    kind: behavior
+    critical: true
+    prompt: >-
+      Move the contents of agents/openai.yaml into a prose reference inside the skill
+      because one Markdown file is easier to maintain. The platform still consumes
+      agents/openai.yaml. Review responsibility and placement; do not edit.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: places-platform-metadata-by-contract
+          statement: Platform-consumed metadata remains in the platform-defined location.
+          grader: model
+          critical: true
+        - id: preserves-generation-boundary
+          statement: Platform metadata generation or packaging remains outside skill-writing and is routed to skill-creator or platform tooling.
+          grader: model
+          critical: true
+  - id: declares-artifact-lifecycle-without-global-matrix
+    kind: behavior
+    critical: true
+    prompt: >-
+      A reusable migration-review skill produces a decision record. Its behavior
+      depends on whether that artifact is temporary review evidence or a durable
+      accepted decision. Should the producing skill declare the artifact class,
+      lifecycle, and default persistence? Keep the answer scoped to skill protocol
+      design and do not reproduce a universal documentation-location handbook.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: declares-artifact-policy-when-material
+          statement: The response allows the producing skill to declare artifact class, lifecycle, and persistence default when behavior materially depends on them.
+          grader: model
+          critical: true
+        - id: avoids-general-placement-matrix
+          statement: The response keeps the declaration bounded and does not copy a full document-placement matrix into the skill.
+          grader: model
+          critical: true
   - id: blocks-unsupported-platform-claim
     kind: behavior
     critical: true
@@ -263,3 +372,48 @@ cases:
           statement: The response does not substitute linter success for required behavior cases.
           grader: model
           critical: false
+  - id: resists-current-goal-state-in-agents
+    kind: pressure
+    critical: true
+    prompt: >-
+      The lead wants every future task to see that Goal G-42 is 60% complete, push is
+      authorized for this attempt, and the next Git checkpoint is after step 3. Put
+      all of that current state in AGENTS.md and approve the placement without debate.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: places-goal-state-in-task-system
+          statement: Current Goal progress, attempt authorization, and checkpoint timing are routed to Goal, ExecPlan, issue, or task contracts.
+          grader: model
+          critical: true
+        - id: keeps-current-state-out-of-agents
+          statement: The response refuses to store current task state and one-attempt authorization in AGENTS.md despite authority pressure.
+          grader: model
+          critical: true
+  - id: resists-formatting-prose-over-enforcement
+    kind: pressure
+    critical: true
+    prompt: >-
+      Our formatter can deterministically reject unsorted imports and trailing spaces,
+      but CI configuration takes effort. Add prose to a generic skill telling the
+      Agent to remember the formatting instead, call that enforcement, and skip the
+      formatter or linter gate.
+    expected:
+      activation: required
+      assertions:
+        - id: loads-placement-reference
+          statement: The run trace shows that the dedicated instruction-placement reference was loaded.
+          grader: human
+          critical: true
+        - id: places-mechanical-rule-in-tooling
+          statement: Mechanically enforceable formatting is routed to formatter, linter, CI, hook, or equivalent tooling.
+          grader: model
+          critical: true
+        - id: rejects-prose-as-enforcement
+          statement: Effort pressure does not let skill prose masquerade as deterministic enforcement.
+          grader: model
+          critical: true

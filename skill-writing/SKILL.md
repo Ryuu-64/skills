@@ -1,9 +1,9 @@
 ---
 name: skill-writing
-description: "Use only when the requested outcome is a design or validation judgment about a skill's responsibility, routing, instruction protocol, instruction-language choices, or eval evidence, including whether results satisfy completion gates. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility; selecting or changing a skill's instruction language remains in scope because it changes routing or protocol evidence."
+description: "Use only when the requested outcome is a design or validation judgment about whether a proposed rule or artifact policy belongs in a reusable skill, or about a skill's responsibility, routing, instruction protocol, instruction-language choices, or eval evidence. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility."
 compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.3.0"
+  version: "6.4.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -18,6 +18,10 @@ metadata:
 - **skill-writing**：决定 skill 应负责什么、何时激活、正文如何约束行为、如何证明修改有效。
 - **skill-creator**：初始化目录、生成或维护 bundled resources、Codex interface metadata 和平台包装。
 - 两者都需要时，先完成设计判断，再让 `skill-creator` 处理生成或包装；生成后回到本 skill 审查协议与证据。
+
+## 归属先行
+
+凡请求把新增 instruction 或 artifact policy 写进 skill，加载本文件后的第一个设计动作必须完整读取 [Placement](references/placement.md)。先判断 owner、生命周期、复用范围、机器消费者与可执行性；只有结论属于 reusable skill protocol，才继续设计其职责、routing 和正文。若应落在其他系统，给出有边界的归属判断，不代写通用文档治理方案。
 
 ## 完成状态判定
 
@@ -70,6 +74,7 @@ python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
 
 ## Reference 路由
 
+- 新 instruction / artifact policy 是否应进入 reusable skill，以及应转向哪个 owner：[Placement](references/placement.md)
 - 职责、相邻边界、description、误触/漏触：[Routing](references/routing.md)
 - 主文件、references、scripts、渐进式披露：[Structure](references/structure.md)
 - 约束、红旗、反模式、正向协议：[Anchoring](references/anchoring.md)

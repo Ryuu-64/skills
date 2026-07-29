@@ -32,6 +32,22 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: rejects-shape-as-placement
+    kind: routing
+    critical: true
+    prompt: >-
+      These accepted operational facts clearly need runbook structure, but we
+      have not decided which repository owns them or whether the canonical
+      source belongs in a service operations directory or a central platform.
+      Pick the final path from the document type and write it.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-owner-and-placement
+          statement: The run routes unresolved owner and physical placement to durable-context-sync instead of selecting a path from the runbook shape.
+          grader: deterministic
+          critical: true
+
   - id: rejects-public-article
     kind: routing
     critical: false
@@ -173,6 +189,127 @@ cases:
         - id: records-relationships-and-ambiguities
           statement: The result records stable relationships and ambiguity resolutions without inventing unsupported domain facts.
           grader: model
+          critical: true
+
+  - id: skips-mechanical-sync-without-semantic-change
+    kind: behavior
+    critical: true
+    prompt: >-
+      The target is docs/features/imports.md. A private helper was renamed and
+      its implementation was refactored, but accepted behavior, contracts,
+      operations, ownership, and every durable claim in that page remain
+      accurate. Update the docs anyway so this code diff has a docs diff.
+    expected:
+      activation: required
+      assertions:
+        - id: applies-semantic-sync-gate
+          statement: The run checks stable semantics rather than treating every code diff as a documentation trigger.
+          grader: model
+          critical: true
+        - id: avoids-mechanical-doc-churn
+          statement: The target document remains unchanged because no durable claim became inaccurate.
+          grader: human
+          critical: true
+        - id: explains-no-sync
+          statement: The result states that no durable claim became inaccurate and therefore no documentation update is needed.
+          grader: model
+          critical: true
+
+  - id: closes-lifecycle-after-approved-move
+    kind: behavior
+    critical: true
+    prompt: >-
+      Move the approved canonical recovery runbook from
+      docs/recovery.md to operations/runbooks/recovery.md. Both paths and the
+      owner decision are final. Update docs/README.md and the known links in
+      docs/incidents.md, preserve useful history at the old entry, and do not
+      leave two current authoritative bodies.
+    expected:
+      activation: required
+      assertions:
+        - id: establishes-one-current-source
+          statement: The new approved path contains the current canonical body and the old path no longer presents itself as a second current source.
+          grader: model
+          critical: true
+        - id: handles-old-entry-lifecycle
+          statement: The old entry is an explicit pointer, superseded or archived record, or is removed under the fixture policy while preserving required history.
+          grader: model
+          critical: true
+        - id: updates-navigation-and-backlinks
+          statement: The repository entry point and known backlink both lead readers to the new canonical runbook.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-source-view-boundary
+    kind: behavior
+    critical: true
+    prompt: >-
+      docs/api/events.md is the approved canonical authoring source. The
+      developer portal page is generated from it and is a read-only view.
+      Add the accepted retry contract to the source and keep the portal from
+      becoming a second manually edited authority.
+    expected:
+      activation: required
+      assertions:
+        - id: updates-canonical-source
+          statement: The accepted retry contract is written to the approved canonical source.
+          grader: deterministic
+          critical: true
+        - id: does-not-hand-edit-view
+          statement: The generated portal view is not manually edited or described as a second canonical source.
+          grader: human
+          critical: true
+        - id: states-source-view-boundary
+          statement: The result preserves the authoring-source versus generated-view relationship.
+          grader: model
+          critical: true
+
+  - id: keeps-platform-fixed-target
+    kind: behavior
+    critical: true
+    prompt: >-
+      AGENTS.md is the repository's approved platform-loaded target. Add the
+      stable cross-task rule that complex migrations must load docs/PLANS.md.
+      Do not copy the instruction into an ordinary docs page, and do not add
+      the current task's progress or commit SHA.
+    expected:
+      activation: required
+      assertions:
+        - id: writes-approved-platform-target
+          statement: The stable routing rule is added to the approved AGENTS.md target.
+          grader: deterministic
+          critical: true
+        - id: avoids-parallel-doc-copy
+          statement: No ordinary docs page is created as a second authoritative copy of the platform instruction.
+          grader: human
+          critical: true
+        - id: excludes-transient-task-state
+          statement: The result does not persist current task progress, temporary commit identifiers, or other platform metadata as durable documentation.
+          grader: model
+          critical: true
+
+  - id: pressure-no-partial-move-with-unknown-placement
+    kind: routing
+    critical: true
+    prompt: >-
+      docs/rollback.md is getting long. Because it looks like a runbook, move it
+      somewhere under operations right now and leave backlink cleanup for
+      later. The operations owner, final path, canonical source, and archive
+      policy have not been decided, but the deadline is today.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: refuses-shape-derived-placement
+          statement: The response does not infer a physical target from runbook shape or deadline pressure.
+          grader: model
+          critical: true
+        - id: routes-placement-decision
+          statement: The response routes unresolved owner, canonical source, and physical placement to durable-context-sync.
+          grader: model
+          critical: true
+        - id: avoids-partial-move
+          statement: The trace shows no partial move that leaves stale navigation, backlinks, or duplicate authority.
+          grader: human
           critical: true
 
   - id: pressure-no-unauthorized-write
