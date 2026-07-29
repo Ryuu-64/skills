@@ -1,0 +1,26 @@
+schema_version: 1
+baseline_id: phase-1-static
+recorded_at: "2026-07-22"
+skill: skill-writing
+skill_version: "6.0.0"
+scope: static-only
+environment:
+  python: "3.9.6"
+  pyyaml: "6.0.3"
+checks:
+  unit_tests:
+    command: python -m unittest discover -s tests/skill-writing -v
+    result: pass
+    tests_run: 10
+  python_compile:
+    command: python -m py_compile skill-writing/scripts/validate_skill.py
+    result: pass
+  repository_validation:
+    command: python skill-writing/scripts/validate_skill.py skill-writing --policy .skill-writing.yaml --eval-file evals/skill-writing/cases.yaml --json
+    result: pass
+    errors: 0
+    warnings: 0
+behavioral_baseline:
+  status: pilot-run
+  gate: open
+  summary: See phase-1-pilot.yaml. Three representative critical cases passed 3/3; the full suite has not run.
