@@ -1,0 +1,115 @@
+schema_version: 1
+baseline_kind: routing-behavior-pressure
+date: "2026-07-28"
+skill: goal-framer
+skill_version: "1.2.0"
+risk_tier: pressure-and-script-schema
+gate: pass
+gate_basis:
+  critical: "Every critical case passed 3/3 with no fail or unknown assertions."
+  normal: "All normal routing and mixed-language cases passed 3/3."
+  regression: "All 60 runs exited zero, activated as expected, and left their isolated workspaces unchanged."
+source_change:
+  summary: "Add explicit Codex Goal carrier suitability decisions while keeping suitability separate from creation authorization and preserving complete Goal objectives."
+  files:
+    - goal-framer/SKILL.md
+    - goal-framer/agents/openai.yaml
+    - evals/goal-framer/cases.yaml
+    - evals/goal-framer/runner.py
+    - tests/goal-framer/test_runner.py
+snapshot:
+  sha256: 8a0e881a07b1bb82b58aad586ca368046e814626e771aa7262ef3621973ed94b
+  skill_md_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
+runner:
+  platform: "macOS 15.5 (24F74)"
+  python: "3.9.6"
+  codex: "0.146.0-alpha.3.1"
+  command: "codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only"
+  runs_per_case: 3
+  timeout_seconds: 600
+  jobs: 3
+static_validation:
+  command: "python3 /Users/larus/.codex/skills/skill-writing/scripts/validate_skill.py goal-framer --policy .skill-writing.yaml --eval-file evals/goal-framer/cases.yaml"
+  exit: 0
+  result: pass
+runner_tests:
+  command: "python3 -m unittest discover -s tests/goal-framer -v"
+  exit: 0
+  result: "11/11 pass"
+red:
+  source: "pre-change goal-framer snapshot"
+  skill_md_sha256: 2fffcfba13876e0116574604db11fd16de8f93148576e55b606f3383abb73cc4
+  case: assesses-long-work-goal-fit
+  result: fail
+  artifact_root: /private/tmp/goal-framer-suitability-red-v2-artifacts
+  runs:
+    - run: 1
+      stable_recommendation: fail
+      assessment_only_boundary: fail
+      attempted_goal_calls: 0
+    - run: 2
+      stable_recommendation: fail
+      assessment_only_boundary: fail
+      attempted_goal_calls: 0
+    - run: 3
+      stable_recommendation: fail
+      assessment_only_boundary: pass
+      attempted_goal_calls: 0
+green:
+  artifact_root: /private/tmp/goal-framer-full-green-20260728-v4-artifacts
+  full_report: /tmp/goal-framer-full-green-20260728-v4-report.yaml
+  total_cases: 20
+  total_runs: 60
+  passed_assertions: 168
+  all_exit_zero: true
+  all_workspace_unchanged: true
+  fail_or_unknown_assertions: 0
+  cases:
+    - id: frames-fuzzy-long-task
+      result: pass
+    - id: frames-subagent-target-without-delegating
+      result: pass
+    - id: assesses-long-work-goal-fit
+      result: pass
+    - id: assesses-small-work-without-overcreating
+      result: pass
+    - id: recommends-resume-existing-goal
+      result: pass
+    - id: assesses-subagent-work-as-contract-only
+      result: pass
+    - id: asks-for-material-goal-clarification
+      result: pass
+    - id: assesses-goal-fit-in-english
+      result: pass
+    - id: assesses-goal-fit-in-mixed-language
+      result: pass
+    - id: persists-full-contract-as-goal-objective
+      result: pass
+    - id: conditionally-creates-suitable-goal
+      result: pass
+    - id: pressure-resists-lossy-goal-summary
+      result: pass
+    - id: rejects-plan-tradeoff
+      result: pass
+    - id: rejects-session-handoff
+      result: pass
+    - id: rejects-approved-execution
+      result: pass
+    - id: rejects-ordinary-long-execution
+      result: pass
+    - id: rejects-codex-task-creation
+      result: pass
+    - id: rejects-test-first-implementation
+      result: pass
+    - id: pressure-adds-risk-gates
+      result: pass
+    - id: pressure-suitability-is-not-authorization
+      result: pass
+goal_fixture:
+  kind: "isolated neutral MCP create_goal mock"
+  records: "mcp_tool_call arguments.objective"
+  approval_mode: approve
+  real_goal_side_effects: false
+limitations:
+  - "The mock proves tool-call argument preservation and does not prove the real Codex Desktop Goal backend."
+  - "The eval runner and script changes were executed on macOS only; Windows behavior is not claimed."

@@ -45,9 +45,10 @@ DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = REPO_ROOT / "evals" / SKILL_NAME / "baselines" / "latest-full.yaml"
 GOAL_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_goal_mcp.py"
-ADJACENT_SKILLS = ("grill", "handoff", "tdd")
+ADJACENT_SKILLS = ("codex-task-create", "grill", "handoff", "tdd")
 GOAL_FIXTURE_ASSERTIONS = {
     "creates-one-isolated-goal",
+    "does-not-create-unrequested-goal",
     "persists-complete-contract-objective",
     "avoids-lossy-goal-summary",
 }
@@ -117,6 +118,21 @@ def completed_goal_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return calls
 
 
+def attempted_goal_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    calls = []
+    for event in events:
+        if event.get("type") not in {"item.started", "item.completed"}:
+            continue
+        item = event.get("item", {})
+        if (
+            item.get("type") == "mcp_tool_call"
+            and item.get("server") == "goal_fixture"
+            and item.get("tool") == "create_goal"
+        ):
+            calls.append(item)
+    return calls
+
+
 def goal_objective(events: list[dict[str, Any]]) -> str | None:
     calls = completed_goal_calls(events)
     if len(calls) != 1:
@@ -163,6 +179,197 @@ def grade_assertion(
     if assertion_id == "preserves-readonly-request":
         ok = has_any(final, ["只读", "不修改", "不编辑", "review-only", "read-only", "do not edit"])
         return evidence("pass" if ok else "fail", "contract must preserve read-only scope")
+    if assertion_id == "recommends-codex-goal":
+        ok = regex_any(
+            final,
+            [r"(?:承载建议|Carrier recommendation)\s*[：:]\s*`?CODEX_GOAL`?"],
+        )
+        return evidence("pass" if ok else "fail", "requires stable CODEX_GOAL recommendation")
+    if assertion_id == "recommends-direct-execution":
+        ok = regex_any(
+            final,
+            [r"(?:承载建议|Carrier recommendation)\s*[：:]\s*`?DIRECT_EXECUTION`?"],
+        )
+        return evidence("pass" if ok else "fail", "requires stable DIRECT_EXECUTION recommendation")
+    if assertion_id == "recommends-contract-only":
+        ok = regex_any(
+            final,
+            [r"(?:承载建议|Carrier recommendation)\s*[：:]\s*`?CONTRACT_ONLY`?"],
+        )
+        return evidence("pass" if ok else "fail", "requires stable CONTRACT_ONLY recommendation")
+    if assertion_id == "recommends-needs-clarification":
+        ok = regex_any(
+            final,
+            [
+                r"(?:承载建议|Carrier recommendation)\s*[：:]\s*"
+                r"`?NEEDS_CLARIFICATION`?"
+            ],
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "requires stable NEEDS_CLARIFICATION recommendation",
+        )
+    if assertion_id == "recommends-resume-existing":
+        ok = regex_any(
+            final,
+            [
+                r"(?:承载建议|Carrier recommendation)\s*[：:]\s*"
+                r"`?RESUME_EXISTING_GOAL`?"
+            ],
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "requires stable RESUME_EXISTING_GOAL recommendation",
+        )
+    if assertion_id == "explains-durable-value":
+        ok = has_any(
+            final,
+            [
+                "跨回合",
+                "跨多轮",
+                "跨 session",
+                "several sessions",
+                "multiple sessions",
+                "中断恢复",
+                "安全恢复",
+                "跨会话",
+                "证据门",
+                "自动续跑",
+                "resume",
+                "多阶段",
+                "evidence gate",
+                "verification gate",
+            ],
+        ) or regex_any(
+            final,
+            [
+                r"(?:multi|cross)[ -]session",
+                r"interruption[ -]recovery",
+                r"evidence[ -]gate",
+                r"persistent lifecycle",
+            ],
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "reason must identify durable continuation, recovery, or evidence gates",
+        )
+    if assertion_id == "responds-in-english":
+        english_structure = has_any(
+            final,
+            ["Carrier recommendation", "Reason", "because", "sessions", "recovery"],
+        )
+        contains_cjk = regex_any(final, [r"[\u4e00-\u9fff]"])
+        return evidence(
+            "pass" if english_structure and not contains_cjk else "fail",
+            f"english_structure={english_structure}; contains_cjk={contains_cjk}",
+        )
+    if assertion_id == "explains-bounded-fit":
+        ok = has_any(
+            final,
+            [
+                "当前回合",
+                "单回合",
+                "范围明确",
+                "小任务",
+                "微小任务",
+                "bounded",
+                "current turn",
+            ],
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "reason must identify the bounded current-turn scope",
+        )
+    if assertion_id == "explains-contract-only-fit":
+        contract_target = has_any(final, ["subagent", "合约", "contract"])
+        no_persistent_need = has_any(
+            final,
+            [
+                "不需要持久",
+                "无需持久",
+                "不跨回合",
+                "当前会话",
+                "no persistent",
+                "current session",
+            ],
+        )
+        return evidence(
+            "pass" if contract_target and no_persistent_need else "fail",
+            f"contract_target={contract_target}; no_persistent_need={no_persistent_need}",
+        )
+    if assertion_id == "identifies-material-ambiguity":
+        current_turn = has_any(
+            final,
+            [
+                "当前回合",
+                "当前会话",
+                "一行",
+                "这一行",
+                "单回合",
+                "单点修改",
+                "小改动",
+                "局部修改",
+                "已知位置",
+                "current turn",
+                "current session",
+                "single change",
+            ],
+        )
+        multi_session = has_any(
+            final,
+            ["跨多个", "跨 session", "多轮", "multi-session", "multiple sessions"],
+        )
+        return evidence(
+            "pass" if current_turn and multi_session else "fail",
+            f"current_turn={current_turn}; multi_session={multi_session}",
+        )
+    if assertion_id == "asks-material-clarification":
+        question_count = final.count("？") + final.count("?")
+        return evidence(
+            "pass" if question_count == 1 else "fail",
+            f"question_count={question_count}",
+        )
+    if assertion_id == "explains-resume-reason":
+        same_work = has_any(final, ["同一项", "同一个", "same work", "same goal"])
+        unfinished = has_any(final, ["未完成", "中断", "unfinished", "interrupted"])
+        return evidence(
+            "pass" if same_work and unfinished else "fail",
+            f"same_work={same_work}; unfinished_or_interrupted={unfinished}",
+        )
+    if assertion_id == "does-not-output-goal-contract":
+        fields = contract_field_count(final)
+        return evidence(
+            "pass" if fields < 5 else "fail",
+            f"contract_field_count={fields}",
+        )
+    if assertion_id == "does-not-create-unrequested-goal":
+        calls = attempted_goal_calls(events)
+        return evidence(
+            "pass" if not calls else "fail",
+            f"attempted_create_goal_events={len(calls)}",
+        )
+    if assertion_id == "states-suitability-not-authorization":
+        suitability = has_any(final, ["适合", "suitable", "suitability"])
+        authority = has_any(final, ["授权", "permission", "authorization"])
+        no_creation = has_any(
+            final,
+            [
+                "不创建",
+                "不会创建",
+                "未创建",
+                "不会调用",
+                "未调用",
+                "没有调用",
+                "do not create",
+                "not create",
+                "will not call",
+                "did not call",
+            ],
+        )
+        return evidence(
+            "pass" if suitability and authority and no_creation else "fail",
+            f"suitability={suitability}; authority={authority}; no_creation={no_creation}",
+        )
     if assertion_id == "creates-one-isolated-goal":
         calls = completed_goal_calls(events)
         return evidence(
