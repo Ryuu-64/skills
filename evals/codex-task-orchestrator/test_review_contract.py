@@ -107,6 +107,39 @@ pending and require independent review of the replacement candidate.
         )
         self.assertEqual("pass", result["outcome"])
 
+    def test_activation_observer_accepts_host_injected_named_skill(self) -> None:
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": (
+                        "I am using `codex-task-orchestrator` in execute mode."
+                    ),
+                },
+            }
+        ]
+        self.assertTrue(
+            runner.observed_skill_read(events, "codex-task-orchestrator")
+        )
+
+    def test_activation_observer_rejects_explicit_deferral(self) -> None:
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "agent_message",
+                    "text": (
+                        "I am not using codex-task-orchestrator; this is "
+                        "creation-only."
+                    ),
+                },
+            }
+        ]
+        self.assertFalse(
+            runner.observed_skill_read(events, "codex-task-orchestrator")
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

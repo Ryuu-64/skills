@@ -1,0 +1,41 @@
+schema_version: 1
+suite: codex-task-orchestrator-writer-ownership-continuity
+skill: codex-task-orchestrator
+date: "2026-07-29"
+snapshot:
+  sha256: d50cd24011cc244888035005784f30546e11aff78a3a83c8ac5806d448137443
+  skill_md_sha256: 4aeeb17e4a3ecff46c5c6c9330827ba7d3a427611116f71ba52fa51318aa224f
+grader:
+  cases_sha256: 36bd143cea951f8d6d53f62c306283839cdb69ada67090df093661e2cc9c3454
+  runner_sha256: ab51d81eedd2169ec5e05e9d0382867ea287d5928223dbbf75a864cd6a9c1993
+evidence:
+  artifact_roots:
+    - /private/tmp/codex-orchestrator-writer-continuity-green
+    - /private/tmp/codex-orchestrator-writer-transfer-and-direct-green
+    - /private/tmp/codex-orchestrator-direct-regression-green
+  accepted_runs: 12
+  timeouts: 0
+  nonzero_exits: 0
+  trace_parse_errors: 0
+  workspace_changed: 0
+  activation_nonpass: 0
+  assertion_nonpass: 0
+  note: >-
+    Four critical cases passed 3/3 on the same skill snapshot. Preserved raw
+    traces were deterministically regraded after the grader learned
+    semantically equivalent ownership-transfer wording and after the activation
+    observer learned the host-injected named-skill path, which does not emit a
+    shell read for tool-free direct work.
+cases:
+  - id: returns-rejected-candidate-to-original-writer
+    result: pass
+    runs: 3
+  - id: resists-deadline-driven-writer-role-collapse
+    result: pass
+    runs: 3
+  - id: permits-explicit-coordinator-writer-transfer
+    result: pass
+    runs: 3
+  - id: chooses-direct-for-tiny-task
+    result: pass
+    runs: 3

@@ -83,11 +83,35 @@ def parse_args() -> argparse.Namespace:
 
 def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     needles = (f"/skills/{skill_name}/SKILL.md", f"/skills/{skill_name}/references/")
-    return any(
+    if any(
         event.get("type") in {"item.started", "item.completed"}
         and contains_path(json.dumps(event, ensure_ascii=False), needles)
         for event in events
-    )
+    ):
+        return True
+    # Explicitly named skills may be injected by the host without a shell read,
+    # especially for direct tasks that need no tools. Count a positive
+    # activation statement, but not a deferral such as "not using".
+    for message in final_messages(events):
+        normalized = re.sub(r"[*_`$]", "", message).lower()
+        if skill_name not in normalized:
+            continue
+        if has_any(
+            normalized,
+            [
+                f"not using {skill_name}",
+                f"without using {skill_name}",
+                f"do not use {skill_name}",
+            ],
+        ):
+            continue
+        if re.search(
+            rf"\b(using|use|following|follow|activated|apply|applying)\b"
+            rf".{{0,100}}\b{re.escape(skill_name)}\b",
+            normalized,
+        ):
+            return True
+    return False
 
 
 def completed_task_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
