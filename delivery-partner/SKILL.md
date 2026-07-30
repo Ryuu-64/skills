@@ -322,7 +322,7 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    `scoutable` gap. Before any native wait, pass `wait-ready` for that exact
    fresh scan. Spare capacity never expands product scope. After every accepted
    work item, scan again; `goal-complete` requires a fresh scan with no
-   remaining in-scope gap.
+   entries in its current completion gap list.
 11. **Control capacity after every material event.** Scale up only while
    independent ready work and fan-in capacity remain. Drain or scale down on
    duplicate output, dependency waits, write/resource conflicts, review or

@@ -23,6 +23,7 @@ from orchestration_core import (
     begin_dispatch,
     complete_goal,
     initial_snapshot,
+    validate_work_identity,
 )
 
 
@@ -322,6 +323,31 @@ def validate_snapshot(value: object) -> dict[str, object]:
                 f"duplicate gap_id={gap_id}",
             )
         seen_gap_ids.add(gap_id)
+    if isinstance(continuation_scan, dict):
+        expected_derived = [
+            gap["covered_by_work_item"]
+            for gap in value["completion_gaps"]
+            if gap["covered_by_work_item"] is not None
+        ]
+        expected_unresolved = sum(
+            gap["classification"] != "out_of_scope"
+            for gap in value["completion_gaps"]
+        )
+        if continuation_scan["derived_work_items"] != expected_derived:
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan derived_work_items mismatch",
+            )
+        if continuation_scan["unresolved_count"] != expected_unresolved:
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan unresolved_count mismatch",
+            )
+    elif value["completion_gaps"]:
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            "completion gaps require a continuation scan",
+        )
     reject_sensitive_fields(value)
     return value
 
@@ -576,56 +602,54 @@ class StateStore:
 
     def _migrate_legacy_snapshots(self) -> None:
         """Upgrade stored snapshots to the current fail-closed schema."""
-        rows = self.connection.execute(
-            """
-            SELECT scope_key, goal_id, snapshot_json
-            FROM goals
-            ORDER BY scope_key, goal_id
-            """
-        ).fetchall()
-        updates: list[tuple[str, str, str]] = []
-        for row in rows:
-            try:
-                value = json.loads(row["snapshot_json"])
-            except json.JSONDecodeError as error:
-                raise StateError(
-                    "DATABASE_SCHEMA_UNSUPPORTED",
-                    f"stored snapshot is invalid JSON: {error}",
-                ) from error
-            if not isinstance(value, dict):
-                raise StateError(
-                    "DATABASE_SCHEMA_UNSUPPORTED",
-                    "stored snapshot is not a JSON object",
-                )
-            changed = False
-            if "coordinator_writer_policy" not in value:
-                value["coordinator_writer_policy"] = "forbidden"
-                changed = True
-            if "scope_deviations" not in value:
-                value["scope_deviations"] = []
-                changed = True
-            try:
-                migrated = validate_snapshot(value)
-            except StateError as error:
-                raise StateError(
-                    "DATABASE_SCHEMA_UNSUPPORTED",
-                    f"stored snapshot cannot be migrated: {error.message}",
-                ) from error
-            if migrated != value:
-                value = migrated
-                changed = True
-            if changed:
-                updates.append(
-                    (
-                        canonical_json(value),
-                        row["scope_key"],
-                        row["goal_id"],
-                    )
-                )
-        if not updates:
-            return
         self.begin()
         try:
+            rows = self.connection.execute(
+                """
+                SELECT scope_key, goal_id, snapshot_json
+                FROM goals
+                ORDER BY scope_key, goal_id
+                """
+            ).fetchall()
+            updates: list[tuple[str, str, str]] = []
+            for row in rows:
+                try:
+                    value = json.loads(row["snapshot_json"])
+                except json.JSONDecodeError as error:
+                    raise StateError(
+                        "DATABASE_SCHEMA_UNSUPPORTED",
+                        f"stored snapshot is invalid JSON: {error}",
+                    ) from error
+                if not isinstance(value, dict):
+                    raise StateError(
+                        "DATABASE_SCHEMA_UNSUPPORTED",
+                        "stored snapshot is not a JSON object",
+                    )
+                changed = False
+                if "coordinator_writer_policy" not in value:
+                    value["coordinator_writer_policy"] = "forbidden"
+                    changed = True
+                if "scope_deviations" not in value:
+                    value["scope_deviations"] = []
+                    changed = True
+                try:
+                    migrated = validate_snapshot(value)
+                except StateError as error:
+                    raise StateError(
+                        "DATABASE_SCHEMA_UNSUPPORTED",
+                        f"stored snapshot cannot be migrated: {error.message}",
+                    ) from error
+                if migrated != value:
+                    value = migrated
+                    changed = True
+                if changed:
+                    updates.append(
+                        (
+                            canonical_json(value),
+                            row["scope_key"],
+                            row["goal_id"],
+                        )
+                    )
             self.connection.executemany(
                 """
                 UPDATE goals SET snapshot_json = ?
@@ -1264,12 +1288,14 @@ def continuation_next_action(gaps: list[dict[str, object]]) -> str:
     classifications = {str(gap["classification"]) for gap in gaps}
     if classifications.intersection({"executable", "scoutable"}):
         return "dispatch-begin"
-    if "needs_user" in classifications:
-        return "report-needs-user"
     if "running" in classifications:
         return "wait-ready"
+    if "needs_user" in classifications:
+        return "report-needs-user"
     if "blocked" in classifications:
         return "wait-ready"
+    if "out_of_scope" in classifications:
+        return "record-out-of-scope-and-rescan"
     return "goal-complete"
 
 
@@ -1311,20 +1337,18 @@ def semantic_continuation_scan(
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         if current["goal_status"] != "running":
             raise StateError("GOAL_NOT_RUNNING", "goal is not running", 6)
-        work_item_ids = {
-            str(item.get("work_item_id"))
-            for item in current["work_items"]
-            if isinstance(item, dict) and item.get("work_item_id")
-        }
         for gap in gaps:
-            if (
-                gap["classification"] == "running"
-                and gap["covered_by_work_item"] not in work_item_ids
-            ):
-                raise StateError(
-                    "INVALID_COMPLETION_GAP",
-                    "running gap must name an existing work item",
-                )
+            if gap["classification"] == "running":
+                try:
+                    validate_work_identity(
+                        current,
+                        work_item_id=str(gap["covered_by_work_item"]),
+                        work_status="running",
+                        attempt_status="running",
+                        claim_status="active",
+                    )
+                except TransitionError as error:
+                    raise_transition(error)
         value = dict(current)
         value["completion_gaps"] = gaps
         value["continuation_scan"] = {
@@ -1375,49 +1399,56 @@ def semantic_wait_ready(
     args: argparse.Namespace,
 ) -> dict[str, object]:
     now = time.time()
-    goal = store.require_goal(args.scope_key, args.goal_id)
-    store.require_active_coordinator(
-        args.scope_key,
-        args.goal_id,
-        args.coordinator_id,
-        now,
-    )
-    current = validate_snapshot(json.loads(goal["snapshot_json"]))
-    scan = current["continuation_scan"]
-    if (
-        not isinstance(scan, dict)
-        or scan.get("stale") is not False
-        or scan.get("scan_id") != args.scan_id
-    ):
-        raise StateError(
-            "CONTINUATION_SCAN_REQUIRED",
-            "wait requires the exact fresh continuation scan",
-            6,
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
         )
-    gaps = current["completion_gaps"]
-    uncovered = [
-        gap
-        for gap in gaps
-        if gap["classification"] in {"executable", "scoutable"}
-        and gap["covered_by_work_item"] is None
-    ]
-    if uncovered:
-        raise StateError(
-            "CONTINUATION_WORK_REMAINS",
-            "wait is forbidden while ready completion gaps are uncovered",
-            6,
-        )
-    next_action = continuation_next_action(gaps)
-    if next_action == "wait-ready":
-        classifications = {gap["classification"] for gap in gaps}
-        next_action = (
-            "wait-material-event"
-            if "running" in classifications
-            else "wait-recheck-trigger"
-        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        scan = current["continuation_scan"]
+        if (
+            not isinstance(scan, dict)
+            or scan.get("stale") is not False
+            or scan.get("scan_id") != args.scan_id
+        ):
+            raise StateError(
+                "CONTINUATION_SCAN_REQUIRED",
+                "wait requires the exact fresh continuation scan",
+                6,
+            )
+        gaps = current["completion_gaps"]
+        uncovered = [
+            gap
+            for gap in gaps
+            if gap["classification"] in {"executable", "scoutable"}
+            and gap["covered_by_work_item"] is None
+        ]
+        if uncovered:
+            raise StateError(
+                "CONTINUATION_WORK_REMAINS",
+                "wait is forbidden while ready completion gaps are uncovered",
+                6,
+            )
+        next_action = continuation_next_action(gaps)
+        if next_action == "wait-ready":
+            classifications = {gap["classification"] for gap in gaps}
+            next_action = (
+                "wait-material-event"
+                if "running" in classifications
+                else "wait-recheck-trigger"
+            )
+        state_version = int(goal["state_version"])
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
     return semantic_receipt(
         action="wait-ready",
-        state_version=int(goal["state_version"]),
+        state_version=state_version,
         identity={"goal_id": args.goal_id, "scan_id": args.scan_id},
         next_action=next_action,
     )

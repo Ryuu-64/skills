@@ -128,6 +128,82 @@ def _reject_existing(
         raise TransitionError(code, f"{key}={value} already exists")
 
 
+def validate_work_identity(
+    snapshot: dict[str, object],
+    *,
+    work_item_id: str,
+    work_status: str,
+    attempt_status: str,
+    claim_status: str,
+) -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
+    work_item = _unique_record(
+        snapshot["work_items"],
+        key="work_item_id",
+        value=work_item_id,
+        missing_code="WORK_ITEM_NOT_FOUND",
+    )
+    if work_item.get("state") != work_status:
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"work item {work_item_id} must be {work_status}",
+        )
+    attempts = [
+        item
+        for item in snapshot["attempts"]
+        if isinstance(item, dict) and item.get("work_item_id") == work_item_id
+    ]
+    if len(attempts) != 1 or attempts[0].get("status") != attempt_status:
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"work item {work_item_id} requires one {attempt_status} attempt",
+        )
+    attempt = attempts[0]
+    attempt_id = str(attempt.get("attempt_id"))
+    effects = [
+        item
+        for item in snapshot["external_effects"]
+        if isinstance(item, dict) and item.get("attempt_id") == attempt_id
+    ]
+    if (
+        len(effects) != 1
+        or effects[0].get("work_item_id") != work_item_id
+        or effects[0].get("status") != "acknowledged"
+    ):
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"attempt {attempt_id} requires one paired acknowledged effect",
+        )
+    effect = effects[0]
+    expected_claims = work_item.get("write_and_resource_claims")
+    if (
+        not isinstance(expected_claims, list)
+        or any(not isinstance(item, str) or not item for item in expected_claims)
+    ):
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"work item {work_item_id} has no claim contract",
+        )
+    claims = [
+        item
+        for item in snapshot["claims"]
+        if isinstance(item, dict) and item.get("attempt_id") == attempt_id
+    ]
+    if (
+        len(claims) != len(expected_claims)
+        or {item.get("scope") for item in claims} != set(expected_claims)
+        or any(
+            item.get("work_item_id") != work_item_id
+            or item.get("status") != claim_status
+            for item in claims
+        )
+    ):
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"attempt {attempt_id} claims do not match work item {work_item_id}",
+        )
+    return work_item, attempt, effect
+
+
 def begin_dispatch(
     snapshot: dict[str, object],
     *,
@@ -227,7 +303,16 @@ def begin_dispatch(
                 "COMPLETION_GAP_NOT_READY",
                 "gap ID is not one uncovered executable or scoutable gap",
             )
-        if not deliverables or not verification or not claims:
+        if (
+            not deliverables
+            or not verification
+            or not claims
+            or any(
+                not isinstance(item, str) or not item.strip()
+                for items in (deliverables, verification, claims)
+                for item in items
+            )
+        ):
             raise TransitionError(
                 "WORK_CONTRACT_INCOMPLETE",
                 "gap dispatch requires deliverables, verification, and claims",
@@ -269,9 +354,12 @@ def begin_dispatch(
         selected_gap["recheck_trigger"] = "worker handback"
         continuation_scan = value.get("continuation_scan")
         if isinstance(continuation_scan, dict):
-            derived_work_items = continuation_scan.get("derived_work_items")
-            if isinstance(derived_work_items, list):
-                derived_work_items.append(work_item_id)
+            continuation_scan["derived_work_items"] = [
+                gap.get("covered_by_work_item")
+                for gap in completion_gaps
+                if isinstance(gap, dict)
+                and gap.get("covered_by_work_item") is not None
+            ]
     value["attempts"].append(
         {
             "attempt_id": attempt_id,
@@ -430,6 +518,14 @@ def accept_work(
     reviewer_surface: Optional[str],
 ) -> tuple[dict[str, object], dict[str, str]]:
     value = deepcopy(snapshot)
+    if not verification or any(
+        not isinstance(item, str) or not item.strip()
+        for item in verification
+    ):
+        raise TransitionError(
+            "VERIFICATION_REQUIRED",
+            "work acceptance requires non-empty verification evidence",
+        )
     effect = _unique_record(
         value["external_effects"],
         key="effect_id",
@@ -470,7 +566,11 @@ def accept_work(
             "work acceptance requires no pending reconciliation",
         )
     artifact_refs = attempt.get("artifact_refs")
-    if not isinstance(artifact_refs, list) or not artifact_refs:
+    if (
+        not isinstance(artifact_refs, list)
+        or not artifact_refs
+        or any(not isinstance(item, str) or not item.strip() for item in artifact_refs)
+    ):
         raise TransitionError(
             "ARTIFACT_MISSING",
             "goal completion requires at least one artifact reference",
@@ -638,6 +738,28 @@ def complete_goal(
             "GOAL_CLAIM_REMAINS",
             "all claims must be released",
         )
+    validated_attempt_ids: set[str] = set()
+    for item in work_items:
+        if not isinstance(item, dict) or item.get("state") != "accepted":
+            continue
+        _, attempt, _ = validate_work_identity(
+            value,
+            work_item_id=str(item.get("work_item_id")),
+            work_status="accepted",
+            attempt_status="completed",
+            claim_status="released",
+        )
+        validated_attempt_ids.add(str(attempt.get("attempt_id")))
+    completed_attempt_ids = {
+        str(item.get("attempt_id"))
+        for item in attempts
+        if isinstance(item, dict) and item.get("status") == "completed"
+    }
+    if validated_attempt_ids != completed_attempt_ids:
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            "completed attempts do not match accepted work items",
+        )
     continuation_scan = value.get("continuation_scan")
     if (
         not isinstance(continuation_scan, dict)
@@ -653,16 +775,10 @@ def complete_goal(
             "INVALID_CONTINUATION_STATE",
             "completion_gaps must be a list",
         )
-    remaining = [
-        gap
-        for gap in completion_gaps
-        if not isinstance(gap, dict)
-        or gap.get("classification") != "out_of_scope"
-    ]
-    if remaining:
+    if completion_gaps:
         raise TransitionError(
             "CONTINUATION_WORK_REMAINS",
-            "goal completion has unresolved in-scope completion gaps",
+            "goal completion requires an empty completion gap set",
         )
     goal_contract = value.get("goal_contract")
     goal_id = (

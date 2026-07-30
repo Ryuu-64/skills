@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
@@ -11,6 +12,8 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "delivery-partner" / "scripts" / "delivery_state.py"
+sys.path.insert(0, str(SCRIPT.parent))
+from orchestration_core import TransitionError, complete_goal
 
 
 class ContinuationCliTests(unittest.TestCase):
@@ -428,6 +431,26 @@ class ContinuationCliTests(unittest.TestCase):
 
         self.assertEqual(rejected["error"], "CONTINUATION_WORK_REMAINS")
 
+    def test_running_gap_requires_acknowledged_active_identity_chain(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+
+        rejected = self.scan(
+            "scan-unacknowledged",
+            "dispatch-begin:effect-1",
+            [
+                self.gap(
+                    "gap-1",
+                    "running",
+                    covered_by_work_item="work-1",
+                    recheck_trigger="worker handback",
+                )
+            ],
+            expected_exit=6,
+        )
+
+        self.assertEqual(rejected["error"], "WORK_IDENTITY_MISMATCH")
+
     def test_goal_complete_requires_a_fresh_empty_scan(self) -> None:
         self.goal_init()
         self.dispatch(1)
@@ -446,6 +469,128 @@ class ContinuationCliTests(unittest.TestCase):
             expected_exit=6,
         )
         self.assertEqual(rejected["error"], "CONTINUATION_SCAN_REQUIRED")
+
+    def test_goal_complete_rejects_out_of_scope_gap_until_final_scan_is_empty(
+        self,
+    ) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.handback(1)
+        self.work_accept(1)
+        self.scan(
+            "scan-out-of-scope",
+            "work-accepted:effect-1",
+            [self.gap("gap-adjacent", "out_of_scope")],
+        )
+
+        rejected = self.run_cli(
+            "goal-complete",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            expected_exit=6,
+        )
+
+        self.assertEqual(rejected["error"], "CONTINUATION_WORK_REMAINS")
+
+    def test_gap_dispatch_rejects_empty_work_contract_fields(self) -> None:
+        self.goal_init()
+        scanned = self.scan(
+            "scan-ready",
+            "goal-initialized",
+            [self.gap("gap-ready", "executable")],
+        )
+
+        rejected = self.run_cli(
+            "dispatch-begin",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--work-item-id",
+            "work-empty",
+            "--attempt-id",
+            "attempt-empty",
+            "--worker-id",
+            "writer-empty",
+            "--task-handle",
+            "task-empty",
+            "--surface",
+            "existing-task",
+            "--input-version",
+            "sha256:empty",
+            "--effect-id",
+            "effect-empty",
+            "--gap-id",
+            "gap-ready",
+            "--deliverable",
+            "",
+            "--verification",
+            "",
+            "--claim",
+            "",
+            expected_exit=6,
+        )
+
+        self.assertEqual(rejected["error"], "WORK_CONTRACT_INCOMPLETE")
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )
+        self.assertEqual(shown["state_version"], scanned["state_version"])
+
+    def test_goal_complete_rejects_crossed_multi_work_identity(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.handback(1)
+        self.work_accept(1)
+        self.scan(
+            "scan-second",
+            "work-accepted:effect-1",
+            [self.gap("gap-2", "executable")],
+        )
+        self.dispatch(2, gap_id="gap-2")
+        self.acknowledge(2)
+        self.handback(2)
+        self.work_accept(2)
+        self.scan("scan-final", "work-accepted:effect-2", [])
+        snapshot = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )["snapshot"]
+
+        crossed_effects = deepcopy(snapshot)
+        crossed_effects["external_effects"][0]["work_item_id"] = "work-2"
+        crossed_effects["external_effects"][1]["work_item_id"] = "work-1"
+        with self.assertRaises(TransitionError) as effect_error:
+            complete_goal(crossed_effects)
+        self.assertEqual(
+            effect_error.exception.code,
+            "WORK_IDENTITY_MISMATCH",
+        )
+
+        crossed_claims = deepcopy(snapshot)
+        crossed_claims["claims"][0]["work_item_id"] = "work-2"
+        crossed_claims["claims"][1]["work_item_id"] = "work-1"
+        with self.assertRaises(TransitionError) as claim_error:
+            complete_goal(crossed_claims)
+        self.assertEqual(
+            claim_error.exception.code,
+            "WORK_IDENTITY_MISMATCH",
+        )
 
 
 class ContinuationDocumentationTests(unittest.TestCase):

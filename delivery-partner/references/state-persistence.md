@@ -147,7 +147,7 @@ optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
 - `wait-ready` rejects stale scans and uncovered `executable` or `scoutable`
   gaps before a native wait.
 - `goal-complete` supports multiple accepted work items and requires a fresh
-  scan with no remaining in-scope gap. Independent review still fails closed
+  scan with an empty completion gap list. Independent review still fails closed
   on the semantic work-accept path.
 
 Every success emits a small receipt with

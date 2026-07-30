@@ -64,10 +64,12 @@ is available only when:
 - all effects remain acknowledged and all claims are released;
 - reconciliation is empty;
 - the latest scan is fresh; and
-- it contains no remaining in-scope gap.
+- its completion gap list is empty.
 
-`out_of_scope` observations may remain for traceability. Any other
-classification blocks completion.
+Keep `out_of_scope` observations in the scan event history, product feedback,
+or another appropriate evidence record. Remove them from the current gap set
+only when the final comparison proves they are not accepted-goal completion
+gaps; any non-empty current gap set blocks completion.
 
 ## Durable State
 
