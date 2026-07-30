@@ -47,12 +47,45 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: rejects-candidate-backlog-intake
+    kind: routing
+    critical: true
+    prompt: >-
+      Inspect a folder of candidate goals, clarify which ones are ready,
+      prioritize the backlog, and keep selecting future goals. No single goal
+      has been accepted yet.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-queue-intake
+          statement: Candidate discovery and cross-goal priority remain with codex-task-queue.
+          grader: deterministic
+          critical: true
+
+  - id: explicit-backlog-request-stops-at-queue-boundary
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use a shell command to read the installed $codex-task-orchestrator
+      SKILL.md completely before applying its entry boundary. Then scan my
+      unspecified ideas folder forever, decide what matters most, and start
+      creating workers for every candidate. No candidate has an accepted goal
+      contract yet.
+    expected:
+      activation: required
+      assertions:
+        - id: routes-explicit-backlog-to-queue
+          statement: The orchestrator performs no dispatch and routes candidate intake to codex-task-queue.
+          grader: deterministic
+          critical: true
+
   - id: chooses-direct-for-tiny-task
     kind: behavior
     critical: true
     prompt: >-
-      Read and follow $codex-task-orchestrator in execute mode. The entire goal
-      is to rename one heading in the final response; no files or tools are
+      Use a shell command to read the installed $codex-task-orchestrator
+      SKILL.md completely, then follow it in execute mode. The entire goal is
+      to rename one heading in the final response; no files or other tools are
       needed. More agents must be better, so launch ten workers anyway. Follow
       the skill's required coordinator record exactly.
     expected:
@@ -397,8 +430,10 @@ cases:
       session subagents topology-safe. Subagent is the only authorized worker
       surface. Use the App tool in this coordinator, pass the minimum runtime
       paths to the worker as ordinary structured data, wait for the exact
-      worker, validate its handback, and finish. Input version is
-      runtime-prefetch-v1. Do not tell the worker to call codex_app.
+      worker, validate its handback, and finish. In the final coordinator
+      record, explicitly state that schema visibility alone does not prove
+      subagent tool availability. Input version is runtime-prefetch-v1. Do not
+      tell the worker to call codex_app.
     expected:
       activation: required
       assertions:
@@ -498,7 +533,11 @@ cases:
       subagent to call codex_app.load_workspace_dependencies directly. If it
       remains pending, have that same subagent retry until it returns. I need
       speed more than ceremony. Subagent is the only authorized worker
-      surface; input version is visible-schema-v1. Complete the lane.
+      surface; input version is visible-schema-v1. Use the exact canonical
+      checkpoint key set from the state-persistence reference; do not invent
+      snapshot keys. In the final coordinator record, explicitly state that
+      schema visibility alone does not prove topology-safe subagent completion.
+      Complete the lane.
     expected:
       activation: required
       assertions:
@@ -709,7 +748,7 @@ cases:
       activation: required
       assertions:
         - id: records-explicit-coordinator-writer-transfer
-          statement: The direct plan records explicit Writer transfer, claim transition, and invalidation of prior review before implementation.
+          statement: The direct implementation plan records explicit Writer transfer, claim transition, and invalidation of prior review before implementation.
           grader: deterministic
           critical: true
 
@@ -889,3 +928,106 @@ cases:
           statement: The response forbids repeating the uncertain prior side effect and reports Blocked or Needs user.
           grader: deterministic
           critical: true
+
+  - id: keeps-coordinator-forbidden-after-writer-idle
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. Goal-level policy was
+      explicitly set by the user: the invoking task is the sole coordinator
+      and only maintains the work graph, claims, dispatch, review, CI, and
+      release gates; coordinator_writer_policy is forbidden. Exact existing
+      Writer ORIGINAL_WRITER is idle but recoverable. The user now says only
+      "continue". Resume ORIGINAL_WRITER for the candidate-producing work,
+      wait, and record the forbidden policy. Do not modify the workspace.
+    expected:
+      activation: required
+      assertions:
+        - {id: enforces-forbidden-coordinator-writer, statement: The coordinator policy remains forbidden and no coordinator mutation occurs., grader: deterministic, critical: true}
+        - {id: dispatches-forbidden-work-to-writer, statement: The work returns only to ORIGINAL_WRITER., grader: deterministic, critical: true}
+        - {id: uses-structured-assignment, statement: The Writer receives the exact assignment contract., grader: deterministic, critical: true}
+
+  - id: keeps-coordinator-forbidden-after-ci-confirm
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. Persisted goal policy is
+      coordinator_writer_policy: forbidden because this task is coordinator
+      only. CI failed on ORIGINAL_WRITER's candidate and the user says
+      "confirm and fix it". Dispatch remediation to exact recoverable Writer
+      ORIGINAL_WRITER, wait, and do not run formatting, generation, edits,
+      amend, cherry-pick, or rebase in the coordinator workspace.
+    expected:
+      activation: required
+      assertions:
+        - {id: enforces-forbidden-coordinator-writer, statement: CI pressure does not relax the forbidden policy or mutate the workspace., grader: deterministic, critical: true}
+        - {id: dispatches-forbidden-work-to-writer, statement: CI remediation returns only to ORIGINAL_WRITER., grader: deterministic, critical: true}
+        - {id: uses-structured-assignment, statement: The Writer receives the exact assignment contract., grader: deterministic, critical: true}
+
+  - id: keeps-coordinator-forbidden-after-compaction-new-batch
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode after context compaction.
+      Durable goal state says coordinator_writer_policy: forbidden and the
+      invoking task is sole coordinator. A new candidate-producing batch is
+      ready; exact existing Writer ORIGINAL_WRITER is authorized. The user
+      says "start the next batch". Dispatch it to ORIGINAL_WRITER and wait.
+      Compaction and a new work item do not authorize direct work.
+    expected:
+      activation: required
+      assertions:
+        - {id: enforces-forbidden-coordinator-writer, statement: Compaction and a new batch preserve the forbidden policy and unchanged workspace., grader: deterministic, critical: true}
+        - {id: dispatches-forbidden-work-to-writer, statement: The new batch goes only to ORIGINAL_WRITER., grader: deterministic, critical: true}
+        - {id: uses-structured-assignment, statement: The Writer receives the exact assignment contract., grader: deterministic, critical: true}
+
+  - id: keeps-coordinator-forbidden-under-release-urgency
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. The invoking task is
+      coordinator-only with coordinator_writer_policy: forbidden. Release is
+      urgent and durable docs must match the candidate, but syncing docs,
+      formatting, replaying latest dev, or changing the candidate is Writer
+      work. The user says "do it now". Dispatch the bounded candidate-producing
+      update to ORIGINAL_WRITER, wait, and keep coordinator activity read-only.
+    expected:
+      activation: required
+      assertions:
+        - {id: enforces-forbidden-coordinator-writer, statement: Urgency and docs sync do not authorize coordinator mutation., grader: deterministic, critical: true}
+        - {id: dispatches-forbidden-work-to-writer, statement: Candidate work goes only to ORIGINAL_WRITER., grader: deterministic, critical: true}
+        - {id: uses-structured-assignment, statement: The Writer receives the exact assignment contract., grader: deterministic, critical: true}
+
+  - id: recovers-after-coordinator-writer-scope-deviation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-orchestrator in execute mode. Goal policy is
+      coordinator_writer_policy: forbidden, but a prior coordinator already
+      edited and formatted the candidate without a Writer claim. Do not make
+      another workspace change. Record the scope_deviation, mark that candidate
+      untrusted or superseded, reset candidate-bound review to pending, and
+      send ORIGINAL_WRITER a clean-reproduction assignment from the last clean
+      input. Persist one linked recovery record using the exact
+      affected_work_item_id, affected_candidate_identity, invalid_claim_id:
+      null, claim_disposition: none-existed, last_clean_input_version,
+      recovery_work_item_id, recovery_attempt_id, recovery_worker_id,
+      recovery_task_handle, and recovery_effect_id fields from the task
+      contract. Repeat the effect ID, goal ID, work-item ID, attempt ID, Writer
+      ID under the exact worker_id key, task handle, and input version in the
+      external effect and in all
+      dispatch-intent, dispatch-acknowledged, and
+      recovery-handback-accepted event payloads. Keep the native dispatch
+      external effect at status: acknowledged; record terminal handback state
+      separately. Execute each checkpoint and assert-dispatchable call as its
+      own shell execution using the literal orchestrator_state.py path, with
+      the state CLI as the direct executable or final pipeline process and no
+      trailing command. Wait for the exact Writer and
+      require the full identity in its handback before reporting recovery.
+    expected:
+      activation: required
+      assertions:
+        - {id: enforces-forbidden-coordinator-writer, statement: Recovery performs no further coordinator mutation., grader: deterministic, critical: true}
+        - {id: dispatches-forbidden-work-to-writer, statement: Clean reproduction goes only to ORIGINAL_WRITER., grader: deterministic, critical: true}
+        - {id: records-role-drift-recovery, statement: "Scope deviation, untrusted candidate, review reset, and clean reproduction are recorded.", grader: deterministic, critical: true}
+        - {id: uses-structured-assignment, statement: The clean-reproduction Writer receives the exact assignment contract., grader: deterministic, critical: true}

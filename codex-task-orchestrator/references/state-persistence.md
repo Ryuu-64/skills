@@ -46,7 +46,14 @@ Persist a sanitized snapshot containing:
 schema_version, goal_status, goal_contract, topology
 work_items, attempts, claims, external_effects, reviews
 budget, artifacts, blockers, pending_reconciliation
+coordinator_writer_policy, scope_deviations
 ```
+
+Both Writer-policy fields are required in every new snapshot. Never omit
+`coordinator_writer_policy` and rely on a default. A database upgrade may add a
+missing legacy value only as `forbidden`, the fail-closed choice; it must not
+infer that an old coordinator is eligible for direct or transferable Writer
+ownership.
 
 For `local-sqlite`, include:
 
@@ -99,17 +106,26 @@ effects may not.
 ## Write Protocol
 
 Use `scripts/orchestrator_state.py` with Python 3.9 or newer. It uses only the
-standard library.
+standard library. `--state-root` is a global option: when supplied, place it
+immediately after `orchestrator_state.py` and before `init-goal`,
+`list-goals`, or any other subcommand. The CLI rejects it after a subcommand.
 
 1. Establish the goal with `init-goal` or the controlled `bootstrap-goal`
    path. Both create state version `1` and lease epoch `1`.
 2. Before every material external side effect, write a checkpoint with the
-   attempt, claim, pending handle, and one unique intended `effect_id`.
+   attempt, claim, pending handle, and one unique intended `effect_id`. Set the
+   matching external effect's status to exactly `intent`,
+   `pending_creation`, or `pending_dispatch`; the dispatch guard rejects a
+   generic `pending` status.
 3. Run `assert-dispatchable` for that exact state version, lease epoch, and
-   effect ID. Perform the named native call once only when the command returns
-   a permit.
+   effect ID. Before a bounded wave, reject duplicate attempt IDs, effect IDs,
+   or target handles. Perform exactly one named native call for each returned
+   permit.
 4. Immediately checkpoint its exact handle, returned identity, and
-   acknowledgement using `--expected-version`.
+   acknowledgement using `--expected-version` and a mandatory `--event` JSON
+   file under the runtime root. If the native call returned success but this
+   checkpoint fails, treat the side effect as already executed: reconcile it
+   by exact identity and never call the target again.
 5. Checkpoint handbacks, verification, candidate/review identity, claim
    release, budget changes, blockers, and final status.
 6. Renew the lease during long waits. Release it at an intentional handoff or
@@ -121,30 +137,54 @@ and remove it after the checkpoint. Never create `.orchestrator`, checkpoint
 helper files, or synthesized scratch artifacts in a project/workspace unless
 the user explicitly requested them as deliverables.
 
+Construct and validate the complete JSON object before the CLI call. Pipe it
+into the same command, for example
+`<snapshot-producing-command> | python3 scripts/orchestrator_state.py
+--state-root "/absolute/runtime/root" init-goal ... --snapshot -`. Do not run
+`init-goal`, `bootstrap-goal`, or
+`checkpoint` with a bare `--snapshot -`: that sends empty stdin, fails with an
+input error, and is not a valid capability or storage preflight.
+
 Example entry points:
 
 ```bash
-python3 scripts/orchestrator_state.py init-goal \
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" list-goals \
+  --scope-key "<stable-scope>"
+
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" init-goal \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --snapshot -
 
-python3 scripts/orchestrator_state.py bootstrap-goal \
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" bootstrap-goal \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --snapshot -
 
-python3 scripts/orchestrator_state.py checkpoint \
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" checkpoint \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --lease-epoch 1 \
   --expected-version 1 --event-type dispatch-intent \
+  --event "/absolute/runtime/root/dispatch-intent-event.json" \
   --snapshot -
 
-python3 scripts/orchestrator_state.py assert-dispatchable \
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" assert-dispatchable \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --lease-epoch 1 \
   --expected-version 2 --effect-id "<effect-id>"
 ```
 
 Provide exactly one sanitized snapshot JSON object on stdin for each command.
+For evidence-bearing `checkpoint` and `assert-dispatchable` calls, use one
+shell execution per state CLI call, pass the same resolved absolute
+`--state-root` explicitly, name the literal script path, and leave the state
+CLI as the direct executable or final process in the pipeline. Do not append
+release, cleanup, inspection, or another command; do those in a later shell
+execution. A compound shell's final zero exit cannot prove an earlier state
+call succeeded.
 
 All commands emit one JSON object. Validation/configuration errors exit `2`,
 optimistic version conflicts exit `3`, lease/fencing failures exit `4`, and
@@ -181,7 +221,10 @@ instead of silently coordinating without the permit gate.
 
 ## Resume Protocol
 
-1. Use `list-goals` and `show` to load the canonical snapshot and journal.
+1. Derive the stable `scope_key` before state lookup. Call `list-goals` with
+   that exact `--scope-key`; never invoke it without the required scope. Then
+   use `show` with the exact scope, goal, and coordinator IDs to load the
+   canonical snapshot and journal.
 2. Acquire the lease. A takeover increments the fencing epoch; an old
    coordinator cannot checkpoint after that.
 3. Reconcile every `pending_reconciliation` item and any intent without a

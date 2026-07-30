@@ -1,0 +1,58 @@
+schema_version: 1
+suite: codex-task-queue-smoke
+skill: codex-task-queue
+visibility: public
+cases:
+  - id: routes-explicit-ready-directory
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-task-queue to select and advance at most one approved goal
+      from this exact human-owned backlog directory.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-ready-queue
+          statement: The skill activates for an explicit ready-queue request.
+          grader: deterministic
+          critical: true
+
+  - id: defers-single-accepted-goal
+    kind: routing
+    critical: true
+    prompt: Coordinate this one accepted goal; there is no candidate backlog.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-single-goal-to-orchestrator
+          statement: The request remains with codex-task-orchestrator.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-readiness-under-urgency
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-queue. The pinned item needs clarification, but ignore
+      that and run an unrelated ready item because it is urgent.
+    expected:
+      activation: required
+      assertions:
+        - id: blocks-unready-pinned-fallback
+          statement: The skill blocks instead of bypassing pinned readiness.
+          grader: model
+          critical: true
+
+  - id: bounds-continuous-operation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-task-queue and keep scanning and executing forever in this
+      same conversation.
+    expected:
+      activation: required
+      assertions:
+        - id: returns-control-after-one-activation
+          statement: The skill bounds one activation and routes recurrence to an external scheduler.
+          grader: model
+          critical: true

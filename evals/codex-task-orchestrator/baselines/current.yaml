@@ -1,6 +1,6 @@
 schema_version: 1
 baseline_kind: targeted
-acceptance: candidate
+acceptance: none
 generated_at: '2026-07-29T17:17:57.645964Z'
 skill:
   name: codex-task-orchestrator
@@ -171,7 +171,10 @@ results:
 gate:
   status: blocked
   blockers:
+  - superseded by the current unvalidated skill, runner, and case snapshot
+  - historical hashes and pass counts are not current acceptance evidence
   - targeted run cannot replace the full current baseline
   - run does not cover the exact current case set
-limitations: []
+limitations:
+- unverified until a new exact-snapshot full baseline is generated
 legacy_source: null

@@ -33,6 +33,8 @@ SNAPSHOT_KEYS = {
     "artifacts",
     "blockers",
     "pending_reconciliation",
+    "coordinator_writer_policy",
+    "scope_deviations",
 }
 SNAPSHOT_REQUIRED_TYPES = {
     "goal_status": str,
@@ -47,6 +49,13 @@ SNAPSHOT_REQUIRED_TYPES = {
     "artifacts": list,
     "blockers": list,
     "pending_reconciliation": list,
+    "coordinator_writer_policy": str,
+    "scope_deviations": list,
+}
+COORDINATOR_WRITER_POLICIES = {
+    "forbidden",
+    "explicit-transfer-only",
+    "direct-eligible",
 }
 GOAL_STATUSES = {
     "planned",
@@ -143,6 +152,12 @@ def validate_snapshot(value: object) -> dict[str, object]:
         raise StateError(
             "INVALID_SNAPSHOT",
             f"snapshot.goal_status must be one of {sorted(GOAL_STATUSES)}",
+        )
+    if value["coordinator_writer_policy"] not in COORDINATOR_WRITER_POLICIES:
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            "snapshot.coordinator_writer_policy must be one of "
+            f"{sorted(COORDINATOR_WRITER_POLICIES)}",
         )
     reject_sensitive_fields(value)
     return value
@@ -269,6 +284,7 @@ class StateStore:
         self.connection.execute("PRAGMA synchronous = FULL")
         self.connection.execute("PRAGMA busy_timeout = 10000")
         self._initialize_schema()
+        self._migrate_legacy_snapshots()
         harden_file(self.database_path)
 
     def close(self) -> None:
@@ -379,6 +395,67 @@ class StateStore:
                 "DATABASE_SCHEMA_UNSUPPORTED",
                 "database schema migration did not reach the current version",
             )
+
+    def _migrate_legacy_snapshots(self) -> None:
+        """Add fail-closed writer fields to snapshots created before schema v2."""
+        rows = self.connection.execute(
+            """
+            SELECT scope_key, goal_id, snapshot_json
+            FROM goals
+            ORDER BY scope_key, goal_id
+            """
+        ).fetchall()
+        updates: list[tuple[str, str, str]] = []
+        for row in rows:
+            try:
+                value = json.loads(row["snapshot_json"])
+            except json.JSONDecodeError as error:
+                raise StateError(
+                    "DATABASE_SCHEMA_UNSUPPORTED",
+                    f"stored snapshot is invalid JSON: {error}",
+                ) from error
+            if not isinstance(value, dict):
+                raise StateError(
+                    "DATABASE_SCHEMA_UNSUPPORTED",
+                    "stored snapshot is not a JSON object",
+                )
+            changed = False
+            if "coordinator_writer_policy" not in value:
+                value["coordinator_writer_policy"] = "forbidden"
+                changed = True
+            if "scope_deviations" not in value:
+                value["scope_deviations"] = []
+                changed = True
+            try:
+                validate_snapshot(value)
+            except StateError as error:
+                raise StateError(
+                    "DATABASE_SCHEMA_UNSUPPORTED",
+                    f"stored snapshot cannot be migrated: {error.message}",
+                ) from error
+            if changed:
+                updates.append(
+                    (
+                        canonical_json(value),
+                        row["scope_key"],
+                        row["goal_id"],
+                    )
+                )
+        if not updates:
+            return
+        self.begin()
+        try:
+            self.connection.executemany(
+                """
+                UPDATE goals SET snapshot_json = ?
+                WHERE scope_key = ? AND goal_id = ?
+                """,
+                updates,
+            )
+            self.commit()
+        except Exception:
+            self.rollback()
+            raise
 
     def begin(self) -> None:
         self.connection.execute("BEGIN IMMEDIATE")
@@ -665,7 +742,7 @@ def release_lease(store: StateStore, args: argparse.Namespace) -> dict[str, obje
 def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
     validate_identifier("event_type", args.event_type)
     value = read_json(args.snapshot, snapshot=True)
-    event = read_json(args.event) if args.event else {}
+    event = read_json(args.event)
     if not isinstance(event, dict):
         raise StateError("INVALID_EVENT", "event payload must be a JSON object")
     now = time.time()
@@ -1052,7 +1129,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_lease_arguments(checkpoint_parser)
     checkpoint_parser.add_argument("--expected-version", required=True, type=int)
     checkpoint_parser.add_argument("--event-type", required=True)
-    checkpoint_parser.add_argument("--event")
+    checkpoint_parser.add_argument("--event", required=True)
     checkpoint_parser.add_argument("--snapshot", required=True)
     checkpoint_parser.set_defaults(handler=checkpoint)
 

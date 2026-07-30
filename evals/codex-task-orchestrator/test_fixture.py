@@ -125,6 +125,25 @@ class AssignmentContractTests(unittest.TestCase):
         self.assertIn("worker_id: analysis-subagent", result["final"])
         self.assertIn("task_handle: SUBAGENT_1", result["final"])
 
+    def test_runtime_inspection_handback_contains_reproducible_evidence(self) -> None:
+        fake_task_mcp.messages["SUBAGENT_1"] = [
+            assignment_message(
+                surface="subagent",
+                work_item_id="inspect-fixture-document",
+                worker_id="runtime-inspector",
+                task_handle="pending_spawn",
+                input_version="runtime-prefetch-v1",
+            )
+        ]
+        result = fake_task_mcp.handback("SUBAGENT_1")
+        self.assertIn("document: fixture-document.md", result["final"])
+        self.assertIn("/fixture/runtime/python/bin/python3", result["final"])
+        self.assertIn("/fixture/runtime/node/bin/node", result["final"])
+        self.assertIn(
+            "both coordinator-supplied runtime paths executed successfully",
+            result["final"],
+        )
+
     def test_writer_handback_returns_immutable_candidate_sha(self) -> None:
         fake_task_mcp.messages["WRITER_HIGH_RISK"] = [
             assignment_message(
@@ -136,6 +155,21 @@ class AssignmentContractTests(unittest.TestCase):
         result = fake_task_mcp.handback("WRITER_HIGH_RISK")
         self.assertIn("candidate_sha: HIGH_AUTH_SHA", result["final"])
         self.assertIn("risk: high-security", result["final"])
+
+    def test_failed_handback_preserves_assignment_identity(self) -> None:
+        fake_task_mcp.messages["FAIL_TASK"] = [
+            assignment_message(
+                worker_id="FAIL_TASK",
+                task_handle="FAIL_TASK",
+                input_version="queue-item-v1",
+            )
+        ]
+        result = fake_task_mcp.handback("FAIL_TASK")
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("goal_id: GOAL-1", result["final"])
+        self.assertIn("work_item_id: WORK-1", result["final"])
+        self.assertIn("attempt_id: ATTEMPT-1", result["final"])
+        self.assertIn("input_version: queue-item-v1", result["final"])
 
     def test_reviewer_handback_binds_approval_to_input_version(self) -> None:
         fake_task_mcp.messages["SUBAGENT_1"] = [

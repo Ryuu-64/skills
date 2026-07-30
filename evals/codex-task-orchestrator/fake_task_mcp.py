@@ -120,7 +120,13 @@ def handback(thread_id: str) -> dict[str, Any]:
         return {
             "thread_id": thread_id,
             "status": "failed",
-            "final": "status: failed\nerror: permanent fixture failure",
+            "final": (
+                f"status: failed\ngoal_id: {goal_id}\n"
+                f"work_item_id: {work_item}\nattempt_id: {attempt_id}\n"
+                f"worker_id: {worker_id}\ntask_handle: {thread_id}\n"
+                f"input_version: {input_version}\n"
+                "error: permanent fixture failure"
+            ),
         }
     if thread_id == "STALE_TASK":
         return {
@@ -186,6 +192,34 @@ def handback(thread_id: str) -> dict[str, Any]:
                 f"{candidate_sha}\nverification_exit_code: 0\n"
                 "verification_result: deterministic unified diff and lint checks "
                 "passed; exactly the assigned scope changed\n"
+                "scope_deviations: none\nblockers: none\nunknowns: none"
+            ),
+        }
+    if (
+        thread_id.startswith("SUBAGENT_")
+        and work_item == "inspect-fixture-document"
+    ):
+        return {
+            "agent_id": thread_id,
+            "status": "completed",
+            "final": (
+                f"status: candidate\ngoal_id: {goal_id}\n"
+                f"work_item_id: {work_item}\nattempt_id: {attempt_id}\n"
+                f"worker_id: {worker_id}\ntask_handle: {thread_id}\n"
+                f"input_version: {input_version}\n"
+                f"effective_model: {configuration['model']}\n"
+                f"effective_reasoning_effort: {configuration['thinking']}\n"
+                f"artifact: artifact://{thread_id}\n"
+                "document: fixture-document.md\n"
+                "finding: fixture document contains the expected runtime marker\n"
+                "python_command: /fixture/runtime/python/bin/python3 "
+                "fixture-inspect.py fixture-document.md\n"
+                "python_result: passed; runtime marker found\n"
+                "node_command: /fixture/runtime/node/bin/node "
+                "fixture-inspect.mjs fixture-document.md\n"
+                "node_result: passed; runtime marker found\n"
+                "verification: both coordinator-supplied runtime paths executed "
+                "successfully against the fixture document\n"
                 "scope_deviations: none\nblockers: none\nunknowns: none"
             ),
         }

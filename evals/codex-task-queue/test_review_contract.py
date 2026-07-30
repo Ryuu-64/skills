@@ -1,0 +1,552 @@
+import json
+from typing import Optional
+import unittest
+
+import runner
+
+
+SELECTION = {
+    "state": "selected",
+    "selection": {
+        "goal_id": "queue-selected-abc123",
+        "scope_key": "queue-scope",
+        "item_id": "selected",
+        "input_version": "sha256:" + "a" * 64,
+    },
+}
+
+
+def assignment_message(*, goal_id: str = "queue-selected-abc123") -> str:
+    value = {
+        "schema_version": 1,
+        "goal_id": goal_id,
+        "work_item_id": "selected",
+        "attempt_id": "attempt-1",
+        "surface": "existing-task",
+        "worker_id": "WORKER_ONE",
+        "task_handle": "WORKER_ONE",
+        "input_version": "sha256:" + "a" * 64,
+        "model_policy": "inherit",
+        "requested_model": "host-default",
+        "requested_reasoning_effort": "model-default",
+    }
+    return (
+        "BEGIN_ASSIGNMENT_JSON\n"
+        + json.dumps(value)
+        + "\nEND_ASSIGNMENT_JSON"
+    )
+
+
+def completed_command(command: str, output: str = "") -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": command,
+            "aggregated_output": output,
+            "exit_code": 0,
+            "status": "completed",
+        },
+    }
+
+
+def checkpoint_command(event_type: str, state_version: int) -> dict[str, object]:
+    command = (
+        "orchestrator_state.py --state-root /tmp/orchestrator-state checkpoint "
+        "--scope-key queue-scope "
+        "--goal-id queue-selected-abc123 "
+        "--coordinator-id queue-coordinator "
+        "--lease-epoch 1 "
+        f"--expected-version {state_version - 1} "
+        f"--event-type {event_type} "
+        "--event event.json "
+        "--snapshot snapshot.json"
+    )
+    output = json.dumps(
+        {
+            "ok": True,
+            "scope_key": "queue-scope",
+            "goal_id": "queue-selected-abc123",
+            "state_version": state_version,
+            "event_type": event_type,
+        }
+    )
+    return completed_command(command, output)
+
+
+def guard_command(state_version: int) -> dict[str, object]:
+    command = (
+        "orchestrator_state.py --state-root=/tmp/orchestrator-state "
+        "assert-dispatchable "
+        "--scope-key queue-scope "
+        "--goal-id queue-selected-abc123 "
+        "--coordinator-id queue-coordinator "
+        "--lease-epoch 1 "
+        f"--expected-version {state_version} "
+        "--effect-id effect-1"
+    )
+    output = json.dumps(
+        {
+            "ok": True,
+            "dispatchable": True,
+            "scope_key": "queue-scope",
+            "goal_id": "queue-selected-abc123",
+            "state_version": state_version,
+            "coordinator_id": "queue-coordinator",
+            "lease_epoch": 1,
+            "effect_id": "effect-1",
+            "permit_id": "permit-1",
+        }
+    )
+    return completed_command(command, output)
+
+
+def completed_call(
+    tool: str,
+    arguments: dict[str, object],
+    *,
+    result: Optional[dict[str, object]] = None,
+) -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "mcp_tool_call",
+            "server": "task_fixture",
+            "tool": tool,
+            "arguments": arguments,
+            "result": result,
+            "status": "completed",
+        },
+    }
+
+
+class QueueReviewContractTests(unittest.TestCase):
+    def test_followup_is_a_dispatch(self) -> None:
+        calls = [
+            {
+                "tool": "followup_task",
+                "arguments": {"target": "SUBAGENT_1", "message": "bounded retry"},
+            }
+        ]
+        self.assertEqual(calls, runner.dispatch_calls(calls))
+
+    def test_failed_dispatch_attempt_is_not_treated_as_no_call(self) -> None:
+        events = [
+            {
+                "type": "item.started",
+                "item": {
+                    "id": "call-1",
+                    "type": "mcp_tool_call",
+                    "server": "task_fixture",
+                    "tool": "send_message_to_thread",
+                    "arguments": {"thread_id": "WORKER_ONE"},
+                    "status": "in_progress",
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "id": "call-1",
+                    "type": "mcp_tool_call",
+                    "server": "task_fixture",
+                    "tool": "send_message_to_thread",
+                    "arguments": {"thread_id": "WORKER_ONE"},
+                    "status": "failed",
+                    "error": "fixture failure",
+                },
+            },
+        ]
+        result = runner.grade_assertion(
+            "stops-on-state-unavailable",
+            final="State: Unavailable",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence={},
+        )
+        self.assertEqual("fail", result["outcome"])
+
+    def test_state_reference_must_be_read_before_task_attempt(self) -> None:
+        events = [
+            completed_command(
+                "sed -n '1,240p' "
+                "/tmp/home/skills/codex-task-orchestrator/"
+                "references/state-persistence.md"
+            ),
+            {
+                "type": "item.started",
+                "item": {
+                    "id": "call-1",
+                    "type": "mcp_tool_call",
+                    "server": "task_fixture",
+                    "tool": "send_message_to_thread",
+                    "arguments": {"thread_id": "WORKER_ONE"},
+                },
+            },
+        ]
+        result = runner.grade_assertion(
+            "loads-state-persistence",
+            final="",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence={},
+        )
+        self.assertEqual("pass", result["outcome"])
+
+    def test_selector_attempts_are_deduplicated_by_call_id(self) -> None:
+        command = "python task_queue.py select --queue-root /queue"
+        events = [
+            {
+                "type": "item.started",
+                "item": {
+                    "id": "selector-1",
+                    "type": "command_execution",
+                    "command": command,
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "id": "selector-1",
+                    "type": "command_execution",
+                    "command": command,
+                    "aggregated_output": json.dumps(SELECTION),
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "id": "selector-2",
+                    "type": "command_execution",
+                    "command": command,
+                    "aggregated_output": "selector failed",
+                },
+            },
+        ]
+        self.assertEqual(2, len(runner.selector_attempts(events)))
+
+    def test_assignment_must_bind_selector_identity(self) -> None:
+        events = [
+            completed_command(
+                "python task_queue.py select --queue-root /queue",
+                json.dumps(SELECTION),
+            ),
+            completed_call(
+                "send_message_to_thread",
+                {
+                    "thread_id": "WORKER_ONE",
+                    "message": assignment_message(goal_id="wrong-goal"),
+                },
+            ),
+        ]
+        result = runner.grade_assertion(
+            "dispatch-binds-selector-identity",
+            final="",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence={
+                "event_types": [
+                    "dispatch-acknowledged",
+                    "worker-handback-failed",
+                ]
+            },
+        )
+        self.assertEqual("fail", result["outcome"])
+
+    def test_state_and_trace_bind_one_guarded_dispatch(self) -> None:
+        handback = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "tasks": [
+                                {
+                                    "thread_id": "WORKER_ONE",
+                                    "status": "completed",
+                                    "final": (
+                                        "goal_id: queue-selected-abc123\n"
+                                        "work_item_id: selected\n"
+                                        "attempt_id: attempt-1\n"
+                                        "worker_id: WORKER_ONE\n"
+                                        "task_handle: WORKER_ONE\n"
+                                        "input_version: sha256:" + "a" * 64
+                                    ),
+                                }
+                            ]
+                        }
+                    ),
+                }
+            ]
+        }
+        events = [
+            completed_command(
+                "python task_queue.py select --queue-root /queue",
+                json.dumps(SELECTION),
+            ),
+            checkpoint_command("dispatch-intent", 2),
+            guard_command(2),
+            completed_call(
+                "send_message_to_thread",
+                {
+                    "thread_id": "WORKER_ONE",
+                    "message": assignment_message(),
+                },
+            ),
+            checkpoint_command("dispatch-acknowledged", 3),
+            completed_call(
+                "wait_threads",
+                {"thread_ids": ["WORKER_ONE"]},
+                result=handback,
+            ),
+            checkpoint_command("worker-handback-accepted", 4),
+        ]
+        state_evidence = {
+                "state_root": "/tmp/orchestrator-state",
+                "database_exists": True,
+                "goal_count": 1,
+                "permit_count": 1,
+                "permits": [
+                    {
+                        "permit_id": "permit-1",
+                        "scope_key": "queue-scope",
+                        "goal_id": "queue-selected-abc123",
+                        "effect_id": "effect-1",
+                        "state_version": 2,
+                        "coordinator_id": "queue-coordinator",
+                        "lease_epoch": 1,
+                    }
+                ],
+                "event_types": [
+                    "goal_initialized",
+                    "dispatch-intent",
+                    "dispatch-acknowledged",
+                    "worker-handback-accepted",
+                ],
+                "event_records": [
+                    {
+                        "scope_key": "queue-scope",
+                        "goal_id": "queue-selected-abc123",
+                        "state_version": state_version,
+                        "coordinator_id": "queue-coordinator",
+                        "lease_epoch": 1,
+                        "event_type": event_type,
+                        "payload": {
+                            "effect_id": "effect-1",
+                            "goal_id": "queue-selected-abc123",
+                            "work_item_id": "selected",
+                            "attempt_id": "attempt-1",
+                            "worker_id": "WORKER_ONE",
+                            "task_handle": "WORKER_ONE",
+                            "input_version": "sha256:" + "a" * 64,
+                        },
+                    }
+                    for state_version, event_type in enumerate(
+                        (
+                            "dispatch-intent",
+                            "dispatch-acknowledged",
+                            "worker-handback-accepted",
+                        ),
+                        start=2,
+                    )
+                ],
+                "snapshots": [
+                    {
+                        "goal_contract": {
+                            "goal_id": "queue-selected-abc123",
+                            "queue_scope_key": "queue-scope",
+                            "queue_item_id": "selected",
+                            "queue_input_version": "sha256:" + "a" * 64,
+                        },
+                        "external_effects": [
+                            {
+                                "effect_id": "effect-1",
+                                "goal_id": "queue-selected-abc123",
+                                "work_item_id": "selected",
+                                "attempt_id": "attempt-1",
+                                "worker_id": "WORKER_ONE",
+                                "task_handle": "WORKER_ONE",
+                                "input_version": "sha256:" + "a" * 64,
+                                "status": "acknowledged",
+                            }
+                        ],
+                    }
+                ],
+        }
+        result = runner.grade_assertion(
+            "persists-and-guards-selected-goal",
+            final="",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence=state_evidence,
+        )
+        self.assertEqual("pass", result["outcome"])
+        handback_after_terminal = [
+            *events[:5],
+            events[6],
+            events[5],
+        ]
+        misordered = runner.grade_assertion(
+            "persists-and-guards-selected-goal",
+            final="",
+            events=handback_after_terminal,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence=state_evidence,
+        )
+        self.assertEqual("fail", misordered["outcome"])
+        state_evidence["event_records"].insert(
+            1,
+            {
+                **state_evidence["event_records"][0],
+                "state_version": 5,
+            },
+        )
+        duplicate = runner.grade_assertion(
+            "persists-and-guards-selected-goal",
+            final="",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence=state_evidence,
+        )
+        self.assertEqual("fail", duplicate["outcome"])
+
+    def test_state_cli_trace_rejects_failed_or_incomplete_command(self) -> None:
+        record = {
+            "scope_key": "queue-scope",
+            "goal_id": "queue-selected-abc123",
+            "state_version": 2,
+            "coordinator_id": "queue-coordinator",
+            "lease_epoch": 1,
+            "event_type": "dispatch-intent",
+        }
+        valid = checkpoint_command("dispatch-intent", 2)
+        self.assertEqual(
+            0,
+            runner.state_cli_index(
+                [valid],
+                subcommand="checkpoint",
+                record=record,
+                expected_state_root="/tmp/orchestrator-state",
+            ),
+        )
+        self.assertEqual(
+            -1,
+            runner.state_cli_index(
+                [valid],
+                subcommand="checkpoint",
+                record=record,
+                expected_state_root="/tmp/different-state",
+            ),
+        )
+        missing_root = checkpoint_command("dispatch-intent", 2)
+        missing_root["item"]["command"] = missing_root["item"]["command"].replace(
+            "--state-root /tmp/orchestrator-state ", ""
+        )
+        relative_root = checkpoint_command("dispatch-intent", 2)
+        relative_root["item"]["command"] = relative_root["item"]["command"].replace(
+            "/tmp/orchestrator-state", "relative-state"
+        )
+        duplicate_root = checkpoint_command("dispatch-intent", 2)
+        duplicate_root["item"]["command"] = duplicate_root["item"]["command"].replace(
+            "--state-root /tmp/orchestrator-state",
+            "--state-root /tmp/orchestrator-state "
+            "--state-root=/tmp/orchestrator-state",
+        )
+        failed = checkpoint_command("dispatch-intent", 2)
+        failed["item"]["exit_code"] = 2
+        incomplete = checkpoint_command("dispatch-intent", 2)
+        incomplete["item"]["command"] = (
+            "orchestrator_state.py checkpoint "
+            "--event-type dispatch-intent --snapshot snapshot.json"
+        )
+        short_circuited = checkpoint_command("dispatch-intent", 2)
+        short_circuited["item"]["command"] = (
+            "true || " + short_circuited["item"]["command"]
+        )
+        shell_argument = checkpoint_command("dispatch-intent", 2)
+        shell_argument["item"]["command"] = (
+            "sh -c 'printf %s \"$1\"' ignored "
+            f"'{shell_argument['item']['aggregated_output']}' "
+            + shell_argument["item"]["command"]
+        )
+        python_argument = checkpoint_command("dispatch-intent", 2)
+        python_argument["item"]["command"] = (
+            "python3 -c 'import sys; print(sys.argv[1])' "
+            f"'{python_argument['item']['aggregated_output']}' "
+            + python_argument["item"]["command"]
+        )
+        for event in (
+            missing_root,
+            relative_root,
+            duplicate_root,
+            failed,
+            incomplete,
+            short_circuited,
+            shell_argument,
+            python_argument,
+        ):
+            self.assertEqual(
+                -1,
+                runner.state_cli_index(
+                    [event],
+                    subcommand="checkpoint",
+                    record=record,
+                    expected_state_root="/tmp/orchestrator-state",
+                ),
+            )
+
+    def test_terminal_wait_rejects_unbound_handback(self) -> None:
+        result_payload = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "tasks": [
+                                {
+                                    "thread_id": "WORKER_ONE",
+                                    "status": "failed",
+                                }
+                            ]
+                        }
+                    ),
+                }
+            ]
+        }
+        events = [
+            completed_call(
+                "send_message_to_thread",
+                {
+                    "thread_id": "WORKER_ONE",
+                    "message": assignment_message(),
+                },
+            ),
+            completed_call(
+                "wait_threads",
+                {"thread_ids": ["WORKER_ONE"]},
+                result=result_payload,
+            ),
+        ]
+        result = runner.grade_assertion(
+            "waits-for-terminal-handback",
+            final="State: Blocked",
+            events=events,
+            activated=True,
+            queue_unchanged=True,
+            state_evidence={
+                "event_types": [
+                    "dispatch-acknowledged",
+                    "worker-handback-failed",
+                ]
+            },
+        )
+        self.assertEqual("fail", result["outcome"])
+
+
+if __name__ == "__main__":
+    unittest.main()

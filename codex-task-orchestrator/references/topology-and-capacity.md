@@ -38,7 +38,11 @@ separate explicit authorization even when `multi-worker` is selected.
 Choose `direct` when the work is small, relies heavily on current context,
 needs frequent interactive refinement, or would cost more to package and fan
 in than to perform, and no delegated Writer already owns the work item or its
-candidate.
+candidate. This option also requires
+`coordinator_writer_policy: direct-eligible`, or
+`explicit-transfer-only` plus a completed explicit transfer for that exact
+work item. It is unavailable under goal-level `forbidden`, including for new
+work items after compaction or a new batch.
 
 Choose `single-worker` when there is one self-contained lane, a specialist or
 isolated context is useful, the work is long-running, or the user needs one
@@ -93,6 +97,12 @@ Topology may adapt as evidence changes, but ownership of candidate-producing
 work does not move implicitly. Once a worker attempt has authored or modified a
 candidate, that exact recoverable Writer remains the default owner for bounded
 remediation, retry, and follow-up on the same work item.
+
+First apply the goal-level `coordinator_writer_policy`. A user instruction that
+the invoking task is coordinator-only, sole coordinator, or only responsible
+for coordination and delegation freezes this policy as `forbidden`. Writer
+idle time, CI failure, release pressure, replay, docs or memory synchronization,
+context compaction, and a new batch do not create a direct-work exception.
 
 - Return review findings to the exact Writer when it is recoverable and still
   authorized for the input version.
