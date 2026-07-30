@@ -48,6 +48,7 @@ schema_version, goal_status, goal_contract, topology
 work_items, attempts, claims, external_effects, reviews
 budget, artifacts, blockers, pending_reconciliation
 coordinator_writer_policy, scope_deviations
+completion_gaps, continuation_scan
 ```
 
 Both Writer-policy fields are required in every new snapshot. Never omit
@@ -113,8 +114,9 @@ one typed transition in a single SQLite transaction:
 
 ```text
 optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
-                        -> dispatch-ack -> exact-handle wait
-                        -> handback-accept -> goal-complete
+                        -> dispatch-ack -> continuation-scan -> wait-ready
+                        -> exact-handle wait -> handback-accept -> work-accept
+                        -> continuation-scan -> dispatch again or goal-complete
 ```
 
 - `handoff-accept` binds one exact Product handoff and planned goal identity,
@@ -136,11 +138,17 @@ optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
   handle without asking the caller for a state version or lease epoch.
 - `handback-accept` binds the terminal handback to the same effect identity,
   keeps the dispatch effect `acknowledged`, and advances the work item/attempt.
-- `goal-complete` is the safe single-work-item completion path. It records
-  verification, accepts the work item, releases its claims, and completes the
-  goal without requiring the caller to build a final snapshot. Coordinator
-  review requires author separation. `not-required` records no review
-  decision. Independent review fails closed on this semantic path.
+- `work-accept` records verification and the candidate-bound review decision,
+  accepts one returned work item, and releases its claims. Coordinator review
+  requires author separation. `not-required` records no review decision.
+- `continuation-scan` records evidence-backed completion gaps after each
+  material event. `dispatch-begin --gap-id` covers one ready gap and requires
+  its deliverables, verification, and claims.
+- `wait-ready` rejects stale scans and uncovered `executable` or `scoutable`
+  gaps before a native wait.
+- `goal-complete` supports multiple accepted work items and requires a fresh
+  scan with no remaining in-scope gap. Independent review still fails closed
+  on the semantic work-accept path.
 
 Every success emits a small receipt with
 `ok`, `action`, `state_version`, `identity`, and `next_action`;
@@ -173,13 +181,27 @@ python3 scripts/delivery_state.py \
   --attempt-id "<attempt>" --worker-id "<worker>" \
   --task-handle "<exact-or-pending-handle>" --surface existing-task \
   --input-version "<immutable-input>" --effect-id "<effect>" \
-  --role writer --claim "<bounded-claim>"
+  --role writer --deliverable "<deliverable>" \
+  --verification "<work-item verification>" --claim "<bounded-claim>"
 
 python3 scripts/delivery_state.py \
   --state-root "/absolute/runtime/root" dispatch-ack \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --effect-id "<effect>" \
   --task-handle "<returned-exact-handle>"
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" continuation-scan \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --scan-id "<scan-id>" \
+  --material-event "dispatch-ack:<effect>" \
+  --input-version "<scan-input>" \
+  --gap '{"gap_id":"<gap>","statement":"<remaining work>","evidence_refs":["<evidence>"],"classification":"running","covered_by_work_item":"<work-item>","blocker":null,"recheck_trigger":"worker handback"}'
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" wait-ready \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --scan-id "<scan-id>"
 
 python3 scripts/delivery_state.py \
   --state-root "/absolute/runtime/root" handback-accept \
@@ -189,11 +211,23 @@ python3 scripts/delivery_state.py \
   --artifact-ref "<artifact>"
 
 python3 scripts/delivery_state.py \
-  --state-root "/absolute/runtime/root" goal-complete \
+  --state-root "/absolute/runtime/root" work-accept \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --effect-id "<effect>" \
   --verification "<fresh evidence>" --review-decision approved \
   --reviewer-surface coordinator
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" continuation-scan \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --scan-id "<final-scan>" \
+  --material-event "work-accepted:<effect>" \
+  --input-version "<final-scan-input>"
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" goal-complete \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>"
 ```
 
 ## Advanced Raw Write Protocol

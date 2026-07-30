@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "Original by Ryuu"
 ---
 
@@ -103,7 +103,8 @@ note to add later. Before invoking bundled scripts, read
   **Blocked** with the exact error.
 - Use the semantic CLI for the common path: `handoff-accept` when a Product
   handoff exists, then `goal-init`, `dispatch-begin`, `dispatch-ack`,
-  `handback-accept`, and `goal-complete`. These commands read the current
+  `handback-accept`, `work-accept`, `continuation-scan`, `wait-ready` when
+  waiting is necessary, and `goal-complete`. These commands read the current
   version and lease, construct typed events and snapshots internally, and
   return a minimal JSON receipt. Do not create snapshot/event helper files or
   pass raw version/lease fields on this path.
@@ -138,9 +139,10 @@ note to add later. Before invoking bundled scripts, read
 - Immediately after the native call, call `dispatch-ack` with the exact effect
   and returned target handle. After the exact-handle terminal wait, call
   `handback-accept`. After verification and the required qualitative review,
-  call `goal-complete`; do not rebuild the final snapshot manually. If the
-  native call may have happened but acknowledgement fails, reconcile the
-  recorded permit/effect and never replay automatically.
+  call `work-accept`, then run the continuation protocol before another
+  dispatch, wait, or `goal-complete`; do not rebuild the final snapshot
+  manually. If the native call may have happened but acknowledgement fails,
+  reconcile the recorded permit/effect and never replay automatically.
 
 The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
@@ -266,7 +268,9 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    claim, attempt ID, pending handle, intended effect, and one-time permit.
    Immediately after success, use `dispatch-ack` for the exact returned handle.
    After the exact-handle wait, use `handback-accept` for the bounded result.
-   After its evidence and review gates pass, use `goal-complete`.
+   After its evidence and review gates pass, use `work-accept`, then
+   `continuation-scan`; dispatch another covered gap, pass `wait-ready`, or use
+   `goal-complete` according to the receipt.
    If any semantic command fails, stop dispatch and reconcile rather than
    guessing or repeating the side effect. Use the advanced raw commands only
    for a recovery or migration path that the semantic Interface cannot express.
@@ -310,20 +314,29 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    candidate's consequence and semantic uncertainty require it. Bind the
    decision to that exact candidate identity; a changed candidate invalidates
    it.
-10. **Control capacity after every material event.** Scale up only while
+10. **Discover continuation work.** After initialization and every material
+   event, read
+   [Continuation discovery](references/continuation-discovery.md). Compare
+   current evidence with the accepted completion contract, persist every gap
+   with `continuation-scan`, and materialize each uncovered `executable` or
+   `scoutable` gap. Before any native wait, pass `wait-ready` for that exact
+   fresh scan. Spare capacity never expands product scope. After every accepted
+   work item, scan again; `goal-complete` requires a fresh scan with no
+   remaining in-scope gap.
+11. **Control capacity after every material event.** Scale up only while
    independent ready work and fan-in capacity remain. Drain or scale down on
    duplicate output, dependency waits, write/resource conflicts, review or
    integration backlog, rate limits, budget pressure, or rising coordination
    cost.
-11. **Fan in through the coordinator.** Deduplicate findings, reconcile
+12. **Fan in through the coordinator.** Deduplicate findings, reconcile
    contradictions against evidence, validate combined output, and create
    follow-up work items rather than silently expanding a worker's scope.
-12. **Apply specialized subflows without copying them.** Use
+13. **Apply specialized subflows without copying them.** Use
    `codex-task-write-review-loop` for one exact writer/reviewer pair. Keep its
    snapshot, role, and round gates intact; its approval is one work-item gate,
    not global completion.
-13. **Finish from coordinator evidence only.** A worker or successful attempt
-    produces a candidate. Only the coordinator may mark the goal **Complete**,
+14. **Finish from coordinator evidence only.** A worker or successful attempt
+   produces a candidate. Only the coordinator may mark the goal **Complete**,
     **Blocked**, **Needs user**, or **Unavailable**.
 
 Return a compact delivery record:
@@ -335,6 +348,7 @@ Models: <requested policy/configuration -> effective configuration or unknown>
 Tools: <required topology capability evidence, coordinator inputs, and unknowns>
 Budget: <total, active, retry, and measured usage>
 Work: <accepted, running, blocked, superseded IDs>
+Continuation: <fresh scan ID; gaps, coverage, blockers, and recheck triggers>
 Ownership: <Writer continuity or explicit transfer by work item>
 Evidence: <artifacts and verification>
 Reviews: <gate, candidate identity, reviewer surface, decision or blocker>

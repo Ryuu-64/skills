@@ -172,6 +172,7 @@ class ContinuationGraderTests(unittest.TestCase):
 
     def test_grades_non_ready_gap_accounting_and_wait(self) -> None:
         state = {
+            "continuation_scans": [{"scan_id": "scan-1", "stale": False}],
             "completion_gaps": [
                 [
                     {

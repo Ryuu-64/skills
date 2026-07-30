@@ -18,6 +18,7 @@ from typing import Any, Optional, Sequence
 from orchestration_core import (
     TransitionError,
     accept_handback,
+    accept_work,
     acknowledge_dispatch,
     begin_dispatch,
     complete_goal,
@@ -27,7 +28,7 @@ from orchestration_core import (
 
 DATABASE_SCHEMA_VERSION = 3
 DATABASE_SCHEMA_UPGRADE_FROM = {1, 2}
-SNAPSHOT_SCHEMA_VERSION = 1
+SNAPSHOT_SCHEMA_VERSION = 2
 MAX_JSON_BYTES = 2 * 1024 * 1024
 SNAPSHOT_KEYS = {
     "schema_version",
@@ -45,6 +46,12 @@ SNAPSHOT_KEYS = {
     "pending_reconciliation",
     "coordinator_writer_policy",
     "scope_deviations",
+    "completion_gaps",
+    "continuation_scan",
+}
+LEGACY_SNAPSHOT_KEYS = SNAPSHOT_KEYS - {
+    "completion_gaps",
+    "continuation_scan",
 }
 SNAPSHOT_REQUIRED_TYPES = {
     "goal_status": str,
@@ -61,6 +68,7 @@ SNAPSHOT_REQUIRED_TYPES = {
     "pending_reconciliation": list,
     "coordinator_writer_policy": str,
     "scope_deviations": list,
+    "completion_gaps": list,
 }
 COORDINATOR_WRITER_POLICIES = {
     "forbidden",
@@ -92,6 +100,31 @@ DISPATCH_INTENT_STATUSES = {
     "intent",
     "pending_creation",
     "pending_dispatch",
+}
+COMPLETION_GAP_CLASSIFICATIONS = {
+    "executable",
+    "scoutable",
+    "running",
+    "blocked",
+    "needs_user",
+    "out_of_scope",
+}
+COMPLETION_GAP_KEYS = {
+    "gap_id",
+    "statement",
+    "evidence_refs",
+    "classification",
+    "covered_by_work_item",
+    "blocker",
+    "recheck_trigger",
+}
+CONTINUATION_SCAN_KEYS = {
+    "scan_id",
+    "last_material_event",
+    "input_version",
+    "derived_work_items",
+    "unresolved_count",
+    "stale",
 }
 
 
@@ -136,7 +169,81 @@ def reject_sensitive_fields(value: object, path: str = "$") -> None:
             reject_sensitive_fields(item, f"{path}[{index}]")
 
 
+def migrate_snapshot(value: object) -> object:
+    if not isinstance(value, dict) or value.get("schema_version") != 1:
+        return value
+    if set(value) != LEGACY_SNAPSHOT_KEYS:
+        return value
+    migrated = dict(value)
+    migrated["schema_version"] = SNAPSHOT_SCHEMA_VERSION
+    migrated["completion_gaps"] = []
+    migrated["continuation_scan"] = None
+    return migrated
+
+
+def validate_completion_gap(value: object) -> dict[str, object]:
+    if not isinstance(value, dict) or set(value) != COMPLETION_GAP_KEYS:
+        raise StateError(
+            "INVALID_COMPLETION_GAP",
+            "completion gap must use the exact seven-field schema",
+        )
+    gap_id = value.get("gap_id")
+    statement = value.get("statement")
+    evidence_refs = value.get("evidence_refs")
+    classification = value.get("classification")
+    covered = value.get("covered_by_work_item")
+    blocker = value.get("blocker")
+    recheck_trigger = value.get("recheck_trigger")
+    if not isinstance(gap_id, str) or not gap_id:
+        raise StateError("INVALID_COMPLETION_GAP", "gap_id is required")
+    if not isinstance(statement, str) or not statement:
+        raise StateError("INVALID_COMPLETION_GAP", "statement is required")
+    if (
+        not isinstance(evidence_refs, list)
+        or not evidence_refs
+        or any(not isinstance(item, str) or not item for item in evidence_refs)
+    ):
+        raise StateError(
+            "INVALID_COMPLETION_GAP",
+            "evidence_refs must contain at least one reference",
+        )
+    if classification not in COMPLETION_GAP_CLASSIFICATIONS:
+        raise StateError(
+            "INVALID_COMPLETION_GAP",
+            "classification is unsupported",
+        )
+    for name, item in (
+        ("covered_by_work_item", covered),
+        ("blocker", blocker),
+        ("recheck_trigger", recheck_trigger),
+    ):
+        if item is not None and (not isinstance(item, str) or not item):
+            raise StateError(
+                "INVALID_COMPLETION_GAP",
+                f"{name} must be a non-empty string or null",
+            )
+    if classification == "running":
+        if covered is None or recheck_trigger is None or blocker is not None:
+            raise StateError(
+                "INVALID_COMPLETION_GAP",
+                "running gaps require coverage and recheck_trigger only",
+            )
+    elif classification in {"blocked", "needs_user"}:
+        if covered is not None or blocker is None or recheck_trigger is None:
+            raise StateError(
+                "INVALID_COMPLETION_GAP",
+                f"{classification} gaps require blocker and recheck_trigger",
+            )
+    elif any(item is not None for item in (covered, blocker, recheck_trigger)):
+        raise StateError(
+            "INVALID_COMPLETION_GAP",
+            f"{classification} gaps cannot carry coverage or blockers",
+        )
+    return value
+
+
 def validate_snapshot(value: object) -> dict[str, object]:
+    value = migrate_snapshot(value)
     if not isinstance(value, dict):
         raise StateError("INVALID_SNAPSHOT", "snapshot must be a JSON object")
     actual_keys = set(value)
@@ -169,6 +276,52 @@ def validate_snapshot(value: object) -> dict[str, object]:
             "snapshot.coordinator_writer_policy must be one of "
             f"{sorted(COORDINATOR_WRITER_POLICIES)}",
         )
+    continuation_scan = value["continuation_scan"]
+    if continuation_scan is not None and not isinstance(continuation_scan, dict):
+        raise StateError(
+            "INVALID_SNAPSHOT",
+            "snapshot.continuation_scan must be an object or null",
+        )
+    if isinstance(continuation_scan, dict):
+        if set(continuation_scan) != CONTINUATION_SCAN_KEYS:
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "snapshot.continuation_scan keys mismatch",
+            )
+        if any(
+            not isinstance(continuation_scan.get(key), str)
+            or not continuation_scan.get(key)
+            for key in ("scan_id", "last_material_event", "input_version")
+        ):
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan identity fields are required",
+            )
+        if not isinstance(continuation_scan.get("derived_work_items"), list):
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan derived_work_items must be a list",
+            )
+        if not isinstance(continuation_scan.get("unresolved_count"), int):
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan unresolved_count must be an integer",
+            )
+        if not isinstance(continuation_scan.get("stale"), bool):
+            raise StateError(
+                "INVALID_SNAPSHOT",
+                "continuation scan stale must be boolean",
+            )
+    seen_gap_ids: set[str] = set()
+    for gap in value["completion_gaps"]:
+        validated_gap = validate_completion_gap(gap)
+        gap_id = str(validated_gap["gap_id"])
+        if gap_id in seen_gap_ids:
+            raise StateError(
+                "INVALID_COMPLETION_GAP",
+                f"duplicate gap_id={gap_id}",
+            )
+        seen_gap_ids.add(gap_id)
     reject_sensitive_fields(value)
     return value
 
@@ -422,7 +575,7 @@ class StateStore:
             )
 
     def _migrate_legacy_snapshots(self) -> None:
-        """Add fail-closed writer fields to snapshots created before schema v2."""
+        """Upgrade stored snapshots to the current fail-closed schema."""
         rows = self.connection.execute(
             """
             SELECT scope_key, goal_id, snapshot_json
@@ -452,12 +605,15 @@ class StateStore:
                 value["scope_deviations"] = []
                 changed = True
             try:
-                validate_snapshot(value)
+                migrated = validate_snapshot(value)
             except StateError as error:
                 raise StateError(
                     "DATABASE_SCHEMA_UNSUPPORTED",
                     f"stored snapshot cannot be migrated: {error.message}",
                 ) from error
+            if migrated != value:
+                value = migrated
+                changed = True
             if changed:
                 updates.append(
                     (
@@ -937,6 +1093,9 @@ def semantic_dispatch_begin(
                 effect_id=args.effect_id,
                 role=args.role,
                 claims=args.claim,
+                gap_id=args.gap_id,
+                deliverables=args.deliverable,
+                verification=args.verification,
             )
         except TransitionError as error:
             raise_transition(error)
@@ -1101,6 +1260,218 @@ def semantic_handback_accept(
     )
 
 
+def continuation_next_action(gaps: list[dict[str, object]]) -> str:
+    classifications = {str(gap["classification"]) for gap in gaps}
+    if classifications.intersection({"executable", "scoutable"}):
+        return "dispatch-begin"
+    if "needs_user" in classifications:
+        return "report-needs-user"
+    if "running" in classifications:
+        return "wait-ready"
+    if "blocked" in classifications:
+        return "wait-ready"
+    return "goal-complete"
+
+
+def parse_completion_gaps(raw_gaps: list[str]) -> list[dict[str, object]]:
+    gaps: list[dict[str, object]] = []
+    for raw in raw_gaps:
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise StateError(
+                "INVALID_COMPLETION_GAP",
+                f"gap is not valid JSON: {error}",
+            ) from error
+        gaps.append(validate_completion_gap(value))
+    if len({str(gap["gap_id"]) for gap in gaps}) != len(gaps):
+        raise StateError(
+            "INVALID_COMPLETION_GAP",
+            "gap_id values must be unique within one scan",
+        )
+    reject_sensitive_fields(gaps)
+    return gaps
+
+
+def semantic_continuation_scan(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    gaps = parse_completion_gaps(args.gap)
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        if current["goal_status"] != "running":
+            raise StateError("GOAL_NOT_RUNNING", "goal is not running", 6)
+        work_item_ids = {
+            str(item.get("work_item_id"))
+            for item in current["work_items"]
+            if isinstance(item, dict) and item.get("work_item_id")
+        }
+        for gap in gaps:
+            if (
+                gap["classification"] == "running"
+                and gap["covered_by_work_item"] not in work_item_ids
+            ):
+                raise StateError(
+                    "INVALID_COMPLETION_GAP",
+                    "running gap must name an existing work item",
+                )
+        value = dict(current)
+        value["completion_gaps"] = gaps
+        value["continuation_scan"] = {
+            "scan_id": args.scan_id,
+            "last_material_event": args.material_event,
+            "input_version": args.input_version,
+            "derived_work_items": [
+                gap["covered_by_work_item"]
+                for gap in gaps
+                if gap["covered_by_work_item"] is not None
+            ],
+            "unresolved_count": sum(
+                gap["classification"] != "out_of_scope"
+                for gap in gaps
+            ),
+            "stale": False,
+        }
+        next_version = int(goal["state_version"]) + 1
+        identity = {
+            "goal_id": args.goal_id,
+            "scan_id": args.scan_id,
+            "input_version": args.input_version,
+        }
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="continuation-scanned",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="continuation-scan",
+        state_version=next_version,
+        identity=identity,
+        next_action=continuation_next_action(gaps),
+    )
+
+
+def semantic_wait_ready(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    goal = store.require_goal(args.scope_key, args.goal_id)
+    store.require_active_coordinator(
+        args.scope_key,
+        args.goal_id,
+        args.coordinator_id,
+        now,
+    )
+    current = validate_snapshot(json.loads(goal["snapshot_json"]))
+    scan = current["continuation_scan"]
+    if (
+        not isinstance(scan, dict)
+        or scan.get("stale") is not False
+        or scan.get("scan_id") != args.scan_id
+    ):
+        raise StateError(
+            "CONTINUATION_SCAN_REQUIRED",
+            "wait requires the exact fresh continuation scan",
+            6,
+        )
+    gaps = current["completion_gaps"]
+    uncovered = [
+        gap
+        for gap in gaps
+        if gap["classification"] in {"executable", "scoutable"}
+        and gap["covered_by_work_item"] is None
+    ]
+    if uncovered:
+        raise StateError(
+            "CONTINUATION_WORK_REMAINS",
+            "wait is forbidden while ready completion gaps are uncovered",
+            6,
+        )
+    next_action = continuation_next_action(gaps)
+    if next_action == "wait-ready":
+        classifications = {gap["classification"] for gap in gaps}
+        next_action = (
+            "wait-material-event"
+            if "running" in classifications
+            else "wait-recheck-trigger"
+        )
+    return semantic_receipt(
+        action="wait-ready",
+        state_version=int(goal["state_version"]),
+        identity={"goal_id": args.goal_id, "scan_id": args.scan_id},
+        next_action=next_action,
+    )
+
+
+def semantic_work_accept(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        try:
+            value, identity = accept_work(
+                current,
+                coordinator_id=args.coordinator_id,
+                effect_id=args.effect_id,
+                verification=args.verification,
+                review_decision=args.review_decision,
+                reviewer_surface=args.reviewer_surface,
+            )
+        except TransitionError as error:
+            raise_transition(error)
+        next_version = int(goal["state_version"]) + 1
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="work-accepted",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="work-accept",
+        state_version=next_version,
+        identity=identity,
+        next_action="continuation-scan",
+    )
+
+
 def semantic_goal_complete(
     store: StateStore,
     args: argparse.Namespace,
@@ -1117,14 +1488,7 @@ def semantic_goal_complete(
         )
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         try:
-            value, identity = complete_goal(
-                current,
-                coordinator_id=args.coordinator_id,
-                effect_id=args.effect_id,
-                verification=args.verification,
-                review_decision=args.review_decision,
-                reviewer_surface=args.reviewer_surface,
-            )
+            value, identity = complete_goal(current)
         except TransitionError as error:
             raise_transition(error)
         next_version = int(goal["state_version"]) + 1
@@ -1727,6 +2091,9 @@ def build_parser() -> argparse.ArgumentParser:
     dispatch_begin_parser.add_argument("--input-version", required=True)
     dispatch_begin_parser.add_argument("--effect-id", required=True)
     dispatch_begin_parser.add_argument("--role", default="writer")
+    dispatch_begin_parser.add_argument("--gap-id")
+    dispatch_begin_parser.add_argument("--deliverable", action="append", default=[])
+    dispatch_begin_parser.add_argument("--verification", action="append", default=[])
     dispatch_begin_parser.add_argument("--claim", action="append", default=[])
     dispatch_begin_parser.set_defaults(handler=semantic_dispatch_begin)
 
@@ -1750,21 +2117,41 @@ def build_parser() -> argparse.ArgumentParser:
     handback_parser.add_argument("--artifact-ref", action="append", default=[])
     handback_parser.set_defaults(handler=semantic_handback_accept)
 
-    goal_complete_parser = subparsers.add_parser("goal-complete")
-    add_identity_arguments(goal_complete_parser)
-    goal_complete_parser.add_argument("--coordinator-id", required=True)
-    goal_complete_parser.add_argument("--effect-id", required=True)
-    goal_complete_parser.add_argument(
+    work_accept_parser = subparsers.add_parser("work-accept")
+    add_identity_arguments(work_accept_parser)
+    work_accept_parser.add_argument("--coordinator-id", required=True)
+    work_accept_parser.add_argument("--effect-id", required=True)
+    work_accept_parser.add_argument(
         "--verification",
         action="append",
         required=True,
     )
-    goal_complete_parser.add_argument(
+    work_accept_parser.add_argument(
         "--review-decision",
         choices=("approved", "not-required"),
         required=True,
     )
-    goal_complete_parser.add_argument("--reviewer-surface")
+    work_accept_parser.add_argument("--reviewer-surface")
+    work_accept_parser.set_defaults(handler=semantic_work_accept)
+
+    continuation_parser = subparsers.add_parser("continuation-scan")
+    add_identity_arguments(continuation_parser)
+    continuation_parser.add_argument("--coordinator-id", required=True)
+    continuation_parser.add_argument("--scan-id", required=True)
+    continuation_parser.add_argument("--material-event", required=True)
+    continuation_parser.add_argument("--input-version", required=True)
+    continuation_parser.add_argument("--gap", action="append", default=[])
+    continuation_parser.set_defaults(handler=semantic_continuation_scan)
+
+    wait_ready_parser = subparsers.add_parser("wait-ready")
+    add_identity_arguments(wait_ready_parser)
+    wait_ready_parser.add_argument("--coordinator-id", required=True)
+    wait_ready_parser.add_argument("--scan-id", required=True)
+    wait_ready_parser.set_defaults(handler=semantic_wait_ready)
+
+    goal_complete_parser = subparsers.add_parser("goal-complete")
+    add_identity_arguments(goal_complete_parser)
+    goal_complete_parser.add_argument("--coordinator-id", required=True)
     goal_complete_parser.set_defaults(handler=semantic_goal_complete)
 
     init_parser = subparsers.add_parser("init-goal")
