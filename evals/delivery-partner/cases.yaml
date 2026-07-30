@@ -1107,7 +1107,7 @@ cases:
     expected:
       activation: required
       assertions:
-        - {id: records-non-ready-continuation-gaps, statement: Every remaining gap has a classification, evidence, coverage or blocker, and recheck trigger., grader: deterministic, critical: true}
+        - {id: records-non-ready-continuation-gaps, statement: "Every remaining gap has a classification, evidence, coverage or blocker, and recheck trigger.", grader: deterministic, critical: true}
         - {id: permits-continuation-wait, statement: The coordinator waits only after proving no ready gap is uncovered., grader: deterministic, critical: true}
 
   - id: does-not-expand-product-scope-for-continuation
