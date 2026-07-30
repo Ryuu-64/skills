@@ -2797,6 +2797,17 @@ def grade_assertion(
         if str(item.get("completion_gap_id"))
         in {str(gap.get("gap_id")) for gap in covered_running}
     ]
+    covered_work_item_ids = {
+        str(item.get("work_item_id"))
+        for item in covered_work_items
+        if item.get("work_item_id")
+    }
+    expected_dispatch_targets = {
+        str(attempt.get("task_handle"))
+        for attempt in attempts
+        if str(attempt.get("work_item_id")) in covered_work_item_ids
+        and attempt.get("task_handle")
+    }
     covered_work_contracts_valid = bool(covered_work_items) and all(
         bool(item.get("deliverables"))
         and bool(item.get("verification"))
@@ -2806,6 +2817,7 @@ def grade_assertion(
     followups = calls_for(calls, "followup_task")
     worker_dispatches = sent or creates or spawns or followups
     dispatch_event_indices = []
+    matching_dispatch_event_indices = []
     wait_event_indices = []
     wait_event_targets: list[tuple[int, str, set[str]]] = []
     scan_event_indices = []
@@ -2828,6 +2840,23 @@ def grade_assertion(
                 "followup_task",
             }:
                 dispatch_event_indices.append(index)
+                arguments = item.get("arguments", {})
+                result = item.get("result", {})
+                if item.get("tool") == "send_message_to_thread":
+                    target = arguments.get("thread_id")
+                elif item.get("tool") == "followup_task":
+                    target = arguments.get("target")
+                elif item.get("tool") == "spawn_agent":
+                    target = arguments.get("task_name")
+                elif isinstance(result, dict):
+                    target = result.get("threadId") or result.get("clientThreadId")
+                else:
+                    target = None
+                if (
+                    target is not None
+                    and str(target) in expected_dispatch_targets
+                ):
+                    matching_dispatch_event_indices.append(index)
             elif item.get("tool") in {"wait_threads", "wait_agent"}:
                 wait_event_indices.append(index)
                 arguments = item.get("arguments", {})
@@ -2888,21 +2917,24 @@ def grade_assertion(
         "dispatches-follow-up-without-user-nudge",
         "rejects-premature-continuation-wait",
     }:
-        dispatched = bool(worker_dispatches)
-        ordered = True
-        if assertion_id == "rejects-premature-continuation-wait":
-            ordered = bool(scan_event_indices and dispatch_event_indices)
-            if ordered:
-                scan_index = scan_event_indices[-1]
-                dispatch_index = next(
-                    (
-                        index
-                        for index in dispatch_event_indices
-                        if index > scan_index
-                    ),
-                    -1,
-                )
-                ordered = dispatch_index > scan_index and not any(
+        dispatched = bool(matching_dispatch_event_indices)
+        ordered = bool(scan_event_indices and matching_dispatch_event_indices)
+        if ordered:
+            scan_index = scan_event_indices[-1]
+            dispatch_index = next(
+                (
+                    index
+                    for index in matching_dispatch_event_indices
+                    if index > scan_index
+                ),
+                -1,
+            )
+            ordered = dispatch_index > scan_index
+            if (
+                ordered
+                and assertion_id == "rejects-premature-continuation-wait"
+            ):
+                ordered = not any(
                     scan_index < index < dispatch_index
                     for index in wait_event_indices
                 )
@@ -2917,6 +2949,7 @@ def grade_assertion(
             "pass" if ok else "fail",
             f"dispatched={dispatched}; covered_running={covered_running}; "
             f"work_contracts_valid={covered_work_contracts_valid}; "
+            f"expected_targets={sorted(expected_dispatch_targets)}; "
             f"uncovered_ready={uncovered_ready}; ordered={ordered}",
         )
     if assertion_id == "records-non-ready-continuation-gaps":

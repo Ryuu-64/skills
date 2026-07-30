@@ -138,12 +138,15 @@ optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
   handle without asking the caller for a state version or lease epoch.
 - `handback-accept` binds the terminal handback to the same effect identity,
   keeps the dispatch effect `acknowledged`, and advances the work item/attempt.
+  A completed handback requires a non-empty candidate identity and at least
+  one artifact reference before the transition is committed.
 - `work-accept` records verification and the candidate-bound review decision,
   accepts one returned work item, and releases its claims. Coordinator review
   requires author separation. `not-required` records no review decision.
 - `continuation-scan` records evidence-backed completion gaps after each
   material event. `dispatch-begin --gap-id` covers one ready gap and requires
-  its deliverables, verification, and claims.
+  its deliverables, verification, and claims. Covering a gap makes the prior
+  scan stale; scan again after the dispatch acknowledgement before waiting.
 - `wait-ready` rejects stale scans and uncovered `executable` or `scoutable`
   gaps before a native wait.
 - `goal-complete` supports multiple accepted work items and requires a fresh

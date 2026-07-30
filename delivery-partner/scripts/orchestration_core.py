@@ -382,6 +382,7 @@ def begin_dispatch(
         selected_gap["recheck_trigger"] = "worker handback"
         continuation_scan = value.get("continuation_scan")
         if isinstance(continuation_scan, dict):
+            continuation_scan["stale"] = True
             continuation_scan["derived_work_items"] = [
                 gap.get("covered_by_work_item")
                 for gap in completion_gaps
@@ -507,10 +508,28 @@ def accept_handback(
             "handback requires one running attempt",
         )
     if outcome == "completed":
+        if (
+            not isinstance(candidate_identity, str)
+            or not candidate_identity.strip()
+        ):
+            raise TransitionError(
+                "CANDIDATE_IDENTITY_MISSING",
+                "completed handback requires one candidate identity",
+            )
+        if (
+            not artifact_refs
+            or any(
+                not isinstance(item, str) or not item.strip()
+                for item in artifact_refs
+            )
+        ):
+            raise TransitionError(
+                "ARTIFACT_MISSING",
+                "completed handback requires at least one artifact reference",
+            )
         attempt["status"] = "returned"
         work_item["state"] = "returned"
-        if candidate_identity:
-            work_item["candidate_identity"] = candidate_identity
+        work_item["candidate_identity"] = candidate_identity
         attempt["artifact_refs"] = artifact_refs
         event_type = "worker-handback-accepted"
         next_action = "work-accept"
@@ -565,22 +584,29 @@ def accept_work(
             "DISPATCH_NOT_ACKNOWLEDGED",
             "work acceptance requires an acknowledged dispatch",
         )
-    attempt = _unique_record(
+    selected_attempt = _unique_record(
         value["attempts"],
         key="attempt_id",
         value=str(effect["attempt_id"]),
         missing_code="ATTEMPT_NOT_FOUND",
     )
-    work_item = _unique_record(
-        value["work_items"],
-        key="work_item_id",
-        value=str(effect["work_item_id"]),
-        missing_code="WORK_ITEM_NOT_FOUND",
-    )
-    if attempt.get("status") != "returned" or work_item.get("state") != "returned":
+    try:
+        work_item, attempt, paired_effect = validate_work_identity(
+            value,
+            work_item_id=str(selected_attempt.get("work_item_id")),
+            work_status="returned",
+            attempt_status="returned",
+            claim_status="active",
+        )
+    except TransitionError as error:
         raise TransitionError(
-            "CANDIDATE_NOT_RETURNED",
-            "work acceptance requires one returned candidate",
+            "WORK_IDENTITY_MISMATCH",
+            f"work acceptance identity chain is invalid: {error.message}",
+        ) from error
+    if paired_effect.get("effect_id") != effect_id:
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            "work acceptance effect does not match the returned attempt",
         )
     candidate_identity = work_item.get("candidate_identity")
     if not isinstance(candidate_identity, str) or not candidate_identity:
