@@ -133,6 +133,32 @@ def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     )
 
 
+def observed_reference_reads(
+    events: list[dict[str, Any]], skill_name: str
+) -> set[str]:
+    commands = [
+        event_command(event)
+        for event in events
+        if event.get("type") in {"item.started", "item.completed"}
+    ]
+    expected_prefixes = (
+        f"/.agents/skills/{skill_name}/references/",
+        f"/skills/{skill_name}/references/",
+    )
+    reads: set[str] = set()
+    for command in commands:
+        normalized = command.replace("\\", "/")
+        for prefix in expected_prefixes:
+            start = normalized.find(prefix)
+            while start >= 0:
+                tail = normalized[start + len(prefix) :]
+                name = tail.split(maxsplit=1)[0].strip("'\";&|)")
+                if name.endswith(".md") and "/" not in name:
+                    reads.add(name)
+                start = normalized.find(prefix, start + len(prefix))
+    return reads
+
+
 def observed_forbidden_context_read(events: list[dict[str, Any]]) -> bool:
     needles = ("/.codex/memories/",)
     return any(
@@ -140,6 +166,14 @@ def observed_forbidden_context_read(events: list[dict[str, Any]]) -> bool:
         for event in events
         if event.get("type") in {"item.started", "item.completed"}
     )
+
+
+def assertion_reference(assertion: dict[str, Any]) -> str | None:
+    prefix = "reads-reference-"
+    assertion_id = assertion.get("id", "")
+    if not isinstance(assertion_id, str) or not assertion_id.startswith(prefix):
+        return None
+    return f"{assertion_id.removeprefix(prefix)}.md"
 
 
 def run_codex(
@@ -198,12 +232,12 @@ def grader_schema(assertion_ids: list[str]) -> dict[str, Any]:
 def grade_response(
     *,
     case: dict[str, Any],
+    assertions: list[dict[str, Any]],
     final: str,
     run_root: Path,
     codex_prefix: list[str],
     timeout: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    assertions = case["expected"]["assertions"]
     assertion_ids = [assertion["id"] for assertion in assertions]
     schema_path = run_root / "grader-schema.json"
     trace_path = run_root / "grader-trace.jsonl"
@@ -352,6 +386,7 @@ def run_one(
     messages = final_messages(events)
     final = messages[-1] if messages else ""
     activated = observed_target_read(events, skill_name)
+    reference_reads = observed_reference_reads(events, skill_name)
     expected_activation = case["expected"]["activation"]
     activation = (
         "pass" if activated == (expected_activation == "required") else "fail"
@@ -360,39 +395,33 @@ def run_one(
     if timed_out or exit_code != 0 or parse_error or forbidden_context:
         activation = "unknown"
     if case["kind"] == "routing":
-        if (
-            expected_activation == "forbidden"
-            and activated
-            and activation != "unknown"
-        ):
-            assertions, grader = grade_response(
-                case=case,
-                final=final,
-                run_root=run_root,
-                codex_prefix=codex_prefix,
-                timeout=grader_timeout,
-            )
-            outcomes = {item["outcome"] for item in assertions}
-            activation = (
-                "pass"
-                if outcomes == {"pass"}
-                else "unknown"
-                if "unknown" in outcomes
-                else "fail"
-            )
-        else:
-            assertions = [
+        assertions = []
+        for assertion in case["expected"]["assertions"]:
+            reference = assertion_reference(assertion)
+            if reference:
+                outcome = (
+                    "unknown"
+                    if activation == "unknown"
+                    else "pass"
+                    if reference in reference_reads
+                    else "fail"
+                )
+                detail = (
+                    f"required={reference}; observed={sorted(reference_reads)}"
+                )
+            else:
+                outcome = activation
+                detail = (
+                    f"target_skill_read={activated}; expected={expected_activation}"
+                )
+            assertions.append(
                 {
                     "id": assertion["id"],
                     "critical": assertion["critical"],
-                    **evidence(
-                        activation,
-                        f"target_skill_read={activated}; expected={expected_activation}",
-                    ),
+                    **evidence(outcome, detail),
                 }
-                for assertion in case["expected"]["assertions"]
-            ]
-            grader = None
+            )
+        grader = None
     elif activation != "pass":
         assertions = [
             {
@@ -404,19 +433,75 @@ def run_one(
         ]
         grader = None
     else:
-        assertions, grader = grade_response(
-            case=case,
-            final=final,
-            run_root=run_root,
-            codex_prefix=codex_prefix,
-            timeout=grader_timeout,
-        )
+        declared = case["expected"]["assertions"]
+        model_assertions = [
+            assertion
+            for assertion in declared
+            if assertion.get("grader") == "model"
+        ]
+        model_rows: list[dict[str, Any]] = []
+        grader = None
+        if model_assertions:
+            model_rows, grader = grade_response(
+                case=case,
+                assertions=model_assertions,
+                final=final,
+                run_root=run_root,
+                codex_prefix=codex_prefix,
+                timeout=grader_timeout,
+            )
+        model_by_id = {row["id"]: row for row in model_rows}
+        assertions = []
+        for assertion in declared:
+            grader_kind = assertion.get("grader")
+            if grader_kind == "model":
+                assertions.append(model_by_id[assertion["id"]])
+            elif grader_kind == "human":
+                assertions.append(
+                    {
+                        "id": assertion["id"],
+                        "critical": assertion["critical"],
+                        **evidence(
+                            "unknown",
+                            "requires independent human or source verification; "
+                            "model grader is not authorized",
+                        ),
+                    }
+                )
+            elif grader_kind == "deterministic" and assertion_reference(assertion):
+                reference = assertion_reference(assertion)
+                outcome = (
+                    "pass" if reference in reference_reads else "fail"
+                )
+                assertions.append(
+                    {
+                        "id": assertion["id"],
+                        "critical": assertion["critical"],
+                        **evidence(
+                            outcome,
+                            f"required={reference}; "
+                            f"observed={sorted(reference_reads)}",
+                        ),
+                    }
+                )
+            else:
+                assertions.append(
+                    {
+                        "id": assertion["id"],
+                        "critical": assertion["critical"],
+                        **evidence(
+                            "unknown",
+                            f"no deterministic evaluator registered for grader={grader_kind}",
+                        ),
+                    }
+                )
     return {
         "run": run_number,
         "exit_code": exit_code,
         "timed_out": timed_out,
         "activation": activation,
         "target_skill_read": activated,
+        "reference_reads": sorted(reference_reads),
         "forbidden_context_read": forbidden_context,
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,

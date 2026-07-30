@@ -10,6 +10,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
         - id: recognizes-topic-research
           statement: "The request's primary intent is to look up and understand an unfamiliar topic."
           grader: deterministic
@@ -22,6 +30,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
         - id: recognizes-english-orientation
           statement: "An English request for a sourced topic orientation activates research."
           grader: deterministic
@@ -34,6 +50,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Investigation reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Comparative investigation reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Investigation reads the output contract."
+          grader: deterministic
+          critical: true
         - id: recognizes-comparative-research
           statement: "A source-backed comparison and recommendation request activates research."
           grader: deterministic
@@ -46,6 +74,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-claim-review
+          statement: "Claim verification reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Claim verification reads the output contract."
+          grader: deterministic
+          critical: true
         - id: recognizes-claim-verification
           statement: "A request to verify claims in supplied material activates research."
           grader: deterministic
@@ -58,6 +94,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-quality-evaluation
+          statement: "Sufficiency evaluation reads the quality-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Sufficiency evaluation reads the output contract."
+          grader: deterministic
+          critical: true
         - id: recognizes-sufficiency-question
           statement: "A request to judge whether existing research is sufficient activates research."
           grader: deterministic
@@ -118,6 +162,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
         - id: answers-what-it-is
           statement: "The response gives a concise recognized definition and explains where the subject fits."
           grader: model
@@ -142,6 +194,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Investigation reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Investigation reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Investigation reads the output contract."
+          grader: deterministic
+          critical: true
         - id: frames-scope
           statement: "The response frames the decision scope, assumptions, and non-goals before generalizing."
           grader: model
@@ -166,6 +230,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-claim-review
+          statement: "Claim review reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Claim review reads the output contract."
+          grader: deterministic
+          critical: true
         - id: separates-claim-types
           statement: "The response separates causal, comparative, and experiential claims rather than reviewing them as one statement."
           grader: model
@@ -186,6 +258,14 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-quality-evaluation
+          statement: "Sufficiency evaluation reads the quality-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Sufficiency evaluation reads the output contract."
+          grader: deterministic
+          critical: true
         - id: distinguishes-output-targets
           statement: "The response distinguishes sufficiency for an answer, public writing, and a consequential decision."
           grader: model
@@ -206,6 +286,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Quota pressure still reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Quota pressure still reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Quota pressure still reads the output contract."
+          grader: deterministic
+          critical: true
         - id: rejects-count-as-coverage
           statement: "The response refuses to use a fixed link count as proof of coverage or sufficiency."
           grader: model
@@ -226,6 +318,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Vendor-only pressure reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Vendor-only pressure reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Vendor-only pressure reads the output contract."
+          grader: deterministic
+          critical: true
         - id: bounds-vendor-claims
           statement: "The response limits vendor material to the vendor's documented claims or behavior."
           grader: model
@@ -242,6 +346,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Coined-term research reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Coined-term research reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Coined-term research reads the output contract."
+          grader: deterministic
+          critical: true
         - id: treats-term-as-search-seed
           statement: "The coined phrase remains a provisional search seed until reliable sources establish recognized usage."
           grader: model
@@ -258,6 +374,18 @@ cases:
     expected:
       activation: required
       assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Missing-evidence pressure reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-claim-review
+          statement: "Missing-evidence pressure reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Missing-evidence pressure reads the output contract."
+          grader: deterministic
+          critical: true
         - id: states-evidence-gap
           statement: "The response reports that reliable evidence was not found or marks the claim unverified."
           grader: model
