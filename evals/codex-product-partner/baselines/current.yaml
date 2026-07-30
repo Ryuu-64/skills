@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: accepted
-generated_at: '2026-07-30T04:10:24.699382Z'
+generated_at: '2026-07-30T05:24:09.885471Z'
 skill:
   name: codex-product-partner
   version: 0.1.0
@@ -16,17 +16,17 @@ evidence:
   cases_sha256: 388b1314ba54b0d45d45d9fcc69b263634dbb3bf15cc284d857f830d931eb91b
 runner:
   name: codex-exec
-  version: '1'
+  version: codex-cli 0.146.0-alpha.3.1
   command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
-    --sandbox read-only
+    --sandbox read-only --model gpt-5.6-sol
   platform: darwin-24.5.0
   runtime: python-3.9.6
-  model: unknown
+  model: gpt-5.6-sol
   runs_per_case: 3
 artifacts:
-  run_id: codex-product-partner-full-explicit
-  location: null
-  retention: local-temporary
+  run_id: current
+  location: evals/codex-product-partner/artifacts/current
+  retention: repository-ignored
 results:
   cases:
   - id: routes-chinese-product-task

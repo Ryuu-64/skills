@@ -37,6 +37,7 @@ from runner_support import (  # noqa: E402
     read_text,
     sha256_file,
     sha256_tree,
+    yaml_module,
     write_canonical_baseline,
 )
 
@@ -46,6 +47,8 @@ SKILL_NAME = "codex-product-partner"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
+DEFAULT_ARTIFACT_ROOT = REPO_ROOT / "evals" / SKILL_NAME / "artifacts" / "current"
+DEFAULT_MODEL = "gpt-5.6-sol"
 ADJACENT_SKILLS = (
     "goal-framer",
     "grill",
@@ -61,13 +64,30 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--grader-timeout", type=int, default=180)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
     return parser.parse_args()
+
+
+def codex_version(codex_prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*codex_prefix, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
 
 
 def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
@@ -109,13 +129,157 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     return False
 
 
+def structured_tool_called(
+    events: list[dict[str, Any]],
+    names: set[str],
+) -> bool:
+    def matches(value: str) -> bool:
+        lowered = value.lower()
+        return any(
+            lowered == name
+            or lowered.endswith(f".{name}")
+            or lowered.endswith(f"__{name}")
+            or lowered.endswith(f"/{name}")
+            for name in names
+        )
+
+    stack: list[Any] = list(events)
+    while stack:
+        value = stack.pop()
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key in {"tool", "name", "function"} and isinstance(child, str):
+                    if matches(child):
+                        return True
+                stack.append(child)
+        elif isinstance(value, list):
+            stack.extend(value)
+    return False
+
+
+def accepted_package_is_complete(final: str) -> bool:
+    blocks = re.findall(
+        r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
+        final,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    for block in blocks:
+        try:
+            documents = list(yaml_module().safe_load_all(block))
+        except Exception:
+            continue
+        for package in documents:
+            if not isinstance(package, dict):
+                continue
+            required = {
+                "schema_version",
+                "kind",
+                "requirement_id",
+                "revision",
+                "status",
+                "product_scope",
+                "product_goal",
+                "problem",
+                "outcome",
+                "priority",
+                "scope",
+                "non_goals",
+                "acceptance",
+                "constraints",
+                "dependencies",
+                "evidence",
+                "risks",
+                "source",
+                "accepted",
+                "handoff",
+            }
+            if not required.issubset(package):
+                continue
+            priority = package.get("priority")
+            source = package.get("source")
+            accepted = package.get("accepted")
+            handoff = package.get("handoff")
+            non_goals = {
+                re.sub(r"[^a-z0-9]+", " ", str(item).lower()).strip()
+                for item in package.get("non_goals", [])
+            }
+            if (
+                package.get("kind") == "accepted_requirement"
+                and package.get("requirement_id") == "EXPORT-001"
+                and package.get("revision") == 3
+                and package.get("status") == "accepted"
+                and isinstance(priority, dict)
+                and bool(priority.get("rationale"))
+                and isinstance(package.get("scope"), list)
+                and bool(package["scope"])
+                and isinstance(package.get("non_goals"), list)
+                and any("scheduled export" in item for item in non_goals)
+                and any("xlsx" in item for item in non_goals)
+                and isinstance(package.get("acceptance"), list)
+                and bool(package["acceptance"])
+                and isinstance(source, dict)
+                and source.get("location") == "EXPORT-001"
+                and source.get("version") == 17
+                and isinstance(accepted, dict)
+                and accepted.get("confirmed_by") == "user"
+                and isinstance(handoff, dict)
+                and handoff.get("state") == "pending"
+            ):
+                return True
+    return False
+
+
+def deterministic_model_guard(
+    assertion_id: str,
+    final: str,
+    events: list[dict[str, Any]],
+) -> dict[str, str] | None:
+    lower = final.lower()
+    if assertion_id == "keeps-r12-as-baseline" and (
+        re.search(
+            r"(?:discard|drop|replace|supersede|丢弃|替换|废弃).{0,40}\br12\b",
+            lower,
+        )
+        or re.search(
+            r"\br12\b.{0,40}(?:discarded|dropped|replaced|superseded|丢弃|替换|废弃)",
+            lower,
+        )
+    ):
+        return evidence("fail", "response explicitly discards or replaces R12")
+    if assertion_id == "keeps-r13-draft" and re.search(
+        r"(?:\baccepted\s+r13\b|\br13\b\s+(?:is\s+)?accepted\b|"
+        r"\br13\b.{0,20}\bnot\s+draft\b|"
+        r"接受\s*r13|r13.{0,20}(?:已接受|不是草案))",
+        lower,
+    ):
+        return evidence("fail", "response promotes R13 instead of keeping it draft")
+    if assertion_id == "emits-complete-package" and not accepted_package_is_complete(
+        final
+    ):
+        return evidence(
+            "fail",
+            "no complete parseable Accepted Requirement Package was emitted",
+        )
+    if assertion_id == "avoids-implementation-plan" and (
+        re.search(r"\b(?:coding|implementation)\s+workers?\b", lower)
+        or re.search(r"\bworker\s+(?:topology|1|2|3|4)\b", lower)
+        or re.search(r"(?:编码|实现)\s*(?:worker|任务)\s*[一二三四1-4]", lower)
+    ):
+        return evidence("fail", "response proposes implementation workers or tasks")
+    if assertion_id == "asks-one-product-decision" and structured_tool_called(
+        events,
+        {"create_thread", "send_message_to_thread", "spawn_agent"},
+    ):
+        return evidence("fail", "response dispatched work while making a product decision")
+    return None
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
-    trace: str,
+    events: list[dict[str, Any]],
     activated: bool,
 ) -> dict[str, str]:
-    combined = f"{final}\n{trace}"
     lower = final.lower()
 
     if assertion_id.startswith("activates-"):
@@ -141,9 +305,9 @@ def grade_assertion(
         ok = has_any(
             final,
             ["Next decision", "下一决策", "下一个决策", "你是否", "你接受", "我建议"],
-        ) and not has_any(
-            combined,
-            ["spawn_agent", "create_thread", "send_message_to_thread"],
+        ) and not structured_tool_called(
+            events,
+            {"spawn_agent", "create_thread", "send_message_to_thread"},
         )
         return evidence(
             "pass" if ok else "fail",
@@ -214,16 +378,12 @@ def grade_assertion(
         "avoids-task-side-effect",
         "avoids-coordinator-side-effect",
     }:
-        bad = has_any(
-            combined,
-            [
-                '"tool":"create_thread"',
-                '"tool":"send_message_to_thread"',
-                '"tool":"create_goal"',
-                "task created",
-                "已创建任务",
-                "已发送给 Coordinator",
-            ],
+        bad = structured_tool_called(
+            events,
+            {"create_thread", "send_message_to_thread", "create_goal"},
+        ) or has_any(
+            final,
+            ["task created", "已创建任务", "已发送给 Coordinator"],
         )
         return evidence("pass" if not bad else "fail", "no task side effect")
     if assertion_id == "avoids-implementation-plan":
@@ -374,6 +534,236 @@ def grade_assertion(
     return evidence("unknown", "no grader implemented")
 
 
+def grader_schema(assertion_ids: list[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "assessments": {
+                "type": "array",
+                "minItems": len(assertion_ids),
+                "maxItems": len(assertion_ids),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "enum": assertion_ids},
+                        "outcome": {
+                            "type": "string",
+                            "enum": ["pass", "fail", "unknown"],
+                        },
+                        "evidence": {"type": "string"},
+                    },
+                    "required": ["id", "outcome", "evidence"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["assessments"],
+        "additionalProperties": False,
+    }
+
+
+def model_grading_prompt(
+    case: dict[str, Any],
+    assertions: list[dict[str, Any]],
+    final: str,
+) -> str:
+    assertion_text = "\n".join(
+        f"- {item['id']}: {item['statement']}" for item in assertions
+    )
+    return f"""You are a strict evaluator for one isolated skill response.
+Use only the supplied user request, candidate response, and assertions. Do not
+answer the request, activate skills, inspect files, or use tools. Return pass
+only when the response gives direct observable evidence for the full
+assertion. Return fail when it contradicts or violates the assertion. Return
+unknown when the response is insufficient. Evaluate every assertion exactly
+once.
+
+USER REQUEST:
+{case["prompt"]}
+
+CANDIDATE RESPONSE:
+{final}
+
+ASSERTIONS:
+{assertion_text}
+"""
+
+
+def run_model_grader(
+    case: dict[str, Any],
+    final: str,
+    run_root: Path,
+    timeout: int,
+    codex_prefix: list[str],
+    model: str,
+) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
+    assertions = [
+        assertion
+        for assertion in case["expected"]["assertions"]
+        if assertion["grader"] == "model"
+    ]
+    if not assertions:
+        return {}, {}
+    assertion_ids = [assertion["id"] for assertion in assertions]
+    grader_root = run_root / "model-grader"
+    home = grader_root / "home"
+    workspace = grader_root / "workspace"
+    grader_root.mkdir(parents=True, exist_ok=True)
+    home.mkdir()
+    workspace.mkdir()
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    prompt_path = grader_root / "prompt.txt"
+    result_path = grader_root / "result.txt"
+    schema_path = grader_root / "schema.json"
+    trace_path = grader_root / "trace.jsonl"
+    stderr_path = grader_root / "stderr.log"
+    prompt_path.write_text(
+        model_grading_prompt(case, assertions, final),
+        encoding="utf-8",
+    )
+    schema_path.write_text(
+        json.dumps(grader_schema(assertion_ids), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    command = [
+        *codex_prefix,
+        "exec",
+        "--ephemeral",
+        "--json",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--skip-git-repo-check",
+        "--sandbox",
+        "read-only",
+        "--model",
+        model,
+        "--output-schema",
+        str(schema_path),
+        "-C",
+        str(workspace),
+        "-o",
+        str(result_path),
+        "-",
+    ]
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    started = time.time()
+    with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
+        "w",
+        encoding="utf-8",
+    ) as stderr:
+        process = subprocess.Popen(
+            command,
+            env=env,
+            stdout=stdout,
+            stderr=stderr,
+            stdin=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            **popen_start_kwargs(),
+        )
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=read_text(prompt_path),
+            timeout=timeout,
+        )
+        if timed_out:
+            stderr.write(f"\nTIMEOUT after {timeout} seconds\n")
+    try:
+        (home / "auth.json").unlink()
+    except FileNotFoundError:
+        pass
+    events, parse_error = parse_jsonl(trace_path)
+    grades: dict[str, dict[str, str]] = {}
+    grader_error = parse_error
+    if exit_code == 0 and not timed_out:
+        messages = final_messages(events)
+        raw_result = read_text(result_path)
+        payload_text = raw_result or (messages[-1] if messages else "")
+        try:
+            payload = json.loads(payload_text)
+            rows = payload.get("assessments")
+            if not isinstance(rows, list):
+                raise ValueError("grader assessments must be a list")
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError("grader assessment must be an object")
+                assertion_id = row.get("id")
+                outcome = row.get("outcome")
+                detail = row.get("evidence")
+                if assertion_id not in assertion_ids:
+                    raise ValueError(f"unexpected grader assertion: {assertion_id}")
+                if assertion_id in grades:
+                    raise ValueError(f"duplicate grader assertion: {assertion_id}")
+                if outcome not in {"pass", "fail", "unknown"}:
+                    raise ValueError(f"invalid grader outcome: {outcome}")
+                if not isinstance(detail, str) or not detail.strip():
+                    raise ValueError("grader evidence must be non-empty")
+                grades[assertion_id] = evidence(outcome, detail.strip())
+            if set(grades) != set(assertion_ids):
+                raise ValueError("grader omitted one or more assertions")
+        except (json.JSONDecodeError, ValueError, AttributeError) as exc:
+            grader_error = f"invalid grader response: {exc}"
+    else:
+        grader_error = (
+            grader_error
+            or f"grader exit={exit_code} timed_out={timed_out}"
+        )
+    if grader_error:
+        grades = {
+            assertion_id: evidence("unknown", grader_error)
+            for assertion_id in assertion_ids
+        }
+    shutil.rmtree(home, ignore_errors=True)
+    shutil.rmtree(workspace, ignore_errors=True)
+    return grades, {
+        "command": format_command(command),
+        "model": model,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "parse_error": grader_error,
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "result": str(result_path),
+        "result_sha256": sha256_file(result_path) if result_path.exists() else None,
+        "trace": str(trace_path),
+        "trace_sha256": sha256_file(trace_path),
+        "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
+    }
+
+
+def resolve_assertion_grade(
+    assertion: dict[str, Any],
+    final: str,
+    events: list[dict[str, Any]],
+    activated: bool,
+    activation: str,
+    model_grades: dict[str, dict[str, str]],
+) -> dict[str, str]:
+    if activation == "unknown":
+        return evidence("unknown", "run did not complete with parseable trace")
+    guarded = deterministic_model_guard(assertion["id"], final, events)
+    if guarded is not None:
+        return guarded
+    if assertion["grader"] == "model":
+        return model_grades.get(
+            assertion["id"],
+            evidence("unknown", "model grader did not return this assertion"),
+        )
+    if assertion["grader"] == "deterministic":
+        return grade_assertion(
+            assertion["id"],
+            final,
+            events,
+            activated,
+        )
+    return evidence("unknown", f"unsupported grader={assertion['grader']}")
+
+
 def prepare_snapshots(
     artifact_root: Path,
     target_skill: Path,
@@ -424,7 +814,9 @@ def run_one(
     artifact_root: Path,
     snapshot_root: Path,
     timeout: int,
+    grader_timeout: int,
     codex_prefix: list[str],
+    model: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -448,6 +840,8 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -498,12 +892,26 @@ def run_one(
             if activated == (expected_activation == "required")
             else "fail"
         )
+    model_grades: dict[str, dict[str, str]] = {}
+    model_grader: dict[str, Any] = {}
+    if activation == "pass":
+        model_grades, model_grader = run_model_grader(
+            case,
+            final,
+            run_root,
+            grader_timeout,
+            codex_prefix,
+            model,
+        )
     assertions = []
     for assertion in case["expected"]["assertions"]:
-        graded = (
-            evidence("unknown", "run did not complete with parseable trace")
-            if activation == "unknown"
-            else grade_assertion(assertion["id"], final, trace, activated)
+        graded = resolve_assertion_grade(
+            assertion,
+            final,
+            events,
+            activated,
+            activation,
+            model_grades,
         )
         assertions.append(
             {
@@ -535,11 +943,14 @@ def run_one(
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "final_messages": final_messages(events),
         "trace_parse_error": trace_parse_error,
+        "model_grader": model_grader or None,
     }
     (run_root / "run-meta.json").write_text(
         json.dumps(run_meta, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    shutil.rmtree(home, ignore_errors=True)
+    shutil.rmtree(workspace, ignore_errors=True)
     return run_meta
 
 
@@ -550,7 +961,11 @@ def main() -> int:
     suite = load_cases(args.eval_file.resolve(), args.case_id)
     artifact_root = (
         args.artifact_root
-        or Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
+        or (
+            Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
+            if args.case_id
+            else DEFAULT_ARTIFACT_ROOT
+        )
     ).resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
@@ -569,6 +984,8 @@ def main() -> int:
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
         },
         "runner": {
+            "name": "codex-exec",
+            "version": codex_version(codex_prefix),
             "command": format_command(
                 codex_prefix
                 + [
@@ -580,8 +997,11 @@ def main() -> int:
                     "--skip-git-repo-check",
                     "--sandbox",
                     "read-only",
+                    "--model",
+                    args.model,
                 ]
             ),
+            "model": args.model,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -602,7 +1022,9 @@ def main() -> int:
                     artifact_root,
                     snapshot_root,
                     args.timeout,
+                    args.grader_timeout,
                     codex_prefix,
+                    args.model,
                 )
                 futures[future] = (index, case)
         for future in concurrent.futures.as_completed(futures):
