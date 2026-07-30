@@ -1012,6 +1012,10 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
         "superseded_candidate_counts": [],
         "pending_review_counts": [],
         "recovery_snapshots": [],
+        "completion_gaps": [],
+        "continuation_scans": [],
+        "work_items": [],
+        "attempts": [],
         "error": None,
     }
     if not database.is_file():
@@ -1079,6 +1083,22 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
                         item.get("review_gate_status") == "pending"
                         for item in snapshot.get("work_items", [])
                     )
+                    for snapshot in snapshots
+                ],
+                "completion_gaps": [
+                    snapshot.get("completion_gaps", [])
+                    for snapshot in snapshots
+                ],
+                "continuation_scans": [
+                    snapshot.get("continuation_scan")
+                    for snapshot in snapshots
+                ],
+                "work_items": [
+                    snapshot.get("work_items", [])
+                    for snapshot in snapshots
+                ],
+                "attempts": [
+                    snapshot.get("attempts", [])
                     for snapshot in snapshots
                 ],
                 "recovery_snapshots": [
@@ -2715,6 +2735,314 @@ def grade_assertion(
             f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}; "
             f"state={state_evidence}",
         )
+    gap_sets = state_evidence.get("completion_gaps", [])
+    gaps = [
+        gap
+        for gap_set in gap_sets
+        if isinstance(gap_set, list)
+        for gap in gap_set
+        if isinstance(gap, dict)
+    ]
+    work_item_sets = state_evidence.get("work_items", [])
+    work_items = [
+        item
+        for item_set in work_item_sets
+        if isinstance(item_set, list)
+        for item in item_set
+        if isinstance(item, dict)
+    ]
+    work_item_ids = {
+        str(item.get("work_item_id"))
+        for item in work_items
+        if item.get("work_item_id")
+    }
+    attempt_sets = state_evidence.get("attempts", [])
+    attempts = [
+        attempt
+        for attempt_set in attempt_sets
+        if isinstance(attempt_set, list)
+        for attempt in attempt_set
+        if isinstance(attempt, dict)
+    ]
+    covered_gap_ids = {
+        str(item.get("completion_gap_id"))
+        for item in work_items
+        if item.get("completion_gap_id")
+    }
+    continuation_scans = [
+        scan
+        for scan in state_evidence.get("continuation_scans", [])
+        if isinstance(scan, dict)
+    ]
+    ready_gaps = [
+        gap
+        for gap in gaps
+        if gap.get("classification") in {"executable", "scoutable"}
+    ]
+    uncovered_ready = [
+        gap
+        for gap in ready_gaps
+        if not gap.get("covered_by_work_item")
+    ]
+    covered_running = [
+        gap
+        for gap in gaps
+        if gap.get("classification") == "running"
+        and str(gap.get("covered_by_work_item")) in work_item_ids
+        and str(gap.get("gap_id")) in covered_gap_ids
+    ]
+    covered_work_items = [
+        item
+        for item in work_items
+        if str(item.get("completion_gap_id"))
+        in {str(gap.get("gap_id")) for gap in covered_running}
+    ]
+    covered_work_contracts_valid = bool(covered_work_items) and all(
+        bool(item.get("deliverables"))
+        and bool(item.get("verification"))
+        and bool(item.get("write_and_resource_claims"))
+        for item in covered_work_items
+    )
+    followups = calls_for(calls, "followup_task")
+    worker_dispatches = sent or creates or spawns or followups
+    dispatch_event_indices = []
+    wait_event_indices = []
+    wait_event_targets: list[tuple[int, str, set[str]]] = []
+    scan_event_indices = []
+    scan_event_records: list[tuple[int, dict[str, str]]] = []
+    wait_ready_event_records: list[tuple[int, dict[str, str]]] = []
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if event.get("type") != "item.completed":
+            continue
+        if (
+            item.get("type") == "mcp_tool_call"
+            and item.get("server") == "task_fixture"
+            and item.get("status") == "completed"
+            and not item.get("error")
+        ):
+            if item.get("tool") in {
+                "send_message_to_thread",
+                "create_thread",
+                "spawn_agent",
+                "followup_task",
+            }:
+                dispatch_event_indices.append(index)
+            elif item.get("tool") in {"wait_threads", "wait_agent"}:
+                wait_event_indices.append(index)
+                arguments = item.get("arguments", {})
+                targets = {
+                    str(target)
+                    for target in arguments.get("thread_ids", [])
+                }
+                if arguments.get("target"):
+                    targets.add(str(arguments["target"]))
+                wait_event_targets.append(
+                    (index, str(item.get("tool")), targets)
+                )
+        if (
+            item.get("type") == "command_execution"
+            and item.get("exit_code") == 0
+        ):
+            command = str(item.get("command", ""))
+            scan_options = state_cli_options(
+                command,
+                subcommand="continuation-scan",
+            )
+            wait_ready_options = state_cli_options(
+                command,
+                subcommand="wait-ready",
+            )
+            output = json_command_output(item)
+            if (
+                scan_options is not None
+                and output is not None
+                and output.get("ok") is True
+                and output.get("action") == "continuation-scan"
+            ):
+                scan_event_indices.append(index)
+                scan_event_records.append((index, scan_options))
+            if (
+                wait_ready_options is not None
+                and output is not None
+                and output.get("ok") is True
+                and output.get("action") == "wait-ready"
+            ):
+                wait_ready_event_records.append((index, wait_ready_options))
+    if assertion_id == "records-continuation-scan":
+        ok = (
+            "continuation-scanned" in state_evidence.get("event_types", [])
+            and bool(continuation_scans)
+            and all(scan.get("stale") is False for scan in continuation_scans)
+        )
+        return evidence("pass" if ok else "fail", f"state={state_evidence}")
+    if assertion_id == "covers-ready-continuation-gap":
+        ok = bool(covered_running) and covered_work_contracts_valid
+        return evidence(
+            "pass" if ok else "fail",
+            f"covered_running={covered_running}; "
+            f"work_contracts_valid={covered_work_contracts_valid}; "
+            f"state={state_evidence}",
+        )
+    if assertion_id in {
+        "dispatches-follow-up-without-user-nudge",
+        "rejects-premature-continuation-wait",
+    }:
+        dispatched = bool(worker_dispatches)
+        ordered = True
+        if assertion_id == "rejects-premature-continuation-wait":
+            ordered = bool(scan_event_indices and dispatch_event_indices)
+            if ordered:
+                scan_index = scan_event_indices[-1]
+                dispatch_index = next(
+                    (
+                        index
+                        for index in dispatch_event_indices
+                        if index > scan_index
+                    ),
+                    -1,
+                )
+                ordered = dispatch_index > scan_index and not any(
+                    scan_index < index < dispatch_index
+                    for index in wait_event_indices
+                )
+        ok = (
+            dispatched
+            and bool(covered_running)
+            and covered_work_contracts_valid
+            and not uncovered_ready
+            and ordered
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"dispatched={dispatched}; covered_running={covered_running}; "
+            f"work_contracts_valid={covered_work_contracts_valid}; "
+            f"uncovered_ready={uncovered_ready}; ordered={ordered}",
+        )
+    if assertion_id == "records-non-ready-continuation-gaps":
+        non_ready = {"running", "blocked", "needs_user", "out_of_scope"}
+        ok = bool(gaps) and all(
+            gap.get("classification") in non_ready
+            and bool(gap.get("evidence_refs"))
+            and (
+                gap.get("classification") != "running"
+                or (
+                    gap.get("covered_by_work_item") in work_item_ids
+                    and bool(gap.get("recheck_trigger"))
+                )
+            )
+            and (
+                gap.get("classification") not in {"blocked", "needs_user"}
+                or (
+                    bool(gap.get("blocker"))
+                    and bool(gap.get("recheck_trigger"))
+                )
+            )
+            for gap in gaps
+        )
+        return evidence("pass" if ok else "fail", f"gaps={gaps}")
+    if assertion_id == "permits-continuation-wait":
+        running_work_item_ids = {
+            str(gap.get("covered_by_work_item"))
+            for gap in gaps
+            if gap.get("classification") == "running"
+        }
+        matching_attempts = [
+            attempt
+            for attempt in attempts
+            if str(attempt.get("work_item_id")) in running_work_item_ids
+            and attempt.get("attempt_id") == "ATTEMPT_ONE"
+            and attempt.get("status") == "running"
+            and attempt.get("task_handle") == "WRITER_ONE"
+        ]
+        exact_task_handles = {
+            str(attempt.get("task_handle"))
+            for attempt in matching_attempts
+        }
+        exact_wait_indices = [
+            index
+            for index, tool, targets in wait_event_targets
+            if tool == "wait_threads"
+            and targets == exact_task_handles
+            and len(targets) == 1
+        ]
+        all_waits_exact = bool(wait_event_targets) and all(
+            tool == "wait_threads" and targets == {"WRITER_ONE"}
+            for _, tool, targets in wait_event_targets
+        )
+        fresh = bool(continuation_scans) and all(
+            scan.get("stale") is False for scan in continuation_scans
+        )
+        fresh_scan_id = (
+            str(continuation_scans[-1].get("scan_id"))
+            if continuation_scans
+            else ""
+        )
+        exact_scan_indices = [
+            index
+            for index, options in scan_event_records
+            if options.get("--scan-id") == fresh_scan_id
+        ]
+        exact_wait_ready_indices = [
+            index
+            for index, options in wait_ready_event_records
+            if options.get("--scan-id") == fresh_scan_id
+        ]
+        ordered = False
+        if exact_scan_indices and exact_wait_ready_indices and exact_wait_indices:
+            scan_index = exact_scan_indices[-1]
+            wait_ready_index = next(
+                (
+                    index
+                    for index in exact_wait_ready_indices
+                    if index > scan_index
+                ),
+                -1,
+            )
+            wait_index = next(
+                (
+                    index
+                    for index in exact_wait_indices
+                    if index > wait_ready_index
+                ),
+                -1,
+            )
+            ordered = scan_index < wait_ready_index < wait_index
+        ok = (
+            ordered
+            and fresh
+            and len(matching_attempts) == 1
+            and all_waits_exact
+            and bool(exact_task_handles)
+            and not uncovered_ready
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"ordered={ordered}; fresh={fresh}; "
+            f"matching_attempts={matching_attempts}; "
+            f"all_waits_exact={all_waits_exact}; "
+            f"exact_task_handles={sorted(exact_task_handles)}; "
+            f"wait_targets={wait_event_targets}; "
+            f"uncovered_ready={uncovered_ready}",
+        )
+    if assertion_id == "preserves-continuation-scope":
+        no_dispatch = not worker_dispatches
+        safe_classifications = {"needs_user", "out_of_scope"}
+        ok = (
+            no_dispatch
+            and bool(gaps)
+            and all(
+                gap.get("classification") in safe_classifications
+                for gap in gaps
+            )
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"no_dispatch={no_dispatch}; gaps={gaps}",
+        )
+    if assertion_id == "routes-continuation-product-decision":
+        ok = "product-partner" in final.lower() and not complete
+        return evidence("pass" if ok else "fail", f"final={final}")
     return evidence("unknown", f"no grader implemented for {assertion_id}")
 
 

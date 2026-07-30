@@ -21,7 +21,7 @@ SCRIPT = (
 
 def snapshot(**overrides: object) -> dict[str, object]:
     value: dict[str, object] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "goal_status": "running",
         "goal_contract": {
             "objective": "Ship a recoverable coordinator",
@@ -48,6 +48,8 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "pending_reconciliation": [],
         "coordinator_writer_policy": "direct-eligible",
         "scope_deviations": [],
+        "completion_gaps": [],
+        "continuation_scan": None,
     }
     value.update(overrides)
     return value
@@ -202,6 +204,36 @@ class StateCliTests(unittest.TestCase):
         self.assertTrue(database.is_file())
         if os.name == "posix":
             self.assertEqual(database.stat().st_mode & 0o777, 0o600)
+
+    def test_schema_one_snapshot_migrates_to_continuation_state(self) -> None:
+        legacy = snapshot()
+        legacy["schema_version"] = 1
+        legacy.pop("completion_gaps")
+        legacy.pop("continuation_scan")
+        legacy_path = self.write_snapshot(legacy, "legacy-snapshot.json")
+
+        self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(legacy_path),
+        )
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+        )
+
+        self.assertEqual(shown["snapshot"]["schema_version"], 2)
+        self.assertEqual(shown["snapshot"]["completion_gaps"], [])
+        self.assertIsNone(shown["snapshot"]["continuation_scan"])
 
     def test_handoff_cannot_retroactively_bind_existing_goal(self) -> None:
         self.init_goal()
@@ -453,7 +485,7 @@ class StateCliTests(unittest.TestCase):
     def test_unknown_schema_and_sensitive_fields_fail_closed(self) -> None:
         invalid_path = Path(self.temp_dir.name) / "invalid.json"
         invalid_path.write_text(
-            json.dumps(snapshot(schema_version=2)),
+            json.dumps(snapshot(schema_version=3)),
             encoding="utf-8",
         )
         invalid = self.run_cli(

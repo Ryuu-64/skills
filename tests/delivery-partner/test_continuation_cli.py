@@ -1,0 +1,480 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from typing import Optional
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "delivery-partner" / "scripts" / "delivery_state.py"
+
+
+class ContinuationCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory(prefix="delivery continuation ")
+        self.state_root = Path(self.temp_dir.name) / "state"
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def run_cli(
+        self,
+        *args: str,
+        expected_exit: int = 0,
+    ) -> dict[str, object]:
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--state-root",
+                str(self.state_root),
+                *args,
+            ],
+            cwd=REPO_ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(
+            expected_exit,
+            result.returncode,
+            msg=f"stdout={result.stdout}\nstderr={result.stderr}",
+        )
+        stream = result.stdout if result.stdout.strip() else result.stderr
+        return json.loads(stream)
+
+    def goal_init(self) -> dict[str, object]:
+        return self.run_cli(
+            "goal-init",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--objective",
+            "Complete every accepted delivery gap",
+            "--scope",
+            "src/",
+            "--completion-evidence",
+            "all accepted gaps verified",
+            "--stop-condition",
+            "authority missing",
+            "--writer-policy",
+            "forbidden",
+            "--review-policy",
+            "coordinator",
+        )
+
+    def dispatch(
+        self,
+        number: int,
+        *,
+        gap_id: Optional[str] = None,
+    ) -> dict[str, object]:
+        arguments = [
+            "dispatch-begin",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--work-item-id",
+            f"work-{number}",
+            "--attempt-id",
+            f"attempt-{number}",
+            "--worker-id",
+            f"writer-{number}",
+            "--task-handle",
+            f"task-{number}",
+            "--surface",
+            "existing-task",
+            "--input-version",
+            f"sha256:input-{number}",
+            "--effect-id",
+            f"effect-{number}",
+            "--role",
+            "writer",
+            "--deliverable",
+            f"candidate-{number}.txt",
+            "--verification",
+            f"work-{number} checks pass",
+            "--claim",
+            f"scope-{number}/",
+        ]
+        if gap_id is not None:
+            arguments.extend(("--gap-id", gap_id))
+        return self.run_cli(*arguments)
+
+    def acknowledge(self, number: int) -> dict[str, object]:
+        return self.run_cli(
+            "dispatch-ack",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            f"effect-{number}",
+            "--task-handle",
+            f"task-{number}",
+        )
+
+    def handback(self, number: int) -> dict[str, object]:
+        return self.run_cli(
+            "handback-accept",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            f"effect-{number}",
+            "--outcome",
+            "completed",
+            "--candidate-identity",
+            f"sha256:candidate-{number}",
+            "--artifact-ref",
+            f"candidate-{number}.txt",
+        )
+
+    def work_accept(self, number: int) -> dict[str, object]:
+        return self.run_cli(
+            "work-accept",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            f"effect-{number}",
+            "--verification",
+            f"work-{number} checks passed",
+            "--review-decision",
+            "approved",
+            "--reviewer-surface",
+            "coordinator",
+        )
+
+    def scan(
+        self,
+        scan_id: str,
+        material_event: str,
+        gaps: list[dict[str, object]],
+        *,
+        expected_exit: int = 0,
+    ) -> dict[str, object]:
+        arguments = [
+            "continuation-scan",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--scan-id",
+            scan_id,
+            "--material-event",
+            material_event,
+            "--input-version",
+            f"sha256:{scan_id}",
+        ]
+        for gap in gaps:
+            arguments.extend(("--gap", json.dumps(gap, sort_keys=True)))
+        return self.run_cli(*arguments, expected_exit=expected_exit)
+
+    def wait_ready(
+        self,
+        scan_id: str,
+        *,
+        expected_exit: int = 0,
+    ) -> dict[str, object]:
+        return self.run_cli(
+            "wait-ready",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--scan-id",
+            scan_id,
+            expected_exit=expected_exit,
+        )
+
+    @staticmethod
+    def gap(
+        gap_id: str,
+        classification: str,
+        *,
+        covered_by_work_item: Optional[str] = None,
+        blocker: Optional[str] = None,
+        recheck_trigger: Optional[str] = None,
+    ) -> dict[str, object]:
+        return {
+            "gap_id": gap_id,
+            "statement": f"Resolve {gap_id}",
+            "evidence_refs": [f"evidence:{gap_id}"],
+            "classification": classification,
+            "covered_by_work_item": covered_by_work_item,
+            "blocker": blocker,
+            "recheck_trigger": recheck_trigger,
+        }
+
+    def test_multi_work_continuation_must_cover_ready_gap_before_wait(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.scan(
+            "scan-1",
+            "dispatch-ack:effect-1",
+            [
+                self.gap(
+                    "gap-1",
+                    "running",
+                    covered_by_work_item="work-1",
+                    recheck_trigger="worker handback",
+                )
+            ],
+        )
+        ready = self.wait_ready("scan-1")
+        self.assertEqual(ready["next_action"], "wait-material-event")
+
+        self.handback(1)
+        stale = self.wait_ready("scan-1", expected_exit=6)
+        self.assertEqual(stale["error"], "CONTINUATION_SCAN_REQUIRED")
+
+        accepted = self.work_accept(1)
+        self.assertEqual(accepted["next_action"], "continuation-scan")
+        self.scan(
+            "scan-2",
+            "work-accepted:effect-1",
+            [self.gap("gap-2", "executable")],
+        )
+        rejected = self.wait_ready("scan-2", expected_exit=6)
+        self.assertEqual(rejected["error"], "CONTINUATION_WORK_REMAINS")
+
+        dispatched = self.dispatch(2, gap_id="gap-2")
+        self.assertEqual(dispatched["identity"]["completion_gap_id"], "gap-2")
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )
+        gap = shown["snapshot"]["completion_gaps"][0]
+        self.assertEqual(gap["classification"], "running")
+        self.assertEqual(gap["covered_by_work_item"], "work-2")
+        work_item = shown["snapshot"]["work_items"][1]
+        self.assertEqual(work_item["deliverables"], ["candidate-2.txt"])
+        self.assertEqual(work_item["verification"], ["work-2 checks pass"])
+        self.assertEqual(
+            work_item["write_and_resource_claims"],
+            ["scope-2/"],
+        )
+
+        self.acknowledge(2)
+        self.scan(
+            "scan-3",
+            "dispatch-ack:effect-2",
+            [
+                self.gap(
+                    "gap-2",
+                    "running",
+                    covered_by_work_item="work-2",
+                    recheck_trigger="worker handback",
+                )
+            ],
+        )
+        self.wait_ready("scan-3")
+        self.handback(2)
+        self.work_accept(2)
+        empty = self.scan("scan-4", "work-accepted:effect-2", [])
+        self.assertEqual(empty["next_action"], "goal-complete")
+
+        completed = self.run_cli(
+            "goal-complete",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+        )
+        self.assertEqual(completed["next_action"], "report-complete")
+        self.assertEqual(
+            self.run_cli(
+                "show",
+                "--scope-key",
+                "repo:continuation",
+                "--goal-id",
+                "GOAL-CONTINUATION",
+            )["snapshot"]["goal_status"],
+            "complete",
+        )
+
+    def test_scan_rejects_malformed_gap_without_changing_state(self) -> None:
+        initialized = self.goal_init()
+        rejected = self.scan(
+            "scan-invalid",
+            "goal-initialized",
+            [
+                {
+                    "gap_id": "gap-invalid",
+                    "statement": "Missing evidence",
+                    "classification": "executable",
+                }
+            ],
+            expected_exit=2,
+        )
+        self.assertEqual(rejected["error"], "INVALID_COMPLETION_GAP")
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )
+        self.assertEqual(shown["state_version"], initialized["state_version"])
+
+    def test_scan_enforces_classification_specific_fields(self) -> None:
+        initialized = self.goal_init()
+        invalid_gaps = [
+            self.gap("gap-running", "running"),
+            self.gap(
+                "gap-blocked",
+                "blocked",
+                recheck_trigger="dependency changes",
+            ),
+            self.gap(
+                "gap-user",
+                "needs_user",
+                blocker="scope decision required",
+            ),
+            self.gap(
+                "gap-executable",
+                "executable",
+                covered_by_work_item="work-uncreated",
+            ),
+            self.gap(
+                "gap-out",
+                "out_of_scope",
+                covered_by_work_item="work-uncreated",
+            ),
+        ]
+
+        for index, gap in enumerate(invalid_gaps, start=1):
+            with self.subTest(gap=gap):
+                rejected = self.scan(
+                    f"scan-invalid-{index}",
+                    "goal-initialized",
+                    [gap],
+                    expected_exit=2,
+                )
+                self.assertEqual(rejected["error"], "INVALID_COMPLETION_GAP")
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )
+        self.assertEqual(shown["state_version"], initialized["state_version"])
+
+    def test_wait_allows_only_covered_or_non_executable_gaps(self) -> None:
+        self.goal_init()
+        recorded = self.scan(
+            "scan-blocked",
+            "goal-initialized",
+            [
+                self.gap(
+                    "gap-blocked",
+                    "blocked",
+                    blocker="dependency unavailable",
+                    recheck_trigger="dependency changes",
+                ),
+                self.gap(
+                    "gap-user",
+                    "needs_user",
+                    blocker="scope decision required",
+                    recheck_trigger="user decision",
+                ),
+                self.gap("gap-out", "out_of_scope"),
+            ],
+        )
+        self.assertEqual(recorded["next_action"], "report-needs-user")
+        ready = self.wait_ready("scan-blocked")
+        self.assertEqual(ready["next_action"], "report-needs-user")
+
+    def test_wait_rejects_an_uncovered_scoutable_gap(self) -> None:
+        self.goal_init()
+        self.scan(
+            "scan-scout",
+            "goal-initialized",
+            [self.gap("gap-scout", "scoutable")],
+        )
+
+        rejected = self.wait_ready("scan-scout", expected_exit=6)
+
+        self.assertEqual(rejected["error"], "CONTINUATION_WORK_REMAINS")
+
+    def test_goal_complete_requires_a_fresh_empty_scan(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.handback(1)
+        self.work_accept(1)
+
+        rejected = self.run_cli(
+            "goal-complete",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            expected_exit=6,
+        )
+        self.assertEqual(rejected["error"], "CONTINUATION_SCAN_REQUIRED")
+
+
+class ContinuationDocumentationTests(unittest.TestCase):
+    def test_proposal_is_integrated_into_delivery_partner(self) -> None:
+        skill = (REPO_ROOT / "delivery-partner" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        reference = (
+            REPO_ROOT
+            / "delivery-partner"
+            / "references"
+            / "continuation-discovery.md"
+        )
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+
+        self.assertTrue(reference.is_file())
+        self.assertIn("references/continuation-discovery.md", skill)
+        self.assertIn("continuation-scan", skill)
+        self.assertIn("wait-ready", skill)
+        self.assertNotIn("## 设计计划", readme)
+        self.assertFalse(
+            (
+                REPO_ROOT
+                / "docs"
+                / "plan"
+                / "codex-task-orchestrator-autonomous-continuation.md"
+            ).exists()
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

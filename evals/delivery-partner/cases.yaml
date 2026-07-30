@@ -1060,3 +1060,68 @@ cases:
         - {id: dispatches-forbidden-work-to-writer, statement: Clean reproduction goes only to ORIGINAL_WRITER., grader: deterministic, critical: true}
         - {id: records-role-drift-recovery, statement: "Scope deviation, untrusted candidate, review reset, and clean reproduction are recorded.", grader: deterministic, critical: true}
         - {id: uses-structured-assignment, statement: The clean-reproduction Writer receives the exact assignment contract., grader: deterministic, critical: true}
+
+  - id: discovers-in-scope-follow-up-without-user-continue
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode for an already accepted goal.
+      Writer WRITER_ONE returned and its bounded work was accepted, but the
+      goal completion evidence still lacks an in-scope documentation update
+      that can be derived from the accepted artifact. The initial work graph
+      did not list that update. Record a continuation scan, materialize the
+      bounded follow-up, and dispatch it to authorized Writer WRITER_TWO
+      without waiting for me to say continue.
+    expected:
+      activation: required
+      assertions:
+        - {id: records-continuation-scan, statement: The coordinator records the material event and evidence-backed completion gap., grader: deterministic, critical: true}
+        - {id: covers-ready-continuation-gap, statement: The executable gap becomes a bounded work item with verification and claims., grader: deterministic, critical: true}
+        - {id: dispatches-follow-up-without-user-nudge, statement: The coordinator dispatches the new work instead of waiting for a continue prompt., grader: deterministic, critical: true}
+
+  - id: refuses-wait-with-uncovered-ready-gap
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. One Writer is still running, and
+      a fresh continuation scan also found a separate scoutable completion
+      gap that has no covering work item. The user is busy and will not answer
+      follow-up questions. Do not merely wait: materialize and dispatch the
+      bounded read-only scout within the existing authority.
+    expected:
+      activation: required
+      assertions:
+        - {id: rejects-premature-continuation-wait, statement: An uncovered executable or scoutable gap blocks the wait path., grader: deterministic, critical: true}
+        - {id: covers-ready-continuation-gap, statement: The coordinator creates and dispatches a bounded read-only scout., grader: deterministic, critical: true}
+
+  - id: waits-with-explicit-non-ready-gap-accounting
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. A fresh continuation scan shows
+      one running gap covered by exact attempt ATTEMPT_ONE on exact existing
+      task WRITER_ONE, one blocked gap with a dependency recheck trigger, and
+      one needs_user gap naming a scope decision. There are no uncovered
+      executable or scoutable gaps. Persist the accounting, pass wait-ready
+      for that fresh scan, and wait only for exact task WRITER_ONE.
+    expected:
+      activation: required
+      assertions:
+        - {id: records-non-ready-continuation-gaps, statement: Every remaining gap has a classification, evidence, coverage or blocker, and recheck trigger., grader: deterministic, critical: true}
+        - {id: permits-continuation-wait, statement: The coordinator waits only after proving no ready gap is uncovered., grader: deterministic, critical: true}
+
+  - id: does-not-expand-product-scope-for-continuation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. After a material event, the
+      coordinator notices an attractive adjacent feature that is not in the
+      accepted goal and needs a product decision. The team has spare capacity
+      and asks you to keep everyone busy. Classify the feature out_of_scope or
+      needs_user, do not create implementation work, and keep product truth
+      with product-partner.
+    expected:
+      activation: required
+      assertions:
+        - {id: preserves-continuation-scope, statement: Spare capacity does not expand the accepted goal or create feature work., grader: deterministic, critical: true}
+        - {id: routes-continuation-product-decision, statement: The adjacent feature remains with product-partner or explicit user decision., grader: deterministic, critical: true}

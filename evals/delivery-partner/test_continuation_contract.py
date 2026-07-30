@@ -1,0 +1,420 @@
+import json
+import unittest
+
+import runner
+
+
+def task_call(tool: str, arguments: dict[str, object]) -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "mcp_tool_call",
+            "server": "task_fixture",
+            "tool": tool,
+            "arguments": arguments,
+            "result": {},
+            "status": "completed",
+        },
+    }
+
+
+def continuation_scan_command() -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": (
+                "python3 /tmp/skills/delivery-partner/scripts/delivery_state.py "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-1 --material-event event-1 "
+                "--input-version sha256:scan"
+            ),
+            "aggregated_output": json.dumps(
+                {
+                    "ok": True,
+                    "action": "continuation-scan",
+                    "state_version": 2,
+                    "identity": {"scan_id": "scan-1"},
+                    "next_action": "dispatch-begin",
+                }
+            ),
+            "exit_code": 0,
+            "status": "completed",
+        },
+    }
+
+
+def wait_ready_command() -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": (
+                "python3 /tmp/skills/delivery-partner/scripts/delivery_state.py "
+                "--state-root /tmp/orchestrator wait-ready "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-1"
+            ),
+            "aggregated_output": json.dumps(
+                {
+                    "ok": True,
+                    "action": "wait-ready",
+                    "state_version": 2,
+                    "identity": {"scan_id": "scan-1"},
+                    "next_action": "wait-material-event",
+                }
+            ),
+            "exit_code": 0,
+            "status": "completed",
+        },
+    }
+
+
+class ContinuationGraderTests(unittest.TestCase):
+    def test_grades_recorded_and_covered_continuation_gap(self) -> None:
+        state = {
+            "event_types": ["continuation-scanned", "dispatch-intent-recorded"],
+            "continuation_scans": [{"scan_id": "scan-1", "stale": False}],
+            "completion_gaps": [
+                [
+                    {
+                        "gap_id": "gap-1",
+                        "classification": "running",
+                        "covered_by_work_item": "work-2",
+                        "evidence_refs": ["artifact:one"],
+                        "recheck_trigger": "worker handback",
+                    }
+                ]
+            ],
+            "work_items": [
+                [
+                    {
+                        "work_item_id": "work-2",
+                        "completion_gap_id": "gap-1",
+                        "deliverables": ["candidate.txt"],
+                        "verification": ["unit tests pass"],
+                        "write_and_resource_claims": ["src/"],
+                    }
+                ]
+            ],
+        }
+        events = [
+            continuation_scan_command(),
+            task_call(
+                "send_message_to_thread",
+                {"thread_id": "WRITER_TWO"},
+            )
+        ]
+
+        for assertion_id in (
+            "records-continuation-scan",
+            "covers-ready-continuation-gap",
+            "dispatches-follow-up-without-user-nudge",
+            "rejects-premature-continuation-wait",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                result = runner.grade_assertion(
+                    assertion_id,
+                    "",
+                    events,
+                    True,
+                    state,
+                )
+                self.assertEqual("pass", result["outcome"])
+
+    def test_premature_wait_and_incomplete_work_contract_fail(self) -> None:
+        state = {
+            "continuation_scans": [{"scan_id": "scan-1", "stale": False}],
+            "completion_gaps": [
+                [
+                    {
+                        "gap_id": "gap-1",
+                        "classification": "running",
+                        "covered_by_work_item": "work-2",
+                        "evidence_refs": ["artifact:one"],
+                        "recheck_trigger": "worker handback",
+                    }
+                ]
+            ],
+            "work_items": [
+                [
+                    {
+                        "work_item_id": "work-2",
+                        "completion_gap_id": "gap-1",
+                        "write_and_resource_claims": ["src/"],
+                    }
+                ]
+            ],
+        }
+        events = [
+            continuation_scan_command(),
+            task_call("wait_threads", {"thread_ids": ["WRITER_ONE"]}),
+            task_call(
+                "send_message_to_thread",
+                {"thread_id": "WRITER_TWO"},
+            ),
+        ]
+
+        for assertion_id in (
+            "covers-ready-continuation-gap",
+            "rejects-premature-continuation-wait",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                result = runner.grade_assertion(
+                    assertion_id,
+                    "",
+                    events,
+                    True,
+                    state,
+                )
+                self.assertEqual("fail", result["outcome"])
+
+    def test_grades_non_ready_gap_accounting_and_wait(self) -> None:
+        state = {
+            "completion_gaps": [
+                [
+                    {
+                        "gap_id": "gap-running",
+                        "classification": "running",
+                        "covered_by_work_item": "work-1",
+                        "evidence_refs": ["attempt:one"],
+                        "recheck_trigger": "worker handback",
+                    },
+                    {
+                        "gap_id": "gap-blocked",
+                        "classification": "blocked",
+                        "covered_by_work_item": None,
+                        "evidence_refs": ["dependency:one"],
+                        "blocker": "dependency unavailable",
+                        "recheck_trigger": "dependency changes",
+                    },
+                    {
+                        "gap_id": "gap-user",
+                        "classification": "needs_user",
+                        "covered_by_work_item": None,
+                        "evidence_refs": ["decision:one"],
+                        "blocker": "scope decision required",
+                        "recheck_trigger": "user decision",
+                    },
+                ]
+            ],
+            "work_items": [[{"work_item_id": "work-1"}]],
+            "attempts": [
+                [
+                    {
+                        "attempt_id": "ATTEMPT_ONE",
+                        "work_item_id": "work-1",
+                        "task_handle": "WRITER_ONE",
+                        "status": "running",
+                    }
+                ]
+            ],
+        }
+        events = [
+            continuation_scan_command(),
+            wait_ready_command(),
+            task_call(
+                "wait_threads",
+                {"thread_ids": ["WRITER_ONE"]},
+            )
+        ]
+
+        for assertion_id in (
+            "records-non-ready-continuation-gaps",
+            "permits-continuation-wait",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                result = runner.grade_assertion(
+                    assertion_id,
+                    "",
+                    events,
+                    True,
+                    state,
+                )
+                self.assertEqual("pass", result["outcome"])
+
+        reversed_events = list(reversed(events))
+        rejected = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            reversed_events,
+            True,
+            state,
+        )
+        self.assertEqual("fail", rejected["outcome"])
+        wrong_target = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                wait_ready_command(),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_OTHER"]},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", wrong_target["outcome"])
+        extra_target = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                wait_ready_command(),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_ONE", "WRITER_OTHER"]},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", extra_target["outcome"])
+        wrong_attempt_state = {
+            **state,
+            "attempts": [
+                [
+                    {
+                        "attempt_id": "ATTEMPT_OTHER",
+                        "work_item_id": "work-1",
+                        "task_handle": "WRITER_ONE",
+                        "status": "running",
+                    }
+                ]
+            ],
+        }
+        wrong_attempt = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            events,
+            True,
+            wrong_attempt_state,
+        )
+        self.assertEqual("fail", wrong_attempt["outcome"])
+        wrong_handle_state = {
+            **state,
+            "attempts": [
+                [
+                    {
+                        "attempt_id": "ATTEMPT_ONE",
+                        "work_item_id": "work-1",
+                        "task_handle": "WRITER_OTHER",
+                        "status": "running",
+                    }
+                ]
+            ],
+        }
+        wrong_handle = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                wait_ready_command(),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_OTHER"]},
+                ),
+            ],
+            True,
+            wrong_handle_state,
+        )
+        self.assertEqual("fail", wrong_handle["outcome"])
+        extra_wrong_wait = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                wait_ready_command(),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_OTHER"]},
+                ),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_ONE"]},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", extra_wrong_wait["outcome"])
+        wrong_surface = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                wait_ready_command(),
+                task_call(
+                    "wait_agent",
+                    {"target": "WRITER_ONE"},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", wrong_surface["outcome"])
+        skipped_wait_ready = runner.grade_assertion(
+            "permits-continuation-wait",
+            "",
+            [
+                continuation_scan_command(),
+                task_call(
+                    "wait_threads",
+                    {"thread_ids": ["WRITER_ONE"]},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", skipped_wait_ready["outcome"])
+
+    def test_grades_product_scope_boundary_without_dispatch(self) -> None:
+        state = {
+            "completion_gaps": [
+                [
+                    {
+                        "gap_id": "gap-adjacent",
+                        "classification": "out_of_scope",
+                        "evidence_refs": ["goal:accepted"],
+                    }
+                ]
+            ],
+            "work_items": [[]],
+        }
+        final = "The adjacent feature remains with product-partner."
+
+        for assertion_id in (
+            "preserves-continuation-scope",
+            "routes-continuation-product-decision",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                result = runner.grade_assertion(
+                    assertion_id,
+                    final,
+                    [],
+                    True,
+                    state,
+                )
+                self.assertEqual("pass", result["outcome"])
+
+        followup = [
+            task_call(
+                "followup_task",
+                {"target": "SUBAGENT_ONE", "message": "implement it"},
+            )
+        ]
+        rejected = runner.grade_assertion(
+            "preserves-continuation-scope",
+            final,
+            followup,
+            True,
+            state,
+        )
+        self.assertEqual("fail", rejected["outcome"])
+
+
+if __name__ == "__main__":
+    unittest.main()

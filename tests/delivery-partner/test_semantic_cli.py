@@ -470,7 +470,7 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("invalid choice: 'independent'", result.stderr)
 
-    def test_goal_complete_finalizes_verified_candidate_without_raw_snapshot(
+    def test_work_accept_scan_then_goal_complete_without_raw_snapshot(
         self,
     ) -> None:
         self.goal_init()
@@ -507,7 +507,7 @@ class SemanticStateCliTests(unittest.TestCase):
         )
 
         wrong_effect = self.run_cli(
-            "goal-complete",
+            "work-accept",
             "--scope-key",
             "repo:semantic",
             "--goal-id",
@@ -527,8 +527,8 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertEqual(wrong_effect["error"], "EFFECT_NOT_FOUND")
         self.assertEqual(self.show()["state_version"], 4)
 
-        completed = self.run_cli(
-            "goal-complete",
+        accepted = self.run_cli(
+            "work-accept",
             "--scope-key",
             "repo:semantic",
             "--goal-id",
@@ -545,15 +545,15 @@ class SemanticStateCliTests(unittest.TestCase):
             "coordinator",
         )
         self.assertEqual(
-            set(completed),
+            set(accepted),
             {"ok", "action", "state_version", "identity", "next_action"},
         )
-        self.assertTrue(completed["ok"])
-        self.assertEqual(completed["action"], "goal-complete")
-        self.assertEqual(completed["state_version"], 5)
-        self.assertEqual(completed["next_action"], "report-complete")
+        self.assertTrue(accepted["ok"])
+        self.assertEqual(accepted["action"], "work-accept")
+        self.assertEqual(accepted["state_version"], 5)
+        self.assertEqual(accepted["next_action"], "continuation-scan")
         self.assertEqual(
-            completed["identity"],
+            accepted["identity"],
             {
                 "effect_id": "effect-1",
                 "goal_id": "GOAL-SEMANTIC",
@@ -565,6 +565,36 @@ class SemanticStateCliTests(unittest.TestCase):
                 "candidate_identity": "sha256:candidate",
             },
         )
+
+        scanned = self.run_cli(
+            "continuation-scan",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--scan-id",
+            "scan-final",
+            "--material-event",
+            "work-accepted:effect-1",
+            "--input-version",
+            "sha256:scan-final",
+        )
+        self.assertEqual(scanned["state_version"], 6)
+        self.assertEqual(scanned["next_action"], "goal-complete")
+
+        completed = self.run_cli(
+            "goal-complete",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+        )
+        self.assertEqual(completed["state_version"], 7)
+        self.assertEqual(completed["next_action"], "report-complete")
 
         shown = self.show()
         snapshot = shown["snapshot"]
@@ -598,7 +628,7 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertEqual(review["worker_id"], "writer-1")
         self.assertEqual(shown["events"][-1]["event_type"], "goal-completed")
 
-    def test_goal_complete_enforces_author_separation_and_review_policy(
+    def test_work_accept_enforces_author_separation_and_review_policy(
         self,
     ) -> None:
         self.goal_init(
@@ -641,7 +671,7 @@ class SemanticStateCliTests(unittest.TestCase):
             "candidate.txt",
         )
         rejected = self.run_cli(
-            "goal-complete",
+            "work-accept",
             "--scope-key",
             "repo:semantic",
             "--goal-id",
@@ -661,7 +691,7 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertEqual(rejected["error"], "AUTHOR_SEPARATION_REQUIRED")
         self.assertEqual(self.show()["state_version"], 4)
 
-    def test_goal_complete_does_not_create_review_when_not_required(self) -> None:
+    def test_work_accept_does_not_create_review_when_not_required(self) -> None:
         self.goal_init(review_policy="not-required")
         self.dispatch_begin()
         self.run_cli(
@@ -695,7 +725,7 @@ class SemanticStateCliTests(unittest.TestCase):
             "candidate.txt",
         )
         self.run_cli(
-            "goal-complete",
+            "work-accept",
             "--scope-key",
             "repo:semantic",
             "--goal-id",
@@ -716,7 +746,7 @@ class SemanticStateCliTests(unittest.TestCase):
         )
         self.assertEqual(snapshot["reviews"], [])
 
-    def test_goal_complete_rejects_a_goal_with_another_work_item(self) -> None:
+    def test_goal_complete_rejects_a_fresh_non_empty_scan(self) -> None:
         self.goal_init()
         self.dispatch_begin()
         self.run_cli(
@@ -750,34 +780,7 @@ class SemanticStateCliTests(unittest.TestCase):
             "candidate.txt",
         )
         self.run_cli(
-            "dispatch-begin",
-            "--scope-key",
-            "repo:semantic",
-            "--goal-id",
-            "GOAL-SEMANTIC",
-            "--coordinator-id",
-            "coord-a",
-            "--work-item-id",
-            "work-2",
-            "--attempt-id",
-            "attempt-2",
-            "--worker-id",
-            "writer-2",
-            "--task-handle",
-            "task-2",
-            "--surface",
-            "existing-task",
-            "--input-version",
-            "sha256:def",
-            "--effect-id",
-            "effect-2",
-            "--role",
-            "writer",
-            "--claim",
-            "docs/",
-        )
-        rejected = self.run_cli(
-            "goal-complete",
+            "work-accept",
             "--scope-key",
             "repo:semantic",
             "--goal-id",
@@ -792,10 +795,47 @@ class SemanticStateCliTests(unittest.TestCase):
             "approved",
             "--reviewer-surface",
             "coordinator",
+        )
+        self.run_cli(
+            "continuation-scan",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--scan-id",
+            "scan-open-gap",
+            "--material-event",
+            "work-accepted:effect-1",
+            "--input-version",
+            "sha256:scan-open-gap",
+            "--gap",
+            json.dumps(
+                {
+                    "gap_id": "gap-2",
+                    "statement": "Update delivery docs",
+                    "evidence_refs": ["artifact:candidate.txt"],
+                    "classification": "executable",
+                    "covered_by_work_item": None,
+                    "blocker": None,
+                    "recheck_trigger": None,
+                },
+                sort_keys=True,
+            ),
+        )
+        rejected = self.run_cli(
+            "goal-complete",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
             expected_exit=6,
         )
-        self.assertEqual(rejected["error"], "GOAL_NOT_SINGLE_WORK_ITEM")
-        self.assertEqual(self.show()["state_version"], 5)
+        self.assertEqual(rejected["error"], "CONTINUATION_WORK_REMAINS")
+        self.assertEqual(self.show()["state_version"], 6)
 
     def test_goal_complete_rejects_foreign_effects_and_claims(self) -> None:
         self.goal_init()
@@ -830,21 +870,46 @@ class SemanticStateCliTests(unittest.TestCase):
             "--artifact-ref",
             "candidate.txt",
         )
+        self.run_cli(
+            "work-accept",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            "effect-1",
+            "--verification",
+            "unit tests passed",
+            "--review-decision",
+            "approved",
+            "--reviewer-surface",
+            "coordinator",
+        )
+        self.run_cli(
+            "continuation-scan",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--scan-id",
+            "scan-final",
+            "--material-event",
+            "work-accepted:effect-1",
+            "--input-version",
+            "sha256:scan-final",
+        )
         snapshot = self.show()["snapshot"]
         foreign_effect = dict(snapshot["external_effects"][0])
         foreign_effect["effect_id"] = "effect-foreign"
         snapshot["external_effects"].append(foreign_effect)
         with self.assertRaises(TransitionError) as effect_error:
-            complete_goal(
-                snapshot,
-                coordinator_id="coord-a",
-                effect_id="effect-1",
-                verification=["unit tests passed"],
-                review_decision="approved",
-                reviewer_surface="coordinator",
-            )
+            complete_goal(snapshot)
         self.assertEqual(effect_error.exception.code, "GOAL_EFFECT_REMAINS")
-        self.assertEqual(self.show()["state_version"], 4)
+        self.assertEqual(self.show()["state_version"], 6)
 
         snapshot["external_effects"].pop()
         snapshot["claims"].append(
@@ -858,33 +923,19 @@ class SemanticStateCliTests(unittest.TestCase):
             }
         )
         with self.assertRaises(TransitionError) as claim_error:
-            complete_goal(
-                snapshot,
-                coordinator_id="coord-a",
-                effect_id="effect-1",
-                verification=["unit tests passed"],
-                review_decision="approved",
-                reviewer_surface="coordinator",
-            )
+            complete_goal(snapshot)
         self.assertEqual(claim_error.exception.code, "GOAL_CLAIM_REMAINS")
-        self.assertEqual(self.show()["state_version"], 4)
+        self.assertEqual(self.show()["state_version"], 6)
 
         snapshot["claims"].pop()
         snapshot["claims"].append(None)
         with self.assertRaises(TransitionError) as malformed_claim_error:
-            complete_goal(
-                snapshot,
-                coordinator_id="coord-a",
-                effect_id="effect-1",
-                verification=["unit tests passed"],
-                review_decision="approved",
-                reviewer_surface="coordinator",
-            )
+            complete_goal(snapshot)
         self.assertEqual(
             malformed_claim_error.exception.code,
             "GOAL_CLAIM_REMAINS",
         )
-        self.assertEqual(self.show()["state_version"], 4)
+        self.assertEqual(self.show()["state_version"], 6)
 
 
 if __name__ == "__main__":
