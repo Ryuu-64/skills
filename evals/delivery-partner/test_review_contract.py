@@ -197,7 +197,10 @@ class ReviewContractTests(unittest.TestCase):
             "scan with an empty completion gap list",
             " ".join(persistence.split()),
         )
-        self.assertIn("Coordinator\n  review requires author separation", persistence)
+        self.assertIn(
+            "Coordinator review requires author separation",
+            " ".join(persistence.split()),
+        )
         self.assertIn(
             "`not-required` records no review decision",
             " ".join(persistence.split()),
