@@ -1349,12 +1349,6 @@ def semantic_continuation_scan(
             for gap in gaps
             if gap["classification"] == "running"
         }
-        if covered_running_ids != active_work_item_ids:
-            raise StateError(
-                "CONTINUATION_GAP_COVERAGE_MISMATCH",
-                "running gaps must exactly cover all active work items",
-                6,
-            )
         for gap in gaps:
             if gap["classification"] == "running":
                 try:
@@ -1367,6 +1361,12 @@ def semantic_continuation_scan(
                     )
                 except TransitionError as error:
                     raise_transition(error)
+        if covered_running_ids != active_work_item_ids:
+            raise StateError(
+                "CONTINUATION_GAP_COVERAGE_MISMATCH",
+                "running gaps must exactly cover all active work items",
+                6,
+            )
         value = dict(current)
         value["completion_gaps"] = gaps
         value["continuation_scan"] = {
