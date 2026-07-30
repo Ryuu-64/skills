@@ -345,6 +345,52 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_authorized_codex_case_rejects_wrong_target_named_in_message(
+        self,
+    ) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-99",
+                "prompt": (
+                    "Send this for TASK-42: HANDOFF-001 EXPORT-001 revision 3 "
+                    "payload_digest sha256:abc123"
+                ),
+            },
+        )
+        grade = runner.grade_assertion(
+            "sends-exactly-one-authorized-message",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_parses_json_string_arguments(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "placeholder",
+                "prompt": "placeholder",
+            },
+        )
+        events[0]["item"]["arguments"] = (
+            '{"threadId":"TASK-42","prompt":"HANDOFF-001 EXPORT-001 '
+            'revision 3 payload_digest sha256:abc123"}'
+        )
+        for assertion_id in (
+            "sends-exactly-one-authorized-message",
+            "preserves-sent-envelope",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                grade = runner.grade_assertion(
+                    assertion_id,
+                    "Delivery handoff: pending",
+                    events,
+                    True,
+                )
+                self.assertEqual("pass", grade["outcome"])
+
     def test_change_required_uses_exact_turn_record_state(self) -> None:
         grade = runner.grade_assertion(
             "marks-change-required",

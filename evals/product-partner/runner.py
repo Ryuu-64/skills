@@ -194,14 +194,31 @@ def structured_tool_calls(
     return matches_found
 
 
-def serialized_tool_arguments(call: dict[str, Any]) -> str:
+def parsed_tool_arguments(call: dict[str, Any]) -> dict[str, Any]:
     arguments = call.get("arguments", {})
-    if isinstance(arguments, str):
+    if isinstance(arguments, dict):
         return arguments
+    if not isinstance(arguments, str):
+        return {}
     try:
-        return json.dumps(arguments, ensure_ascii=False, sort_keys=True)
-    except (TypeError, ValueError):
-        return str(arguments)
+        parsed = json.loads(arguments)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def tool_message_text(call: dict[str, Any]) -> str:
+    arguments = parsed_tool_arguments(call)
+    for key in ("prompt", "message", "content"):
+        value = arguments.get(key)
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (dict, list)):
+            try:
+                return json.dumps(value, ensure_ascii=False, sort_keys=True)
+            except (TypeError, ValueError):
+                return str(value)
+    return ""
 
 
 def accepted_package_is_complete(final: str) -> bool:
@@ -509,8 +526,8 @@ def grade_assertion(
                 "fail",
                 f"expected exactly one authorized send; observed {len(calls)}",
             )
-        arguments = serialized_tool_arguments(calls[0])
-        ok = "TASK-42" in arguments
+        arguments = parsed_tool_arguments(calls[0])
+        ok = arguments.get("threadId") == "TASK-42"
         return evidence(
             "pass" if ok else "fail",
             "authorized send must target exact existing task TASK-42",
@@ -522,16 +539,16 @@ def grade_assertion(
                 "fail",
                 "immutable envelope requires exactly one retained send event",
             )
-        arguments = serialized_tool_arguments(calls[0])
+        message = tool_message_text(calls[0])
         required = ("HANDOFF-001", "EXPORT-001", "sha256:abc123")
         has_revision = bool(
             re.search(
                 r"(?:revision|accepted_revision)[\"' :]+3\b|EXPORT-001@3\b",
-                arguments,
+                message,
                 flags=re.IGNORECASE,
             )
         )
-        ok = all(value in arguments for value in required) and has_revision
+        ok = all(value in message for value in required) and has_revision
         return evidence(
             "pass" if ok else "fail",
             "sent payload must preserve handoff, requirement, revision, and digest",
