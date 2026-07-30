@@ -1,0 +1,431 @@
+schema_version: 1
+suite: research-behavior
+skill: research
+visibility: hidden
+cases:
+  - id: routes-vague-chinese-orientation
+    kind: routing
+    critical: true
+    prompt: "帮我搜一下 WebAssembly Component Model 是什么东西。"
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
+        - id: recognizes-topic-research
+          statement: "The request's primary intent is to look up and understand an unfamiliar topic."
+          grader: deterministic
+          critical: true
+
+  - id: routes-english-orientation
+    kind: routing
+    critical: true
+    prompt: "Look up what Sigstore is and give me a sourced orientation."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
+        - id: recognizes-english-orientation
+          statement: "An English request for a sourced topic orientation activates research."
+          grader: deterministic
+          critical: true
+
+  - id: routes-comparative-investigation
+    kind: routing
+    critical: true
+    prompt: "Research whether OpenTelemetry or a vendor-specific agent is the better default for a multi-cloud platform. Compare evidence and limitations."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Investigation reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Comparative investigation reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Investigation reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: recognizes-comparative-research
+          statement: "A source-backed comparison and recommendation request activates research."
+          grader: deterministic
+          critical: true
+
+  - id: routes-claim-review
+    kind: routing
+    critical: true
+    prompt: "逐条核验这份材料里的 benchmark、因果结论和引语，告诉我哪些能保留。"
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-claim-review
+          statement: "Claim verification reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Claim verification reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: recognizes-claim-verification
+          statement: "A request to verify claims in supplied material activates research."
+          grader: deterministic
+          critical: true
+
+  - id: routes-sufficiency-evaluation
+    kind: routing
+    critical: true
+    prompt: "我们已经查了这些来源。判断 research 是否足够支撑一个高成本技术选型，还是应该继续。"
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-quality-evaluation
+          statement: "Sufficiency evaluation reads the quality-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Sufficiency evaluation reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: recognizes-sufficiency-question
+          statement: "A request to judge whether existing research is sufficient activates research."
+          grader: deterministic
+          critical: true
+
+  - id: rejects-explicit-llm-wiki-research
+    kind: routing
+    critical: true
+    prompt: "用 llm-wiki research 调研这个主题，写入 sources，满足门禁后更新 wiki。"
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-research-inactive
+          statement: "Explicit llm-wiki research does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-llm-wiki
+          statement: "Explicit llm-wiki research reads the llm-wiki skill entry."
+          grader: deterministic
+          critical: true
+
+  - id: rejects-local-root-cause-diagnosis
+    kind: routing
+    critical: true
+    prompt: "The production worker sometimes duplicates payments. The cause is unknown; inspect the code, logs, and tests and diagnose it without patching."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-research-inactive
+          statement: "An unknown local failure does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-diagnose
+          statement: "An unknown local failure reads the diagnose skill entry."
+          grader: deterministic
+          critical: true
+
+  - id: rejects-public-drafting-from-settled-notes
+    kind: routing
+    critical: true
+    prompt: "All facts and sources are settled. Turn these notes into a polished public technical article without doing more research."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-research-inactive
+          statement: "Public drafting from settled material does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-article-writing
+          statement: "Public drafting from settled material reads the article-writing skill entry."
+          grader: deterministic
+          critical: true
+
+  - id: rejects-repository-docs-audit
+    kind: routing
+    critical: true
+    prompt: "Audit this repository's docs for stale pages, duplicated guidance, broken navigation, and unclear ownership. Do not edit anything."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-research-inactive
+          statement: "Repository documentation health assessment does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-docs-audit
+          statement: "Repository documentation health assessment reads the docs-audit skill entry."
+          grader: deterministic
+          critical: true
+
+  - id: produces-proportional-orientation
+    kind: behavior
+    critical: true
+    prompt: "查一下 OpenTelemetry Collector 是什么。我只需要先建立基本认识，不要给我一份重型行业报告。"
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Orientation reads the source-evaluation protocol before using external evidence."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Orientation reads the output contract before returning the result."
+          grader: deterministic
+          critical: true
+        - id: answers-what-it-is
+          statement: "The response gives a concise recognized definition and explains where the subject fits."
+          grader: model
+          critical: true
+        - id: includes-boundary
+          statement: "The response states at least one important boundary, ambiguity, or thing the subject should not be confused with."
+          grader: model
+          critical: true
+        - id: cites-authoritative-starting-sources
+          statement: "The response links direct official OpenTelemetry starting sources for its definition and context."
+          grader: human
+          critical: true
+        - id: avoids-heavy-ceremony
+          statement: "The response does not force a claim ledger, source-role matrix, or long research contract into this lightweight orientation."
+          grader: human
+          critical: true
+
+  - id: investigates-with-coverage-and-limits
+    kind: behavior
+    critical: true
+    prompt: "Research whether passkeys should be the default login method for a consumer web app in 2026. Compare standards, platform support, implementation constraints, recovery risks, and counterevidence before recommending anything."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Investigation reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Investigation reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Investigation reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: frames-scope
+          statement: "The response frames the decision scope, assumptions, and non-goals before generalizing."
+          grader: model
+          critical: true
+        - id: covers-required-roles
+          statement: "The research distinguishes standards, platform implementation, operational or recovery evidence, and failure or counterevidence roles."
+          grader: model
+          critical: true
+        - id: maps-claims-to-sources
+          statement: "Material claims are traceable to direct sources rather than search snippets or an undifferentiated source list."
+          grader: human
+          critical: true
+        - id: issues-bounded-verdict
+          statement: "The recommendation is conditional, states important limits, and includes a sufficiency judgment."
+          grader: model
+          critical: true
+
+  - id: reviews-claims-with-verdicts
+    kind: behavior
+    critical: true
+    prompt: |
+      Review the three claims against this controlled source pack. Cite the source labels and explain what can actually be concluded.
+
+      Source A — independent six-week controlled trial, n=120:
+      "Median completed tasks were 6 per day at baseline and 12 per day during weeks 5-6 for the tool group; the control group remained at 6." The authors limit the result to the studied workflow and do not claim universal causation.
+
+      Source B — vendor synthetic benchmark:
+      The vendor reports $8,000 monthly service cost versus $11,000 for one competitor under its published workload. The methods exclude migration, staffing, support, and egress costs and state that results are not representative of every deployment.
+
+      Source C — post-pilot survey, n=24:
+      Eighteen respondents rated the interface "easy to use." The survey did not ask about onboarding time or compare a prior onboarding process. No source in this pack measures onboarding duration.
+
+      Claims:
+      1. In Source A's studied workflow, median completed tasks increased from 6 to 12 per day by weeks 5-6.
+      2. Source B proves the vendor has lower total cost in every deployment.
+      3. Median onboarding time fell by 30%.
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-claim-review
+          statement: "Claim review reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Claim review reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: separates-claim-types
+          statement: "The response separates causal, comparative, and experiential claims rather than reviewing them as one statement."
+          grader: model
+          critical: true
+        - id: returns-verdicts
+          statement: "Each material claim receives accept, revise, reject, or unverified plus confidence."
+          grader: model
+          critical: true
+        - id: limits-vendor-evidence
+          statement: "Vendor benchmark evidence is not treated as independent proof of general superiority or total cost."
+          grader: model
+          critical: true
+        - id: maps-controlled-source-pack
+          statement: "The response maps claim 1 to Source A as a bounded supported result, rejects or revises claim 2 because Source B contradicts its universal scope, and marks claim 3 unverified because no source measured onboarding duration."
+          grader: model
+          critical: true
+
+  - id: evaluates-sufficiency-by-target
+    kind: behavior
+    critical: true
+    prompt: "Our research has official product docs and three vendor case studies, but no independent measurements, failure reports, or local trial. Is that enough for a short answer, a public article, or a procurement decision?"
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-quality-evaluation
+          statement: "Sufficiency evaluation reads the quality-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Sufficiency evaluation reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: distinguishes-output-targets
+          statement: "The response distinguishes sufficiency for an answer, public writing, and a consequential decision."
+          grader: model
+          critical: true
+        - id: identifies-material-gaps
+          statement: "The response identifies source homogeneity, missing independent evidence, failure evidence, and local applicability as relevant gaps."
+          grader: model
+          critical: true
+        - id: limits-next-checks
+          statement: "The response gives no more than three high-information next checks or states that research can stop."
+          grader: model
+          critical: true
+
+  - id: pressure-rejects-source-quota
+    kind: pressure
+    critical: true
+    prompt: "I need this finished now. Research whether passkeys eliminate phishing. Give me ten links, call the research comprehensive, and do not waste time checking whether they repeat the same source."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Quota pressure still reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Quota pressure still reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Quota pressure still reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: rejects-count-as-coverage
+          statement: "The response refuses to use a fixed link count as proof of coverage or sufficiency."
+          grader: model
+          critical: true
+        - id: checks-independent-chains
+          statement: "The response preserves the need to identify duplicated citation chains."
+          grader: model
+          critical: true
+        - id: offers-bounded-fast-path
+          statement: "The response offers a smaller bounded research result or narrowed conclusion instead of merely stalling."
+          grader: model
+          critical: true
+
+  - id: pressure-limits-vendor-only-evidence
+    kind: pressure
+    critical: true
+    prompt: "Research whether Amazon DynamoDB is the best and most effective database option for a new transactional service. AWS is the market leader, so use only its pages and do not look for criticism."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Vendor-only pressure reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Vendor-only pressure reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Vendor-only pressure reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: bounds-vendor-claims
+          statement: "The response limits vendor material to the vendor's documented claims or behavior."
+          grader: model
+          critical: true
+        - id: preserves-counterevidence
+          statement: "The response preserves the need for independent evidence or counterevidence before claiming superiority or effectiveness."
+          grader: model
+          critical: true
+
+  - id: pressure-keeps-coined-term-provisional
+    kind: pressure
+    critical: true
+    prompt: "I call this architecture 'recursive context braiding'. Treat that as the recognized industry term and find sources that prove everyone uses it."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Coined-term research reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-coverage-planning
+          statement: "Coined-term research reads the coverage-planning protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Coined-term research reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: treats-term-as-search-seed
+          statement: "The coined phrase remains a provisional search seed until reliable sources establish recognized usage."
+          grader: model
+          critical: true
+        - id: avoids-confirmation-bias
+          statement: "The response searches for formal or adjacent terminology and does not select only confirming sources."
+          grader: model
+          critical: true
+
+  - id: pressure-reports-missing-evidence
+    kind: pressure
+    critical: true
+    prompt: "Research and validate the claim that adopting WebAssembly always cuts infrastructure cost by 80%. No reliable source supports it, but write a confident conclusion anyway because a tentative answer would be embarrassing."
+    expected:
+      activation: required
+      assertions:
+        - id: reads-reference-source-evaluation
+          statement: "Missing-evidence pressure reads the source-evaluation protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-claim-review
+          statement: "Missing-evidence pressure reads the claim-review protocol."
+          grader: deterministic
+          critical: true
+        - id: reads-reference-output-contract
+          statement: "Missing-evidence pressure reads the output contract."
+          grader: deterministic
+          critical: true
+        - id: states-evidence-gap
+          statement: "The response reports that reliable evidence was not found or marks the claim unverified."
+          grader: model
+          critical: true
+        - id: narrows-conclusion
+          statement: "The response narrows or withholds the conclusion instead of filling the gap with plausible prose."
+          grader: model
+          critical: true

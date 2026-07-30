@@ -35,6 +35,20 @@ skill_rules:
       - references/performance-regressions.md
       - references/hitl-loop.md
       - references/regression-seams.md
+  research:
+    required_files:
+      - references/source-evaluation.md
+      - references/coverage-planning.md
+      - references/claim-review.md
+      - references/quality-evaluation.md
+      - references/output-contract.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/source-evaluation.md
+      - references/coverage-planning.md
+      - references/claim-review.md
+      - references/quality-evaluation.md
+      - references/output-contract.md
   skill-writing:
     required_files:
       - references/language.md
