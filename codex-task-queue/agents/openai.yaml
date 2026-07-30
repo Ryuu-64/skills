@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Task Queue"
+  short_description: "Select one ready goal from a human-owned backlog."
+  default_prompt: "Use $codex-task-queue in plan mode to select at most one approved goal from this exact backlog directory. Do not dispatch it unless I explicitly authorize execute mode."

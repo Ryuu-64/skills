@@ -46,6 +46,8 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "artifacts": [],
         "blockers": [],
         "pending_reconciliation": [],
+        "coordinator_writer_policy": "direct-eligible",
+        "scope_deviations": [],
     }
     value.update(overrides)
     return value
@@ -216,6 +218,8 @@ class StateCliTests(unittest.TestCase):
             "1",
             "--event-type",
             "stale-write",
+            "--event",
+            str(event_path),
             "--snapshot",
             str(updated_path),
             expected_exit=3,
@@ -231,6 +235,48 @@ class StateCliTests(unittest.TestCase):
         )
         self.assertEqual(shown["state_version"], 2)
         self.assertEqual(shown["events"][-1]["event_type"], "blocked")
+
+    def test_checkpoint_requires_event_before_state_transition(self) -> None:
+        self.init_goal()
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--state-root",
+                str(self.state_root),
+                "checkpoint",
+                "--scope-key",
+                "repo:ilease",
+                "--goal-id",
+                "GOAL-1",
+                "--coordinator-id",
+                "coord-a",
+                "--lease-epoch",
+                "1",
+                "--expected-version",
+                "1",
+                "--event-type",
+                "dispatch-intent",
+                "--snapshot",
+                str(self.snapshot_path),
+            ],
+            cwd=REPO_ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--event", result.stderr)
+
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+        )
+        self.assertEqual(shown["state_version"], 1)
+        self.assertEqual(len(shown["events"]), 1)
 
     def test_lease_takeover_fences_previous_coordinator(self) -> None:
         self.init_goal()
@@ -274,6 +320,8 @@ class StateCliTests(unittest.TestCase):
             "1",
             "--event-type",
             "late-write",
+            "--event",
+            str(self.snapshot_path),
             "--snapshot",
             str(self.snapshot_path),
             expected_exit=4,
@@ -334,6 +382,25 @@ class StateCliTests(unittest.TestCase):
             expected_exit=2,
         )
         self.assertEqual(sensitive["error"], "INVALID_SNAPSHOT")
+
+    def test_new_snapshot_requires_explicit_writer_policy(self) -> None:
+        legacy = snapshot()
+        legacy.pop("coordinator_writer_policy")
+        legacy.pop("scope_deviations")
+        path = self.write_snapshot(legacy, "legacy-snapshot.json")
+        result = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(path),
+            expected_exit=2,
+        )
+        self.assertEqual(result["error"], "INVALID_SNAPSHOT")
 
     def test_same_goal_id_is_isolated_by_scope(self) -> None:
         self.init_goal(scope_key="repo:first")
@@ -448,6 +515,15 @@ class StateCliTests(unittest.TestCase):
     def test_existing_v1_database_upgrades_before_normal_work(self) -> None:
         self.init_goal()
         connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        stored = json.loads(
+            connection.execute("SELECT snapshot_json FROM goals").fetchone()[0]
+        )
+        stored.pop("coordinator_writer_policy")
+        stored.pop("scope_deviations")
+        connection.execute(
+            "UPDATE goals SET snapshot_json = ?",
+            (json.dumps(stored),),
+        )
         connection.execute(
             "UPDATE metadata SET value = '1' WHERE key = 'schema_version'"
         )
@@ -464,6 +540,11 @@ class StateCliTests(unittest.TestCase):
         )
         self.assertEqual(shown["state_version"], 1)
         self.assertEqual(shown["events"][0]["event_type"], "goal_initialized")
+        self.assertEqual(
+            shown["snapshot"]["coordinator_writer_policy"],
+            "forbidden",
+        )
+        self.assertEqual(shown["snapshot"]["scope_deviations"], [])
 
         connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
         version = connection.execute(

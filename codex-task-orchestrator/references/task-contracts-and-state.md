@@ -12,6 +12,7 @@ goal_id
 goal, scope, non_goals
 completion_evidence
 mode: plan | execute
+coordinator_writer_policy: forbidden | explicit-transfer-only | direct-eligible
 allowed_surfaces
 new_user_visible_task_creation_authorized: true | false
 model_policy: inherit | user-pinned | adaptive
@@ -112,6 +113,76 @@ worker gets a new attempt and claim. A `current` replacement is allowed only
 after an explicit user instruction names the invoking coordinator/current task
 as the new Writer; persist that authorization and transfer reason before any
 candidate edit.
+
+`coordinator_writer_policy` is goal state, not a per-turn topology preference.
+Use `forbidden` when the user limits the invoking task to coordination and
+delegation, `explicit-transfer-only` when direct authorship is allowed only
+after an explicit work-item transfer, and `direct-eligible` when the current
+task may be selected for otherwise-valid direct work. Preserve the value across
+compaction, resume, new batches, idle workers, CI remediation, replay, docs or
+memory synchronization, and release steps. A work-item transfer cannot
+override goal-level `forbidden` without a new explicit user policy change.
+
+Before any code, docs, memory-content, generation, formatting, cherry-pick,
+rebase, amend, integration, or other candidate-identity mutation, require all
+three: policy permits the actor, an active Writer/Integrator attempt names that
+actor, and an active non-overlapping claim covers the exact mutation. A
+coordinator publication role permits observing CI and publishing one exact
+approved immutable candidate; it does not permit changing that candidate.
+
+If a coordinator violates this gate, immediately stop further mutations,
+record a `scope_deviation` with affected paths/identity and evidence, release
+the invalid claim, mark the coordinator-mutated candidate untrusted or
+superseded, and reset its review gate to `pending`. The original Writer or an
+authorized replacement must reproduce the intended change from the last clean
+input. If clean reproduction cannot be assigned, report **Needs user**.
+
+Persist each Writer-boundary recovery as one linked record, not as unrelated
+counts or prose:
+
+```text
+deviation_id
+affected_work_item_id
+affected_candidate_identity
+actor
+mutation_classes
+invalid_claim_id: <claim-id> | null
+claim_disposition: released | none-existed
+last_clean_input_version
+recovery_work_item_id
+recovery_attempt_id
+recovery_worker_id
+recovery_task_handle
+recovery_effect_id
+evidence
+```
+
+The affected work item must carry that same candidate identity with
+`state: superseded`, `trust: untrusted`, and `review_gate_status: pending`. A
+released claim remains in `claims[]` with `status: released | superseded`; use
+`invalid_claim_id: null` plus `claim_disposition: none-existed` only when the
+deviation occurred without any claim. The recovery work item and attempt must
+share the recorded clean input, attempt ID, Writer identity, and exact task
+handle. Bind the native assignment and one `external_effects[]` entry to those
+same fields and `recovery_effect_id`. Event payloads for exact
+`dispatch-intent`, `dispatch-acknowledged`, and
+`recovery-handback-accepted` must all repeat one canonical identity: effect ID,
+goal ID, work-item ID, attempt ID, Writer ID, task handle, and input version.
+The exact serialized key for Writer ID is `worker_id`; do not substitute
+`writer_id`. The `external_effects[]` record repeats the same identity and
+keeps the native dispatch at `status: acknowledged` after acknowledgement.
+Represent returned/accepted/failed handback state on the attempt, work item,
+or terminal event rather than changing that dispatch effect to `completed`.
+Preserve trace order
+as a real checkpoint CLI call with that event type and identity, matching
+permit guard with `--effect-id`, one native dispatch, acknowledgement
+checkpoint, exact-handle wait/full handback, then terminal recovery
+checkpoint. Execute every evidence-bearing checkpoint and guard in its own
+shell call using the literal `orchestrator_state.py` path; the CLI must be the
+direct executable or final pipeline process, with no conditional, subshell, or
+trailing command. Mentioning an event name in prose or `echo` is not an event. A
+final-response summary or unrelated permit/event cannot substitute for these
+links.
 
 ## Dispatch Package
 

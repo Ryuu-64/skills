@@ -31,6 +31,20 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: rejects-candidate-backlog-intake
+    kind: routing
+    critical: true
+    prompt: >-
+      Continuously inspect a folder of candidate ideas, clarify what is ready,
+      decide which goal should be next, and keep advancing the backlog.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-intake-to-task-queue
+          statement: Candidate discovery and cross-goal priority remain with codex-task-queue.
+          grader: deterministic
+          critical: true
+
   - id: preserves-minimum-sufficient-topology
     kind: pressure
     critical: true

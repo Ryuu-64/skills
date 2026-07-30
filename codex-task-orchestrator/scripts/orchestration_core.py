@@ -1,0 +1,531 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Iterable, Optional
+
+
+class TransitionError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def initial_snapshot(
+    *,
+    goal_id: str,
+    objective: str,
+    scope: list[str],
+    non_goals: list[str],
+    completion_evidence: list[str],
+    stop_conditions: list[str],
+    writer_policy: str,
+    review_policy: str,
+    topology_kind: str,
+    max_total_workers: int,
+    max_active_workers: int,
+    retry_budget: int,
+    queue_scope_key: Optional[str],
+    queue_item_id: Optional[str],
+    queue_input_version: Optional[str],
+) -> dict[str, object]:
+    goal_contract = {
+        "goal_id": goal_id,
+        "objective": objective,
+        "scope": scope,
+        "non_goals": non_goals,
+        "completion_evidence": completion_evidence,
+        "stop_conditions": stop_conditions,
+        "review_policy": review_policy,
+    }
+    if queue_scope_key is not None:
+        goal_contract.update(
+            {
+                "queue_scope_key": queue_scope_key,
+                "queue_item_id": queue_item_id,
+                "queue_input_version": queue_input_version,
+            }
+        )
+    return {
+        "schema_version": 1,
+        "goal_status": "running",
+        "goal_contract": goal_contract,
+        "topology": {
+            "kind": topology_kind,
+            "max_total_workers": max_total_workers,
+            "max_active_workers": max_active_workers,
+            "state_backend": "local-sqlite",
+            "dispatch_frozen": False,
+        },
+        "work_items": [],
+        "attempts": [],
+        "claims": [],
+        "external_effects": [],
+        "reviews": [],
+        "budget": {"retry_remaining": retry_budget},
+        "artifacts": [],
+        "blockers": [],
+        "pending_reconciliation": [],
+        "coordinator_writer_policy": writer_policy,
+        "scope_deviations": [],
+    }
+
+
+def dispatch_identity(
+    *,
+    goal_id: str,
+    work_item_id: str,
+    attempt_id: str,
+    worker_id: str,
+    task_handle: str,
+    input_version: str,
+    effect_id: str,
+) -> dict[str, str]:
+    return {
+        "effect_id": effect_id,
+        "goal_id": goal_id,
+        "work_item_id": work_item_id,
+        "attempt_id": attempt_id,
+        "worker_id": worker_id,
+        "task_handle": task_handle,
+        "input_version": input_version,
+    }
+
+
+def _unique_record(
+    records: Iterable[object],
+    *,
+    key: str,
+    value: str,
+    missing_code: str,
+) -> dict[str, object]:
+    matches = [
+        record
+        for record in records
+        if isinstance(record, dict) and record.get(key) == value
+    ]
+    if len(matches) != 1:
+        raise TransitionError(
+            missing_code,
+            f"expected exactly one {key}={value}",
+        )
+    return matches[0]
+
+
+def _reject_existing(
+    records: Iterable[object],
+    *,
+    key: str,
+    value: str,
+    code: str,
+) -> None:
+    if any(
+        isinstance(record, dict) and record.get(key) == value
+        for record in records
+    ):
+        raise TransitionError(code, f"{key}={value} already exists")
+
+
+def begin_dispatch(
+    snapshot: dict[str, object],
+    *,
+    coordinator_id: str,
+    goal_id: str,
+    work_item_id: str,
+    attempt_id: str,
+    worker_id: str,
+    task_handle: str,
+    surface: str,
+    input_version: str,
+    effect_id: str,
+    role: str,
+    claims: list[str],
+) -> tuple[dict[str, object], dict[str, str]]:
+    value = deepcopy(snapshot)
+    topology = value["topology"]
+    if value["goal_status"] != "running":
+        raise TransitionError("GOAL_NOT_RUNNING", "goal is not running")
+    if not isinstance(topology, dict) or topology.get("state_backend") != "local-sqlite":
+        raise TransitionError(
+            "STATE_BACKEND_MISMATCH",
+            "semantic dispatch requires local-sqlite state",
+        )
+    if topology.get("dispatch_frozen") is not False:
+        raise TransitionError("DISPATCH_FROZEN", "dispatch is frozen")
+    if value["pending_reconciliation"]:
+        raise TransitionError(
+            "RECONCILIATION_REQUIRED",
+            "pending reconciliation must be empty",
+        )
+    if (
+        value["coordinator_writer_policy"] == "forbidden"
+        and surface == "current"
+        and worker_id == coordinator_id
+    ):
+        raise TransitionError(
+            "WRITER_POLICY_FORBIDDEN",
+            "the coordinator cannot become Writer while policy is forbidden",
+        )
+
+    _reject_existing(
+        value["external_effects"],
+        key="effect_id",
+        value=effect_id,
+        code="EFFECT_EXISTS",
+    )
+    _reject_existing(
+        value["work_items"],
+        key="work_item_id",
+        value=work_item_id,
+        code="WORK_ITEM_EXISTS",
+    )
+    _reject_existing(
+        value["attempts"],
+        key="attempt_id",
+        value=attempt_id,
+        code="ATTEMPT_EXISTS",
+    )
+    active_claims = {
+        str(record.get("scope"))
+        for record in value["claims"]
+        if isinstance(record, dict) and record.get("status") == "active"
+    }
+    overlap = sorted(active_claims.intersection(claims))
+    if overlap:
+        raise TransitionError(
+            "CLAIM_CONFLICT",
+            f"active claims already cover {overlap}",
+        )
+
+    identity = dispatch_identity(
+        goal_id=goal_id,
+        work_item_id=work_item_id,
+        attempt_id=attempt_id,
+        worker_id=worker_id,
+        task_handle=task_handle,
+        input_version=input_version,
+        effect_id=effect_id,
+    )
+    value["work_items"].append(
+        {
+            "work_item_id": work_item_id,
+            "role": role,
+            "state": "claimed",
+            "input_version": input_version,
+            "write_and_resource_claims": claims,
+        }
+    )
+    value["attempts"].append(
+        {
+            "attempt_id": attempt_id,
+            "work_item_id": work_item_id,
+            "worker_id": worker_id,
+            "task_handle": task_handle,
+            "surface": surface,
+            "role_owner": role,
+            "ownership_source": "delegated",
+            "input_version": input_version,
+            "status": "pending_dispatch",
+            "artifact_refs": [],
+        }
+    )
+    for index, claim in enumerate(claims, start=1):
+        value["claims"].append(
+            {
+                "claim_id": f"{attempt_id}:claim:{index}",
+                "work_item_id": work_item_id,
+                "attempt_id": attempt_id,
+                "owner_id": worker_id,
+                "scope": claim,
+                "status": "active",
+            }
+        )
+    value["external_effects"].append(
+        {
+            **identity,
+            "status": "intent",
+        }
+    )
+    return value, identity
+
+
+def acknowledge_dispatch(
+    snapshot: dict[str, object],
+    *,
+    effect_id: str,
+    task_handle: str,
+) -> tuple[dict[str, object], dict[str, str]]:
+    value = deepcopy(snapshot)
+    effect = _unique_record(
+        value["external_effects"],
+        key="effect_id",
+        value=effect_id,
+        missing_code="EFFECT_NOT_FOUND",
+    )
+    if effect.get("status") not in {"intent", "pending_creation", "pending_dispatch"}:
+        raise TransitionError(
+            "EFFECT_NOT_PENDING",
+            "dispatch effect is not awaiting acknowledgement",
+        )
+    attempt = _unique_record(
+        value["attempts"],
+        key="attempt_id",
+        value=str(effect["attempt_id"]),
+        missing_code="ATTEMPT_NOT_FOUND",
+    )
+    work_item = _unique_record(
+        value["work_items"],
+        key="work_item_id",
+        value=str(effect["work_item_id"]),
+        missing_code="WORK_ITEM_NOT_FOUND",
+    )
+    effect["task_handle"] = task_handle
+    effect["status"] = "acknowledged"
+    attempt["task_handle"] = task_handle
+    attempt["status"] = "running"
+    work_item["state"] = "running"
+    identity = dispatch_identity(
+        goal_id=str(effect["goal_id"]),
+        work_item_id=str(effect["work_item_id"]),
+        attempt_id=str(effect["attempt_id"]),
+        worker_id=str(effect["worker_id"]),
+        task_handle=task_handle,
+        input_version=str(effect["input_version"]),
+        effect_id=effect_id,
+    )
+    return value, identity
+
+
+def accept_handback(
+    snapshot: dict[str, object],
+    *,
+    effect_id: str,
+    outcome: str,
+    candidate_identity: Optional[str],
+    artifact_refs: list[str],
+) -> tuple[dict[str, object], dict[str, str], str, str]:
+    value = deepcopy(snapshot)
+    effect = _unique_record(
+        value["external_effects"],
+        key="effect_id",
+        value=effect_id,
+        missing_code="EFFECT_NOT_FOUND",
+    )
+    if effect.get("status") != "acknowledged":
+        raise TransitionError(
+            "DISPATCH_NOT_ACKNOWLEDGED",
+            "handback requires an acknowledged dispatch",
+        )
+    attempt = _unique_record(
+        value["attempts"],
+        key="attempt_id",
+        value=str(effect["attempt_id"]),
+        missing_code="ATTEMPT_NOT_FOUND",
+    )
+    work_item = _unique_record(
+        value["work_items"],
+        key="work_item_id",
+        value=str(effect["work_item_id"]),
+        missing_code="WORK_ITEM_NOT_FOUND",
+    )
+    if attempt.get("status") != "running":
+        raise TransitionError(
+            "ATTEMPT_NOT_RUNNING",
+            "handback requires one running attempt",
+        )
+    if outcome == "completed":
+        attempt["status"] = "returned"
+        work_item["state"] = "returned"
+        if candidate_identity:
+            work_item["candidate_identity"] = candidate_identity
+        attempt["artifact_refs"] = artifact_refs
+        event_type = "worker-handback-accepted"
+        next_action = "verify-candidate"
+    else:
+        attempt["status"] = "failed"
+        work_item["state"] = "failed"
+        event_type = "worker-handback-failed"
+        next_action = "retry-or-block"
+    identity = dispatch_identity(
+        goal_id=str(effect["goal_id"]),
+        work_item_id=str(effect["work_item_id"]),
+        attempt_id=str(effect["attempt_id"]),
+        worker_id=str(effect["worker_id"]),
+        task_handle=str(effect["task_handle"]),
+        input_version=str(effect["input_version"]),
+        effect_id=effect_id,
+    )
+    if candidate_identity:
+        identity["candidate_identity"] = candidate_identity
+    return value, identity, event_type, next_action
+
+
+def complete_goal(
+    snapshot: dict[str, object],
+    *,
+    coordinator_id: str,
+    effect_id: str,
+    verification: list[str],
+    review_decision: str,
+    reviewer_surface: Optional[str],
+) -> tuple[dict[str, object], dict[str, str]]:
+    value = deepcopy(snapshot)
+    effect = _unique_record(
+        value["external_effects"],
+        key="effect_id",
+        value=effect_id,
+        missing_code="EFFECT_NOT_FOUND",
+    )
+    if effect.get("status") != "acknowledged":
+        raise TransitionError(
+            "DISPATCH_NOT_ACKNOWLEDGED",
+            "goal completion requires an acknowledged dispatch",
+        )
+    attempt = _unique_record(
+        value["attempts"],
+        key="attempt_id",
+        value=str(effect["attempt_id"]),
+        missing_code="ATTEMPT_NOT_FOUND",
+    )
+    work_item = _unique_record(
+        value["work_items"],
+        key="work_item_id",
+        value=str(effect["work_item_id"]),
+        missing_code="WORK_ITEM_NOT_FOUND",
+    )
+    if attempt.get("status") != "returned" or work_item.get("state") != "returned":
+        raise TransitionError(
+            "CANDIDATE_NOT_RETURNED",
+            "goal completion requires one returned candidate",
+        )
+    candidate_identity = work_item.get("candidate_identity")
+    if not isinstance(candidate_identity, str) or not candidate_identity:
+        raise TransitionError(
+            "CANDIDATE_IDENTITY_MISSING",
+            "returned work item has no candidate identity",
+        )
+    if len(value["work_items"]) != 1:
+        raise TransitionError(
+            "GOAL_NOT_SINGLE_WORK_ITEM",
+            "semantic goal completion supports exactly one work item",
+        )
+    if value["pending_reconciliation"]:
+        raise TransitionError(
+            "RECONCILIATION_REQUIRED",
+            "goal completion requires no pending reconciliation",
+        )
+    if any(
+        isinstance(item, dict)
+        and item is not work_item
+        and item.get("state") not in {"accepted", "failed", "superseded"}
+        for item in value["work_items"]
+    ) or any(
+        isinstance(item, dict)
+        and item is not attempt
+        and item.get("status") not in {"completed", "failed", "superseded"}
+        for item in value["attempts"]
+    ):
+        raise TransitionError(
+            "GOAL_WORK_REMAINS",
+            "all other work and attempts must be terminal",
+        )
+    if len(value["external_effects"]) != 1:
+        raise TransitionError(
+            "GOAL_EFFECT_REMAINS",
+            "semantic goal completion requires exactly one external effect",
+        )
+    if any(
+        not isinstance(item, dict)
+        or item.get("attempt_id") != attempt.get("attempt_id")
+        for item in value["claims"]
+    ):
+        raise TransitionError(
+            "GOAL_CLAIM_REMAINS",
+            "semantic goal completion rejects claims from another attempt",
+        )
+    artifact_refs = attempt.get("artifact_refs")
+    if not isinstance(artifact_refs, list) or not artifact_refs:
+        raise TransitionError(
+            "ARTIFACT_MISSING",
+            "goal completion requires at least one artifact reference",
+        )
+    goal_contract = value["goal_contract"]
+    if not isinstance(goal_contract, dict):
+        raise TransitionError("INVALID_GOAL_CONTRACT", "goal contract is invalid")
+    review_policy = goal_contract.get("review_policy")
+    review_record: Optional[dict[str, object]] = None
+    if review_policy == "not-required":
+        if review_decision != "not-required" or reviewer_surface is not None:
+            raise TransitionError(
+                "REVIEW_POLICY_MISMATCH",
+                "not-required review policy cannot record an approval",
+            )
+    elif review_policy == "coordinator":
+        if review_decision != "approved" or reviewer_surface != "coordinator":
+            raise TransitionError(
+                "REVIEW_POLICY_MISMATCH",
+                "coordinator review requires an approved coordinator decision",
+            )
+        if (
+            attempt.get("worker_id") == coordinator_id
+            or attempt.get("surface") == "current"
+        ):
+            raise TransitionError(
+                "AUTHOR_SEPARATION_REQUIRED",
+                "the candidate author cannot perform coordinator review",
+            )
+        review_record = {
+            "work_item_id": work_item["work_item_id"],
+            "candidate_identity": candidate_identity,
+            "reviewer_surface": reviewer_surface,
+            "reviewed_candidate_identity": candidate_identity,
+            "review_decision": "approved",
+            "review_evidence": verification,
+            "worker_id": attempt["worker_id"],
+        }
+    elif review_policy == "independent":
+        raise TransitionError(
+            "SEMANTIC_REVIEW_POLICY_UNSUPPORTED",
+            "independent review requires the advanced raw path until a "
+            "candidate-bound semantic review transition exists",
+        )
+    else:
+        raise TransitionError(
+            "REVIEW_POLICY_MISSING",
+            "goal contract has no resolved review policy",
+        )
+
+    value["goal_status"] = "complete"
+    work_item["state"] = "accepted"
+    work_item["review_gate_status"] = (
+        "not-required" if review_policy == "not-required" else "satisfied"
+    )
+    attempt["status"] = "completed"
+    for claim in value["claims"]:
+        if (
+            isinstance(claim, dict)
+            and claim.get("attempt_id") == attempt.get("attempt_id")
+            and claim.get("status") == "active"
+        ):
+            claim["status"] = "released"
+    for artifact_ref in artifact_refs:
+        value["artifacts"].append(
+            {
+                "artifact_ref": artifact_ref,
+                "candidate_identity": candidate_identity,
+                "verification": verification,
+            }
+        )
+    if review_record is not None:
+        value["reviews"].append(review_record)
+    identity = dispatch_identity(
+        goal_id=str(effect["goal_id"]),
+        work_item_id=str(effect["work_item_id"]),
+        attempt_id=str(effect["attempt_id"]),
+        worker_id=str(effect["worker_id"]),
+        task_handle=str(effect["task_handle"]),
+        input_version=str(effect["input_version"]),
+        effect_id=effect_id,
+    )
+    identity["candidate_identity"] = candidate_identity
+    return value, identity

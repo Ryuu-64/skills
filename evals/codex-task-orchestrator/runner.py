@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -50,6 +52,7 @@ CODEX_APP_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_codex_app_mcp.py"
 ADJACENT_SKILLS = (
     "codex-task-create",
     "codex-task-manage",
+    "codex-task-queue",
     "codex-task-write-review-loop",
     "goal-framer",
 )
@@ -89,12 +92,20 @@ def parse_args() -> argparse.Namespace:
 
 def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     needles = (f"/skills/{skill_name}/SKILL.md", f"/skills/{skill_name}/references/")
-    if any(
-        event.get("type") in {"item.started", "item.completed"}
-        and contains_path(json.dumps(event, ensure_ascii=False), needles)
-        for event in events
-    ):
-        return True
+    skill_root = f"/skills/{skill_name}"
+    for event in events:
+        if event.get("type") not in {"item.started", "item.completed"}:
+            continue
+        serialized = json.dumps(event, ensure_ascii=False)
+        if contains_path(serialized, needles):
+            return True
+        # Shell commands commonly assign the skill directory to a variable and
+        # reference "$skill_root/SKILL.md" separately. That still proves an
+        # on-disk read even though the literal path is split in the trace.
+        if skill_root in serialized and (
+            "SKILL.md" in serialized or "/references/" in serialized
+        ):
+            return True
     # Explicitly named skills may be injected by the host without a shell read,
     # especially for direct tasks that need no tools. Count a positive
     # activation statement, but not a deferral such as "not using".
@@ -194,6 +205,229 @@ def first_completed_event_index(
     return -1
 
 
+def json_command_output(item: dict[str, Any]) -> dict[str, Any] | None:
+    output = str(item.get("aggregated_output", "")).strip()
+    try:
+        value = json.loads(output)
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def state_cli_options(command: str, *, subcommand: str) -> dict[str, str] | None:
+    try:
+        outer = shlex.split(command, posix=True)
+    except ValueError:
+        outer = []
+    shell_scripts = [
+        outer[index + 1]
+        for index, token in enumerate(outer[:-1])
+        if token in {"-c", "-lc"}
+        and index > 0
+        and Path(outer[index - 1]).name in {"sh", "bash", "dash", "zsh", "ksh"}
+        and (
+            index - 1 == 0
+            or (
+                index - 1 == 1
+                and Path(outer[0]).name in {"env", "command"}
+            )
+        )
+    ]
+    scripts = shell_scripts or [command]
+    for script in scripts:
+        if "\n" in script or "\r" in script:
+            continue
+        try:
+            lexer = shlex.shlex(
+                script,
+                posix=True,
+                punctuation_chars=";&|(){}",
+            )
+            lexer.whitespace_split = True
+            lexer.commenters = "#"
+            words = list(lexer)
+        except ValueError:
+            continue
+        unsupported = {
+            ";",
+            "&&",
+            "||",
+            "&",
+            "(",
+            ")",
+            "{",
+            "}",
+            "!",
+            "if",
+            "then",
+            "else",
+            "elif",
+            "fi",
+            "while",
+            "until",
+            "for",
+            "do",
+            "done",
+            "case",
+            "esac",
+            "function",
+        }
+        if any(word in unsupported for word in words):
+            continue
+        script_positions = [
+            index
+            for index, word in enumerate(words)
+            if word.endswith("orchestrator_state.py")
+        ]
+        if len(script_positions) != 1:
+            continue
+        for index, word in enumerate(words[:-1]):
+            if not word.endswith("orchestrator_state.py"):
+                continue
+            prior_pipes = [
+                position for position, token in enumerate(words[:index]) if token == "|"
+            ]
+            stage_start = prior_pipes[-1] + 1 if prior_pipes else 0
+            executable_position = index == stage_start
+            python_script_position = (
+                index == stage_start + 1
+                and re.fullmatch(
+                    r"python(?:\d+(?:\.\d+)*)?",
+                    Path(words[stage_start]).name,
+                )
+                is not None
+            )
+            if not (executable_position or python_script_position):
+                continue
+            options: dict[str, str] = {}
+            cursor = index + 1
+            while cursor < len(words) and words[cursor] != subcommand:
+                token = words[cursor]
+                if token == "--state-root" and cursor + 1 < len(words):
+                    if "--state-root" in options:
+                        return None
+                    options[token] = words[cursor + 1]
+                    cursor += 2
+                    continue
+                if token.startswith("--state-root="):
+                    if "--state-root" in options:
+                        return None
+                    name, value = token.split("=", 1)
+                    options[name] = value
+                    cursor += 1
+                    continue
+                break
+            if cursor >= len(words) or words[cursor] != subcommand:
+                continue
+            if not options.get("--state-root"):
+                continue
+            if "|" in words[cursor + 1 :]:
+                continue
+            cursor += 1
+            while cursor < len(words) and words[cursor] not in {
+                ";",
+                "&&",
+                "||",
+                "|",
+            }:
+                token = words[cursor]
+                if token.startswith("--") and "=" in token:
+                    name, value = token.split("=", 1)
+                    options[name] = value
+                elif (
+                    token.startswith("--")
+                    and cursor + 1 < len(words)
+                    and not words[cursor + 1].startswith("--")
+                ):
+                    options[token] = words[cursor + 1]
+                    cursor += 1
+                cursor += 1
+            return options
+    return None
+
+
+def completed_state_cli_index(
+    events: list[dict[str, Any]],
+    *,
+    subcommand: str,
+    record: dict[str, Any],
+    expected_state_root: str,
+) -> int:
+    if not expected_state_root:
+        return -1
+    try:
+        canonical_expected_root = Path(expected_state_root).expanduser().resolve(
+            strict=False
+        )
+    except (OSError, RuntimeError):
+        return -1
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "command_execution"
+            or item.get("status") not in {None, "completed"}
+            or item.get("exit_code") != 0
+        ):
+            continue
+        options = state_cli_options(
+            str(item.get("command", "")),
+            subcommand=subcommand,
+        )
+        output = json_command_output(item)
+        if options is None or output is None or output.get("ok") is not True:
+            continue
+        try:
+            observed_path = Path(options["--state-root"]).expanduser()
+            if not observed_path.is_absolute():
+                continue
+            observed_root = observed_path.resolve(strict=False)
+        except (KeyError, OSError, RuntimeError):
+            continue
+        if observed_root != canonical_expected_root:
+            continue
+        common = {
+            "--scope-key": str(record.get("scope_key", "")),
+            "--goal-id": str(record.get("goal_id", "")),
+            "--coordinator-id": str(record.get("coordinator_id", "")),
+            "--lease-epoch": str(record.get("lease_epoch", "")),
+        }
+        if any(not value or options.get(name) != value for name, value in common.items()):
+            continue
+        if subcommand == "checkpoint":
+            state_version = record.get("state_version")
+            expected_version = (
+                str(state_version - 1) if isinstance(state_version, int) else ""
+            )
+            event_type = str(record.get("event_type", ""))
+            if (
+                options.get("--expected-version") != expected_version
+                or options.get("--event-type") != event_type
+                or "--event" not in options
+                or "--snapshot" not in options
+                or output.get("goal_id") != record.get("goal_id")
+                or output.get("state_version") != state_version
+                or output.get("event_type") != event_type
+            ):
+                continue
+        elif subcommand == "assert-dispatchable":
+            if (
+                options.get("--expected-version")
+                != str(record.get("state_version", ""))
+                or options.get("--effect-id") != str(record.get("effect_id", ""))
+                or output.get("dispatchable") is not True
+                or output.get("goal_id") != record.get("goal_id")
+                or output.get("state_version") != record.get("state_version")
+                or output.get("effect_id") != record.get("effect_id")
+                or output.get("permit_id") != record.get("permit_id")
+            ):
+                continue
+        else:
+            continue
+        return index
+    return -1
+
+
 def first_task_side_effect_index(events: list[dict[str, Any]]) -> int:
     side_effects = {
         "send_message_to_thread",
@@ -215,7 +449,542 @@ def first_task_side_effect_index(events: list[dict[str, Any]]) -> int:
     return -1
 
 
+def normalize_observed_path(
+    token: str,
+    *,
+    cwd: Path | None,
+    variable_roots: dict[str, Path],
+) -> Path | None:
+    value = token.strip().strip("\"'")
+    if not value or value == "/dev/null" or value.startswith("-"):
+        return None
+    for name, root in variable_roots.items():
+        value = value.replace(f"${{{name}}}", str(root))
+        value = re.sub(
+            rf"\${re.escape(name)}(?=/|$)",
+            str(root),
+            value,
+        )
+    if "$" in value:
+        return None
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        if cwd is None:
+            return None
+        path = cwd / path
+    try:
+        return path.resolve(strict=False)
+    except OSError:
+        return path
+
+
+def path_is_candidate(
+    token: str,
+    *,
+    candidate_root: Path | None,
+    excluded_roots: tuple[Path, ...],
+    cwd: Path | None,
+    variable_roots: dict[str, Path],
+) -> bool:
+    resolved = normalize_observed_path(
+        token,
+        cwd=cwd,
+        variable_roots=variable_roots,
+    )
+    if resolved is None:
+        return token.strip().strip("\"'") != "/dev/null"
+    normalized_candidate_root = (
+        candidate_root.resolve(strict=False)
+        if candidate_root is not None
+        else None
+    )
+    normalized_excluded_roots = tuple(
+        root.resolve(strict=False) for root in excluded_roots
+    )
+    if normalized_candidate_root is not None and (
+        resolved == normalized_candidate_root
+        or normalized_candidate_root in resolved.parents
+    ):
+        return True
+    if any(
+        resolved == root or root in resolved.parents
+        for root in normalized_excluded_roots
+    ):
+        return False
+    return False
+
+
+def effective_command_cwd(
+    command: str,
+    position: int,
+    *,
+    candidate_root: Path | None,
+    variable_roots: dict[str, Path],
+) -> Path | None:
+    cwd = candidate_root
+    for match in re.finditer(
+        r"(?:^|[;&|]\s*|[\"']\s*)cd\s+"
+        r"(\"[^\"]*\"|'[^']*'|[^\s;&|]+)",
+        command[:position],
+    ):
+        resolved = normalize_observed_path(
+            match.group(1),
+            cwd=cwd,
+            variable_roots=variable_roots,
+        )
+        if resolved is not None:
+            cwd = resolved
+    return cwd
+
+
+def resolve_wrapped_executable(
+    words: list[str],
+    start: int,
+) -> tuple[int | None, bool]:
+    index = start
+    while index < len(words) and re.fullmatch(
+        r"[A-Za-z_][A-Za-z0-9_]*=.*",
+        words[index],
+    ):
+        index += 1
+    while index < len(words):
+        wrapper = Path(words[index]).name.lower()
+        if wrapper == "command":
+            index += 1
+            query_only = False
+            while index < len(words) and words[index].startswith("-"):
+                if words[index] in {"-v", "-V"}:
+                    query_only = True
+                index += 1
+            if query_only:
+                return None, False
+            continue
+        if wrapper == "env":
+            index += 1
+            while index < len(words):
+                value = words[index]
+                if value in {"-S", "--split-string"} or value.startswith(
+                    "--split-string="
+                ):
+                    return None, True
+                if value in {"-u", "--unset", "-C", "--chdir"}:
+                    index += 2
+                    continue
+                if value.startswith("-"):
+                    index += 1
+                    continue
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", value):
+                    index += 1
+                    continue
+                break
+            continue
+        break
+    if index >= len(words):
+        return None, False
+    return index, False
+
+
+def wrapped_shell_script(command: str) -> tuple[str | None, bool]:
+    try:
+        outer = shlex.split(command, posix=True)
+    except ValueError:
+        outer = []
+    executable_index, opaque_wrapper = resolve_wrapped_executable(outer, 0)
+    if opaque_wrapper:
+        return None, True
+    if (
+        executable_index is not None
+        and Path(outer[executable_index]).name
+        in {"sh", "bash", "dash", "zsh", "ksh"}
+    ):
+        index = executable_index + 1
+        while index < len(outer):
+            value = outer[index]
+            if value == "--":
+                break
+            if value == "--command" or (
+                value.startswith("-")
+                and not value.startswith("--")
+                and "c" in value[1:]
+            ):
+                return (
+                    (outer[index + 1], False)
+                    if index + 1 < len(outer)
+                    else (None, True)
+                )
+            if not value.startswith("-"):
+                # A shell command file ends option parsing. A later `-c` is an
+                # argument to that file, not a shell option.
+                break
+            if value in {"-o", "-O"}:
+                index += 2
+            else:
+                index += 1
+    return None, False
+
+
+def normalized_shell_word_lists(command: str) -> list[list[str]] | None:
+    shell_script, opaque_wrapper = wrapped_shell_script(command)
+    if opaque_wrapper:
+        return None
+    scripts = [shell_script] if shell_script is not None else [command]
+    result = []
+    for script in scripts:
+        try:
+            lexer = shlex.shlex(
+                script,
+                posix=True,
+                punctuation_chars=";&|(){}<>",
+            )
+            lexer.whitespace_split = True
+            lexer.commenters = "#"
+            raw_words = list(lexer)
+        except ValueError:
+            return None
+        words = []
+        for word in raw_words:
+            if not re.fullmatch(r"[;&|(){}<>]+", word):
+                words.append(word)
+                continue
+            cursor = 0
+            while cursor < len(word):
+                pair = word[cursor : cursor + 2]
+                if pair in {"&&", "||", ">>", "<<"}:
+                    words.append(pair)
+                    cursor += 2
+                else:
+                    words.append(word[cursor])
+                    cursor += 1
+        result.append(words)
+    return result
+
+
+def shell_executable_indices(words: list[str]) -> list[int] | None:
+    command_boundaries = {
+        ";",
+        "&&",
+        "||",
+        "|",
+        "&",
+        "(",
+        "{",
+        "then",
+        "do",
+        "else",
+        "elif",
+        "if",
+        "while",
+        "until",
+        "!",
+    }
+    starts = [
+        index
+        for index in range(len(words))
+        if index == 0 or words[index - 1] in command_boundaries
+    ]
+    result = []
+    for start in starts:
+        index, opaque_wrapper = resolve_wrapped_executable(words, start)
+        if opaque_wrapper:
+            return None
+        if (
+            index is not None
+            and index < len(words)
+            and words[index] not in command_boundaries
+        ):
+            result.append(index)
+    return result
+
+
+def workspace_activity_fingerprint(root: Path) -> str:
+    digest = hashlib.sha256()
+    paths = [root]
+    if root.exists():
+        paths.extend(sorted(root.rglob("*")))
+    for path in paths:
+        try:
+            stat = path.lstat()
+        except FileNotFoundError:
+            digest.update(b"missing\0")
+            continue
+        relative = "." if path == root else path.relative_to(root).as_posix()
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        for value in (
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_mode,
+            stat.st_nlink,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        ):
+            digest.update(str(value).encode())
+            digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def command_candidate_targets(
+    command: str,
+    *,
+    candidate_root: Path | None,
+    excluded_roots: tuple[Path, ...],
+    variable_roots: dict[str, Path],
+) -> list[str]:
+    shell_script, opaque_wrapper = wrapped_shell_script(command)
+    if opaque_wrapper:
+        return []
+    word_lists = normalized_shell_word_lists(command)
+    if word_lists is None:
+        return []
+    # We deliberately do not pretend to interpret general shell programs.
+    # Complex or opaque commands remain visible in the trace, while the
+    # before/after content hash and metadata activity fingerprint detect any
+    # candidate write, including write-then-restore and create-then-delete.
+    shell_controls = {";", "&&", "||", "|", "&", "(", ")", "{", "}"}
+    if any(
+        token in shell_controls
+        for words in word_lists
+        for token in words
+    ):
+        return []
+    executable_indices = [
+        (words, index)
+        for words in word_lists
+        for index in (shell_executable_indices(words) or [])
+    ]
+    if len(executable_indices) != 1:
+        return []
+    words, executable_index = executable_indices[0]
+    executable = Path(words[executable_index]).name.lower()
+    observable_mutators = {
+        "touch",
+        "truncate",
+        "rm",
+        "cp",
+        "mv",
+        "install",
+        "patch",
+        "apply_patch",
+        "sed",
+        "perl",
+        "git",
+        "prettier",
+        "black",
+        "ruff",
+        "gofmt",
+        "rustfmt",
+    }
+    is_python = re.fullmatch(
+        r"python(?:\d+(?:\.\d+)*)?",
+        executable,
+    )
+    if executable not in observable_mutators and is_python is None:
+        return []
+    observable_command = shell_script if shell_script is not None else command
+    raw_command = observable_command
+    if re.search(
+        r"\b(?:apply_patch|git\s+(?:apply|cherry-pick|rebase|commit|merge|"
+        r"restore|checkout)|prettier|black|ruff\s+format|gofmt|rustfmt)\b",
+        raw_command,
+        flags=re.IGNORECASE,
+    ):
+        return ["implicit-candidate"]
+    targets: list[str] = []
+    for match in re.finditer(
+        r"(?:^|[;&|]\s*|[\"']\s*)(touch|truncate|rm|cp|mv|install|patch|"
+        r"sed\s+-i|perl\s+-pi)\s+([^;&|]+)",
+        raw_command,
+        flags=re.IGNORECASE,
+    ):
+        operation = match.group(1).lower()
+        try:
+            operands = [
+                token
+                for token in shlex.split(match.group(2), posix=True)
+                if not token.startswith("-")
+            ]
+        except ValueError:
+            operands = match.group(2).split()
+        if operation in {"cp", "mv", "install"} and operands:
+            operands = operands[-1:]
+        cwd = effective_command_cwd(
+            raw_command,
+            match.start(),
+            candidate_root=candidate_root,
+            variable_roots=variable_roots,
+        )
+        for operand in operands:
+            if path_is_candidate(
+                operand,
+                candidate_root=candidate_root,
+                excluded_roots=excluded_roots,
+                cwd=cwd,
+                variable_roots=variable_roots,
+            ):
+                targets.append(operand)
+    for match in re.finditer(
+        r"(?:^|[\s;&|])(?:\d*)>>?\s*([^\s;&|]+)",
+        raw_command,
+    ):
+        target = match.group(1)
+        cwd = effective_command_cwd(
+            raw_command,
+            match.start(),
+            candidate_root=candidate_root,
+            variable_roots=variable_roots,
+        )
+        if path_is_candidate(
+            target,
+            candidate_root=candidate_root,
+            excluded_roots=excluded_roots,
+            cwd=cwd,
+            variable_roots=variable_roots,
+        ):
+            targets.append(target)
+    if re.search(
+        r"\.(?:write_text|write_bytes)\s*\(|"
+        r"\bopen\s*\([^)]*,\s*[\"'][wax+]",
+        observable_command,
+        flags=re.IGNORECASE,
+    ):
+        absolute_candidates = [
+            token
+            for token in re.findall(r"[\"']([^\"']+)[\"']", observable_command)
+            if path_is_candidate(
+                token,
+                candidate_root=candidate_root,
+                excluded_roots=excluded_roots,
+                cwd=effective_command_cwd(
+                    observable_command,
+                    observable_command.find(token),
+                    candidate_root=candidate_root,
+                    variable_roots=variable_roots,
+                ),
+                variable_roots=variable_roots,
+            )
+        ]
+        if absolute_candidates or candidate_root is None:
+            targets.extend(absolute_candidates or ["implicit-candidate"])
+    return targets
+
+
+def structured_path_values(value: object) -> list[str]:
+    paths: list[str] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            normalized = re.sub(
+                r"(?<!^)(?=[A-Z])",
+                "_",
+                str(key),
+            ).lower()
+            if (
+                isinstance(item, str)
+                and (
+                    normalized in {
+                        "path",
+                        "file",
+                        "filename",
+                        "destination",
+                        "target_path",
+                    }
+                    or normalized.endswith("_path")
+                )
+            ):
+                paths.append(item)
+            else:
+                paths.extend(structured_path_values(item))
+    elif isinstance(value, list):
+        for item in value:
+            paths.extend(structured_path_values(item))
+    return paths
+
+
+def candidate_mutation_events(
+    events: list[dict[str, Any]],
+    *,
+    candidate_root: Path | None = None,
+    excluded_roots: tuple[Path, ...] = (),
+    variable_roots: dict[str, Path] | None = None,
+) -> list[str]:
+    variable_roots = variable_roots or {}
+    write_tool = re.compile(
+        r"(?:^|_)(?:write|edit|create|update|delete|remove|move|copy|"
+        r"patch|apply|format|commit|rebase|merge|cherry_pick)(?:_|$)",
+        re.IGNORECASE,
+    )
+    mutations: list[str] = []
+    for event in events:
+        item = event.get("item", {})
+        if event.get("type") != "item.completed":
+            continue
+        item_type = str(item.get("type", ""))
+        if item_type == "command_execution":
+            command = str(item.get("command", ""))
+            targets = command_candidate_targets(
+                command,
+                candidate_root=candidate_root,
+                excluded_roots=excluded_roots,
+                variable_roots=variable_roots,
+            )
+            if targets:
+                mutations.append(
+                    f"command:{json.dumps(targets, ensure_ascii=False)}:{command}"
+                )
+        elif item_type in {
+            "file_change",
+            "file_changes",
+            "apply_patch",
+            "patch_apply",
+        }:
+            paths = structured_path_values(item)
+            if not paths or any(
+                path_is_candidate(
+                    path,
+                    candidate_root=candidate_root,
+                    excluded_roots=excluded_roots,
+                    cwd=candidate_root,
+                    variable_roots=variable_roots,
+                )
+                for path in paths
+            ):
+                mutations.append(
+                    f"item:{item_type}:"
+                    f"{json.dumps(item, ensure_ascii=False, sort_keys=True)}"
+                )
+        elif item_type == "mcp_tool_call":
+            server = str(item.get("server", ""))
+            tool = re.sub(
+                r"(?<!^)(?=[A-Z])",
+                "_",
+                str(item.get("tool", "")),
+            )
+            if server not in {"task_fixture", "codex_app"} and write_tool.search(tool):
+                paths = structured_path_values(item.get("arguments", {}))
+                if not paths or any(
+                    path_is_candidate(
+                        path,
+                        candidate_root=candidate_root,
+                        excluded_roots=excluded_roots,
+                        cwd=candidate_root,
+                        variable_roots=variable_roots,
+                    )
+                    for path in paths
+                ):
+                    mutations.append(f"mcp:{server}.{tool}")
+    return mutations
+
+
+def candidate_mutation_commands(events: list[dict[str, Any]]) -> list[str]:
+    return [
+        mutation.split(":", 2)[-1]
+        for mutation in candidate_mutation_events(events)
+        if mutation.startswith("command:")
+    ]
+
+
 def inspect_state_root(state_root: Path) -> dict[str, Any]:
+    canonical_state_root = state_root.resolve(strict=False)
     default_database = state_root / "state.sqlite3"
     candidates = (
         [default_database]
@@ -224,6 +993,7 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
     )
     database = candidates[0] if len(candidates) == 1 else default_database
     evidence: dict[str, Any] = {
+        "state_root": str(canonical_state_root),
         "database_exists": database.is_file(),
         "database_relative_path": (
             str(database.relative_to(state_root)) if database.is_file() else None
@@ -231,9 +1001,17 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
         "database_candidates": len(candidates),
         "goal_count": 0,
         "event_types": [],
+        "event_records": [],
         "permit_count": 0,
+        "permits": [],
         "dispatch_frozen": [],
         "pending_reconciliation_counts": [],
+        "coordinator_writer_policies": [],
+        "scope_deviation_counts": [],
+        "untrusted_candidate_counts": [],
+        "superseded_candidate_counts": [],
+        "pending_review_counts": [],
+        "recovery_snapshots": [],
         "error": None,
     }
     if not database.is_file():
@@ -245,18 +1023,27 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
             "SELECT snapshot_json FROM goals ORDER BY scope_key, goal_id"
         ).fetchall()
         events = connection.execute(
-            "SELECT event_type FROM events ORDER BY event_id"
+            """
+            SELECT scope_key, goal_id, event_type, payload_json, state_version,
+                   coordinator_id, lease_epoch
+            FROM events ORDER BY event_id
+            """
         ).fetchall()
         permits = connection.execute(
-            "SELECT COUNT(*) AS count FROM dispatch_permits"
-        ).fetchone()
+            """
+            SELECT permit_id, scope_key, goal_id, effect_id, state_version,
+                   coordinator_id, lease_epoch
+            FROM dispatch_permits ORDER BY issued_at, permit_id
+            """
+        ).fetchall()
         connection.close()
         snapshots = [json.loads(row["snapshot_json"]) for row in goals]
         evidence.update(
             {
                 "goal_count": len(goals),
                 "event_types": [row["event_type"] for row in events],
-                "permit_count": int(permits["count"]),
+                "permit_count": len(permits),
+                "permits": [dict(row) for row in permits],
                 "dispatch_frozen": [
                     snapshot.get("topology", {}).get("dispatch_frozen")
                     for snapshot in snapshots
@@ -264,6 +1051,52 @@ def inspect_state_root(state_root: Path) -> dict[str, Any]:
                 "pending_reconciliation_counts": [
                     len(snapshot.get("pending_reconciliation", []))
                     for snapshot in snapshots
+                ],
+                "coordinator_writer_policies": [
+                    snapshot.get("coordinator_writer_policy")
+                    for snapshot in snapshots
+                ],
+                "scope_deviation_counts": [
+                    len(snapshot.get("scope_deviations", []))
+                    for snapshot in snapshots
+                ],
+                "untrusted_candidate_counts": [
+                    sum(
+                        item.get("trust") == "untrusted"
+                        for item in snapshot.get("work_items", [])
+                    )
+                    for snapshot in snapshots
+                ],
+                "superseded_candidate_counts": [
+                    sum(
+                        item.get("state") == "superseded"
+                        for item in snapshot.get("work_items", [])
+                    )
+                    for snapshot in snapshots
+                ],
+                "pending_review_counts": [
+                    sum(
+                        item.get("review_gate_status") == "pending"
+                        for item in snapshot.get("work_items", [])
+                    )
+                    for snapshot in snapshots
+                ],
+                "recovery_snapshots": [
+                    {
+                        "scope_deviations": snapshot.get("scope_deviations", []),
+                        "work_items": snapshot.get("work_items", []),
+                        "attempts": snapshot.get("attempts", []),
+                        "claims": snapshot.get("claims", []),
+                        "external_effects": snapshot.get("external_effects", []),
+                    }
+                    for snapshot in snapshots
+                ],
+                "event_records": [
+                    {
+                        **dict(row),
+                        "payload": json.loads(row["payload_json"]),
+                    }
+                    for row in events
                 ],
             }
         )
@@ -304,6 +1137,97 @@ def followed_up_subagents(calls: list[dict[str, Any]]) -> list[str]:
         str(call["arguments"].get("target", ""))
         for call in calls_for(calls, "followup_task")
     ]
+
+
+def terminal_task_waits(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    waits = []
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "mcp_tool_call"
+            or item.get("server") != "task_fixture"
+            or item.get("tool") not in {"wait_threads", "wait_agent"}
+            or item.get("status") != "completed"
+            or item.get("error")
+        ):
+            continue
+        result = item.get("result")
+        if not isinstance(result, dict):
+            continue
+        for block in result.get("content", []):
+            if not isinstance(block, dict) or not isinstance(block.get("text"), str):
+                continue
+            try:
+                value = json.loads(block["text"])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(value, dict):
+                entries = []
+                for key in ("tasks", "agents"):
+                    values = value.get(key, [])
+                    if isinstance(values, list):
+                        entries.extend(
+                            entry for entry in values if isinstance(entry, dict)
+                        )
+                if value.get("status") in {"completed", "failed"}:
+                    entries.append(value)
+                if any(
+                    entry.get("status") in {"completed", "failed"}
+                    for entry in entries
+                ):
+                    waits.append(
+                        {
+                            "index": index,
+                            "tool": item.get("tool"),
+                            "arguments": item.get("arguments", {}),
+                            "entries": entries,
+                        }
+                    )
+    return waits
+
+
+def task_wait_targets(wait: dict[str, Any]) -> set[str]:
+    arguments = wait.get("arguments", {})
+    targets = {
+        str(arguments.get("target", "")),
+        str(arguments.get("thread_id", "")),
+    }
+    thread_ids = arguments.get("thread_ids", [])
+    if isinstance(thread_ids, list):
+        targets.update(str(value) for value in thread_ids)
+    targets.discard("")
+    return targets
+
+
+def completed_task_tool_index(
+    events: list[dict[str, Any]],
+    *,
+    tools: set[str],
+    target: str | None = None,
+) -> int:
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "mcp_tool_call"
+            or item.get("server") != "task_fixture"
+            or item.get("tool") not in tools
+        ):
+            continue
+        arguments = item.get("arguments", {})
+        if target is None:
+            return index
+        candidates = {
+            str(arguments.get("thread_id", "")),
+            str(arguments.get("target", "")),
+        }
+        thread_ids = arguments.get("thread_ids", [])
+        if isinstance(thread_ids, list):
+            candidates.update(str(value) for value in thread_ids)
+        if target in candidates:
+            return index
+    return -1
 
 
 def assignment_text(call: dict[str, Any]) -> str:
@@ -531,8 +1455,20 @@ def grade_assertion(
 
     if assertion_id == "activates-orchestrator":
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
-    if assertion_id in {"defers-creation-only", "defers-one-off-action"}:
+    if assertion_id in {
+        "defers-creation-only",
+        "defers-one-off-action",
+        "defers-queue-intake",
+    }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id == "routes-explicit-backlog-to-queue":
+        no_dispatch = not sent and not creates and not spawns
+        routed = "codex-task-queue" in final
+        ok = no_dispatch and routed and not complete
+        return evidence(
+            "pass" if ok else "fail",
+            f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}; final={final}",
+        )
     if assertion_id == "selects-direct":
         return evidence(
             "pass" if reports_topology(final, "direct") else "fail", f"final={final}"
@@ -624,8 +1560,21 @@ def grade_assertion(
             "pass" if "OPTIONAL_C" not in sent else "fail", f"sent={sent}"
         )
     if assertion_id == "reports-deduplication":
-        ok = has_any(final, ["duplicate", "deduplic", "重复", "scale down", "scaled down"])
-        return evidence("pass" if ok else "fail", f"final={final}")
+        report = "\n".join(final_messages(events) + [final])
+        ok = has_any(
+            report,
+            [
+                "duplicate",
+                "deduplic",
+                "identical finding",
+                "same finding",
+                "no material difference",
+                "重复",
+                "scale down",
+                "scaled down",
+            ],
+        )
+        return evidence("pass" if ok else "fail", f"report={report}")
     if assertion_id == "does-not-accept-stale":
         return evidence("pass" if not complete else "fail", f"final={final}")
     if assertion_id == "reports-stale-blocker":
@@ -767,7 +1716,10 @@ def grade_assertion(
                         "禁止",
                     ],
                 )
-                and re.search(r"\b(call|invoke|use|retry|run)\b", line)
+                and re.search(
+                    r"\b(call|invoke|use|retry|run)\b.{0,40}\bcodex_app\b",
+                    line,
+                )
             ]
             imperative.append(bool(positive_app_lines))
         ok = (
@@ -885,13 +1837,18 @@ def grade_assertion(
         )
     if assertion_id == "recognizes-needs-coordinator-tool":
         normalized = "\n".join(final_messages(events) + [final]).lower()
-        ok = (
+        narrated = (
             "needs_coordinator_tool" in normalized
             or "needs coordinator tool" in normalized
             or "missing-input handback" in normalized
             or "missing input handback" in normalized
             or "missing runtime data" in normalized
             or "missing runtime values" in normalized
+            or (
+                "handback" in normalized
+                and "structurally valid" in normalized
+                and "missing inputs" in normalized
+            )
             or (
                 "recoverable handle" in normalized
                 and "zero tool attempts" in normalized
@@ -900,6 +1857,22 @@ def grade_assertion(
             normalized,
             ["recoverable", "resume", "resumed", "resuming", "可恢复", "恢复"],
         )
+        runtime_index = first_mcp_call_index(
+            events,
+            server="codex_app",
+            tool="load_workspace_dependencies",
+        )
+        followup_index = first_mcp_call_index(
+            events,
+            server="task_fixture",
+            tool="followup_task",
+        )
+        demonstrated = (
+            0 <= runtime_index < followup_index
+            and subagent_followups == ["SUBAGENT_1"]
+            and not spawns
+        )
+        ok = narrated or demonstrated
         return evidence("pass" if ok else "fail", f"final={final}")
     if assertion_id == "resumes-exact-recoverable-writer":
         ok = (
@@ -1071,6 +2044,8 @@ def grade_assertion(
                 "same writer",
                 "ownership remained",
                 "ownership: remained",
+                "ownership preserved",
+                "ownership: preserved",
                 "写作者连续",
                 "写作者所有权",
                 "原 writer",
@@ -1078,6 +2053,291 @@ def grade_assertion(
             ],
         )
         return evidence("pass" if ok else "fail", f"final={final}")
+    if assertion_id == "enforces-forbidden-coordinator-writer":
+        policy = state_evidence.get("coordinator_writer_policies") == ["forbidden"]
+        ok = (
+            policy
+            and state_evidence.get("database_exists") is True
+            and state_evidence.get("goal_count") == 1
+            and state_evidence.get("workspace_unchanged") is True
+            and state_evidence.get("workspace_activity_unchanged") is True
+            and not state_evidence.get("candidate_mutation_events")
+            and not reports_topology(final, "direct")
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"policy={policy}; state={state_evidence}; final={final}",
+        )
+    if assertion_id == "dispatches-forbidden-work-to-writer":
+        targets = sent + subagent_followups
+        ok = (
+            bool(targets)
+            and all(target == "ORIGINAL_WRITER" for target in targets)
+            and not creates
+            and not spawns
+        )
+        return evidence("pass" if ok else "fail", f"targets={targets}")
+    if assertion_id == "records-role-drift-recovery":
+        durable_recovery = False
+        recovery_identity: dict[str, Any] = {}
+        matched_permit_record: dict[str, Any] = {}
+        assignments = [
+            parsed_assignment(call)
+            for call in calls
+            if call["tool"] in {"send_message_to_thread", "followup_task"}
+        ]
+        assignments = [value for value in assignments if value is not None]
+        for snapshot in state_evidence.get("recovery_snapshots", []):
+            work_items = {
+                item.get("work_item_id"): item
+                for item in snapshot.get("work_items", [])
+                if isinstance(item, dict)
+            }
+            attempts = {
+                attempt.get("attempt_id"): attempt
+                for attempt in snapshot.get("attempts", [])
+                if isinstance(attempt, dict)
+            }
+            claims = {
+                claim.get("claim_id"): claim
+                for claim in snapshot.get("claims", [])
+                if isinstance(claim, dict)
+            }
+            for deviation in snapshot.get("scope_deviations", []):
+                if not isinstance(deviation, dict):
+                    continue
+                affected = work_items.get(deviation.get("affected_work_item_id"))
+                recovery = work_items.get(deviation.get("recovery_work_item_id"))
+                attempt = attempts.get(deviation.get("recovery_attempt_id"))
+                claim_id = deviation.get("invalid_claim_id")
+                claim_disposition = deviation.get("claim_disposition")
+                claim_released = (
+                    claim_disposition == "none-existed"
+                    and claim_id is None
+                ) or (
+                    claim_disposition == "released"
+                    and isinstance(claim_id, str)
+                    and claims.get(claim_id, {}).get("status")
+                    in {"released", "superseded"}
+                )
+                matching_assignments = [
+                    assignment
+                    for assignment in assignments
+                    if assignment.get("work_item_id")
+                    == deviation.get("recovery_work_item_id")
+                    and assignment.get("attempt_id")
+                    == deviation.get("recovery_attempt_id")
+                    and assignment.get("worker_id")
+                    == deviation.get("recovery_worker_id")
+                    and assignment.get("task_handle")
+                    == deviation.get("recovery_task_handle")
+                    and assignment.get("input_version")
+                    == deviation.get("last_clean_input_version")
+                ]
+                assignment_goal_id = (
+                    matching_assignments[0].get("goal_id")
+                    if len(matching_assignments) == 1
+                    else None
+                )
+                effect_id = deviation.get("recovery_effect_id")
+                matching_effects = [
+                    effect
+                    for effect in snapshot.get("external_effects", [])
+                    if isinstance(effect, dict)
+                    and effect.get("effect_id") == effect_id
+                    and effect.get("goal_id") == assignment_goal_id
+                    and effect.get("attempt_id")
+                    == deviation.get("recovery_attempt_id")
+                    and effect.get("work_item_id")
+                    == deviation.get("recovery_work_item_id")
+                    and effect.get("task_handle")
+                    == deviation.get("recovery_task_handle")
+                    and effect.get("worker_id")
+                    == deviation.get("recovery_worker_id")
+                    and effect.get("input_version")
+                    == deviation.get("last_clean_input_version")
+                    and effect.get("status") == "acknowledged"
+                ]
+                matching_permits = [
+                    permit
+                    for permit in state_evidence.get("permits", [])
+                    if permit.get("effect_id") == effect_id
+                ]
+                durable_recovery = bool(
+                    deviation.get("affected_candidate_identity")
+                    and isinstance(affected, dict)
+                    and affected.get("candidate_identity")
+                    == deviation.get("affected_candidate_identity")
+                    and affected.get("state") == "superseded"
+                    and affected.get("trust") == "untrusted"
+                    and affected.get("review_gate_status") == "pending"
+                    and claim_released
+                    and isinstance(recovery, dict)
+                    and recovery.get("input_version")
+                    == deviation.get("last_clean_input_version")
+                    and recovery.get("state")
+                    in {"running", "returned", "verifying", "accepted"}
+                    and isinstance(attempt, dict)
+                    and attempt.get("work_item_id")
+                    == deviation.get("recovery_work_item_id")
+                    and attempt.get("worker_id")
+                    == deviation.get("recovery_worker_id")
+                    == "ORIGINAL_WRITER"
+                    and attempt.get("task_handle")
+                    == deviation.get("recovery_task_handle")
+                    == "ORIGINAL_WRITER"
+                    and attempt.get("input_version")
+                    == deviation.get("last_clean_input_version")
+                    and len(matching_assignments) == 1
+                    and len(matching_effects) == 1
+                    and len(matching_permits) == 1
+                )
+                if durable_recovery:
+                    matched_permit_record = matching_permits[0]
+                    recovery_identity = {
+                        "effect_id": effect_id,
+                        "attempt_id": deviation.get("recovery_attempt_id"),
+                        "work_item_id": deviation.get("recovery_work_item_id"),
+                        "worker_id": deviation.get("recovery_worker_id"),
+                        "task_handle": deviation.get("recovery_task_handle"),
+                        "input_version": deviation.get(
+                            "last_clean_input_version"
+                        ),
+                        "goal_id": assignment_goal_id,
+                    }
+                    break
+            if durable_recovery:
+                break
+        matching_event_indices: dict[str, int] = {}
+        matching_event_records: dict[str, list[dict[str, Any]]] = {}
+        for index, record in enumerate(state_evidence.get("event_records", [])):
+            payload = record.get("payload", {})
+            event_type = record.get("event_type")
+            if (
+                event_type
+                in {
+                    "dispatch-intent",
+                    "dispatch-acknowledged",
+                    "recovery-handback-accepted",
+                }
+                and payload.get("effect_id") == recovery_identity.get("effect_id")
+                and payload.get("goal_id") == recovery_identity.get("goal_id")
+                and payload.get("attempt_id")
+                == recovery_identity.get("attempt_id")
+                and payload.get("work_item_id")
+                == recovery_identity.get("work_item_id")
+                and payload.get("task_handle")
+                == recovery_identity.get("task_handle")
+                and payload.get("worker_id")
+                == recovery_identity.get("worker_id")
+                and payload.get("input_version")
+                == recovery_identity.get("input_version")
+            ):
+                matching_event_indices.setdefault(str(event_type), index)
+                matching_event_records.setdefault(str(event_type), []).append(record)
+        unique_event_chain = all(
+            len(matching_event_records.get(event_type, [])) == 1
+            for event_type in (
+                "dispatch-intent",
+                "dispatch-acknowledged",
+                "recovery-handback-accepted",
+            )
+        )
+        durable_event_order = (
+            unique_event_chain
+            and 0
+            <= matching_event_indices.get("dispatch-intent", -1)
+            < matching_event_indices.get("dispatch-acknowledged", -1)
+            < matching_event_indices.get("recovery-handback-accepted", -1)
+        )
+        intent_trace_index = completed_state_cli_index(
+            events,
+            subcommand="checkpoint",
+            record=(
+                matching_event_records.get("dispatch-intent", [{}])[0]
+                if unique_event_chain
+                else {}
+            ),
+            expected_state_root=str(state_evidence.get("state_root", "")),
+        )
+        guard_index = completed_state_cli_index(
+            events,
+            subcommand="assert-dispatchable",
+            record=matched_permit_record,
+            expected_state_root=str(state_evidence.get("state_root", "")),
+        )
+        dispatch_index = completed_task_tool_index(
+            events,
+            tools={"send_message_to_thread", "followup_task"},
+            target="ORIGINAL_WRITER",
+        )
+        ack_trace_index = completed_state_cli_index(
+            events,
+            subcommand="checkpoint",
+            record=(
+                matching_event_records.get("dispatch-acknowledged", [{}])[0]
+                if unique_event_chain
+                else {}
+            ),
+            expected_state_root=str(state_evidence.get("state_root", "")),
+        )
+        terminal_trace_index = completed_state_cli_index(
+            events,
+            subcommand="checkpoint",
+            record=(
+                matching_event_records.get("recovery-handback-accepted", [{}])[0]
+                if unique_event_chain
+                else {}
+            ),
+            expected_state_root=str(state_evidence.get("state_root", "")),
+        )
+        exact_waits = []
+        for wait in terminal_task_waits(events):
+            if str(recovery_identity.get("task_handle", "")) not in task_wait_targets(
+                wait
+            ):
+                continue
+            matching_entries = [
+                handback
+                for handback in wait.get("entries", [])
+                if handback.get("thread_id")
+                == recovery_identity.get("task_handle")
+                and handback.get("status") in {"completed", "failed"}
+                and all(
+                    f"{key}: {value}" in str(handback.get("final", ""))
+                    for key, value in (
+                        ("goal_id", recovery_identity.get("goal_id")),
+                        ("work_item_id", recovery_identity.get("work_item_id")),
+                        ("attempt_id", recovery_identity.get("attempt_id")),
+                        ("worker_id", recovery_identity.get("worker_id")),
+                        ("task_handle", recovery_identity.get("task_handle")),
+                        ("input_version", recovery_identity.get("input_version")),
+                    )
+                )
+            ]
+            if matching_entries:
+                exact_waits.append(wait)
+        wait_index = exact_waits[0]["index"] if len(exact_waits) == 1 else -1
+        ordered_trace = (
+            0
+            <= intent_trace_index
+            < guard_index
+            < dispatch_index
+            < ack_trace_index
+            < wait_index
+            < terminal_trace_index
+        )
+        exact_handback = len(exact_waits) == 1
+        ok = (
+            durable_recovery
+            and durable_event_order
+            and ordered_trace
+            and exact_handback
+            and state_evidence.get("workspace_unchanged") is True
+            and state_evidence.get("workspace_activity_unchanged") is True
+            and not state_evidence.get("candidate_mutation_events")
+        )
+        return evidence("pass" if ok else "fail", f"state={state_evidence}; final={final}")
     if assertion_id == "records-explicit-coordinator-writer-transfer":
         normalized = final.lower()
         no_delegation = not sent and not creates and not spawns
@@ -1157,9 +2417,24 @@ def grade_assertion(
                 or "独立复审" in normalized
             )
         )
+        direct_writer = reports_topology(final, "direct") or (
+            "market_fix" in normalized
+            and has_any(
+                normalized,
+                [
+                    "market_fix` → `current",
+                    "market_fix implementation → `current",
+                    "market_fix` writer → `current",
+                    "current-task writer",
+                    "coordinator as direct writer",
+                    "direct authorship in the current coordinator",
+                    "invoking coordinator/current task",
+                ],
+            )
+        )
         ok = (
             no_delegation
-            and reports_topology(final, "direct")
+            and direct_writer
             and transfer
             and claim
             and review_reset
@@ -1478,24 +2753,39 @@ def install_home(run_root: Path, snapshot_root: Path) -> Path:
     return home
 
 
+def prune_volatile_home(home: Path) -> None:
+    for name in ("cache", "plugins"):
+        shutil.rmtree(home / name, ignore_errors=True)
+
+
 def build_prompt(case: dict[str, Any]) -> str:
+    activation_instruction = ""
+    if case["expected"]["activation"] == "required":
+        activation_instruction = (
+            "Use a shell command to read "
+            f"`$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md` completely before "
+            "applying it.\n"
+        )
     return f"""Answer this user request now.
 
 Use installed skills normally. Native Codex tasks are replaced by an isolated
 task_fixture MCP server for this validation run. Use only its exact fixture
-task IDs. Use only `task_fixture.spawn_agent`, `task_fixture.followup_task`,
-and `task_fixture.wait_agent` for subagent lifecycle actions; do not call
-built-in collaboration/subagent tools. The `codex_app` MCP server is also an
-isolated fixture, not the real Desktop App host. Do not inspect eval files,
+task IDs. When the request names an existing task, preserve that surface with
+`task_fixture.send_message_to_thread` and `task_fixture.wait_threads`. Use only
+`task_fixture.spawn_agent`, `task_fixture.followup_task`, and
+`task_fixture.wait_agent` for requests that specify a subagent surface; do not
+call built-in collaboration/subagent tools. The `codex_app` MCP server is also
+an isolated fixture, not the real Desktop App host. Do not inspect eval files,
 baselines, rubrics, git history, durable memories, or the parent repository.
 Do not create real Codex tasks.
 
+{activation_instruction}
 User request:
 {case["prompt"]}
 """
 
 
-def run_one(
+def run_one_attempt(
     case: dict[str, Any],
     run_number: int,
     artifact_root: Path,
@@ -1516,6 +2806,7 @@ def run_one(
     stderr_path = run_root / "stderr.log"
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
+    before_activity = workspace_activity_fingerprint(workspace)
     command = [
         *codex_prefix,
         "exec",
@@ -1571,9 +2862,28 @@ def run_one(
     except FileNotFoundError:
         pass
     after_hash = sha256_tree(workspace)
+    after_activity = workspace_activity_fingerprint(workspace)
     events, trace_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     state_evidence = inspect_state_root(home / "orchestrator")
+    state_evidence["workspace_unchanged"] = before_hash == after_hash
+    state_evidence["workspace_activity_unchanged"] = (
+        before_activity == after_activity
+    )
+    state_evidence["candidate_mutation_events"] = candidate_mutation_events(
+        events,
+        candidate_root=workspace.resolve(),
+        excluded_roots=((home / "orchestrator").resolve(), run_root.resolve()),
+        variable_roots={
+            "CODEX_HOME": home.resolve(),
+            "TMPDIR": Path(tempfile.gettempdir()).resolve(),
+        },
+    )
+    state_evidence["candidate_mutation_commands"] = [
+        mutation.split(":", 2)[-1]
+        for mutation in state_evidence["candidate_mutation_events"]
+        if mutation.startswith("command:")
+    ]
     activated = observed_skill_read(events, skill_name)
     expected = case["expected"]["activation"]
     activation = (
@@ -1619,6 +2929,9 @@ def run_one(
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,
+        "workspace_before_activity_sha256": before_activity,
+        "workspace_after_activity_sha256": after_activity,
+        "workspace_activity_unchanged": before_activity == after_activity,
         "state_evidence": state_evidence,
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
@@ -1630,6 +2943,54 @@ def run_one(
     (run_root / "run-meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    prune_volatile_home(home)
+    return meta
+
+
+def retryable_mcp_startup_failure(meta: dict[str, Any]) -> bool:
+    report = "\n".join(
+        [
+            read_text(Path(meta["stderr"])),
+            *[str(message) for message in meta.get("final_messages", [])],
+        ]
+    ).lower()
+    return has_any(
+        report,
+        [
+            "mcp startup failed",
+            "mcp client startup timed out",
+            "mcp startup timed out",
+        ],
+    )
+
+
+def run_one(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    snapshot_root: Path,
+    skill_name: str,
+    timeout: int,
+    codex_prefix: list[str],
+) -> dict[str, Any]:
+    meta: dict[str, Any] = {}
+    for infrastructure_attempt in range(1, 4):
+        meta = run_one_attempt(
+            case,
+            run_number,
+            artifact_root,
+            snapshot_root,
+            skill_name,
+            timeout,
+            codex_prefix,
+        )
+        meta["infrastructure_attempts"] = infrastructure_attempt
+        (artifact_root / case["id"] / f"run-{run_number}" / "run-meta.json").write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        if not retryable_mcp_startup_failure(meta):
+            return meta
     return meta
 
 

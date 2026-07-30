@@ -32,6 +32,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
 | [codex-product-partner](./codex-product-partner/SKILL.md) | 已弃用的显式兼容入口；只把旧调用迁移到 `product-partner`，不复制产品协议 | Ryuu（原创） |
 | [codex-task-orchestrator](./codex-task-orchestrator/SKILL.md) | 由一个 coordinator 选择最小充分的 worker 拓扑、执行载体、模型与工具能力；预取 host-only 输入，并用持久化门禁统一控制预算、fan-in、恢复与完成状态 | Ryuu（原创） |
+| [codex-task-queue](./codex-task-queue/SKILL.md) | 从用户指定的候选事项目录中按 readiness、固定顺序和优先级选择至多一个目标，再交给 task orchestrator | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | 维护 Codex 本地 memories 文件夹的合并、摘要、审计、extension 和空态规则 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |

@@ -1,9 +1,9 @@
 ---
 name: codex-task-orchestrator
-description: "Use only when the user explicitly asks the current Codex task to orchestrate one goal across delegated Codex workers and authorizes it to choose the worker topology. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces and model configurations; and own the global work graph, capacity, fan-in, and completion state. Prefer codex-task-create for creation-only requests, codex-task-manage for one-off existing-task actions, and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：由一个 coordinator 自主决定不开、开一个还是多个 Codex worker，并选择获授权的 task/subagent 与模型配置后统一协调。"
+description: "Use only when the user asks the current Codex task to orchestrate one already accepted goal across delegated Codex workers and authorizes it to choose the worker topology. When explicitly named, read this skill before applying its entry boundary even if the request must route elsewhere. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces, model configurations, and tool capabilities; prefetch host-only inputs; and own that goal's work graph, durable dispatch state, capacity, fan-in, recovery, and completion. Prefer codex-task-queue when work must first be discovered, clarified, or prioritized across a backlog or folder; codex-task-create for creation-only requests; codex-task-manage for one-off existing-task actions; and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：对一个已接受目标，由 coordinator 自主决定不开、开一个还是多个 Codex worker 并统一协调；从文件夹持续选需求或决定先做哪项时改用 codex-task-queue。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.4.0"
+  version: "1.6.0"
   source: "Original by Ryuu"
 ---
 
@@ -14,11 +14,23 @@ invoking task as the sole coordinator and global state owner.
 
 ## Entry Contract
 
-1. Require an explicit orchestration request. Treat planning-only language as
-   authorization to propose a topology, not to create, message, or resume
-   workers.
+1. Require an explicit orchestration request for exactly one already accepted
+   goal. Treat planning-only language as authorization to propose a topology,
+   not to create, message, or resume workers. When the request first requires
+   discovering, clarifying, or prioritizing multiple candidate goals from a
+   backlog, folder, tracker, or recurring queue, use `codex-task-queue` before
+   this skill. When this skill was explicitly invoked for such a request, read
+   it, stop at this entry boundary, and name `codex-task-queue` exactly in the
+   handoff record. Queue access is not blanket execution authority.
 2. Establish:
    - goal, scope, non-goals, completion evidence, and stop conditions;
+   - `coordinator_writer_policy: forbidden | explicit-transfer-only |
+     direct-eligible`. Set `forbidden` when the user says the invoking task is
+     coordinator-only or only coordinates and delegates. Persist it at goal
+     level; compaction, a new batch, Writer idleness, CI failure, replay,
+     documentation sync, and ordinary continuation instructions do not reset
+     it. `forbidden` cannot be relaxed by a work-item ownership transfer
+     without a new explicit user policy change;
    - allowed execution surfaces: current task, current-session subagents,
      existing user-visible tasks, newly created user-visible tasks, or an
      explicit subset;
@@ -73,8 +85,27 @@ note to add later.
   or an explicit state root and run the CLI. If neither root is available or a
   command fails, make no native side-effect call and finish **Needs user** or
   **Blocked** with the exact error.
-- Use `init-goal` only before the first coordinator side effect for a genuinely
-  new goal. If coordination already began without a checkpoint, use
+- Use the semantic CLI for the common path: `goal-init`, `dispatch-begin`,
+  `dispatch-ack`, `handback-accept`, and `goal-complete`. These commands read
+  the current version and lease, construct typed events and snapshots
+  internally, and return a minimal JSON receipt. Do not create snapshot/event
+  helper files or pass raw version/lease fields on this path.
+- Treat `init-goal`, `bootstrap-goal`, `checkpoint`, and
+  `assert-dispatchable` as advanced recovery, migration, and diagnostic
+  commands. Before invoking
+  `init-goal`, `bootstrap-goal`, or `checkpoint`. When using `--snapshot -`,
+  pipe exactly one JSON object in the same shell command. Never invoke a bare
+  `--snapshot -`; empty stdin is an input error and must not be used as a
+  preflight probe.
+- Invoke each evidence-bearing semantic or advanced state command as its own
+  shell execution. Pass the same resolved absolute `--state-root` explicitly
+  so trace evidence binds to the inspected SQLite store. Name the literal
+  `orchestrator_state.py` path, keep the state CLI as the direct executable or
+  final process in a simple JSON pipeline, and put no `&&`, `||`, conditional,
+  subshell, or trailing command around it. Its zero exit and single JSON
+  stdout must belong to that exact call, not to a later shell command.
+- Use `goal-init` before the first coordinator side effect for a genuinely new
+  goal. If coordination already began without a checkpoint, use the advanced
   `bootstrap-goal`: reconstruct the currently observable state, declare
   `history_complete: false`, set `dispatch_frozen: true`, and record at least
   one `pending_reconciliation` item. Do not invent prior events or silently
@@ -82,16 +113,17 @@ note to add later.
 - Reconcile a bootstrapped or resumed goal read-only. Checkpoint the reconciled
   snapshot with `pending_reconciliation: []` and
   `topology.dispatch_frozen: false` before considering new work.
-- Immediately before each native side effect, checkpoint one exact
-  `external_effects[].effect_id` intent, then run `assert-dispatchable` against
-  that exact state version, lease epoch, and effect ID. A successful one-time
-  permit authorizes only the next named native call. Do not reuse it, insert
-  unrelated work between the permit and call, or dispatch when the guard was
-  skipped.
-- Immediately after the native call, checkpoint its exact acknowledgement or
-  an ambiguous outcome requiring reconciliation. A permit without a confirmed
-  acknowledgement is not proof that the effect happened and must not be
-  replayed automatically.
+- Immediately before each native side effect, call `dispatch-begin` with the
+  exact work-item, attempt, worker, target, input, effect, role, and claims. It
+  atomically records the intent and issues one permit. A successful permit
+  authorizes only the next named native call. Do not reuse it or insert
+  unrelated work between the receipt and call.
+- Immediately after the native call, call `dispatch-ack` with the exact effect
+  and returned target handle. After the exact-handle terminal wait, call
+  `handback-accept`. After verification and the required qualitative review,
+  call `goal-complete`; do not rebuild the final snapshot manually. If the
+  native call may have happened but acknowledgement fails, reconcile the
+  recorded permit/effect and never replay automatically.
 
 The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
@@ -101,20 +133,26 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
 ## Core Protocol
 
 1. **Model the work.** Create stable work-item IDs, dependencies, write/resource
-   claims, deliverables, verification, and priority. Keep work items separate
-   from attempts, workers, sessions, and user-visible tasks.
+   claims, deliverables, verification, and priority. Priority is local to this
+   accepted goal; do not use it to compare or discover candidate goals from a
+   portfolio or queue. Keep work items separate from attempts, workers,
+   sessions, and user-visible tasks.
 2. **Pass the execute-mode state gate.** Read
    [State persistence](references/state-persistence.md). Every delegated
    execute-mode side effect requires a structured durable checkpoint backend,
    even when the run is expected to be short. Use the bundled local SQLite
    backend for one local coordinator when no qualifying native checkpoint
-   exists. Treat task transcripts, project docs, memories, worker files, and
-   resume exports as non-authoritative observations.
+   exists. Every advanced raw checkpoint requires an explicit event JSON
+   payload; an omitted payload must fail before any state transition or
+   delegated side effect. Treat task transcripts, project docs, memories,
+   worker files, and resume exports as non-authoritative observations.
 3. **Choose the topology before dispatch.** Read
    [Topology and capacity](references/topology-and-capacity.md), then select
    `direct`, `single-worker`, or `multi-worker`. Start with the least complex
    topology that can satisfy the goal; worker availability alone is not a
-   reason to fan out. This initial choice does not authorize a later
+   reason to fan out. `direct` is unavailable for candidate-producing work
+   while `coordinator_writer_policy: forbidden`. This initial choice does not
+   authorize a later
    coordinator-to-Writer role switch after a delegated attempt exists.
 4. **Choose the execution surface.**
    - Keep work in the current task when it is small, tightly coupled to current
@@ -191,18 +229,35 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    block from [Task contracts and state](references/task-contracts-and-state.md)
    in every message, spawn prompt, or task bootstrap. Permit only one active
    write claim for a work item or overlapping write/resource scope.
-   Before calling the native tool, preflight the block: exactly one marker
-   pair, valid JSON, exactly eleven keys including `schema_version: 1`, values
+   Before calling the native tool, preflight the block: its literal opening
+   line is `BEGIN_ASSIGNMENT_JSON`, its literal closing line is
+   `END_ASSIGNMENT_JSON`, each occurs exactly once, the content is valid JSON
+   with exactly eleven keys including `schema_version: 1`, values are
    consistent with the selected surface and native model arguments, and no
-   unresolved handle token except the permitted spawn/creation token. Do not
-   dispatch an invalid block and rely on a corrective message.
-   Before the native call, persist the claim, attempt ID, pending handle, and
-   one uniquely identified intended external effect. Run the backend's
-   dispatch guard against that exact checkpoint; for `local-sqlite`, use
-   `assert-dispatchable` and retain its one-time permit ID. Immediately after
-   success, persist the exact returned handle and dispatch acknowledgement. If
-   the intent checkpoint, permit, or acknowledgement cannot be written, stop
-   dispatch and reconcile rather than guessing or repeating the side effect.
+   unresolved handle token remains except the permitted spawn/creation token.
+   Never prefix, suffix, rename, or improvise either marker. Do not dispatch an
+   invalid block and rely on a corrective message.
+   Before any candidate-producing mutation, pass a Writer gate: the goal policy
+   permits the current actor, an exact active Writer/Integrator attempt names
+   that actor, and one non-overlapping claim covers the mutation. This applies
+   to code, docs, memory content, generation, formatting, cherry-pick, rebase,
+   amend, and any operation that changes candidate identity. Read-only
+   verification, CI observation, fan-in, and publishing an exact already
+   approved immutable candidate are not mutations; fixing, replaying,
+   integrating, or synchronizing content is.
+   Before the native call, use `dispatch-begin` to atomically persist the
+   claim, attempt ID, pending handle, intended effect, and one-time permit.
+   Immediately after success, use `dispatch-ack` for the exact returned handle.
+   After the exact-handle wait, use `handback-accept` for the bounded result.
+   After its evidence and review gates pass, use `goal-complete`.
+   If any semantic command fails, stop dispatch and reconcile rather than
+   guessing or repeating the side effect. Use the advanced raw commands only
+   for a recovery or migration path that the semantic Interface cannot express.
+   Before executing a wave, verify that every
+   `(attempt_id, effect_id, task_handle)` tuple is unique and that each permit
+   maps to exactly one native call. A successful native return means the side
+   effect occurred even if the following acknowledgement checkpoint fails:
+   reconcile that exact call and never send the assignment again.
 7. **Monitor quietly.** Batch waits when the host supports them. Report
    topology decisions, material state changes, blockers, user decisions, wave
    completion, and final results; do not emit unchanged polling snapshots.
@@ -214,6 +269,17 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    missing input and reason, never as permission for that worker to call or
    blindly retry an App-hosted dynamic tool. The coordinator obtains the data,
    refreshes the input version, and resumes the exact recoverable Writer.
+   If the coordinator already crossed a Writer boundary, stop further
+   mutations, record a `scope_deviation`, release the invalid claim, mark the
+   resulting candidate untrusted/superseded, and reset candidate-bound review
+   to `pending`. Resume the original Writer or an authorized replacement from
+   a clean pre-deviation input. If neither is available, report **Needs user**;
+   never validate or publish the coordinator-mutated candidate as recovery.
+   In the linked recovery identity, use the exact key `worker_id` for the
+   Writer; `writer_id` is not an alias. Keep the native dispatch effect at
+   `status: acknowledged` after its acknowledgement. Record terminal handback
+   state separately rather than rewriting that dispatch effect to
+   `completed`.
 9. **Select and satisfy the qualitative review gate.** Read
    [Review gates](references/review-gates.md). Coordinator validation of
    identity, scope, artifacts, deterministic evidence, and global completion
@@ -317,6 +383,9 @@ escalate instead.
 - Use `codex-task-write-review-loop` directly when the complete topology is one
   fixed writer/reviewer pair.
 - Use `goal-framer` when the requested outcome is only a goal contract.
+- Use `codex-task-queue` when the request is to discover, clarify, rank, pin, or
+  repeatedly advance candidate goals from a backlog, directory, tracker, or
+  recurring queue. Accept at most the one frozen goal version it hands off.
 - Own only the bounded checkpoint protocol for the active orchestrated goal.
   Do not act as a general distributed scheduler, merge queue, project tracker,
   shared multi-host persistence service, or durable project knowledge base.
