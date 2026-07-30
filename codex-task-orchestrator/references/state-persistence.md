@@ -7,7 +7,8 @@ Read this reference before any delegated execute-mode side effect.
 - Authority Model
 - Checkpoint Contents
 - Fresh Initialization and Controlled Bootstrap
-- Write Protocol
+- Primary Semantic Interface
+- Advanced Raw Write Protocol
 - Dispatch Guard
 - Resume Protocol
 
@@ -103,12 +104,90 @@ Missing history remains explicitly unknown; never synthesize a fake event
 timeline. Read-only observation may continue while frozen. New native side
 effects may not.
 
-## Write Protocol
+## Primary Semantic Interface
 
-Use `scripts/orchestrator_state.py` with Python 3.9 or newer. It uses only the
-standard library. `--state-root` is a global option: when supplied, place it
-immediately after `orchestrator_state.py` and before `init-goal`,
-`list-goals`, or any other subcommand. The CLI rejects it after a subcommand.
+Use `scripts/orchestrator_state.py` with Python 3.9 or newer. The common path
+does not accept a caller-built snapshot, event payload, expected state version,
+or lease epoch. Each command reads the current authoritative state and performs
+one typed transition in a single SQLite transaction:
+
+```text
+goal-init -> dispatch-begin -> native dispatch -> dispatch-ack
+          -> exact-handle wait -> handback-accept -> goal-complete
+```
+
+- `goal-init` builds the initial snapshot from the bounded goal contract and
+  requires one resolved semantic review policy: `not-required` or
+  `coordinator`. Goals that require independent review remain on the advanced
+  raw path until a candidate-bound semantic review transition exists.
+  A queue-selected goal also supplies `--queue-scope-key`, `--queue-item-id`,
+  and `--queue-input-version` together; the command rejects a partial set.
+- `dispatch-begin` validates the active coordinator and Writer policy, records
+  the work item, attempt, claims, typed dispatch intent, and one-time permit
+  atomically.
+- `dispatch-ack` requires that exact permit and records the returned target
+  handle without asking the caller for a state version or lease epoch.
+- `handback-accept` binds the terminal handback to the same effect identity,
+  keeps the dispatch effect `acknowledged`, and advances the work item/attempt.
+- `goal-complete` is the safe single-work-item completion path. It records
+  verification, accepts the work item, releases its claims, and completes the
+  goal without requiring the caller to build a final snapshot. Coordinator
+  review requires author separation. `not-required` records no review
+  decision. Independent review fails closed on this semantic path.
+
+Every success emits a small receipt with
+`ok`, `action`, `state_version`, `identity`, and `next_action`;
+`dispatch-begin` also returns `permit_id`. Full snapshots and event bodies stay
+inside SQLite and are available through `show` for reconciliation.
+
+Example common path:
+
+```bash
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" goal-init \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --objective "<objective>" \
+  --scope "<bounded-scope>" --completion-evidence "<evidence>" \
+  --stop-condition "<stop>" --writer-policy forbidden \
+  --review-policy coordinator
+
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" dispatch-begin \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --work-item-id "<work-item>" \
+  --attempt-id "<attempt>" --worker-id "<worker>" \
+  --task-handle "<exact-or-pending-handle>" --surface existing-task \
+  --input-version "<immutable-input>" --effect-id "<effect>" \
+  --role writer --claim "<bounded-claim>"
+
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" dispatch-ack \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --effect-id "<effect>" \
+  --task-handle "<returned-exact-handle>"
+
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" handback-accept \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --effect-id "<effect>" \
+  --outcome completed --candidate-identity "<candidate>" \
+  --artifact-ref "<artifact>"
+
+python3 scripts/orchestrator_state.py \
+  --state-root "/absolute/runtime/root" goal-complete \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --effect-id "<effect>" \
+  --verification "<fresh evidence>" --review-decision approved \
+  --reviewer-surface coordinator
+```
+
+## Advanced Raw Write Protocol
+
+The raw `init-goal`, `bootstrap-goal`, `checkpoint`, and
+`assert-dispatchable` commands remain for migration, controlled bootstrap,
+reconciliation, and diagnostics. They are not the default LLM Interface.
+`--state-root` is a global option: when supplied, place it immediately after
+`orchestrator_state.py` and before the subcommand.
 
 1. Establish the goal with `init-goal` or the controlled `bootstrap-goal`
    path. Both create state version `1` and lease epoch `1`.
@@ -208,6 +287,10 @@ On success it records and returns one deterministic one-time permit for
 receive a second permit. `show` exposes permit history for recovery. A permit
 is narrow evidence that the state gate passed; it is not an acknowledgement
 from the native system and cannot prove whether the following call occurred.
+
+The primary `dispatch-begin` command applies these same checks while recording
+the typed intent and permit atomically. Call `assert-dispatchable` separately
+only on the advanced raw path.
 
 Call the native tool immediately after receiving the permit. If execution
 stops before an acknowledgement checkpoint, the next coordinator must

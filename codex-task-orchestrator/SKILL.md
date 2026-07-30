@@ -3,7 +3,7 @@ name: codex-task-orchestrator
 description: "Use only when the user asks the current Codex task to orchestrate one already accepted goal across delegated Codex workers and authorizes it to choose the worker topology. When explicitly named, read this skill before applying its entry boundary even if the request must route elsewhere. Select direct, single-worker, or bounded multi-worker execution; choose authorized execution surfaces, model configurations, and tool capabilities; prefetch host-only inputs; and own that goal's work graph, durable dispatch state, capacity, fan-in, recovery, and completion. Prefer codex-task-queue when work must first be discovered, clarified, or prioritized across a backlog or folder; codex-task-create for creation-only requests; codex-task-manage for one-off existing-task actions; and codex-task-write-review-loop for one fixed writer/reviewer pair. 中文触发：对一个已接受目标，由 coordinator 自主决定不开、开一个还是多个 Codex worker 并统一协调；从文件夹持续选需求或决定先做哪项时改用 codex-task-queue。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
   source: "Original by Ryuu"
 ---
 
@@ -85,21 +85,27 @@ note to add later.
   or an explicit state root and run the CLI. If neither root is available or a
   command fails, make no native side-effect call and finish **Needs user** or
   **Blocked** with the exact error.
-- Build and validate the complete sanitized snapshot before invoking
+- Use the semantic CLI for the common path: `goal-init`, `dispatch-begin`,
+  `dispatch-ack`, `handback-accept`, and `goal-complete`. These commands read
+  the current version and lease, construct typed events and snapshots
+  internally, and return a minimal JSON receipt. Do not create snapshot/event
+  helper files or pass raw version/lease fields on this path.
+- Treat `init-goal`, `bootstrap-goal`, `checkpoint`, and
+  `assert-dispatchable` as advanced recovery, migration, and diagnostic
+  commands. Before invoking
   `init-goal`, `bootstrap-goal`, or `checkpoint`. When using `--snapshot -`,
   pipe exactly one JSON object in the same shell command. Never invoke a bare
   `--snapshot -`; empty stdin is an input error and must not be used as a
   preflight probe.
-- Invoke each evidence-bearing bundled `checkpoint` or
-  `assert-dispatchable` call as its own shell execution. Pass the same resolved
-  absolute `--state-root` explicitly on every evidence-bearing call so trace
-  evidence binds to the inspected SQLite store. Name the literal
+- Invoke each evidence-bearing semantic or advanced state command as its own
+  shell execution. Pass the same resolved absolute `--state-root` explicitly
+  so trace evidence binds to the inspected SQLite store. Name the literal
   `orchestrator_state.py` path, keep the state CLI as the direct executable or
   final process in a simple JSON pipeline, and put no `&&`, `||`, conditional,
-  subshell, or trailing command around it. Its zero exit and single JSON stdout
-  must belong to that exact call, not to a later shell command.
-- Use `init-goal` only before the first coordinator side effect for a genuinely
-  new goal. If coordination already began without a checkpoint, use
+  subshell, or trailing command around it. Its zero exit and single JSON
+  stdout must belong to that exact call, not to a later shell command.
+- Use `goal-init` before the first coordinator side effect for a genuinely new
+  goal. If coordination already began without a checkpoint, use the advanced
   `bootstrap-goal`: reconstruct the currently observable state, declare
   `history_complete: false`, set `dispatch_frozen: true`, and record at least
   one `pending_reconciliation` item. Do not invent prior events or silently
@@ -107,16 +113,17 @@ note to add later.
 - Reconcile a bootstrapped or resumed goal read-only. Checkpoint the reconciled
   snapshot with `pending_reconciliation: []` and
   `topology.dispatch_frozen: false` before considering new work.
-- Immediately before each native side effect, checkpoint one exact
-  `external_effects[].effect_id` intent, then run `assert-dispatchable` against
-  that exact state version, lease epoch, and effect ID. A successful one-time
-  permit authorizes only the next named native call. Do not reuse it, insert
-  unrelated work between the permit and call, or dispatch when the guard was
-  skipped.
-- Immediately after the native call, checkpoint its exact acknowledgement or
-  an ambiguous outcome requiring reconciliation. A permit without a confirmed
-  acknowledgement is not proof that the effect happened and must not be
-  replayed automatically.
+- Immediately before each native side effect, call `dispatch-begin` with the
+  exact work-item, attempt, worker, target, input, effect, role, and claims. It
+  atomically records the intent and issues one permit. A successful permit
+  authorizes only the next named native call. Do not reuse it or insert
+  unrelated work between the receipt and call.
+- Immediately after the native call, call `dispatch-ack` with the exact effect
+  and returned target handle. After the exact-handle terminal wait, call
+  `handback-accept`. After verification and the required qualitative review,
+  call `goal-complete`; do not rebuild the final snapshot manually. If the
+  native call may have happened but acknowledgement fails, reconcile the
+  recorded permit/effect and never replay automatically.
 
 The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
@@ -135,10 +142,10 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    execute-mode side effect requires a structured durable checkpoint backend,
    even when the run is expected to be short. Use the bundled local SQLite
    backend for one local coordinator when no qualifying native checkpoint
-   exists. Every checkpoint requires an explicit event JSON payload; an omitted
-   payload must fail before any state transition or delegated side effect.
-   Treat task transcripts, project docs, memories, worker files, and resume
-   exports as non-authoritative observations.
+   exists. Every advanced raw checkpoint requires an explicit event JSON
+   payload; an omitted payload must fail before any state transition or
+   delegated side effect. Treat task transcripts, project docs, memories,
+   worker files, and resume exports as non-authoritative observations.
 3. **Choose the topology before dispatch.** Read
    [Topology and capacity](references/topology-and-capacity.md), then select
    `direct`, `single-worker`, or `multi-worker`. Start with the least complex
@@ -238,13 +245,14 @@ intent, lease/version check, one-time permit, and acknowledgement protocol.
    verification, CI observation, fan-in, and publishing an exact already
    approved immutable candidate are not mutations; fixing, replaying,
    integrating, or synchronizing content is.
-   Before the native call, persist the claim, attempt ID, pending handle, and
-   one uniquely identified intended external effect. Run the backend's
-   dispatch guard against that exact checkpoint; for `local-sqlite`, use
-   `assert-dispatchable` and retain its one-time permit ID. Immediately after
-   success, persist the exact returned handle and dispatch acknowledgement. If
-   the intent checkpoint, permit, or acknowledgement cannot be written, stop
-   dispatch and reconcile rather than guessing or repeating the side effect.
+   Before the native call, use `dispatch-begin` to atomically persist the
+   claim, attempt ID, pending handle, intended effect, and one-time permit.
+   Immediately after success, use `dispatch-ack` for the exact returned handle.
+   After the exact-handle wait, use `handback-accept` for the bounded result.
+   After its evidence and review gates pass, use `goal-complete`.
+   If any semantic command fails, stop dispatch and reconcile rather than
+   guessing or repeating the side effect. Use the advanced raw commands only
+   for a recovery or migration path that the semantic Interface cannot express.
    Before executing a wave, verify that every
    `(attempt_id, effect_id, task_handle)` tuple is unique and that each permit
    maps to exactly one native call. A successful native return means the side

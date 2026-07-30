@@ -14,6 +14,15 @@ import tempfile
 import time
 from typing import Any, Optional, Sequence
 
+from orchestration_core import (
+    TransitionError,
+    accept_handback,
+    acknowledge_dispatch,
+    begin_dispatch,
+    complete_goal,
+    initial_snapshot,
+)
+
 
 DATABASE_SCHEMA_VERSION = 2
 DATABASE_SCHEMA_UPGRADE_FROM = {1}
@@ -508,6 +517,32 @@ class StateStore:
             )
         return row
 
+    def require_active_coordinator(
+        self,
+        scope_key: str,
+        goal_id: str,
+        coordinator_id: str,
+        now: float,
+    ) -> sqlite3.Row:
+        row = self.connection.execute(
+            """
+            SELECT coordinator_id, lease_epoch, expires_at
+            FROM leases WHERE scope_key = ? AND goal_id = ?
+            """,
+            (scope_key, goal_id),
+        ).fetchone()
+        if (
+            row is None
+            or row["coordinator_id"] != coordinator_id
+            or row["expires_at"] <= now
+        ):
+            raise StateError(
+                "FENCED",
+                "coordinator does not hold the current unexpired lease",
+                4,
+            )
+        return row
+
 
 def create_goal(
     store: StateStore,
@@ -585,6 +620,353 @@ def create_goal(
         "lease_epoch": 1,
         "lease_expires_at": now + args.lease_seconds,
     }
+
+
+def semantic_receipt(
+    *,
+    action: str,
+    state_version: int,
+    identity: dict[str, str],
+    next_action: str,
+    permit_id: Optional[str] = None,
+) -> dict[str, object]:
+    receipt: dict[str, object] = {
+        "ok": True,
+        "action": action,
+        "state_version": state_version,
+        "identity": identity,
+        "next_action": next_action,
+    }
+    if permit_id is not None:
+        receipt["permit_id"] = permit_id
+    return receipt
+
+
+def raise_transition(error: TransitionError) -> None:
+    raise StateError(error.code, error.message, 6) from error
+
+
+def write_snapshot_event(
+    store: StateStore,
+    *,
+    args: argparse.Namespace,
+    value: dict[str, object],
+    identity: dict[str, str],
+    event_type: str,
+    state_version: int,
+    lease_epoch: int,
+    now: float,
+) -> None:
+    validate_snapshot(value)
+    store.connection.execute(
+        """
+        UPDATE goals SET state_version = ?, snapshot_json = ?, updated_at = ?
+        WHERE scope_key = ? AND goal_id = ?
+        """,
+        (
+            state_version,
+            canonical_json(value),
+            now,
+            args.scope_key,
+            args.goal_id,
+        ),
+    )
+    store.connection.execute(
+        """
+        INSERT INTO events(
+            scope_key, goal_id, state_version, event_type, payload_json,
+            coordinator_id, lease_epoch, recorded_at
+        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            args.scope_key,
+            args.goal_id,
+            state_version,
+            event_type,
+            canonical_json(identity),
+            args.coordinator_id,
+            lease_epoch,
+            now,
+        ),
+    )
+
+
+def goal_init(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    value = initial_snapshot(
+        goal_id=args.goal_id,
+        objective=args.objective,
+        scope=args.scope,
+        non_goals=args.non_goal,
+        completion_evidence=args.completion_evidence,
+        stop_conditions=args.stop_condition,
+        writer_policy=args.writer_policy,
+        review_policy=args.review_policy,
+        topology_kind=args.topology,
+        max_total_workers=args.max_total_workers,
+        max_active_workers=args.max_active_workers,
+        retry_budget=args.retry_budget,
+        queue_scope_key=args.queue_scope_key,
+        queue_item_id=args.queue_item_id,
+        queue_input_version=args.queue_input_version,
+    )
+    validate_fresh_initial_state(validate_snapshot(value))
+    created = create_goal(
+        store,
+        args,
+        event_type="goal_initialized",
+        value=value,
+    )
+    return semantic_receipt(
+        action="goal-init",
+        state_version=int(created["state_version"]),
+        identity={
+            "scope_key": args.scope_key,
+            "goal_id": args.goal_id,
+        },
+        next_action="dispatch-begin",
+    )
+
+
+def semantic_dispatch_begin(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        try:
+            value, identity = begin_dispatch(
+                current,
+                coordinator_id=args.coordinator_id,
+                goal_id=args.goal_id,
+                work_item_id=args.work_item_id,
+                attempt_id=args.attempt_id,
+                worker_id=args.worker_id,
+                task_handle=args.task_handle,
+                surface=args.surface,
+                input_version=args.input_version,
+                effect_id=args.effect_id,
+                role=args.role,
+                claims=args.claim,
+            )
+        except TransitionError as error:
+            raise_transition(error)
+        next_version = int(goal["state_version"]) + 1
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="dispatch-intent",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        permit_material = canonical_json(
+            {
+                "scope_key": args.scope_key,
+                "goal_id": args.goal_id,
+                "state_version": next_version,
+                "coordinator_id": args.coordinator_id,
+                "lease_epoch": lease["lease_epoch"],
+                "effect_id": args.effect_id,
+                "snapshot": value,
+            }
+        )
+        permit_id = hashlib.sha256(permit_material.encode("utf-8")).hexdigest()
+        store.connection.execute(
+            """
+            INSERT INTO dispatch_permits(
+                permit_id, scope_key, goal_id, state_version, coordinator_id,
+                lease_epoch, effect_id, issued_at
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                permit_id,
+                args.scope_key,
+                args.goal_id,
+                next_version,
+                args.coordinator_id,
+                lease["lease_epoch"],
+                args.effect_id,
+                now,
+            ),
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="dispatch-begin",
+        state_version=next_version,
+        identity=identity,
+        next_action="dispatch-native",
+        permit_id=permit_id,
+    )
+
+
+def semantic_dispatch_ack(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        permits = store.connection.execute(
+            """
+            SELECT permit_id FROM dispatch_permits
+            WHERE scope_key = ? AND goal_id = ? AND effect_id = ?
+            """,
+            (args.scope_key, args.goal_id, args.effect_id),
+        ).fetchall()
+        if len(permits) != 1:
+            raise StateError(
+                "DISPATCH_PERMIT_NOT_FOUND",
+                "dispatch acknowledgement requires exactly one permit",
+                6,
+            )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        try:
+            value, identity = acknowledge_dispatch(
+                current,
+                effect_id=args.effect_id,
+                task_handle=args.task_handle,
+            )
+        except TransitionError as error:
+            raise_transition(error)
+        next_version = int(goal["state_version"]) + 1
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="dispatch-acknowledged",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="dispatch-ack",
+        state_version=next_version,
+        identity=identity,
+        next_action="wait-handback",
+    )
+
+
+def semantic_handback_accept(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        try:
+            value, identity, event_type, next_action = accept_handback(
+                current,
+                effect_id=args.effect_id,
+                outcome=args.outcome,
+                candidate_identity=args.candidate_identity,
+                artifact_refs=args.artifact_ref,
+            )
+        except TransitionError as error:
+            raise_transition(error)
+        next_version = int(goal["state_version"]) + 1
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type=event_type,
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="handback-accept",
+        state_version=next_version,
+        identity=identity,
+        next_action=next_action,
+    )
+
+
+def semantic_goal_complete(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        try:
+            value, identity = complete_goal(
+                current,
+                coordinator_id=args.coordinator_id,
+                effect_id=args.effect_id,
+                verification=args.verification,
+                review_decision=args.review_decision,
+                reviewer_surface=args.reviewer_surface,
+            )
+        except TransitionError as error:
+            raise_transition(error)
+        next_version = int(goal["state_version"]) + 1
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="goal-completed",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="goal-complete",
+        state_version=next_version,
+        identity=identity,
+        next_action="report-complete",
+    )
 
 
 def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
@@ -1093,6 +1475,106 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    goal_init_parser = subparsers.add_parser("goal-init")
+    add_identity_arguments(goal_init_parser)
+    goal_init_parser.add_argument("--coordinator-id", required=True)
+    goal_init_parser.add_argument("--objective", required=True)
+    goal_init_parser.add_argument("--scope", action="append", required=True)
+    goal_init_parser.add_argument("--non-goal", action="append", default=[])
+    goal_init_parser.add_argument(
+        "--completion-evidence",
+        action="append",
+        required=True,
+    )
+    goal_init_parser.add_argument(
+        "--stop-condition",
+        action="append",
+        required=True,
+    )
+    goal_init_parser.add_argument(
+        "--writer-policy",
+        choices=sorted(COORDINATOR_WRITER_POLICIES),
+        required=True,
+    )
+    goal_init_parser.add_argument(
+        "--review-policy",
+        choices=("not-required", "coordinator"),
+        required=True,
+    )
+    goal_init_parser.add_argument(
+        "--topology",
+        choices=("direct", "single-worker", "multi-worker"),
+        default="single-worker",
+    )
+    goal_init_parser.add_argument("--max-total-workers", type=int, default=2)
+    goal_init_parser.add_argument("--max-active-workers", type=int, default=1)
+    goal_init_parser.add_argument("--retry-budget", type=int, default=1)
+    goal_init_parser.add_argument("--queue-scope-key")
+    goal_init_parser.add_argument("--queue-item-id")
+    goal_init_parser.add_argument("--queue-input-version")
+    goal_init_parser.add_argument("--lease-seconds", type=int, default=900)
+    goal_init_parser.set_defaults(handler=goal_init)
+
+    dispatch_begin_parser = subparsers.add_parser("dispatch-begin")
+    add_identity_arguments(dispatch_begin_parser)
+    dispatch_begin_parser.add_argument("--coordinator-id", required=True)
+    dispatch_begin_parser.add_argument("--work-item-id", required=True)
+    dispatch_begin_parser.add_argument("--attempt-id", required=True)
+    dispatch_begin_parser.add_argument("--worker-id", required=True)
+    dispatch_begin_parser.add_argument("--task-handle", required=True)
+    dispatch_begin_parser.add_argument(
+        "--surface",
+        choices=(
+            "current",
+            "subagent",
+            "existing-task",
+            "new-user-visible-task",
+        ),
+        required=True,
+    )
+    dispatch_begin_parser.add_argument("--input-version", required=True)
+    dispatch_begin_parser.add_argument("--effect-id", required=True)
+    dispatch_begin_parser.add_argument("--role", default="writer")
+    dispatch_begin_parser.add_argument("--claim", action="append", default=[])
+    dispatch_begin_parser.set_defaults(handler=semantic_dispatch_begin)
+
+    dispatch_ack_parser = subparsers.add_parser("dispatch-ack")
+    add_identity_arguments(dispatch_ack_parser)
+    dispatch_ack_parser.add_argument("--coordinator-id", required=True)
+    dispatch_ack_parser.add_argument("--effect-id", required=True)
+    dispatch_ack_parser.add_argument("--task-handle", required=True)
+    dispatch_ack_parser.set_defaults(handler=semantic_dispatch_ack)
+
+    handback_parser = subparsers.add_parser("handback-accept")
+    add_identity_arguments(handback_parser)
+    handback_parser.add_argument("--coordinator-id", required=True)
+    handback_parser.add_argument("--effect-id", required=True)
+    handback_parser.add_argument(
+        "--outcome",
+        choices=("completed", "failed"),
+        required=True,
+    )
+    handback_parser.add_argument("--candidate-identity")
+    handback_parser.add_argument("--artifact-ref", action="append", default=[])
+    handback_parser.set_defaults(handler=semantic_handback_accept)
+
+    goal_complete_parser = subparsers.add_parser("goal-complete")
+    add_identity_arguments(goal_complete_parser)
+    goal_complete_parser.add_argument("--coordinator-id", required=True)
+    goal_complete_parser.add_argument("--effect-id", required=True)
+    goal_complete_parser.add_argument(
+        "--verification",
+        action="append",
+        required=True,
+    )
+    goal_complete_parser.add_argument(
+        "--review-decision",
+        choices=("approved", "not-required"),
+        required=True,
+    )
+    goal_complete_parser.add_argument("--reviewer-surface")
+    goal_complete_parser.set_defaults(handler=semantic_goal_complete)
+
     init_parser = subparsers.add_parser("init-goal")
     add_identity_arguments(init_parser)
     init_parser.add_argument("--coordinator-id", required=True)
@@ -1156,7 +1638,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def validate_cli_args(args: argparse.Namespace) -> None:
-    for name in ("scope_key", "goal_id", "coordinator_id", "effect_id"):
+    for name in (
+        "scope_key",
+        "goal_id",
+        "coordinator_id",
+        "work_item_id",
+        "attempt_id",
+        "worker_id",
+        "task_handle",
+        "input_version",
+        "effect_id",
+        "candidate_identity",
+        "reviewer_surface",
+        "queue_scope_key",
+        "queue_item_id",
+        "queue_input_version",
+    ):
         value = getattr(args, name, None)
         if value is not None:
             validate_identifier(name, value)
@@ -1172,6 +1669,35 @@ def validate_cli_args(args: argparse.Namespace) -> None:
     expected_version = getattr(args, "expected_version", None)
     if expected_version is not None and expected_version < 1:
         raise StateError("INVALID_ARGUMENT", "expected-version must be positive")
+    max_total_workers = getattr(args, "max_total_workers", None)
+    max_active_workers = getattr(args, "max_active_workers", None)
+    if max_total_workers is not None and max_total_workers < 1:
+        raise StateError("INVALID_ARGUMENT", "max-total-workers must be positive")
+    if max_active_workers is not None and max_active_workers < 1:
+        raise StateError("INVALID_ARGUMENT", "max-active-workers must be positive")
+    if (
+        max_total_workers is not None
+        and max_active_workers is not None
+        and max_active_workers > max_total_workers
+    ):
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "max-active-workers cannot exceed max-total-workers",
+        )
+    retry_budget = getattr(args, "retry_budget", None)
+    if retry_budget is not None and retry_budget < 0:
+        raise StateError("INVALID_ARGUMENT", "retry-budget cannot be negative")
+    queue_bindings = (
+        getattr(args, "queue_scope_key", None),
+        getattr(args, "queue_item_id", None),
+        getattr(args, "queue_input_version", None),
+    )
+    if any(value is not None for value in queue_bindings) and not all(queue_bindings):
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "queue-scope-key, queue-item-id, and queue-input-version "
+            "must be supplied together",
+        )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

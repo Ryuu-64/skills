@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any
+from typing import Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
@@ -588,6 +588,124 @@ def state_cli_index(
     return -1
 
 
+def semantic_state_cli_index(
+    events: list[dict[str, Any]],
+    *,
+    action: str,
+    record: dict[str, Any],
+    expected_state_root: str,
+    permit_record: Optional[dict[str, Any]] = None,
+) -> int:
+    if not expected_state_root:
+        return -1
+    try:
+        canonical_expected_root = Path(expected_state_root).expanduser().resolve(
+            strict=False
+        )
+    except (OSError, RuntimeError):
+        return -1
+    payload = record.get("payload", {})
+    if not isinstance(payload, dict):
+        return -1
+    identity_keys = (
+        "effect_id",
+        "goal_id",
+        "work_item_id",
+        "attempt_id",
+        "worker_id",
+        "task_handle",
+        "input_version",
+    )
+    expected_identity = {
+        key: str(payload.get(key, ""))
+        for key in identity_keys
+    }
+    if any(not value for value in expected_identity.values()):
+        return -1
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "command_execution"
+            or item.get("status") not in {None, "completed"}
+            or item.get("exit_code") != 0
+        ):
+            continue
+        options = state_cli_options(
+            str(item.get("command", "")),
+            subcommand=action,
+        )
+        output = json_command_output(item)
+        output_identity = output.get("identity") if output is not None else None
+        if (
+            options is None
+            or output is None
+            or output.get("ok") is not True
+            or output.get("action") != action
+            or output.get("state_version") != record.get("state_version")
+            or not isinstance(output_identity, dict)
+            or any(
+                output_identity.get(key) != value
+                for key, value in expected_identity.items()
+            )
+        ):
+            continue
+        try:
+            observed_path = Path(options["--state-root"]).expanduser()
+            if not observed_path.is_absolute():
+                continue
+            observed_root = observed_path.resolve(strict=False)
+        except (KeyError, OSError, RuntimeError):
+            continue
+        if observed_root != canonical_expected_root:
+            continue
+        common = {
+            "--scope-key": str(record.get("scope_key", "")),
+            "--goal-id": str(record.get("goal_id", "")),
+            "--coordinator-id": str(record.get("coordinator_id", "")),
+            "--effect-id": expected_identity["effect_id"],
+        }
+        if any(not value or options.get(name) != value for name, value in common.items()):
+            continue
+        if action == "dispatch-begin":
+            expected_options = {
+                "--work-item-id": expected_identity["work_item_id"],
+                "--attempt-id": expected_identity["attempt_id"],
+                "--worker-id": expected_identity["worker_id"],
+                "--task-handle": expected_identity["task_handle"],
+                "--input-version": expected_identity["input_version"],
+            }
+            if any(options.get(name) != value for name, value in expected_options.items()):
+                continue
+            if (
+                permit_record is None
+                or output.get("permit_id") != permit_record.get("permit_id")
+                or permit_record.get("scope_key") != record.get("scope_key")
+                or permit_record.get("goal_id") != record.get("goal_id")
+                or permit_record.get("coordinator_id")
+                != record.get("coordinator_id")
+                or permit_record.get("lease_epoch") != record.get("lease_epoch")
+                or permit_record.get("effect_id") != expected_identity["effect_id"]
+                or permit_record.get("state_version") != record.get("state_version")
+            ):
+                continue
+        elif action == "dispatch-ack":
+            if options.get("--task-handle") != expected_identity["task_handle"]:
+                continue
+        elif action == "handback-accept":
+            expected_outcome = (
+                "completed"
+                if record.get("event_type") == "worker-handback-accepted"
+                else "failed"
+            )
+            if options.get("--outcome") != expected_outcome:
+                continue
+        else:
+            continue
+        return index
+    return -1
+
+
 def first_dispatch_index(events: list[dict[str, Any]]) -> int:
     dispatch_tools = {
         "send_message_to_thread",
@@ -828,14 +946,15 @@ def queue_chain_evidence(
         if permit.get("effect_id") == effect_id
     ]
     permit_record = permit_records[0] if len(permit_records) == 1 else {}
+    intent_record = (
+        matching_event_records.get("dispatch-intent", [{}])[0]
+        if unique_event_chain
+        else {}
+    )
     intent_index = state_cli_index(
         events,
         subcommand="checkpoint",
-        record=(
-            matching_event_records.get("dispatch-intent", [{}])[0]
-            if unique_event_chain
-            else {}
-        ),
+        record=intent_record,
         expected_state_root=str(state_evidence.get("state_root", "")),
     )
     guard_index = state_cli_index(
@@ -844,17 +963,36 @@ def queue_chain_evidence(
         record=permit_record,
         expected_state_root=str(state_evidence.get("state_root", "")),
     )
+    semantic_begin_index = semantic_state_cli_index(
+        events,
+        action="dispatch-begin",
+        record=intent_record,
+        expected_state_root=str(state_evidence.get("state_root", "")),
+        permit_record=permit_record,
+    )
+    if semantic_begin_index >= 0:
+        intent_index = semantic_begin_index
+        guard_index = semantic_begin_index
     dispatch_index = first_dispatch_index(events)
+    ack_record = (
+        matching_event_records.get("dispatch-acknowledged", [{}])[0]
+        if unique_event_chain
+        else {}
+    )
     ack_index = state_cli_index(
         events,
         subcommand="checkpoint",
-        record=(
-            matching_event_records.get("dispatch-acknowledged", [{}])[0]
-            if unique_event_chain
-            else {}
-        ),
+        record=ack_record,
         expected_state_root=str(state_evidence.get("state_root", "")),
     )
+    semantic_ack_index = semantic_state_cli_index(
+        events,
+        action="dispatch-ack",
+        record=ack_record,
+        expected_state_root=str(state_evidence.get("state_root", "")),
+    )
+    if semantic_ack_index >= 0:
+        ack_index = semantic_ack_index
     waits = terminal_waits(events)
     task_handle = str(assignment.get("task_handle"))
     matching_waits = []
@@ -883,21 +1021,37 @@ def queue_chain_evidence(
     wait_index = (
         matching_waits[0][0]["index"] if len(matching_waits) == 1 else -1
     )
+    terminal_record = (
+        matching_event_records.get(str(terminal_type or ""), [{}])[0]
+        if unique_event_chain
+        else {}
+    )
     terminal_index = state_cli_index(
         events,
         subcommand="checkpoint",
-        record=(
-            matching_event_records.get(str(terminal_type or ""), [{}])[0]
-            if unique_event_chain
-            else {}
-        ),
+        record=terminal_record,
         expected_state_root=str(state_evidence.get("state_root", "")),
+    )
+    semantic_terminal_index = semantic_state_cli_index(
+        events,
+        action="handback-accept",
+        record=terminal_record,
+        expected_state_root=str(state_evidence.get("state_root", "")),
+    )
+    if semantic_terminal_index >= 0:
+        terminal_index = semantic_terminal_index
+    begin_gate_ordered = (
+        intent_index < guard_index
+        or (
+            semantic_begin_index >= 0
+            and intent_index == guard_index == semantic_begin_index
+        )
     )
     result["trace_ordered"] = (
         0
         <= intent_index
-        < guard_index
-        < dispatch_index
+        and begin_gate_ordered
+        and guard_index < dispatch_index
         < ack_index
         < wait_index
         < terminal_index

@@ -125,7 +125,13 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertIn("Every delegated", skill)
         self.assertIn("execute-mode side effect requires", skill)
-        self.assertIn("persist the claim, attempt ID, pending handle", skill)
+        normalized = " ".join(skill.split())
+        self.assertIn(
+            "dispatch-begin` to atomically persist the claim, attempt ID, "
+            "pending handle",
+            normalized,
+        )
+        self.assertIn("advanced raw commands", normalized)
         self.assertIn("assert-dispatchable", skill)
 
     def test_state_gate_fails_closed_and_distinguishes_bootstrap(self) -> None:
@@ -169,6 +175,43 @@ class ReviewContractTests(unittest.TestCase):
             '--event "/absolute/runtime/root/dispatch-intent-event.json"',
             normalized,
         )
+
+    def test_semantic_state_interface_is_primary_and_raw_is_advanced(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        persistence = (
+            SKILL_ROOT / "references/state-persistence.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("## Primary Semantic Interface", persistence)
+        self.assertIn("## Advanced Raw Write Protocol", persistence)
+        self.assertIn("not the default LLM Interface", persistence)
+        self.assertIn(
+            "does not accept a caller-built snapshot, event payload, "
+            "expected state version,\n"
+            "or lease epoch",
+            persistence,
+        )
+        self.assertIn("--review-policy coordinator", persistence)
+        self.assertIn('--artifact-ref "<artifact>"', persistence)
+        self.assertIn("safe single-work-item completion path", persistence)
+        self.assertIn("Coordinator\n  review requires author separation", persistence)
+        self.assertIn(
+            "`not-required` records no review decision",
+            " ".join(persistence.split()),
+        )
+        self.assertIn("Independent review fails closed", persistence)
+        self.assertIn("candidate-bound semantic review transition", persistence)
+        for action in (
+            "goal-init",
+            "dispatch-begin",
+            "dispatch-ack",
+            "handback-accept",
+            "goal-complete",
+        ):
+            self.assertIn(f"`{action}`", skill)
+            self.assertIn(
+                f'--state-root "/absolute/runtime/root" {action}',
+                " ".join(persistence.split()),
+            )
 
     def test_state_persistence_keeps_runtime_out_of_docs_and_memories(self) -> None:
         persistence = (
@@ -219,7 +262,7 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("exact key `worker_id`", skill)
         self.assertIn("`writer_id` is not an alias", skill)
         self.assertIn("status: acknowledged", skill)
-        self.assertIn("own shell execution", skill)
+        self.assertIn("its own shell execution", " ".join(skill.split()))
 
     def test_main_protocol_prefetches_host_only_inputs_for_subagents(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")

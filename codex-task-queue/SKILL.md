@@ -3,7 +3,7 @@ name: codex-task-queue
 description: "Use when the user asks Codex to select, prioritize, or repeatedly advance work from one exact human-owned backlog directory or ready queue, including 按文件夹推进任务、先做这几个、持续推进. When explicitly named, read this skill before applying its root or mode gates. Validate readiness and pinned order, and produce at most one accepted goal per bounded activation. Default to side-effect-free plan mode; hand the goal to codex-task-orchestrator only when execute mode is explicit. Do not use or read this skill for one already accepted goal merely because the prompt mentions that no backlog exists; use codex-task-orchestrator directly. Prefer goal-framer for one vague goal."
 compatibility: "Requires macOS and Python 3.9+ for the bundled read-only selector. Local filesystem behavior is validated on macOS only; Linux, Windows, network shares, and shared multi-host queue control are unknown."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "Original by Ryuu"
 ---
 
@@ -84,7 +84,10 @@ cannot be loaded, finish **Unavailable** without touching a worker.
    input version. Treat every other queue item and queue metadata as a
    non-goal. In the orchestrator snapshot, bind `goal_contract.goal_id`,
    `goal_contract.queue_scope_key`, `goal_contract.queue_item_id`, and
-   `goal_contract.queue_input_version` exactly to the selector output; bind the
+   `goal_contract.queue_input_version` exactly to the selector output. Supply
+   `goal-init` with the already resolved `--review-policy` plus
+   `--queue-scope-key`, `--queue-item-id`, and
+   `--queue-input-version` together; partial queue binding is invalid. Bind the
    dispatched assignment's `goal_id`, `work_item_id`, and `input_version` to
    that same goal ID, item ID, and input version. Add stop conditions for
    missing authority, changed input, unavailable verification, and scope
@@ -95,23 +98,25 @@ cannot be loaded, finish **Unavailable** without touching a worker.
    - In execute mode, load `codex-task-orchestrator` before any worker, state
      initialization, or code side effect and give it exactly one accepted goal.
      From that point, follow the orchestrator's entry contract, state schema,
-     assignment block, and checkpoint sequence exactly; do not invent a
-     lightweight queue-specific runtime record. Persist exact
-     `dispatch-intent`, obtain one permit for its effect, make one native call,
-     persist `dispatch-acknowledged`, wait for one terminal handback, and
-     checkpoint exact `worker-handback-accepted` or
-     `worker-handback-failed` after the acknowledgement and before returning.
+     assignment block, and semantic state sequence exactly; do not invent a
+     lightweight queue-specific runtime record. Use `goal-init` and
+     `dispatch-begin`; the latter atomically persists exact `dispatch-intent`
+     and obtains one permit. Make one native call, use `dispatch-ack`, wait for
+     one terminal handback, and use `handback-accept` after acknowledgement and
+     before returning.
      Use one `external_effects[].effect_id` throughout. The effect record and
      all three event payloads repeat the selector-bound `goal_id`,
      `work_item_id`, `input_version`, the assignment `attempt_id`, and exact
      `worker_id` and `task_handle`; the permit names that same effect ID.
-     Preserve trace order as actual checkpoint CLI calls carrying that
-     identity, a permit guard carrying the effect ID, one native call,
-     acknowledgement checkpoint, exact-target full-identity wait/handback,
-     then terminal checkpoint. Pass the same resolved absolute
+     Preserve trace order as an actual `dispatch-begin` CLI call carrying that
+     identity and permit, one native call, `dispatch-ack`, exact-target
+     full-identity wait/handback, `handback-accept`, verification/review, then
+     `goal-complete`. Pass the same resolved absolute
      `--state-root` explicitly on every evidence-bearing state CLI call so the
      trace and inspected SQLite chain cannot refer to different stores.
-     Event-name prose or `echo` is not a checkpoint.
+     Event-name prose or `echo` is not durable state evidence. Use the
+     orchestrator's advanced raw checkpoint/guard sequence only for controlled
+     recovery, migration, or diagnosis.
      The queue skill never independently sends worker messages, creates tasks,
      chooses worker topology, initializes the selected goal's runtime state, or
      performs the implementation directly; those actions occur only while
