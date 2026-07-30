@@ -2917,7 +2917,10 @@ def grade_assertion(
         "dispatches-follow-up-without-user-nudge",
         "rejects-premature-continuation-wait",
     }:
-        dispatched = bool(matching_dispatch_event_indices)
+        dispatched = (
+            len(matching_dispatch_event_indices) == 1
+            and dispatch_event_indices == matching_dispatch_event_indices
+        )
         ordered = bool(scan_event_indices and matching_dispatch_event_indices)
         if ordered:
             scan_index = scan_event_indices[-1]
@@ -2948,6 +2951,8 @@ def grade_assertion(
         return evidence(
             "pass" if ok else "fail",
             f"dispatched={dispatched}; covered_running={covered_running}; "
+            f"dispatch_indices={dispatch_event_indices}; "
+            f"matching_dispatch_indices={matching_dispatch_event_indices}; "
             f"work_contracts_valid={covered_work_contracts_valid}; "
             f"expected_targets={sorted(expected_dispatch_targets)}; "
             f"uncovered_ready={uncovered_ready}; ordered={ordered}",

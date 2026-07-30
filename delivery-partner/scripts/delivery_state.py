@@ -1232,7 +1232,7 @@ def semantic_dispatch_ack(
         action="dispatch-ack",
         state_version=next_version,
         identity=identity,
-        next_action="wait-handback",
+        next_action="continuation-scan",
     )
 
 
