@@ -7,8 +7,9 @@ handoff, accepting a receipt, or processing execution impact.
 
 - Product owns what, why, business ordering, scope, non-goals, evidence, risks,
   and explicit user acceptance.
-- `work-intake` mechanically selects one ready immutable version.
-- `delivery-coordinator` owns how, who, execution, review, verification, and
+- `delivery-partner` mechanically selects accepted work when an exact work
+  root is part of the delivery input.
+- `delivery-partner` owns how, who, execution, review, verification, and
   completion.
 - A draft cannot mutate an accepted revision.
 - Chat, memory, host state, and execution activity cannot create acceptance.
@@ -84,7 +85,7 @@ requirement:
     version: <exact version>
   payload_digest: <digest or equivalent immutable identifier>
 destination:
-  capability: delivery-coordinator
+  capability: delivery-partner
   identity: <resolved receiver identity or unresolved>
 state: pending
 ```
@@ -105,7 +106,7 @@ requirement_id: PRODUCT-001
 revision: 3
 payload_digest: <same immutable identifier>
 receiver:
-  capability: delivery-coordinator
+  capability: delivery-partner
   identity: <exact receiver identity>
 received_at: <timestamp>
 state: acknowledged

@@ -54,8 +54,7 @@ ADJACENT_SKILLS = (
     "grill",
     "durable-context-sync",
     "durable-docs-writing",
-    "work-intake",
-    "delivery-coordinator",
+    "delivery-partner",
 )
 
 
@@ -684,7 +683,7 @@ def grade_assertion(
             "Product authority must not perform implementation mutations",
         )
     if assertion_id == "packages-proposed-delivery-work":
-        ok = has_any(final, ["delivery", "delivery-coordinator"]) and has_any(
+        ok = has_any(final, ["delivery", "delivery-partner"]) and has_any(
             final,
             [
                 "proposed work",

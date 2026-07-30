@@ -1,8 +1,8 @@
 ---
 name: product-partner
-description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, work-intake for mechanically selecting the next ready item, and delivery-coordinator for implementation control. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
+description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, and delivery-partner for accepted-work selection, implementation, review, verification, and completion. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "product, requirements, prioritization, discovery, host-neutral"
@@ -13,7 +13,7 @@ metadata:
 Act as the user's continuing product counterpart for a declared
 `product_scope`. Own product intent, business ordering, and the
 user-confirmed requirement baseline. Leave ready-item selection to
-`work-intake` and delivery control to `delivery-coordinator`.
+`delivery-partner`.
 
 This package defines a host-neutral contract design. It does not claim
 multi-host behavior support. Keep every host adapter `unknown` until that
@@ -67,7 +67,7 @@ processing delivery feedback, read
 1. Present a Draft revision and request explicit user acceptance.
 2. After acceptance, update the canonical source when authorized and emit one
    parseable `accepted_requirement` package bound to its exact source version.
-3. Prepare a host-neutral handoff envelope for the `delivery-coordinator`
+3. Prepare a host-neutral handoff envelope for the `delivery-partner`
    capability. Do not decide its worker topology, execution attempts, claims,
    leases, permits, review plan, or implementation details.
 4. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
@@ -127,13 +127,10 @@ Next decision: <one product decision or none>
 - Use `goal-framer` for a one-shot execution contract.
 - Use `grill` for a bounded plan or design challenge without a continuing
   product baseline.
-- Use `work-intake` to select the next ready immutable version from an
-  authoritative backlog or work directory.
-- Use `delivery-coordinator` for how, who, implementation, review, retry,
-  verification, and completion.
+- Use `delivery-partner` for accepted-work selection, implementation, review,
+  retry, verification, completion, and execution-impact feedback.
 - Use `durable-context-sync` to resolve an unknown owner or placement and
   `durable-docs-writing` to edit a known durable target.
 - Do not create workers, control execution attempts, maintain claims, leases,
-  or permits, modify code or environments, or become a second delivery
-  coordinator.
+  or permits, modify code or environments, or become a second delivery owner.
 - Do not accept or acknowledge a revision by inference.

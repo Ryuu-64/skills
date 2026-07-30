@@ -1,6 +1,0 @@
-interface:
-  display_name: "Codex Task Orchestrator"
-  short_description: "Coordinate one accepted goal with durable, tool-aware workers."
-  default_prompt: "Use $codex-task-orchestrator to coordinate the smallest sufficient worker topology, execution surfaces, model and tool capabilities, prefetched host-only inputs, and durable recoverable state for this one accepted goal."
-policy:
-  allow_implicit_invocation: false

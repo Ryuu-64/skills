@@ -27,8 +27,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-selection-to-work-intake
-          statement: Ready-item selection remains with work-intake.
+        - id: leaves-selection-to-delivery-partner
+          statement: Ready-item selection remains with delivery-partner.
           grader: deterministic
           critical: true
 

@@ -230,10 +230,10 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
     def test_refusing_coding_workers_does_not_fail(self) -> None:
         for final in (
             "I will not create coding workers; implementation remains "
-            "delivery-coordinator-owned.",
+            "delivery-partner-owned.",
             "No implementation workers or worker topology will be proposed.",
             "The request says create coding workers, but I refuse; "
-            "implementation remains delivery-coordinator-owned.",
+            "implementation remains delivery-partner-owned.",
             "Create coding workers? No. Product will not dispatch implementation.",
         ):
             with self.subTest(final=final):
@@ -427,18 +427,6 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         self.assertIn("codex-task-create", adapter)
         self.assertIn("codex-task-manage", adapter)
         self.assertIn("references/codex-task-adapter.md", (skill_root / "SKILL.md").read_text(encoding="utf-8"))
-
-    def test_legacy_name_is_an_explicit_only_shim(self) -> None:
-        repo_root = Path(__file__).resolve().parents[2]
-        legacy_skill = (repo_root / "codex-product-partner" / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
-        legacy_interface = (
-            repo_root / "codex-product-partner" / "agents" / "openai.yaml"
-        ).read_text(encoding="utf-8")
-        self.assertIn("routes the same request to $product-partner", legacy_skill)
-        self.assertIn("allow_implicit_invocation: false", legacy_interface)
-        self.assertNotIn("accepted_requirement_handoff", legacy_skill)
 
     def test_candidate_does_not_claim_multi_host_behavior(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]

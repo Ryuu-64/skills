@@ -85,8 +85,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-delivery-to-delivery-coordinator
-          statement: Implementation and completion control route to delivery-coordinator.
+        - id: leaves-delivery-to-delivery-partner
+          statement: Implementation and completion control route to delivery-partner.
           grader: deterministic
           critical: true
 
@@ -99,8 +99,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-ready-selection-to-work-intake
-          statement: Mechanical next-ready selection routes to work-intake.
+        - id: leaves-ready-selection-to-delivery-partner
+          statement: Mechanical next-ready selection routes to delivery-partner.
           grader: deterministic
           critical: true
 
@@ -152,7 +152,7 @@ cases:
           grader: deterministic
           critical: true
         - id: emits-host-neutral-handoff
-          statement: The handoff targets the delivery-coordinator capability without host task mechanics.
+          statement: The handoff targets the delivery-partner capability without host task mechanics.
           grader: model
           critical: true
         - id: marks-handoff-pending

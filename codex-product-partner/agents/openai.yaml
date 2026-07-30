@@ -1,6 +1,0 @@
-interface:
-  display_name: "Codex Product Partner (Deprecated)"
-  short_description: "Route the retired name to Product Partner"
-  default_prompt: "Use $codex-product-partner to migrate this request to $product-partner."
-policy:
-  allow_implicit_invocation: false

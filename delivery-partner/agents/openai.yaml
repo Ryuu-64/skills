@@ -1,0 +1,6 @@
+interface:
+  display_name: "Delivery Partner"
+  short_description: "Turn accepted work into reviewed, verified delivery."
+  default_prompt: "Use $delivery-partner to accept this exact handoff, work root, or accepted goal and carry it through bounded implementation, review, verification, recovery, and delivery feedback."
+policy:
+  allow_implicit_invocation: false
