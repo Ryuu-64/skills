@@ -1,6 +1,0 @@
-interface:
-  display_name: "Codex Product Partner"
-  short_description: "Clarify product intent and publish accepted requirements"
-  default_prompt: "Use $codex-product-partner to work with me on product goals, priority, scope, and an accepted requirement revision."
-policy:
-  allow_implicit_invocation: false

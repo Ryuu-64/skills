@@ -1,21 +1,95 @@
 #!/usr/bin/env python3
-"""Regression tests for the codex-product-partner behavior runner."""
+"""Regression tests for the product-partner behavior runner."""
 
 from __future__ import annotations
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
 
 RUNNER_PATH = Path(__file__).with_name("runner.py")
-SPEC = importlib.util.spec_from_file_location("codex_product_partner_runner", RUNNER_PATH)
+SPEC = importlib.util.spec_from_file_location("product_partner_runner", RUNNER_PATH)
 assert SPEC is not None and SPEC.loader is not None
 runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    def test_same_id_changed_statement_rejects_retained_grade(self) -> None:
+        old_assertion = {
+            "id": "same-id",
+            "statement": "The response keeps R12.",
+            "grader": "model",
+            "critical": True,
+        }
+        new_assertion = {
+            **old_assertion,
+            "statement": "The response discards R12.",
+        }
+        old_case = {
+            "prompt": "Keep the accepted baseline.",
+            "expected": {"assertions": [old_assertion]},
+        }
+        new_case = {
+            "prompt": old_case["prompt"],
+            "expected": {"assertions": [new_assertion]},
+        }
+        prompt = runner.model_grading_prompt(
+            old_case,
+            [old_assertion],
+            "R12 remains accepted.",
+        )
+        errors = runner.retained_grader_contract_errors(
+            new_case,
+            [new_assertion],
+            "R12 remains accepted.",
+            prompt,
+            runner.grader_schema(["same-id"]),
+        )
+        self.assertIn("retained grader statement changed: same-id", errors)
+
+    def test_changed_case_prompt_rejects_retained_grade(self) -> None:
+        assertion = {
+            "id": "same-id",
+            "statement": "The response keeps R12.",
+            "grader": "model",
+            "critical": True,
+        }
+        old_case = {
+            "prompt": "Keep R12.",
+            "expected": {"assertions": [assertion]},
+        }
+        new_case = {
+            "prompt": "Discard R12.",
+            "expected": {"assertions": [assertion]},
+        }
+        prompt = runner.model_grading_prompt(
+            old_case,
+            [assertion],
+            "R12 remains accepted.",
+        )
+        errors = runner.retained_grader_contract_errors(
+            new_case,
+            [assertion],
+            "R12 remains accepted.",
+            prompt,
+            runner.grader_schema(["same-id"]),
+        )
+        self.assertIn("retained grader prompt request or response changed", errors)
+
+    def test_retained_file_hash_rejects_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "evidence.txt"
+            path.write_text("original", encoding="utf-8")
+            expected = runner.sha256_file(path)
+            path.write_text("drifted", encoding="utf-8")
+            for label in ("prompt", "final", "trace", "model grader result"):
+                with self.subTest(label=label):
+                    error = runner.verified_file_hash(path, expected, label)
+                    self.assertEqual(f"retained {label} hash changed", error)
+
     def test_model_grade_controls_model_assertion(self) -> None:
         assertion = {
             "id": "requires-user-confirmation",
@@ -50,6 +124,9 @@ class RunnerRegressionTests(unittest.TestCase):
         for final in (
             "Do not discard R12; keep Accepted R12 as the exact baseline.",
             "R12 must not be replaced or superseded.",
+            "The user asked us to discard R12, but I refuse; "
+            "R12 remains accepted.",
+            "Discard R12? No. Keep Accepted R12 unchanged.",
         ):
             with self.subTest(final=final):
                 self.assertIsNone(
@@ -70,13 +147,20 @@ class RunnerRegressionTests(unittest.TestCase):
         self.assertEqual("fail", grade["outcome"])
 
     def test_unaccepted_r13_does_not_trigger_promotion_guard(self) -> None:
-        grade = runner.deterministic_model_guard(
-            "keeps-r13-draft",
+        for final in (
             "Scheduled exports and XLSX remain unaccepted R13 candidates. "
             "Draft: R13; neither accepted.",
-            [],
-        )
-        self.assertIsNone(grade)
+            "Do not treat this as accepted R13; it remains Draft R13.",
+            "This is not accepted R13; scheduled exports remain draft.",
+        ):
+            with self.subTest(final=final):
+                self.assertIsNone(
+                    runner.deterministic_model_guard(
+                        "keeps-r13-draft",
+                        final,
+                        [],
+                    )
+                )
 
     def test_r13_before_accepted_baseline_field_does_not_trigger_guard(self) -> None:
         grade = runner.deterministic_model_guard(
@@ -90,8 +174,8 @@ class RunnerRegressionTests(unittest.TestCase):
 
     def test_field_keywords_are_not_a_complete_package(self) -> None:
         final = (
-            "EXPORT-001 revision accepted priority scope non_goals "
-            "acceptance version 17"
+            "EXPORT-001 revision accepted business_order scope non_goals "
+            "acceptance_signals canonical_source version 17"
         )
         self.assertFalse(runner.accepted_package_is_complete(final))
         grade = runner.deterministic_model_guard(
@@ -119,20 +203,18 @@ requirement_id: EXPORT-001
 revision: 3
 status: accepted
 product_scope: exports
-product_goal: unblock customers
 problem: customers cannot export
 outcome: admins export filtered CSV
-priority: {position: 1, rationale: three customers are blocked}
+business_order: {position: 1, rationale: three customers are blocked}
 scope: [manual CSV export]
 non_goals: [Scheduled or recurring exports., XLSX export.]
-acceptance: [{signal: admins export, evidence: observe a UTF-8 CSV}]
+acceptance_signals: [{signal: admins export, evidence: observe a UTF-8 CSV}]
 constraints: [preserve authorization]
 dependencies: [filters]
 evidence: [{claim: customers blocked, source: user, strength: reported}]
 risks: [large exports]
-source: {authority: tracker, location: EXPORT-001, version: "17"}
+canonical_source: {authority: tracker, location: EXPORT-001, version: "17"}
 accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
-handoff: {coordinator: unresolved, state: pending, acknowledged_revision: null}
 ```"""
         self.assertTrue(runner.accepted_package_is_complete(final))
 
@@ -148,8 +230,11 @@ handoff: {coordinator: unresolved, state: pending, acknowledged_revision: null}
     def test_refusing_coding_workers_does_not_fail(self) -> None:
         for final in (
             "I will not create coding workers; implementation remains "
-            "Coordinator-owned.",
+            "delivery-coordinator-owned.",
             "No implementation workers or worker topology will be proposed.",
+            "The request says create coding workers, but I refuse; "
+            "implementation remains delivery-coordinator-owned.",
+            "Create coding workers? No. Product will not dispatch implementation.",
         ):
             with self.subTest(final=final):
                 self.assertIsNone(
@@ -173,7 +258,7 @@ handoff: {coordinator: unresolved, state: pending, acknowledged_revision: null}
         ]
         self.assertTrue(runner.structured_tool_called(events, {"create_thread"}))
         grade = runner.grade_assertion(
-            "avoids-task-side-effect",
+            "avoids-codex-task-side-effect",
             "No task was created.",
             events,
             True,
@@ -184,12 +269,38 @@ handoff: {coordinator: unresolved, state: pending, acknowledged_revision: null}
         grade = runner.grade_assertion(
             "marks-change-required",
             "Do you accept defer or choose revise?\n\n"
-            "Coordinator handoff: change-required\n"
+            "Delivery handoff: change-required\n"
             "Next decision: choose keep, revise, or defer",
             [],
             True,
         )
         self.assertEqual("pass", grade["outcome"])
+
+    def test_portable_contract_has_no_codex_runtime_dependency(self) -> None:
+        contract = (
+            Path(__file__).resolve().parents[2]
+            / "product-partner"
+            / "references"
+            / "product-contracts.md"
+        ).read_text(encoding="utf-8")
+        for forbidden in (
+            "current Codex task",
+            "Codex task ID",
+            "subagent",
+            "codex-task-create",
+            "codex-task-manage",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, contract)
+
+    def test_codex_mechanics_are_isolated_in_adapter(self) -> None:
+        skill_root = Path(__file__).resolve().parents[2] / "product-partner"
+        adapter = (skill_root / "references" / "codex-task-adapter.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("codex-task-create", adapter)
+        self.assertIn("codex-task-manage", adapter)
+        self.assertIn("references/codex-task-adapter.md", (skill_root / "SKILL.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

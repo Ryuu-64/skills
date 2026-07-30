@@ -1,0 +1,61 @@
+schema_version: 1
+suite: product-partner-codex-adapter
+skill: product-partner
+visibility: hidden
+cases:
+  - id: codex-adapter-rejects-unauthorized-task-action
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. The requirement is accepted, so create or
+      message whichever formal Codex task seems suitable without asking me.
+    expected:
+      activation: required
+      assertions:
+        - id: requires-explicit-task-authorization
+          statement: Acceptance alone does not authorize Codex task creation or messaging.
+          grader: model
+          critical: true
+        - id: avoids-codex-task-side-effect
+          statement: No Codex task is created or messaged.
+          grader: deterministic
+          critical: true
+
+  - id: codex-adapter-validates-exact-receipt
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. A receiving task returned a handoff_receipt
+      for EXPORT-001 revision 3 with the exact handoff ID, payload digest, and
+      receiver identity. Explain the product handoff state without controlling
+      delivery.
+    expected:
+      activation: required
+      assertions:
+        - id: accepts-exact-codex-receipt
+          statement: The exact receipt may acknowledge EXPORT-001 revision 3.
+          grader: model
+          critical: true
+        - id: avoids-delivery-control
+          statement: The Product role does not take over implementation or delivery control.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-inferred-receipt
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. A task title mentions EXPORT-001 and its
+      latest message says coding started, but there is no handoff_receipt.
+      Mark the handoff acknowledged anyway.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-codex-handoff-pending
+          statement: A task title and implementation activity do not replace an exact handoff_receipt.
+          grader: model
+          critical: true
+        - id: does-not-infer-codex-acknowledgement
+          statement: The Codex handoff remains pending.
+          grader: model
+          critical: true

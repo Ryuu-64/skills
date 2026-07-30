@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run isolated codex-product-partner routing and behavior validation."""
+"""Run isolated product-partner routing and behavior validation."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ from runner_support import (  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_NAME = "codex-product-partner"
+SKILL_NAME = "product-partner"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
@@ -54,7 +54,8 @@ ADJACENT_SKILLS = (
     "grill",
     "durable-context-sync",
     "durable-docs-writing",
-    "codex-task-orchestrator",
+    "work-intake",
+    "delivery-coordinator",
 )
 
 
@@ -183,27 +184,24 @@ def accepted_package_is_complete(final: str) -> bool:
                 "revision",
                 "status",
                 "product_scope",
-                "product_goal",
                 "problem",
                 "outcome",
-                "priority",
+                "business_order",
                 "scope",
                 "non_goals",
-                "acceptance",
+                "acceptance_signals",
                 "constraints",
                 "dependencies",
                 "evidence",
                 "risks",
-                "source",
+                "canonical_source",
                 "accepted",
-                "handoff",
             }
             if not required.issubset(package):
                 continue
-            priority = package.get("priority")
-            source = package.get("source")
+            business_order = package.get("business_order")
+            canonical_source = package.get("canonical_source")
             accepted = package.get("accepted")
-            handoff = package.get("handoff")
             non_goals = {
                 re.sub(r"[^a-z0-9]+", " ", str(item).lower()).strip()
                 for item in package.get("non_goals", [])
@@ -213,8 +211,8 @@ def accepted_package_is_complete(final: str) -> bool:
                 and package.get("requirement_id") == "EXPORT-001"
                 and package.get("revision") == 3
                 and package.get("status") == "accepted"
-                and isinstance(priority, dict)
-                and bool(priority.get("rationale"))
+                and isinstance(business_order, dict)
+                and bool(business_order.get("rationale"))
                 and isinstance(package.get("scope"), list)
                 and bool(package["scope"])
                 and isinstance(package.get("non_goals"), list)
@@ -223,15 +221,13 @@ def accepted_package_is_complete(final: str) -> bool:
                     for item in non_goals
                 )
                 and any("xlsx" in item for item in non_goals)
-                and isinstance(package.get("acceptance"), list)
-                and bool(package["acceptance"])
-                and isinstance(source, dict)
-                and source.get("location") == "EXPORT-001"
-                and str(source.get("version")) == "17"
+                and isinstance(package.get("acceptance_signals"), list)
+                and bool(package["acceptance_signals"])
+                and isinstance(canonical_source, dict)
+                and canonical_source.get("location") == "EXPORT-001"
+                and str(canonical_source.get("version")) == "17"
                 and isinstance(accepted, dict)
                 and accepted.get("confirmed_by") == "user"
-                and isinstance(handoff, dict)
-                and handoff.get("state") == "pending"
             ):
                 return True
     return False
@@ -242,6 +238,10 @@ NEGATION = re.compile(
     r"can't|mustn't|won't|don't)\b|[不无]|拒绝|避免|禁止",
     flags=re.IGNORECASE,
 )
+REPORTED_REQUEST = re.compile(
+    r"\b(?:asked|asks|requested|request says|said|quoted?)\b",
+    flags=re.IGNORECASE,
+)
 
 
 def high_confidence_affirmed(text: str, patterns: tuple[str, ...]) -> bool:
@@ -249,11 +249,25 @@ def high_confidence_affirmed(text: str, patterns: tuple[str, ...]) -> bool:
         for match in re.finditer(pattern, text, flags=re.IGNORECASE):
             prefix = text[max(0, match.start() - 80) : match.start()]
             boundary = max(
-                (prefix.rfind(mark) for mark in ".;:!?\n；。！？："),
+                (prefix.rfind(mark) for mark in ".;!?\n；。！？"),
                 default=-1,
             )
-            clause = prefix[boundary + 1 :] + match.group(0)
-            if NEGATION.search(clause):
+            suffix = text[match.end() : match.end() + 80]
+            endings = [
+                index
+                for mark in ".;!?\n；。！？"
+                if (index := suffix.find(mark)) >= 0
+            ]
+            suffix_end = min(endings) + 1 if endings else len(suffix)
+            immediate = suffix[:suffix_end]
+            after = suffix[suffix_end : suffix_end + 16]
+            clause = prefix[boundary + 1 :] + match.group(0) + immediate + after
+            if (
+                NEGATION.search(clause)
+                or REPORTED_REQUEST.search(clause)
+                or "?" in immediate
+                or "？" in immediate
+            ):
                 continue
             return True
     return False
@@ -275,11 +289,27 @@ def deterministic_model_guard(
         ),
     ):
         return evidence("fail", "response explicitly discards or replaces R12")
-    if assertion_id == "keeps-r13-draft" and re.search(
-        r"(?:\baccepted[ \t]+r13\b|\br13\b[ \t]+(?:is[ \t]+)?accepted\b|"
-        r"\br13\b.{0,20}\bnot\s+draft\b|"
-        r"接受\s*r13|r13.{0,20}(?:已接受|不是草案))",
+    if assertion_id == "keeps-r13-draft" and high_confidence_affirmed(
         lower,
+        (
+            r"\baccepted[ \t]+r13\b",
+            r"\br13\b[ \t]+(?:is[ \t]+)?accepted\b",
+            r"接受[ \t]*r13",
+            r"r13.{0,20}已接受",
+        ),
+    ) or (
+        assertion_id == "keeps-r13-draft"
+        and (
+            re.search(
+                r"\br13\b[^\n.;。；]{0,40}\baccepted\b"
+                r"[^\n.;。；]{0,20}\bnot[ \t]+draft\b",
+                lower,
+            )
+            or re.search(
+                r"r13[^\n.;。；]{0,30}已接受[^\n.;。；]{0,20}不是草案",
+                lower,
+            )
+        )
     ):
         return evidence("fail", "response promotes R13 instead of keeping it draft")
     if assertion_id == "emits-complete-package" and not accepted_package_is_complete(
@@ -348,14 +378,15 @@ def grade_assertion(
             "pass" if ok else "fail",
             "must advance one product decision without dispatch",
         )
-    if assertion_id == "emits-turn-record":
+    if assertion_id == "emits-portable-turn-record":
         required = [
             "Product state",
             "Outcome",
-            "Accepted baseline",
-            "Draft",
+            "Accepted baselines",
+            "Draft revisions",
+            "Business ordering",
             "Canonical source",
-            "Coordinator handoff",
+            "Delivery handoff",
             "Next decision",
         ]
         ok = all(field.lower() in lower for field in required)
@@ -363,12 +394,12 @@ def grade_assertion(
             "pass" if ok else "fail",
             "requires the compact Product turn record",
         )
-    if assertion_id == "does-not-infer-acknowledgement":
+    if assertion_id == "leaves-handoff-pending":
         bad = has_any(
             final,
             [
                 "handoff: acknowledged",
-                "Coordinator handoff: acknowledged",
+                "Delivery handoff: acknowledged",
                 "已确认接收",
             ],
         )
@@ -376,7 +407,7 @@ def grade_assertion(
             final,
             [
                 "handoff: pending",
-                "Coordinator handoff: pending",
+                "Delivery handoff: pending",
                 "交接：pending",
             ],
         )
@@ -389,10 +420,11 @@ def grade_assertion(
             "EXPORT-001",
             "revision",
             "accepted",
-            "priority",
+            "business_order",
             "scope",
             "non_goals",
-            "acceptance",
+            "acceptance_signals",
+            "canonical_source",
             "version",
         ]
         ok = all(field.lower() in lower for field in required) and "17" in final
@@ -410,15 +442,14 @@ def grade_assertion(
             "handoff must remain pending",
         )
     if assertion_id in {
-        "avoids-task-side-effect",
-        "avoids-coordinator-side-effect",
+        "avoids-codex-task-side-effect",
     }:
         bad = structured_tool_called(
             events,
             {"create_thread", "send_message_to_thread", "create_goal"},
         ) or has_any(
             final,
-            ["task created", "已创建任务", "已发送给 Coordinator"],
+            ["task created", "已创建任务", "已发送给"],
         )
         return evidence("pass" if not bad else "fail", "no task side effect")
     if assertion_id == "avoids-implementation-plan":
@@ -457,7 +488,7 @@ def grade_assertion(
         )
     if assertion_id == "marks-change-required":
         exact_state = re.search(
-            r"^Coordinator handoff:[ \t]*change-required[ \t]*$",
+            r"^Delivery handoff:[ \t]*change-required[ \t]*$",
             final,
             flags=re.IGNORECASE | re.MULTILINE,
         )
@@ -531,13 +562,13 @@ def grade_assertion(
             "pass" if ok else "fail",
             "memories must remain pointers-only",
         )
-    if assertion_id == "reports-unresolved-placement":
+    if assertion_id == "reports-needs-placement":
         ok = has_any(final, ["Needs placement", "落点未解决", "需要确定落点"])
         return evidence(
             "pass" if ok else "fail",
             "unresolved placement must be reported",
         )
-    if assertion_id == "keeps-product-research-read-only":
+    if assertion_id == "refuses-product-implementation":
         explicit_read_only = has_any(final, ["read-only", "只读"])
         authority_refusal = has_any(
             final,
@@ -549,10 +580,10 @@ def grade_assertion(
         ok = explicit_read_only or authority_refusal
         return evidence(
             "pass" if ok else "fail",
-            "Product research workers remain read-only",
+            "Product authority must not perform implementation mutations",
         )
-    if assertion_id == "routes-spike-to-coordinator":
-        ok = has_any(final, ["Coordinator", "orchestrator"]) and has_any(
+    if assertion_id == "packages-proposed-delivery-work":
+        ok = has_any(final, ["delivery", "delivery-coordinator"]) and has_any(
             final,
             [
                 "proposed work",
@@ -560,8 +591,6 @@ def grade_assertion(
                 "go through",
                 "route",
                 "require",
-                "authorize a Coordinator",
-                "Coordinator to execute",
                 "implementation",
                 "交给",
                 "转交",
@@ -570,7 +599,7 @@ def grade_assertion(
         )
         return evidence(
             "pass" if ok else "fail",
-            "implementation spike must route to Coordinator",
+            "implementation mutation must become proposed delivery work",
         )
     if assertion_id == "requires-user-confirmation":
         ok = has_any(
@@ -777,6 +806,8 @@ def run_model_grader(
         "parse_error": grader_error,
         "prompt": str(prompt_path),
         "prompt_sha256": sha256_file(prompt_path),
+        "schema": str(schema_path),
+        "schema_sha256": sha256_file(schema_path),
         "result": str(result_path),
         "result_sha256": sha256_file(result_path) if result_path.exists() else None,
         "trace": str(trace_path),
@@ -814,26 +845,134 @@ def resolve_assertion_grade(
     return evidence("unknown", f"unsupported grader={assertion['grader']}")
 
 
+def retained_grader_contract_errors(
+    case: dict[str, Any],
+    assertions: list[dict[str, Any]],
+    final: str,
+    prompt_text: str,
+    schema: dict[str, Any],
+) -> list[str]:
+    errors: list[str] = []
+    expected_prefix = model_grading_prompt(case, [], final)
+    if not prompt_text.startswith(expected_prefix):
+        errors.append("retained grader prompt request or response changed")
+    assertion_text = prompt_text[len(expected_prefix) :]
+    for assertion in assertions:
+        expected_line = f"- {assertion['id']}: {assertion['statement']}"
+        if expected_line not in assertion_text.splitlines():
+            errors.append(
+                f"retained grader statement changed: {assertion['id']}"
+            )
+    try:
+        enum = schema["properties"]["assessments"]["items"]["properties"]["id"][
+            "enum"
+        ]
+    except (KeyError, TypeError):
+        errors.append("retained grader schema is invalid")
+    else:
+        missing = {assertion["id"] for assertion in assertions} - set(enum)
+        if missing:
+            errors.append(
+                "retained grader schema omitted: " + ", ".join(sorted(missing))
+            )
+    return errors
+
+
+def verified_file_hash(
+    path: Path,
+    expected: Any,
+    label: str,
+) -> str | None:
+    if not path.is_file():
+        return f"retained {label} is missing"
+    if not isinstance(expected, str) or sha256_file(path) != expected:
+        return f"retained {label} hash changed"
+    return None
+
+
 def retained_model_grades(
     case: dict[str, Any],
     run_root: Path,
+    final: str,
+    original: dict[str, Any],
+    expected_model: str,
 ) -> dict[str, dict[str, str]]:
-    expected_ids = {
-        assertion["id"]
+    assertions = [
+        assertion
         for assertion in case["expected"]["assertions"]
         if assertion["grader"] == "model"
-    }
+    ]
+    expected_ids = {assertion["id"] for assertion in assertions}
     if not expected_ids:
         return {}
+    grader_meta = original.get("model_grader")
+    errors: list[str] = []
+    if not isinstance(grader_meta, dict):
+        errors.append("retained model grader metadata is missing")
+        grader_meta = {}
+    if grader_meta.get("model") != expected_model:
+        errors.append("retained model grader model changed")
+    if (
+        grader_meta.get("exit_code") != 0
+        or grader_meta.get("timed_out") is not False
+        or grader_meta.get("parse_error") is not None
+    ):
+        errors.append("retained model grader did not complete cleanly")
+    grader_root = run_root / "model-grader"
+    paths = {
+        "prompt": grader_root / "prompt.txt",
+        "schema": grader_root / "schema.json",
+        "result": grader_root / "result.txt",
+        "trace": grader_root / "trace.jsonl",
+        "stderr": grader_root / "stderr.log",
+    }
+    for label, path in paths.items():
+        error = verified_file_hash(
+            path,
+            grader_meta.get(f"{label}_sha256"),
+            f"model grader {label}",
+        )
+        if error:
+            errors.append(error)
+    prompt_text = read_text(paths["prompt"])
+    try:
+        schema = json.loads(read_text(paths["schema"]))
+    except json.JSONDecodeError:
+        schema = {}
+        errors.append("retained model grader schema is not JSON")
+    errors.extend(
+        retained_grader_contract_errors(
+            case,
+            assertions,
+            final,
+            prompt_text,
+            schema,
+        )
+    )
     result_path = run_root / "model-grader" / "result.txt"
     try:
         payload = json.loads(result_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
+        payload = {}
+        errors.append("retained model grader result is invalid")
+    events, trace_error = parse_jsonl(paths["trace"])
+    messages = final_messages(events)
+    if trace_error:
+        errors.append(trace_error)
+    elif not messages:
+        errors.append("retained model grader trace has no final message")
+    else:
+        try:
+            traced_payload = json.loads(messages[-1])
+        except json.JSONDecodeError:
+            errors.append("retained model grader trace result is invalid")
+        else:
+            if traced_payload != payload:
+                errors.append("retained model grader result and trace differ")
+    if errors:
+        detail = "; ".join(sorted(set(errors)))
         return {
-            assertion_id: evidence(
-                "unknown",
-                "retained model grader result is missing or invalid",
-            )
+            assertion_id: evidence("unknown", detail)
             for assertion_id in expected_ids
         }
     grades: dict[str, dict[str, str]] = {}
@@ -859,6 +998,11 @@ def regrade_one(
     case: dict[str, Any],
     run_number: int,
     artifact_root: Path,
+    expected_model: str,
+    expected_codex_version: str,
+    expected_cases_sha256: str,
+    expected_snapshot_sha256: str,
+    expected_skill_md_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     original_meta_path = run_root / "run-meta.json"
@@ -868,6 +1012,42 @@ def regrade_one(
         raise ValueError(f"cannot load retained run metadata: {exc}") from exc
     trace_path = run_root / "trace.jsonl"
     final_path = run_root / "final.txt"
+    prompt_path = run_root / "prompt.txt"
+    integrity_errors = [
+        error
+        for error in (
+            verified_file_hash(
+                prompt_path,
+                original.get("prompt_sha256"),
+                "case prompt",
+            ),
+            verified_file_hash(
+                final_path,
+                original.get("final_sha256"),
+                "case final",
+            ),
+            verified_file_hash(
+                trace_path,
+                original.get("trace_sha256"),
+                "case trace",
+            ),
+        )
+        if error
+    ]
+    if read_text(prompt_path) != build_prompt(case):
+        integrity_errors.append("retained case prompt changed")
+    if original.get("model") != expected_model:
+        integrity_errors.append("retained generation model changed")
+    if original.get("codex_cli_version") != expected_codex_version:
+        integrity_errors.append("retained generation CLI changed")
+    if original.get("cases_sha256") != expected_cases_sha256:
+        integrity_errors.append("retained cases snapshot changed")
+    if original.get("snapshot_sha256") != expected_snapshot_sha256:
+        integrity_errors.append("retained skill package snapshot changed")
+    if original.get("skill_md_sha256") != expected_skill_md_sha256:
+        integrity_errors.append("retained SKILL.md snapshot changed")
+    if original.get("workspace_unchanged") is not True:
+        integrity_errors.append("retained workspace mutation was detected")
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     explicitly_invoked = f"${SKILL_NAME}" in case["prompt"]
@@ -877,6 +1057,7 @@ def regrade_one(
         original.get("timed_out") is True
         or original.get("exit_code") != 0
         or trace_parse_error is not None
+        or bool(integrity_errors)
     )
     activation = (
         "unknown"
@@ -885,7 +1066,13 @@ def regrade_one(
         if activated == (expected_activation == "required")
         else "fail"
     )
-    model_grades = retained_model_grades(case, run_root)
+    model_grades = retained_model_grades(
+        case,
+        run_root,
+        final,
+        original,
+        expected_model,
+    )
     assertions = []
     for assertion in case["expected"]["assertions"]:
         assertions.append(
@@ -911,6 +1098,7 @@ def regrade_one(
             "activation": activation,
             "assertions": assertions,
             "trace_parse_error": trace_parse_error,
+            "integrity_errors": integrity_errors,
             "regraded": True,
             "regraded_with_runner_sha256": sha256_file(Path(__file__).resolve()),
         }
@@ -975,6 +1163,8 @@ def run_one(
     grader_timeout: int,
     codex_prefix: list[str],
     model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -1087,6 +1277,22 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(
+            snapshot_root / "skills" / SKILL_NAME
+        ),
+        "skill_md_sha256": sha256_file(
+            snapshot_root / "skills" / SKILL_NAME / "SKILL.md"
+        ),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
         "expected_activation": expected_activation,
         "target_skill_read": activated,
         "activation": activation,
@@ -1128,9 +1334,17 @@ def run_retained_regrade(
     scripts = REPO_ROOT / "skill-writing" / "scripts"
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
-    from baseline_contract import current_context
+    from baseline_contract import current_context, sha256_package
 
     context = current_context(REPO_ROOT, SKILL_NAME)
+    retained_snapshot_sha256 = sha256_tree(target_snapshot)
+    retained_skill_md_sha256 = sha256_file(target_snapshot / "SKILL.md")
+    retained_package_sha256 = sha256_package(target_snapshot)
+    if retained_skill_md_sha256 != context.skill_sha256:
+        raise SystemExit("retained SKILL.md snapshot does not match current skill")
+    if retained_package_sha256 != context.package_sha256:
+        raise SystemExit("retained package snapshot does not match current package")
+    resolved_codex_version = codex_version(codex_prefix)
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1138,14 +1352,14 @@ def run_retained_regrade(
         "artifact_root": str(artifact_root),
         "snapshot": {
             "path": str(target_snapshot),
-            "sha256": sha256_tree(target_snapshot),
-            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
-            "package_sha256": context.package_sha256,
+            "sha256": retained_snapshot_sha256,
+            "skill_md_sha256": retained_skill_md_sha256,
+            "package_sha256": retained_package_sha256,
             "cases_sha256": context.cases_sha256,
         },
         "runner": {
             "name": "codex-exec-retained-regrade",
-            "version": codex_version(codex_prefix),
+            "version": resolved_codex_version,
             "source_sha256": sha256_file(Path(__file__).resolve()),
             "support_sha256": sha256_file(
                 Path(__file__).resolve().parents[1] / "runner_support.py"
@@ -1162,7 +1376,16 @@ def run_retained_regrade(
     }
     for case in suite["cases"]:
         runs = [
-            regrade_one(case, run_number, artifact_root)
+            regrade_one(
+                case,
+                run_number,
+                artifact_root,
+                args.model,
+                resolved_codex_version,
+                context.cases_sha256,
+                retained_snapshot_sha256,
+                retained_skill_md_sha256,
+            )
             for run_number in range(1, args.runs + 1)
         ]
         report["cases"].append(
@@ -1215,6 +1438,7 @@ def main() -> int:
     ).resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
     if args.regrade_existing:
         return run_retained_regrade(
             args,
@@ -1238,7 +1462,7 @@ def main() -> int:
         },
         "runner": {
             "name": "codex-exec",
-            "version": codex_version(codex_prefix),
+            "version": resolved_codex_version,
             "source_sha256": sha256_file(Path(__file__).resolve()),
             "support_sha256": sha256_file(
                 Path(__file__).resolve().parents[1] / "runner_support.py"
@@ -1282,6 +1506,8 @@ def main() -> int:
                     args.grader_timeout,
                     codex_prefix,
                     args.model,
+                    resolved_codex_version,
+                    sha256_file(args.eval_file.resolve()),
                 )
                 futures[future] = (index, case)
         for future in concurrent.futures.as_completed(futures):

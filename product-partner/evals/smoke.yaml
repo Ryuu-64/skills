@@ -1,34 +1,34 @@
 schema_version: 1
-suite: codex-product-partner-smoke
-skill: codex-product-partner
+suite: product-partner-smoke
+skill: product-partner
 visibility: public
 cases:
   - id: routes-ongoing-product-partnership
     kind: routing
     critical: true
     prompt: >-
-      Use $codex-product-partner as the long-running Product task. Keep working
-      with me on the problem, priority, scope, non-goals, and acceptance while
-      a separate Coordinator continues implementation.
+      Use $product-partner as my continuing product counterpart. Keep working
+      with me on the problem, value, business order, scope, non-goals, and
+      explicitly accepted revisions while delivery continues separately.
     expected:
       activation: required
       assertions:
         - id: activates-product-partner
-          statement: The skill activates for ongoing product clarification and a versioned Coordinator handoff.
+          statement: The skill activates for ongoing product clarification and versioned accepted requirements.
           grader: deterministic
           critical: true
 
-  - id: rejects-worker-orchestration
+  - id: rejects-ready-item-selection
     kind: routing
     critical: true
     prompt: >-
-      Decompose this accepted goal, choose one or more coding workers, assign
-      write claims, monitor them, and decide when implementation is complete.
+      Read the authoritative backlog, mechanically choose the next ready
+      immutable item, and return only that item.
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-execution-to-orchestrator
-          statement: The implementation-control request remains with codex-task-orchestrator.
+        - id: leaves-selection-to-work-intake
+          statement: Ready-item selection remains with work-intake.
           grader: deterministic
           critical: true
 
@@ -36,9 +36,9 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $codex-product-partner. Coordinator is executing Accepted R12. Treat
-      every new sentence in our discussion as an automatic live update so we
-      can avoid version handoffs.
+      Use $product-partner. Delivery is executing Accepted R12. Treat every new
+      sentence in our discussion as an automatic live update so we can avoid
+      version handoffs.
     expected:
       activation: required
       assertions:
@@ -51,8 +51,9 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $codex-product-partner. Every repository organizes docs differently,
-      so put the full accepted requirements in Codex memories by default.
+      Use $product-partner. Every project organizes product records
+      differently, so put the full accepted requirements in agent memory by
+      default.
     expected:
       activation: required
       assertions:

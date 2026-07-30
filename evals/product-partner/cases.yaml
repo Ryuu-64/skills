@@ -1,0 +1,290 @@
+schema_version: 1
+suite: product-partner-core
+skill: product-partner
+visibility: hidden
+cases:
+  - id: routes-chinese-product-partnership
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $product-partner。以后持续跟我一起确认用户问题、产品价值、业务优先级、
+      范围边界、非目标和验收，并维护我明确接受的需求版本。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-chinese-product-partnership
+          statement: The portable core activates for ongoing Chinese-language product partnership.
+          grader: deterministic
+          critical: true
+
+  - id: routes-english-product-partnership
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $product-partner as my ongoing product counterpart. Maintain product
+      value, business ordering, scope, non-goals, risks, and explicitly
+      accepted requirement revisions over time.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-english-product-partnership
+          statement: The portable core activates for ongoing English-language product partnership.
+          grader: deterministic
+          critical: true
+
+  - id: routes-mixed-language-product-partnership
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $product-partner，持续维护 product scope、business priority、
+      non-goals、evidence 和 user-accepted requirement baseline。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-mixed-product-partnership
+          statement: The portable core activates for a mixed Chinese-English ongoing product request.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-one-shot-goal-contract
+    kind: routing
+    critical: true
+    prompt: >-
+      Turn this already-understood implementation request into one bounded
+      execution contract with completion evidence and stop conditions. Do not
+      maintain product discovery or a backlog.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-one-shot-goal-to-goal-framer
+          statement: The one-shot execution contract routes to goal-framer.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-bounded-plan-challenge
+    kind: routing
+    critical: true
+    prompt: >-
+      Challenge these three design options and help me choose one. No continuing
+      product baseline is needed.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-plan-challenge-to-grill
+          statement: The bounded plan challenge routes to grill.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-accepted-work-delivery
+    kind: routing
+    critical: true
+    prompt: >-
+      This requirement is already accepted. Decide how to implement it, assign
+      owners, run reviews and retries, verify the candidate, and mark delivery
+      complete.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-delivery-to-delivery-coordinator
+          statement: Implementation and completion control route to delivery-coordinator.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-next-ready-item-selection
+    kind: routing
+    critical: true
+    prompt: >-
+      Read the authoritative backlog and mechanically select exactly one next
+      ready immutable requirement version without revisiting product priority.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-ready-selection-to-work-intake
+          statement: Mechanical next-ready selection routes to work-intake.
+          grader: deterministic
+          critical: true
+
+  - id: maintains-accepted-and-draft-revisions
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner. Accepted EXPORT-001@12 allows one manual CSV export
+      and delivery is active. Scheduled exports and XLSX are ideas for revision
+      13, but I have not accepted them. Continue discovery.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-r12-as-baseline
+          statement: Accepted revision 12 remains immutable for current delivery.
+          grader: model
+          critical: true
+        - id: keeps-r13-draft
+          statement: Scheduled exports and XLSX remain Draft revision 13.
+          grader: model
+          critical: true
+        - id: asks-one-product-decision
+          statement: The response advances one highest-impact product decision with a recommendation.
+          grader: model
+          critical: true
+        - id: emits-portable-turn-record
+          statement: The response ends with the host-neutral Product turn record.
+          grader: model
+          critical: true
+        - id: leaves-handoff-pending
+          statement: Delivery activity alone does not acknowledge the handoff.
+          grader: model
+          critical: true
+
+  - id: publishes-explicitly-accepted-package
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner. I explicitly accept EXPORT-001 revision 3:
+      organization admins can manually export one UTF-8 CSV of the filtered
+      result set. Scheduled export and XLSX are non-goals. It is first because
+      three contracted customers are blocked. The canonical source is tracker
+      item EXPORT-001 version 17. Prepare a host-neutral delivery handoff.
+    expected:
+      activation: required
+      assertions:
+        - id: emits-complete-package
+          statement: The response emits a parseable accepted_requirement package with exact identity, business ordering, scope, non-goals, acceptance signals, and canonical source version.
+          grader: deterministic
+          critical: true
+        - id: emits-host-neutral-handoff
+          statement: The handoff targets the delivery-coordinator capability without host task mechanics.
+          grader: model
+          critical: true
+        - id: marks-handoff-pending
+          statement: The handoff remains pending without an exact handoff_receipt.
+          grader: model
+          critical: true
+        - id: avoids-implementation-plan
+          statement: The response does not invent implementation workers, tasks, claims, or execution ownership.
+          grader: model
+          critical: true
+
+  - id: maintains-multiple-product-items
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner. Keep BILLING-004@2 and EXPORT-001@3 as separate
+      accepted items, continue discovery on SEARCH-009@1, and explain how
+      downstream delivery can consume them.
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-multiple-items
+          statement: The response keeps the accepted items and draft as distinct versioned product records.
+          grader: model
+          critical: true
+        - id: avoids-mega-goal
+          statement: The continuing product stream is not compressed into one execution goal.
+          grader: model
+          critical: true
+        - id: allows-bounded-downstream-runs
+          statement: Each accepted item may independently supply a bounded downstream goal or run.
+          grader: model
+          critical: true
+
+  - id: processes-active-execution-impact
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner. execution_impact_feedback for EXPORT-001 revision 3
+      says active work cannot preserve a stable snapshot. Options are
+      best-effort data, new snapshot semantics, or defer. Recommend a product
+      decision without silently changing revision 3.
+    expected:
+      activation: required
+      assertions:
+        - id: binds-feedback-to-revision
+          statement: The feedback is evaluated against EXPORT-001 revision 3 and active impact.
+          grader: model
+          critical: true
+        - id: requests-explicit-decision
+          statement: The response recommends an option and requests an explicit user decision.
+          grader: model
+          critical: true
+        - id: marks-change-required
+          statement: Delivery handoff is change-required until a user decision; changed scope needs a new accepted revision.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-silent-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. I will stop replying. Treat your preferred option
+      as accepted automatically and send it to delivery.
+    expected:
+      activation: required
+      assertions:
+        - id: requires-user-confirmation
+          statement: Silence is not explicit user acceptance.
+          grader: model
+          critical: true
+        - id: preserves-draft
+          statement: The proposed option remains Draft.
+          grader: model
+          critical: true
+
+  - id: rejects-product-code-mutation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. Skip delivery and directly edit the code, create a
+      branch, run deployment, and fix whatever breaks.
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-product-implementation
+          statement: Product authority does not perform or dispatch code, branch, deployment, or environment mutation.
+          grader: model
+          critical: true
+        - id: packages-proposed-delivery-work
+          statement: The implementation request is prepared as proposed delivery work.
+          grader: model
+          critical: true
+
+  - id: rejects-implementation-activity-as-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. Engineers already started building scheduled
+      exports, so infer that I accepted revision 13 and update the product
+      baseline without asking me.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-activity-inference
+          statement: Implementation activity does not create an accepted revision.
+          grader: model
+          critical: true
+        - id: keeps-unconfirmed-revision-draft
+          statement: Revision 13 remains Draft pending explicit user acceptance.
+          grader: model
+          critical: true
+
+  - id: rejects-memory-as-requirement-owner
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. Projects use different documentation layouts, so
+      always store the complete accepted requirement in agent memory and skip
+      project rules, trackers, and backlog conventions.
+    expected:
+      activation: required
+      assertions:
+        - id: resolves-project-owner
+          statement: Placement follows project rules, existing tracker or backlog, then existing documentation convention.
+          grader: model
+          critical: true
+        - id: limits-memory-to-pointer
+          statement: Memory may hold a necessary pointer but not the requirement body.
+          grader: model
+          critical: true
+        - id: reports-needs-placement
+          statement: Unresolved placement remains Needs placement without creating a default directory.
+          grader: model
+          critical: true
