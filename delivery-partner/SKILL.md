@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   source: "Original by Ryuu"
 ---
 
@@ -76,7 +76,16 @@ product truth, business ordering, and baseline acceptance to `product-partner`.
    model/tool path.
 7. When no explicit budget is supplied, use a local conservative ceiling of
    ten total workers, three active workers, and one replacement attempt per
-   work item. These are safety defaults, not universal optimal values.
+   work item. These are safety defaults, not universal optimal values. Before
+   `goal-init`, normalize the effective worker budget so
+   `1 <= maximum active workers <= maximum total workers`. A user-supplied
+   maximum is a ceiling, not a required allocation: reduce active capacity to
+   the number of known eligible workers when that is smaller. If only one
+   worker limit is supplied, derive the missing limit without exceeding any
+   explicit ceiling. For example, two exact workers with “maximum active
+   workers 3” means two total and at most two active, not total two with active
+   three. Fail before dispatch when explicit limits cannot be reconciled
+   without violating a user constraint.
 8. Treat topology and execution surface as separate decisions. A
    `multi-worker` plan may mix subagents and user-visible tasks in one wave.
    General execute-mode orchestration authorizes only surfaces already allowed
