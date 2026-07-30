@@ -282,7 +282,7 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertTrue(accepted["ok"])
         self.assertEqual(accepted["action"], "handback-accept")
         self.assertEqual(accepted["state_version"], 4)
-        self.assertEqual(accepted["next_action"], "verify-candidate")
+        self.assertEqual(accepted["next_action"], "work-accept")
 
         shown = self.show()
         self.assertEqual(
