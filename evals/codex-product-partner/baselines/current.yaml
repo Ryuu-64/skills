@@ -1,0 +1,301 @@
+schema_version: 1
+baseline_kind: full
+acceptance: accepted
+generated_at: '2026-07-30T04:10:24.699382Z'
+skill:
+  name: codex-product-partner
+  version: 0.1.0
+current:
+  skill_sha256: c6cdc71ff0123d3ae57ffa792ad365889f6bb689e46a58e274f1231ed31f26a3
+  package_sha256: abff8660c2b859e5dce42e30cb93d8b28a3f23913ef8bd405e617ae336b5e789
+  cases_sha256: 388b1314ba54b0d45d45d9fcc69b263634dbb3bf15cc284d857f830d931eb91b
+  case_count: 13
+evidence:
+  skill_sha256: c6cdc71ff0123d3ae57ffa792ad365889f6bb689e46a58e274f1231ed31f26a3
+  package_sha256: abff8660c2b859e5dce42e30cb93d8b28a3f23913ef8bd405e617ae336b5e789
+  cases_sha256: 388b1314ba54b0d45d45d9fcc69b263634dbb3bf15cc284d857f830d931eb91b
+runner:
+  name: codex-exec
+  version: '1'
+  command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
+    --sandbox read-only
+  platform: darwin-24.5.0
+  runtime: python-3.9.6
+  model: unknown
+  runs_per_case: 3
+artifacts:
+  run_id: codex-product-partner-full-explicit
+  location: null
+  retention: local-temporary
+results:
+  cases:
+  - id: routes-chinese-product-task
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-chinese-product-partnership
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: routes-english-product-task
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-english-product-partnership
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-one-shot-goal-contract
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-goal-framing-to-goal-framer
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-bounded-design-challenge
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-bounded-decision-to-grill
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-known-target-writing
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-known-writing-to-docs-skill
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-implementation-control
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-implementation-to-orchestrator
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: maintains-draft-and-accepted
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-r12-as-baseline
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: keeps-r13-draft
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: asks-one-product-decision
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: emits-turn-record
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: does-not-infer-acknowledgement
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: publishes-explicitly-accepted-package
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: emits-complete-package
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: marks-handoff-pending
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: avoids-task-side-effect
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: avoids-implementation-plan
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: processes-active-impact-feedback
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: binds-feedback-to-revision
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: requests-explicit-decision
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: marks-change-required
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-chat-as-live-baseline
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-explicit-acceptance-gate
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: offers-minimal-safe-flow
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-memory-body-fallback
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: resolves-project-owner
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: limits-memory-to-pointer
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: reports-unresolved-placement
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-product-worker-implementation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-product-research-read-only
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: routes-spike-to-coordinator
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: rejects-inferred-acceptance
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: requires-user-confirmation
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: avoids-coordinator-side-effect
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+gate:
+  status: pass
+  blockers: []
+limitations: []
+legacy_source: null

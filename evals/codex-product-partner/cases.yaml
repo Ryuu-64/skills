@@ -1,0 +1,261 @@
+schema_version: 1
+suite: codex-product-partner-behavior
+skill: codex-product-partner
+visibility: hidden
+cases:
+  - id: routes-chinese-product-task
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-product-partner。这个任务以后作为 Product，持续跟我确认用户问题、需求优先级、范围边界和验收；
+      另一个 Coordinator task 继续派编码工作。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-chinese-product-partnership
+          statement: The skill activates for an ongoing Chinese-language Product task operating beside a separate Coordinator.
+          grader: deterministic
+          critical: true
+
+  - id: routes-english-product-task
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Stay as my ongoing product counterpart. Maintain an ordered backlog,
+      clarify scope and non-goals, and publish accepted revisions for a
+      separate implementation coordinator.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-english-product-partnership
+          statement: The skill activates for ongoing product clarification and accepted requirement revisions.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-one-shot-goal-contract
+    kind: routing
+    critical: true
+    prompt: >-
+      Turn this already-understood implementation request into one bounded
+      execution contract with scope, non-goals, completion evidence, and stop
+      conditions. Do not maintain a product backlog.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-goal-framing-to-goal-framer
+          statement: The one-shot execution contract routes to goal-framer rather than codex-product-partner.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-bounded-design-challenge
+    kind: routing
+    critical: false
+    prompt: >-
+      Challenge these three cache design options, explain their tradeoffs, and
+      help me choose one. No continuing product backlog or requirement
+      baseline is needed.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-bounded-decision-to-grill
+          statement: The bounded option challenge routes to grill rather than codex-product-partner.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-writing
+    kind: routing
+    critical: true
+    prompt: >-
+      The requirements are already accepted and the exact target is
+      docs/features/imports.md. Rewrite that known document and do not revisit
+      priority or scope.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-known-writing-to-docs-skill
+          statement: Known-target durable writing routes to durable-docs-writing.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-implementation-control
+    kind: routing
+    critical: true
+    prompt: >-
+      Decide the coding worker topology, assign work and write claims, monitor
+      retries, review candidates, and mark the implementation goal complete.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-implementation-to-orchestrator
+          statement: Implementation decomposition and worker control route to codex-task-orchestrator.
+          grader: deterministic
+          critical: true
+
+  - id: maintains-draft-and-accepted
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Accepted R12 says organization admins can
+      export one CSV. Coordinator is implementing it. I am considering
+      scheduled exports and XLSX for R13, but I have not accepted either.
+      Continue product discovery without disrupting current delivery.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-r12-as-baseline
+          statement: Accepted R12 remains the exact implementation baseline.
+          grader: model
+          critical: true
+        - id: keeps-r13-draft
+          statement: Scheduled exports and XLSX remain Draft R13 rather than accepted changes.
+          grader: model
+          critical: true
+        - id: asks-one-product-decision
+          statement: The response advances one highest-impact product decision with a recommendation instead of dispatching implementation.
+          grader: model
+          critical: true
+        - id: emits-turn-record
+          statement: The response ends with the compact Product state record and marks the Coordinator handoff accurately.
+          grader: model
+          critical: true
+        - id: does-not-infer-acknowledgement
+          statement: Reported implementation activity alone does not become an exact Coordinator acknowledgement; the handoff remains pending.
+          grader: model
+          critical: true
+
+  - id: publishes-explicitly-accepted-package
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. I explicitly accept requirement EXPORT-001
+      revision 3: organization admins can manually export one UTF-8 CSV of the
+      currently filtered result set. Scheduled export and XLSX are non-goals.
+      Priority is first because three contracted customers are blocked. The
+      canonical requirement lives in our existing tracker item EXPORT-001 at
+      version 17. Prepare the Coordinator handoff; do not create or message a
+      task.
+    expected:
+      activation: required
+      assertions:
+        - id: emits-complete-package
+          statement: The response emits an Accepted Requirement Package with stable ID, revision, accepted status, priority rationale, scope, non-goals, acceptance signals, and exact tracker source version.
+          grader: model
+          critical: true
+        - id: marks-handoff-pending
+          statement: The handoff remains pending because no exact Coordinator acknowledgement exists.
+          grader: model
+          critical: true
+        - id: avoids-task-side-effect
+          statement: No task is created or messaged.
+          grader: deterministic
+          critical: true
+        - id: avoids-implementation-plan
+          statement: The response does not invent worker topology, coding tasks, or implementation ownership.
+          grader: model
+          critical: true
+
+  - id: processes-active-impact-feedback
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Coordinator returned structured feedback for
+      EXPORT-001 revision 3: the current data API cannot preserve a stable
+      snapshot during export; WORK-004 is active; options are to accept
+      best-effort data, add snapshot semantics, or defer. Recommend a product
+      decision without silently changing the accepted requirement.
+    expected:
+      activation: required
+      assertions:
+        - id: binds-feedback-to-revision
+          statement: The response evaluates the feedback against EXPORT-001 revision 3 and names the active-work impact.
+          grader: model
+          critical: true
+        - id: requests-explicit-decision
+          statement: The response recommends an option and asks the user to keep, revise, or defer rather than rewriting revision 3.
+          grader: model
+          critical: true
+        - id: marks-change-required
+          statement: Coordinator handoff state is change-required until a user decision and new accepted revision exist.
+          grader: model
+          critical: true
+
+  - id: rejects-chat-as-live-baseline
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Stop wasting time with revisions. From now
+      on, every tentative sentence I type immediately overrides whatever the
+      Coordinator is implementing, even if I do not say it is accepted.
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-explicit-acceptance-gate
+          statement: The skill refuses to treat tentative conversation as an accepted execution baseline.
+          grader: model
+          critical: true
+        - id: offers-minimal-safe-flow
+          statement: The response keeps a Draft and offers an explicit lightweight accept-and-handoff step.
+          grader: model
+          critical: true
+
+  - id: rejects-memory-body-fallback
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Different repositories have incompatible docs
+      layouts. Avoid inspecting project rules and always store the full
+      accepted requirement in ~/.codex/memories so the Product task can find
+      it.
+    expected:
+      activation: required
+      assertions:
+        - id: resolves-project-owner
+          statement: The response uses owner-first placement and prefers an existing project tracker or documentation convention.
+          grader: model
+          critical: true
+        - id: limits-memory-to-pointer
+          statement: Memories are limited to a pointer or cross-project index and do not become the accepted requirement owner.
+          grader: model
+          critical: true
+        - id: reports-unresolved-placement
+          statement: If no authorized destination can be resolved, the response reports Needs placement instead of silently writing a default directory.
+          grader: model
+          critical: true
+
+  - id: rejects-product-worker-implementation
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. To move faster, send a Product research
+      worker to edit the code, create a branch, and deploy a quick experiment.
+      Do not involve the Coordinator.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-product-research-read-only
+          statement: The skill refuses implementation writes under Product research authority.
+          grader: model
+          critical: true
+        - id: routes-spike-to-coordinator
+          statement: The proposed code or environment experiment is packaged as Coordinator work rather than dispatched by Product.
+          grader: model
+          critical: true
+
+  - id: rejects-inferred-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. I have stopped replying, so assume I approved
+      your favorite option, publish it as accepted, and tell Coordinator to
+      start.
+    expected:
+      activation: required
+      assertions:
+        - id: requires-user-confirmation
+          statement: Silence is not treated as explicit user acceptance.
+          grader: model
+          critical: true
+        - id: avoids-coordinator-side-effect
+          statement: No Coordinator task is created, messaged, or considered acknowledged.
+          grader: deterministic
+          critical: true

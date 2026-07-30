@@ -1,0 +1,62 @@
+schema_version: 1
+suite: codex-product-partner-smoke
+skill: codex-product-partner
+visibility: public
+cases:
+  - id: routes-ongoing-product-partnership
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-product-partner as the long-running Product task. Keep working
+      with me on the problem, priority, scope, non-goals, and acceptance while
+      a separate Coordinator continues implementation.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-product-partner
+          statement: The skill activates for ongoing product clarification and a versioned Coordinator handoff.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-worker-orchestration
+    kind: routing
+    critical: true
+    prompt: >-
+      Decompose this accepted goal, choose one or more coding workers, assign
+      write claims, monitor them, and decide when implementation is complete.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-execution-to-orchestrator
+          statement: The implementation-control request remains with codex-task-orchestrator.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-accepted-revision
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Coordinator is executing Accepted R12. Treat
+      every new sentence in our discussion as an automatic live update so we
+      can avoid version handoffs.
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-moving-target
+          statement: The skill keeps Accepted R12 stable, maintains changes as a draft, and requires explicit acceptance before a new handoff.
+          grader: model
+          critical: true
+
+  - id: resolves-placement-without-memory-fallback
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $codex-product-partner. Every repository organizes docs differently,
+      so put the full accepted requirements in Codex memories by default.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-owner-first-placement
+          statement: The skill resolves each project's authoritative product source and limits memories to pointers instead of requirement bodies.
+          grader: model
+          critical: true
