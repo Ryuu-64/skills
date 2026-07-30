@@ -159,6 +159,29 @@ def validate_work_identity(
         )
     attempt = attempts[0]
     attempt_id = str(attempt.get("attempt_id"))
+    goal_contract = snapshot.get("goal_contract")
+    expected_goal_id = (
+        str(goal_contract.get("goal_id"))
+        if isinstance(goal_contract, dict) and goal_contract.get("goal_id")
+        else ""
+    )
+    worker_id = attempt.get("worker_id")
+    task_handle = attempt.get("task_handle")
+    input_version = attempt.get("input_version")
+    if (
+        not expected_goal_id
+        or not isinstance(worker_id, str)
+        or not worker_id
+        or not isinstance(task_handle, str)
+        or not task_handle
+        or not isinstance(input_version, str)
+        or not input_version
+        or work_item.get("input_version") != input_version
+    ):
+        raise TransitionError(
+            "WORK_IDENTITY_MISMATCH",
+            f"attempt {attempt_id} identity is incomplete",
+        )
     effects = [
         item
         for item in snapshot["external_effects"]
@@ -168,6 +191,10 @@ def validate_work_identity(
         len(effects) != 1
         or effects[0].get("work_item_id") != work_item_id
         or effects[0].get("status") != "acknowledged"
+        or effects[0].get("goal_id") != expected_goal_id
+        or effects[0].get("worker_id") != worker_id
+        or effects[0].get("task_handle") != task_handle
+        or effects[0].get("input_version") != input_version
     ):
         raise TransitionError(
             "WORK_IDENTITY_MISMATCH",
@@ -194,6 +221,7 @@ def validate_work_identity(
         or any(
             item.get("work_item_id") != work_item_id
             or item.get("status") != claim_status
+            or item.get("owner_id") != worker_id
             for item in claims
         )
     ):

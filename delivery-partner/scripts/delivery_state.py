@@ -1337,6 +1337,24 @@ def semantic_continuation_scan(
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         if current["goal_status"] != "running":
             raise StateError("GOAL_NOT_RUNNING", "goal is not running", 6)
+        active_work_item_ids = {
+            str(item.get("work_item_id"))
+            for item in current["work_items"]
+            if isinstance(item, dict)
+            and item.get("state") == "running"
+            and item.get("work_item_id")
+        }
+        covered_running_ids = {
+            str(gap["covered_by_work_item"])
+            for gap in gaps
+            if gap["classification"] == "running"
+        }
+        if covered_running_ids != active_work_item_ids:
+            raise StateError(
+                "CONTINUATION_GAP_COVERAGE_MISMATCH",
+                "running gaps must exactly cover all active work items",
+                6,
+            )
         for gap in gaps:
             if gap["classification"] == "running":
                 try:

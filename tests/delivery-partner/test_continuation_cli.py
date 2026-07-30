@@ -451,6 +451,23 @@ class ContinuationCliTests(unittest.TestCase):
 
         self.assertEqual(rejected["error"], "WORK_IDENTITY_MISMATCH")
 
+    def test_scan_cannot_omit_an_active_work_item(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+
+        rejected = self.scan(
+            "scan-omits-running",
+            "dispatch-ack:effect-1",
+            [],
+            expected_exit=6,
+        )
+
+        self.assertEqual(
+            rejected["error"],
+            "CONTINUATION_GAP_COVERAGE_MISMATCH",
+        )
+
     def test_goal_complete_requires_a_fresh_empty_scan(self) -> None:
         self.goal_init()
         self.dispatch(1)
@@ -589,6 +606,31 @@ class ContinuationCliTests(unittest.TestCase):
             complete_goal(crossed_claims)
         self.assertEqual(
             claim_error.exception.code,
+            "WORK_IDENTITY_MISMATCH",
+        )
+
+        for field, value in (
+            ("goal_id", "GOAL-OTHER"),
+            ("worker_id", "writer-other"),
+            ("task_handle", "task-other"),
+            ("input_version", "sha256:other"),
+        ):
+            with self.subTest(effect_field=field):
+                drifted = deepcopy(snapshot)
+                drifted["external_effects"][0][field] = value
+                with self.assertRaises(TransitionError) as drift_error:
+                    complete_goal(drifted)
+                self.assertEqual(
+                    drift_error.exception.code,
+                    "WORK_IDENTITY_MISMATCH",
+                )
+
+        wrong_owner = deepcopy(snapshot)
+        wrong_owner["claims"][0]["owner_id"] = "writer-other"
+        with self.assertRaises(TransitionError) as owner_error:
+            complete_goal(wrong_owner)
+        self.assertEqual(
+            owner_error.exception.code,
             "WORK_IDENTITY_MISMATCH",
         )
 
