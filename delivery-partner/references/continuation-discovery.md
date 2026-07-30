@@ -29,6 +29,27 @@ result, integration result, or user decision.
    binds it to the new work item.
 7. Repeat after the next material event.
 
+Every gap JSON object must contain all seven keys. Use JSON `null`, never an
+omitted key or an empty string, for fields that do not apply:
+
+| Classification | `covered_by_work_item` | `blocker` | `recheck_trigger` |
+| --- | --- | --- | --- |
+| `executable`, `scoutable`, `out_of_scope` | `null` | `null` | `null` |
+| `running` | exact work-item ID | `null` | non-empty trigger |
+| `blocked`, `needs_user` | `null` | non-empty blocker | non-empty trigger |
+
+Construct the object from this table before invoking the state CLI. Do not use
+failed `continuation-scan` calls, `--help`, or source-code searches as schema
+discovery. A nonzero state command is a failed state gate: make no delegated
+side effect and reconcile the input against this contract.
+
+When one bounded native wait returns several handbacks from the same wave,
+validate and persist each `handback-accept` and `work-accept`, then persist one
+fresh continuation scan after the last accepted handback. A scan between those
+already returned handbacks adds no safety: the next operation is another local
+acceptance, not a dispatch, wait, or goal completion. The scan is mandatory
+before refilling capacity, waiting again, or completing the goal.
+
 Do not create work merely to fill capacity. An adjacent feature, new product
 choice, or expanded acceptance condition remains `needs_user` or
 `out_of_scope`; route product truth to `product-partner`.

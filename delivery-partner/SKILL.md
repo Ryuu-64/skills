@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.2"
+  version: "1.1.3"
   source: "Original by Ryuu"
 ---
 
@@ -152,8 +152,11 @@ note to add later. Before invoking bundled scripts, read
   `handback-accept`. After verification and the required qualitative review,
   call `work-accept`, then run the continuation protocol before another
   dispatch, wait, or `goal-complete`; do not rebuild the final snapshot
-  manually. If the native call may have happened but acknowledgement fails,
-  reconcile the recorded permit/effect and never replay automatically.
+  manually. When one bounded wave returns multiple handbacks, accept every
+  verified handback first and write one fresh continuation scan after the
+  wave's final `work-accept`; do not insert redundant scans between already
+  returned handbacks. If the native call may have happened but acknowledgement
+  fails, reconcile the recorded permit/effect and never replay automatically.
 
 The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
