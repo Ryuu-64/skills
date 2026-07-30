@@ -6,7 +6,7 @@ import tempfile
 from typing import Optional
 import unittest
 
-import runner
+import work_queue_runner as runner
 
 
 SELECTION = {

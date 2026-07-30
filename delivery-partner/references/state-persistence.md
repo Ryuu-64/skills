@@ -161,6 +161,7 @@ python3 scripts/delivery_state.py \
   --state-root "/absolute/runtime/root" goal-init \
   --scope-key "<stable-scope>" --goal-id "<goal-id>" \
   --coordinator-id "<coordinator-id>" --objective "<objective>" \
+  --handoff-id "<handoff-id>" \
   --scope "<bounded-scope>" --completion-evidence "<evidence>" \
   --stop-condition "<stop>" --writer-policy forbidden \
   --review-policy coordinator

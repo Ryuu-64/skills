@@ -6,7 +6,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import re
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -52,14 +51,15 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         persistence = (
             DELIVERY_ROOT / "references" / "state-persistence.md"
         ).read_text(encoding="utf-8")
-        goal_init_example = re.search(
-            r"goal-init \\\\\n(?P<body>.*?)(?:\n\n|\Z)",
-            persistence,
-            flags=re.DOTALL,
+        marker = (
+            '--state-root "/absolute/runtime/root" goal-init \\\n'
         )
+        start = persistence.find(marker)
+        end = persistence.find("\n\n", start)
 
-        self.assertIsNotNone(goal_init_example)
-        self.assertIn("--handoff-id", goal_init_example.group("body"))
+        self.assertNotEqual(start, -1)
+        self.assertNotEqual(end, -1)
+        self.assertIn("--handoff-id", persistence[start:end])
 
 
 class DeliveryHandoffCliTests(unittest.TestCase):

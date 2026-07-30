@@ -573,6 +573,26 @@ def create_goal(
     now = time.time()
     store.begin()
     try:
+        handoff = store.connection.execute(
+            """
+            SELECT handoff_id FROM delivery_handoffs
+            WHERE scope_key = ? AND goal_id = ?
+            """,
+            (args.scope_key, args.goal_id),
+        ).fetchone()
+        requested_handoff = getattr(args, "handoff_id", None)
+        if handoff is not None and requested_handoff != handoff["handoff_id"]:
+            raise StateError(
+                "HANDOFF_REQUIRED",
+                "goal ID is reserved by an accepted product handoff",
+                6,
+            )
+        if requested_handoff is not None and handoff is None:
+            raise StateError(
+                "HANDOFF_NOT_FOUND",
+                "exact handoff binding was not accepted",
+                6,
+            )
         existing = store.connection.execute(
             "SELECT 1 FROM goals WHERE scope_key = ? AND goal_id = ?",
             (args.scope_key, args.goal_id),
@@ -728,6 +748,19 @@ def semantic_handoff_accept(
                 )
             row = existing
         else:
+            existing_goal = store.connection.execute(
+                """
+                SELECT 1 FROM goals
+                WHERE scope_key = ? AND goal_id = ?
+                """,
+                (args.scope_key, args.goal_id),
+            ).fetchone()
+            if existing_goal is not None:
+                raise StateError(
+                    "GOAL_ALREADY_INITIALIZED",
+                    "goal ID already exists and cannot be bound retroactively",
+                    6,
+                )
             goal_binding = store.connection.execute(
                 """
                 SELECT handoff_id FROM delivery_handoffs
@@ -840,26 +873,6 @@ def write_snapshot_event(
 
 
 def goal_init(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
-    handoff = store.connection.execute(
-        """
-        SELECT handoff_id FROM delivery_handoffs
-        WHERE scope_key = ? AND goal_id = ?
-        """,
-        (args.scope_key, args.goal_id),
-    ).fetchone()
-    if handoff is not None and args.handoff_id != handoff["handoff_id"]:
-        raise StateError(
-            "HANDOFF_REQUIRED",
-            "goal ID is reserved by an accepted product handoff",
-            6,
-        )
-    if args.handoff_id is not None:
-        if handoff is None or handoff["handoff_id"] != args.handoff_id:
-            raise StateError(
-                "HANDOFF_NOT_FOUND",
-                "exact handoff binding was not accepted",
-                6,
-            )
     value = initial_snapshot(
         goal_id=args.goal_id,
         objective=args.objective,
@@ -1758,6 +1771,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_identity_arguments(init_parser)
     init_parser.add_argument("--coordinator-id", required=True)
     init_parser.add_argument("--lease-seconds", type=int, default=900)
+    init_parser.add_argument("--handoff-id")
     init_parser.add_argument("--snapshot", required=True)
     init_parser.set_defaults(handler=init_goal)
 
@@ -1765,6 +1779,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_identity_arguments(bootstrap_parser)
     bootstrap_parser.add_argument("--coordinator-id", required=True)
     bootstrap_parser.add_argument("--lease-seconds", type=int, default=900)
+    bootstrap_parser.add_argument("--handoff-id")
     bootstrap_parser.add_argument("--snapshot", required=True)
     bootstrap_parser.set_defaults(handler=bootstrap_goal)
 

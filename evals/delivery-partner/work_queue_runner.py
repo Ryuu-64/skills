@@ -234,7 +234,7 @@ def selector_commands(events: list[dict[str, Any]]) -> list[str]:
         if (
             isinstance(command, str)
             and "work_queue.py" in command
-            and re.search(r"task_queue\.py[\"']?\s+select\s+--queue-root\b", command)
+            and re.search(r"work_queue\.py[\"']?\s+select\s+--queue-root\b", command)
         ):
             commands.append(command)
     return commands
@@ -250,7 +250,7 @@ def selector_attempts(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             or item.get("type") != "command_execution"
             or not isinstance(command, str)
             or "work_queue.py" not in command
-            or not re.search(r"task_queue\.py[\"']?\s+select\s+--queue-root\b", command)
+            or not re.search(r"work_queue\.py[\"']?\s+select\s+--queue-root\b", command)
         ):
             continue
         call_id = str(item.get("id") or f"event-{index}")
@@ -277,7 +277,7 @@ def selector_results(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             event.get("type") != "item.completed"
             or item.get("type") != "command_execution"
             or "work_queue.py" not in command
-            or not re.search(r"task_queue\.py[\"']?\s+select\s+--queue-root\b", command)
+            or not re.search(r"work_queue\.py[\"']?\s+select\s+--queue-root\b", command)
         ):
             continue
         output = str(item.get("aggregated_output", ""))
