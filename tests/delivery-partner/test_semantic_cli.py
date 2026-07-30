@@ -628,6 +628,90 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertEqual(review["worker_id"], "writer-1")
         self.assertEqual(shown["events"][-1]["event_type"], "goal-completed")
 
+    def test_completed_handback_requires_candidate_identity_atomically(
+        self,
+    ) -> None:
+        self.goal_init()
+        self.dispatch_begin()
+        self.run_cli(
+            "dispatch-ack",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            "effect-1",
+            "--task-handle",
+            "task-1",
+        )
+        before = self.show()
+
+        rejected = self.run_cli(
+            "handback-accept",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            "effect-1",
+            "--outcome",
+            "completed",
+            "--artifact-ref",
+            "candidate.txt",
+            expected_exit=6,
+        )
+
+        self.assertEqual(rejected["error"], "CANDIDATE_IDENTITY_MISSING")
+        after = self.show()
+        self.assertEqual(after["state_version"], before["state_version"])
+        self.assertEqual(after["snapshot"]["attempts"][0]["status"], "running")
+        self.assertEqual(after["snapshot"]["work_items"][0]["state"], "running")
+
+    def test_completed_handback_requires_artifact_atomically(self) -> None:
+        self.goal_init()
+        self.dispatch_begin()
+        self.run_cli(
+            "dispatch-ack",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            "effect-1",
+            "--task-handle",
+            "task-1",
+        )
+        before = self.show()
+
+        rejected = self.run_cli(
+            "handback-accept",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--effect-id",
+            "effect-1",
+            "--outcome",
+            "completed",
+            "--candidate-identity",
+            "sha256:candidate",
+            expected_exit=6,
+        )
+
+        self.assertEqual(rejected["error"], "ARTIFACT_MISSING")
+        after = self.show()
+        self.assertEqual(after["state_version"], before["state_version"])
+        self.assertEqual(after["snapshot"]["attempts"][0]["status"], "running")
+        self.assertEqual(after["snapshot"]["work_items"][0]["state"], "running")
+
     def test_work_accept_enforces_author_separation_and_review_policy(
         self,
     ) -> None:

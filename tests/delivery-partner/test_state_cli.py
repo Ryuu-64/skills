@@ -656,8 +656,11 @@ class StateCliTests(unittest.TestCase):
         stored = json.loads(
             connection.execute("SELECT snapshot_json FROM goals").fetchone()[0]
         )
+        stored["schema_version"] = 1
         stored.pop("coordinator_writer_policy")
         stored.pop("scope_deviations")
+        stored.pop("completion_gaps")
+        stored.pop("continuation_scan")
         connection.execute(
             "UPDATE goals SET snapshot_json = ?",
             (json.dumps(stored),),
@@ -683,8 +686,14 @@ class StateCliTests(unittest.TestCase):
             "forbidden",
         )
         self.assertEqual(shown["snapshot"]["scope_deviations"], [])
+        self.assertEqual(shown["snapshot"]["schema_version"], 2)
+        self.assertEqual(shown["snapshot"]["completion_gaps"], [])
+        self.assertIsNone(shown["snapshot"]["continuation_scan"])
 
         connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        persisted = json.loads(
+            connection.execute("SELECT snapshot_json FROM goals").fetchone()[0]
+        )
         version = connection.execute(
             "SELECT value FROM metadata WHERE key = 'schema_version'"
         ).fetchone()[0]
@@ -701,6 +710,7 @@ class StateCliTests(unittest.TestCase):
             """
         ).fetchone()
         connection.close()
+        self.assertEqual(persisted, shown["snapshot"])
         self.assertEqual(version, "3")
         self.assertEqual(permit_table, ("dispatch_permits",))
         self.assertEqual(handoff_table, ("delivery_handoffs",))

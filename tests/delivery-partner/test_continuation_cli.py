@@ -13,7 +13,7 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "delivery-partner" / "scripts" / "delivery_state.py"
 sys.path.insert(0, str(SCRIPT.parent))
-from orchestration_core import TransitionError, complete_goal
+from orchestration_core import TransitionError, accept_work, complete_goal
 
 
 class ContinuationCliTests(unittest.TestCase):
@@ -325,6 +325,32 @@ class ContinuationCliTests(unittest.TestCase):
             "complete",
         )
 
+    def test_gap_dispatch_invalidates_the_scan_before_wait(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.handback(1)
+        self.work_accept(1)
+        self.scan(
+            "scan-ready",
+            "work-accepted:effect-1",
+            [self.gap("gap-2", "executable")],
+        )
+
+        self.dispatch(2, gap_id="gap-2")
+        rejected = self.wait_ready("scan-ready", expected_exit=6)
+
+        self.assertEqual(rejected["error"], "CONTINUATION_SCAN_REQUIRED")
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )
+        self.assertTrue(shown["snapshot"]["continuation_scan"]["stale"])
+        self.assertEqual(shown["snapshot"]["attempts"][1]["status"], "pending_dispatch")
+
     def test_scan_rejects_malformed_gap_without_changing_state(self) -> None:
         initialized = self.goal_init()
         rejected = self.scan(
@@ -633,6 +659,79 @@ class ContinuationCliTests(unittest.TestCase):
             owner_error.exception.code,
             "WORK_IDENTITY_MISMATCH",
         )
+
+    def test_work_accept_rejects_a_crossed_effect_before_mutation(self) -> None:
+        self.goal_init()
+        self.dispatch(1)
+        self.acknowledge(1)
+        self.handback(1)
+        snapshot = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+        )["snapshot"]
+
+        second_work = deepcopy(snapshot["work_items"][0])
+        second_work["work_item_id"] = "work-2"
+        second_work["candidate_identity"] = "sha256:candidate-2"
+        second_work["input_version"] = "sha256:input-2"
+        snapshot["work_items"].append(second_work)
+
+        second_attempt = deepcopy(snapshot["attempts"][0])
+        second_attempt.update(
+            {
+                "attempt_id": "attempt-2",
+                "work_item_id": "work-2",
+                "worker_id": "writer-2",
+                "task_handle": "task-2",
+                "input_version": "sha256:input-2",
+                "artifact_refs": ["candidate-2.txt"],
+            }
+        )
+        snapshot["attempts"].append(second_attempt)
+
+        second_effect = deepcopy(snapshot["external_effects"][0])
+        second_effect.update(
+            {
+                "effect_id": "effect-2",
+                "work_item_id": "work-2",
+                "attempt_id": "attempt-2",
+                "worker_id": "writer-2",
+                "task_handle": "task-2",
+                "input_version": "sha256:input-2",
+            }
+        )
+        snapshot["external_effects"].append(second_effect)
+
+        second_claim = deepcopy(snapshot["claims"][0])
+        second_claim.update(
+            {
+                "claim_id": "attempt-2:claim:1",
+                "work_item_id": "work-2",
+                "attempt_id": "attempt-2",
+                "owner_id": "writer-2",
+                "scope": "scope-2/",
+            }
+        )
+        second_work["write_and_resource_claims"] = ["scope-2/"]
+        snapshot["claims"].append(second_claim)
+        snapshot["external_effects"][0]["work_item_id"] = "work-2"
+        original = deepcopy(snapshot)
+
+        with self.assertRaises(TransitionError) as crossed:
+            accept_work(
+                snapshot,
+                coordinator_id="coord-a",
+                effect_id="effect-1",
+                verification=["work-1 checks passed"],
+                review_decision="approved",
+                reviewer_surface="coordinator",
+            )
+
+        self.assertEqual(crossed.exception.code, "WORK_IDENTITY_MISMATCH")
+        self.assertEqual(snapshot, original)
 
 
 class ContinuationDocumentationTests(unittest.TestCase):

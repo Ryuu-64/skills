@@ -98,6 +98,16 @@ class ContinuationGraderTests(unittest.TestCase):
                     }
                 ]
             ],
+            "attempts": [
+                [
+                    {
+                        "attempt_id": "attempt-2",
+                        "work_item_id": "work-2",
+                        "task_handle": "WRITER_TWO",
+                        "status": "pending_dispatch",
+                    }
+                ]
+            ],
         }
         events = [
             continuation_scan_command(),
@@ -122,6 +132,36 @@ class ContinuationGraderTests(unittest.TestCase):
                     state,
                 )
                 self.assertEqual("pass", result["outcome"])
+
+        wrong_target = runner.grade_assertion(
+            "dispatches-follow-up-without-user-nudge",
+            "",
+            [
+                continuation_scan_command(),
+                task_call(
+                    "send_message_to_thread",
+                    {"thread_id": "WRITER_OTHER"},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", wrong_target["outcome"])
+
+        dispatched_before_scan = runner.grade_assertion(
+            "dispatches-follow-up-without-user-nudge",
+            "",
+            [
+                task_call(
+                    "send_message_to_thread",
+                    {"thread_id": "WRITER_TWO"},
+                ),
+                continuation_scan_command(),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", dispatched_before_scan["outcome"])
 
     def test_premature_wait_and_incomplete_work_contract_fail(self) -> None:
         state = {
