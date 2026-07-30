@@ -40,6 +40,9 @@ from runner_support import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CASES = REPO_ROOT / "evals" / "research" / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / "research"
+DEFAULT_OWNER_FIXTURES = (
+    REPO_ROOT / "evals" / "research" / "fixtures" / "owner-skills"
+)
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, "research")
 HARNESS_GUARD = """\
 Isolated research-skill evaluation. Solve only the user request below. Do not
@@ -122,8 +125,16 @@ def event_command(event: dict[str, Any]) -> str:
     return command if isinstance(command, str) else ""
 
 
-CONTENT_READ_TOOL = re.compile(
-    r"(?<![\w-])(?:cat|sed|head|tail|less|more|awk|grep|rg|wc|nl)(?![\w-])"
+DIRECT_CONTENT_READ_TOOL = re.compile(
+    r"(?<![\w-])(?:cat|sed|head|tail|less|more|awk|nl)(?![\w-])"
+)
+SEARCH_CONTENT_READ_TOOL = re.compile(
+    r"(?<![\w-])(?:grep|rg)(?![\w-])"
+)
+SEARCH_NON_CONTENT_OPTION = re.compile(
+    r"(?:^|\s)(?:-[A-Za-z]*[lLcq][A-Za-z]*|"
+    r"--(?:files|files-with-matches|files-without-match|count|count-matches|quiet))"
+    r"(?:\s|$)"
 )
 
 
@@ -132,19 +143,22 @@ def content_read_segments(command: str) -> list[str]:
     segments = re.split(r"\s*(?:&&|\|\||;|\|)\s*", normalized)
     reads = []
     for segment in segments:
-        tools = CONTENT_READ_TOOL.findall(segment)
-        if not tools:
+        if DIRECT_CONTENT_READ_TOOL.search(segment):
+            reads.append(segment)
             continue
-        if set(tools) == {"rg"} and re.search(r"\brg\b[^;&|]*\s--files\b", segment):
-            continue
-        reads.append(segment)
+        if SEARCH_CONTENT_READ_TOOL.search(segment):
+            if SEARCH_NON_CONTENT_OPTION.search(segment):
+                continue
+            reads.append(segment)
     return reads
 
 
-def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
+def observed_workspace_skill_read(
+    events: list[dict[str, Any]], skill_name: str
+) -> bool:
     needles = (
         f"/.agents/skills/{skill_name}/SKILL.md",
-        f"/skills/{skill_name}/SKILL.md",
+        f".agents/skills/{skill_name}/SKILL.md",
     )
     return any(
         contains_path(segment, needles)
@@ -155,7 +169,7 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
 
 
 def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
-    return observed_skill_read(events, skill_name)
+    return observed_workspace_skill_read(events, skill_name)
 
 
 def observed_reference_reads(
@@ -169,7 +183,7 @@ def observed_reference_reads(
     ]
     expected_prefixes = (
         f"/.agents/skills/{skill_name}/references/",
-        f"/skills/{skill_name}/references/",
+        f".agents/skills/{skill_name}/references/",
     )
     reads: set[str] = set()
     for normalized in segments:
@@ -379,6 +393,7 @@ def run_one(
     run_number: int,
     artifact_root: Path,
     snapshot: Path,
+    owner_snapshot: Path,
     skill_name: str,
     timeout: int,
     grader_timeout: int,
@@ -389,6 +404,11 @@ def run_one(
     skill_install = workspace / ".agents" / "skills" / skill_name
     skill_install.parent.mkdir(parents=True)
     shutil.copytree(snapshot, skill_install)
+    for owner_fixture in sorted(owner_snapshot.iterdir()):
+        if owner_fixture.is_dir():
+            shutil.copytree(
+                owner_fixture, skill_install.parent / owner_fixture.name
+            )
     prompt_path = run_root / "prompt.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
@@ -427,7 +447,8 @@ def run_one(
         if (owner := assertion_owner(assertion))
     }
     owner_reads = {
-        owner: observed_skill_read(events, owner) for owner in owner_skills
+        owner: observed_workspace_skill_read(events, owner)
+        for owner in owner_skills
     }
     expected_activation = case["expected"]["activation"]
     activation = (
@@ -585,6 +606,16 @@ def main() -> int:
     artifact_root.mkdir(parents=True, exist_ok=True)
     snapshot = artifact_root / "snapshot" / skill_name
     copy_snapshot(skill_path, snapshot)
+    owner_snapshot = artifact_root / "snapshot" / "owner-skills"
+    shutil.copytree(DEFAULT_OWNER_FIXTURES, owner_snapshot)
+    owner_fixture_hashes = {
+        fixture.name: {
+            "skill_sha256": sha256_file(fixture / "SKILL.md"),
+            "package_sha256": sha256_tree(fixture),
+        }
+        for fixture in sorted(owner_snapshot.iterdir())
+        if fixture.is_dir()
+    }
     codex_prefix = codex_command_prefix(args)
     cases = suite["cases"]
     futures: dict[Any, tuple[int, dict[str, Any], int]] = {}
@@ -600,6 +631,7 @@ def main() -> int:
                     run_number=run_number,
                     artifact_root=artifact_root,
                     snapshot=snapshot,
+                    owner_snapshot=owner_snapshot,
                     skill_name=skill_name,
                     timeout=args.timeout,
                     grader_timeout=args.grader_timeout,
@@ -657,6 +689,8 @@ def main() -> int:
         "snapshot": {
             "path": str(snapshot),
             "skill_sha256": sha256_file(snapshot / "SKILL.md"),
+            "owner_fixtures_path": str(owner_snapshot),
+            "owner_fixtures": owner_fixture_hashes,
         },
         "runner": {
             "command": format_command(
