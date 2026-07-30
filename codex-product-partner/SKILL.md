@@ -2,7 +2,7 @@
 name: codex-product-partner
 description: "Use only when the user explicitly wants the current Codex task to remain an ongoing product counterpart: clarify problems and outcomes, order requirements, define scope and non-goals, and maintain a versioned user-accepted requirement baseline across product decisions. Requests that do not maintain a continuing product baseline are outside this skill. Do not treat chat, memories, or an arbitrary docs folder as the product source of truth. 中文触发：让当前 task 作为长期 Product，持续一起确定需求、优先级、边界、非目标和验收条件，再把明确接受的版本交给执行端。"
 metadata:
-  version: "0.1.0"
+  version: "0.1.2"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "codex, product, requirements, prioritization, discovery"
@@ -30,7 +30,9 @@ leave implementation scheduling and worker control to
    `docs/product/` or memories.
 4. If no authorized durable destination can be resolved, keep the current
    result inline and set `Product state: Needs placement`, even when user input
-   is also required. Do not create a parallel source of truth.
+   is also required. Explicitly state the unresolved owner-first lookup order:
+   project rules, then an existing project tracker, then the project's existing
+   documentation convention. Do not create a parallel source of truth.
 
 ## Product Loop
 
@@ -49,6 +51,11 @@ leave implementation scheduling and worker control to
 5. Require explicit user confirmation before publishing a revision as
    `accepted`, changing its business priority, cancelling it, or declaring
    that a product outcome was achieved.
+   When the user proposes an unsafe automatic-override policy or another
+   tentative change, preserve that proposal under `Draft` while refusing to
+   apply it. Do not report `Draft: none` merely because the proposal is
+   invalid or incomplete. Offer the minimal safe flow: keep Draft, request one
+   explicit acceptance, then hand the accepted revision to the Coordinator.
 6. When durable writing is authorized and the target is known, use
    `durable-docs-writing` to update the authoritative source. Store pointers
    in memories only when cross-project discovery requires them; never copy the
@@ -76,6 +83,11 @@ Before handing work to a Coordinator, read
 `Accepted Requirement Package` with a stable requirement ID, monotonic
 revision, exact source location/version, priority rationale, scope, non-goals,
 acceptance signals, constraints, dependencies, evidence, and unresolved risks.
+The fenced package must be syntactically valid, parseable YAML. Quote an entire
+scalar or use a block scalar when it contains embedded quoted phrases, colons,
+or other YAML-sensitive punctuation; never quote only the first phrase of a
+longer scalar. When a local YAML parser is available, validate the block before
+returning it.
 
 The first version uses a manual bridge:
 
@@ -107,7 +119,9 @@ product change.
 
 ## Turn Record
 
-End each substantive product turn with:
+End each substantive product turn with the exact field set below. The fenced
+record must be the final content in the response: put explanations, caveats,
+and acknowledgement reasoning before it, never after it.
 
 ```text
 Product state: Exploring | Draft | Accepted | Needs placement | Needs user

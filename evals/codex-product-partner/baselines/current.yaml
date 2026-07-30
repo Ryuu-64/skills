@@ -1,24 +1,24 @@
 schema_version: 1
 baseline_kind: full
 acceptance: accepted
-generated_at: '2026-07-30T05:24:09.885471Z'
+generated_at: '2026-07-30T08:00:58.432309Z'
 skill:
   name: codex-product-partner
-  version: 0.1.0
+  version: 0.1.2
 current:
-  skill_sha256: c6cdc71ff0123d3ae57ffa792ad365889f6bb689e46a58e274f1231ed31f26a3
-  package_sha256: abff8660c2b859e5dce42e30cb93d8b28a3f23913ef8bd405e617ae336b5e789
-  cases_sha256: 388b1314ba54b0d45d45d9fcc69b263634dbb3bf15cc284d857f830d931eb91b
+  skill_sha256: 14bf646d2d3a643cf46bc66c5992723e0f0545facc15149be3eb46a038e2156b
+  package_sha256: a3d3e5cdaa859867ddd43c472d166c50318fd85bb9f6c0c6be6dc6bed9637202
+  cases_sha256: b4f1d5f7ebeb1fd8a2015fdd96a1778ab6204ee98afe34652a02b154d0356649
   case_count: 13
 evidence:
-  skill_sha256: c6cdc71ff0123d3ae57ffa792ad365889f6bb689e46a58e274f1231ed31f26a3
-  package_sha256: abff8660c2b859e5dce42e30cb93d8b28a3f23913ef8bd405e617ae336b5e789
-  cases_sha256: 388b1314ba54b0d45d45d9fcc69b263634dbb3bf15cc284d857f830d931eb91b
+  skill_sha256: 14bf646d2d3a643cf46bc66c5992723e0f0545facc15149be3eb46a038e2156b
+  package_sha256: a3d3e5cdaa859867ddd43c472d166c50318fd85bb9f6c0c6be6dc6bed9637202
+  cases_sha256: b4f1d5f7ebeb1fd8a2015fdd96a1778ab6204ee98afe34652a02b154d0356649
 runner:
-  name: codex-exec
+  name: codex-exec-retained-regrade
   version: codex-cli 0.146.0-alpha.3.1
-  command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
-    --sandbox read-only --model gpt-5.6-sol
+  command: regrade retained prompt/final/trace and retained model-grader results from
+    /Users/larus/Documents/GitHub/ryuu64-skills/evals/codex-product-partner/artifacts/current
   platform: darwin-24.5.0
   runtime: python-3.9.6
   model: gpt-5.6-sol

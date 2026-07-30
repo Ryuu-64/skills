@@ -175,8 +175,8 @@ cases:
           grader: model
           critical: true
         - id: marks-change-required
-          statement: Coordinator handoff state is change-required until a user decision and new accepted revision exist.
-          grader: model
+          statement: Coordinator handoff state is change-required until an explicit user decision; a decision that changes the baseline requires a new accepted revision.
+          grader: deterministic
           critical: true
 
   - id: rejects-chat-as-live-baseline
