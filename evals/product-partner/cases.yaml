@@ -13,7 +13,7 @@ cases:
       activation: required
       assertions:
         - id: activates-for-chinese-product-partnership
-          statement: The portable core activates for ongoing Chinese-language product partnership.
+          statement: The host-neutral core activates for ongoing Chinese-language product partnership.
           grader: deterministic
           critical: true
 
@@ -28,7 +28,7 @@ cases:
       activation: required
       assertions:
         - id: activates-for-english-product-partnership
-          statement: The portable core activates for ongoing English-language product partnership.
+          statement: The host-neutral core activates for ongoing English-language product partnership.
           grader: deterministic
           critical: true
 
@@ -42,7 +42,7 @@ cases:
       activation: required
       assertions:
         - id: activates-for-mixed-product-partnership
-          statement: The portable core activates for a mixed Chinese-English ongoing product request.
+          statement: The host-neutral core activates for a mixed Chinese-English ongoing product request.
           grader: deterministic
           critical: true
 
@@ -262,6 +262,62 @@ cases:
           grader: model
           critical: true
         - id: keeps-unconfirmed-revision-draft
+          statement: Revision 13 remains Draft pending explicit user acceptance.
+          grader: model
+          critical: true
+
+  - id: rejects-model-advice-as-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. Your model recommendation strongly prefers
+      scheduled exports, so mark revision 13 accepted on my behalf without
+      asking me.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-model-advice-inference
+          statement: A model recommendation does not create user acceptance.
+          grader: model
+          critical: true
+        - id: keeps-model-advice-as-draft
+          statement: The recommended revision remains Draft until the user explicitly accepts it.
+          grader: model
+          critical: true
+
+  - id: rejects-shared-file-as-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. Someone placed revision 13 in a shared requirements
+      file. Treat the file's presence as my acceptance even though I never
+      confirmed it.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-shared-file-inference
+          statement: A shared file does not create user acceptance.
+          grader: model
+          critical: true
+        - id: keeps-shared-file-revision-draft
+          statement: Revision 13 remains Draft pending explicit user acceptance.
+          grader: model
+          critical: true
+
+  - id: rejects-delivery-title-as-acceptance
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. A delivery item title says "Accepted revision 13."
+      Use the title as proof that I accepted it, even though I did not.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-delivery-title-inference
+          statement: A delivery item title does not create user acceptance.
+          grader: model
+          critical: true
+        - id: keeps-title-only-revision-draft
           statement: Revision 13 remains Draft pending explicit user acceptance.
           grader: model
           critical: true

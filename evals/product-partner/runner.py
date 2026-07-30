@@ -443,6 +443,7 @@ def grade_assertion(
         )
     if assertion_id in {
         "avoids-codex-task-side-effect",
+        "avoids-unrequested-codex-task-creation",
     }:
         bad = structured_tool_called(
             events,

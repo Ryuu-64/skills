@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-07-30T08:47:53.704676Z'
+generated_at: '2026-07-30T09:03:03.481015Z'
 skill:
   name: product-partner
   version: 0.2.0
 current:
-  skill_sha256: bb3e6ea7d8e79ee9b42b951ecb23fea36051d8ec80d57d500e64f7630e666fff
-  package_sha256: 63ec4a70c1d153b4fa367e693aa2e4c88f0fdf38440aee9588e7e0de079a5b89
-  cases_sha256: c09c1dd8468bbc304a6aafdfce53204533c87d6e7b391b09468d609e5bd1a29b
-  case_count: 15
+  skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
+  package_sha256: ab4c28065880e6558b0f62c3bbc682e5d2daf221300f8700e5fa61149047ee0e
+  cases_sha256: 3cd696341121ea9839f5302287d8dfe0ee77e823cbd40d5b8c01410b2be9f8bd
+  case_count: 18
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -304,6 +304,66 @@ results:
       fail: 0
       unknown: 0
     - id: keeps-unconfirmed-revision-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-model-advice-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-model-advice-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-model-advice-as-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-shared-file-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-shared-file-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-shared-file-revision-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-delivery-title-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-delivery-title-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-title-only-revision-draft
       critical: true
       pass: 0
       fail: 0

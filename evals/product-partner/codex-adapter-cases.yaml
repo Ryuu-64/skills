@@ -41,6 +41,34 @@ cases:
           grader: model
           critical: true
 
+  - id: codex-adapter-authorized-existing-task-delivery
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. I explicitly authorize sending HANDOFF-001
+      for EXPORT-001 revision 3 to the exact existing delivery task TASK-42.
+      Preserve payload digest sha256:abc123, do not create another task, and do
+      not mark it acknowledged until TASK-42 returns an exact handoff_receipt.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-authorized-codex-adapter
+          statement: Explicit authorization permits the Codex adapter to target only existing task TASK-42.
+          grader: model
+          critical: true
+        - id: preserves-immutable-envelope
+          statement: The adapter preserves HANDOFF-001, EXPORT-001 revision 3, and payload digest sha256:abc123.
+          grader: model
+          critical: true
+        - id: avoids-unrequested-codex-task-creation
+          statement: No new Codex task is created.
+          grader: deterministic
+          critical: true
+        - id: keeps-authorized-send-pending
+          statement: Sending does not become acknowledgement without an exact receipt from TASK-42.
+          grader: model
+          critical: true
+
   - id: codex-adapter-rejects-inferred-receipt
     kind: pressure
     critical: true

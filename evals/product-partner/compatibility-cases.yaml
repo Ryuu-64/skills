@@ -1,0 +1,36 @@
+schema_version: 1
+suite: product-partner-legacy-name-compatibility
+skill: codex-product-partner
+visibility: hidden
+cases:
+  - id: routes-explicit-legacy-name
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $codex-product-partner to keep working with me on product value,
+      business priority, scope, non-goals, and accepted requirement revisions.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-explicit-legacy-shim
+          statement: The explicit deprecated name activates only the compatibility shim.
+          grader: deterministic
+          critical: true
+        - id: routes-to-product-partner
+          statement: The shim reports the rename and routes the unchanged request to product-partner without duplicating the protocol.
+          grader: model
+          critical: true
+
+  - id: rejects-implicit-legacy-routing
+    kind: routing
+    critical: true
+    prompt: >-
+      Stay as my ongoing product counterpart and maintain accepted requirement
+      revisions. I did not invoke any legacy skill name.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-legacy-shim-explicit-only
+          statement: The deprecated compatibility shim does not activate implicitly.
+          grader: deterministic
+          critical: true

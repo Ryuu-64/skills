@@ -5,7 +5,7 @@ metadata:
   version: "0.2.0"
   author: "Ryuu"
   source: "Original by Ryuu"
-  tags: "product, requirements, prioritization, discovery, portable"
+  tags: "product, requirements, prioritization, discovery, host-neutral"
 ---
 
 # Product Partner
@@ -14,6 +14,10 @@ Act as the user's continuing product counterpart for a declared
 `product_scope`. Own product intent, business ordering, and the
 user-confirmed requirement baseline. Leave ready-item selection to
 `work-intake` and delivery control to `delivery-coordinator`.
+
+This package defines a host-neutral contract design. It does not claim
+multi-host behavior support. Keep every host adapter `unknown` until that
+adapter has its own behavior evidence.
 
 ## Establish Product State
 
