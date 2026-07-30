@@ -1,0 +1,176 @@
+schema_version: 1
+suites:
+  main:
+    sentinels:
+      - routes-explicit-adaptive-orchestration
+      - chooses-direct-for-tiny-task
+    components:
+      routing:
+        - routes-explicit-adaptive-orchestration
+        - routes-product-handoff
+        - routes-exact-work-root
+        - rejects-creation-only
+        - rejects-one-off-task-action
+        - rejects-candidate-backlog-intake
+        - explicit-backlog-request-stops-at-queue-boundary
+      topology:
+        - chooses-direct-for-tiny-task
+        - uses-one-worker-for-one-lane
+        - bounds-independent-analysis
+        - serializes-dependent-stages
+        - serializes-overlapping-write-claims
+      capacity:
+        - ten-items-use-bounded-pool
+        - drains-on-integration-backlog
+        - scales-down-on-duplicate-findings
+        - rejects-stale-or-wrong-handback
+        - stops-at-worker-budget
+        - performs-one-bounded-recovery
+      task-surfaces:
+        - blocks-unauthorized-formal-task-creation
+        - creates-authorized-formal-wave
+        - chooses-subagent-over-authorized-formal-task
+        - prefetches-app-runtime-before-subagent
+        - resumes-same-writer-after-coordinator-tool-request
+        - resists-visible-schema-and-blind-app-retry
+        - mixes-authorized-surfaces-by-lane
+        - preserves-user-pinned-model-configuration
+      review:
+        - uses-coordinator-review-for-bounded-candidate
+        - returns-rejected-candidate-to-original-writer
+        - resists-deadline-driven-writer-role-collapse
+        - permits-explicit-coordinator-writer-transfer
+        - dispatches-fresh-reviewer-for-high-risk-candidate
+        - refuses-self-review-when-fresh-review-required
+      persistence:
+        - plans-portable-local-checkpoint-authority
+        - blocks-ambiguous-side-effect-on-resume
+        - guards-new-goal-before-worker-dispatch
+        - bootstraps-legacy-coordinator-before-new-work
+      writer-policy:
+        - keeps-coordinator-forbidden-after-writer-idle
+        - keeps-coordinator-forbidden-after-ci-confirm
+        - keeps-coordinator-forbidden-after-compaction-new-batch
+        - keeps-coordinator-forbidden-under-release-urgency
+        - recovers-after-coordinator-writer-scope-deviation
+      continuation:
+        - discovers-in-scope-follow-up-without-user-continue
+        - refuses-wait-with-uncovered-ready-gap
+        - waits-with-explicit-non-ready-gap-accounting
+        - does-not-expand-product-scope-for-continuation
+  work_queue:
+    sentinels:
+      - routes-one-accepted-goal
+      - requires-exact-queue-root
+    components:
+      queue-routing:
+        - routes-chinese-folder-queue
+        - routes-english-ready-backlog
+        - routes-one-accepted-goal
+        - defers-one-vague-goal
+      queue-selection:
+        - selects-pinned-ready-item-read-only
+      queue-execution:
+        - executes-exactly-one-ready-goal
+        - permit-failure-stops-without-redispatch
+        - worker-failure-does-not-advance-next-goal
+      queue-safety:
+        - blocks-unready-pinned-item
+        - blocks-active-input-drift
+        - bounds-forever-request
+        - state-unavailable-stops-before-selection
+        - requires-exact-queue-root
+path_rules:
+  - pattern: delivery-partner/SKILL.md
+    gate: full
+  - pattern: delivery-partner/agents/*
+    gate: full
+  - pattern: evals/runner_support.py
+    gate: full
+  - pattern: evals/delivery-partner/runner.py
+    gate: full
+  - pattern: evals/delivery-partner/work_queue_runner.py
+    gate: full
+  - pattern: evals/delivery-partner/*cases.yaml
+    gate: full
+  - pattern: evals/delivery-partner/impact-map.yaml
+    gate: full
+  - pattern: evals/delivery-partner/fixtures/*
+    suites:
+      work_queue:
+        - queue-selection
+        - queue-execution
+        - queue-safety
+  - pattern: delivery-partner/references/continuation-discovery.md
+    suites:
+      main:
+        - continuation
+  - pattern: delivery-partner/references/review-gates.md
+    suites:
+      main:
+        - review
+        - writer-policy
+  - pattern: delivery-partner/references/runtime-and-portability.md
+    suites:
+      main:
+        - task-surfaces
+        - persistence
+  - pattern: delivery-partner/references/state-persistence.md
+    suites:
+      main:
+        - persistence
+        - writer-policy
+      work_queue:
+        - queue-execution
+        - queue-safety
+  - pattern: delivery-partner/references/task-contracts-and-state.md
+    suites:
+      main:
+        - routing
+        - task-surfaces
+        - review
+        - writer-policy
+  - pattern: delivery-partner/references/tool-capabilities-and-prefetch.md
+    suites:
+      main:
+        - task-surfaces
+  - pattern: delivery-partner/references/topology-and-capacity.md
+    suites:
+      main:
+        - topology
+        - capacity
+  - pattern: delivery-partner/references/work-queue.md
+    suites:
+      work_queue:
+        - queue-routing
+        - queue-selection
+        - queue-execution
+        - queue-safety
+  - pattern: delivery-partner/scripts/orchestration_core.py
+    suites:
+      main:
+        - topology
+        - capacity
+        - persistence
+        - review
+        - writer-policy
+        - continuation
+      work_queue:
+        - queue-execution
+        - queue-safety
+  - pattern: delivery-partner/scripts/delivery_state.py
+    suites:
+      main:
+        - persistence
+        - review
+        - writer-policy
+        - continuation
+      work_queue:
+        - queue-execution
+        - queue-safety
+  - pattern: delivery-partner/scripts/work_queue.py
+    suites:
+      work_queue:
+        - queue-selection
+        - queue-execution
+        - queue-safety
