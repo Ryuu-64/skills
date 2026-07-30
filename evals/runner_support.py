@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import copy
 import ctypes
+import fnmatch
 import hashlib
 import json
 import os
@@ -13,7 +15,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 def add_codex_arguments(
@@ -64,6 +66,25 @@ def format_command(command: list[str]) -> str:
     if os.name == "nt":
         return subprocess.list2cmdline(command)
     return shlex.join(command)
+
+
+def command_identity(command: list[str]) -> dict[str, Any]:
+    """Return a stable command identity, including hashes of local executables."""
+
+    files: dict[str, str] = {}
+    for index, token in enumerate(command):
+        resolved: Path | None = None
+        if index == 0:
+            executable = shutil.which(token)
+            if executable:
+                resolved = Path(executable).resolve()
+        else:
+            candidate = Path(token).expanduser()
+            if candidate.is_file():
+                resolved = candidate.resolve()
+        if resolved is not None and resolved.is_file():
+            files[str(resolved)] = sha256_file(resolved)
+    return {"command": format_command(command), "files": files}
 
 
 def normalize_trace_text(text: object) -> str:
@@ -202,6 +223,342 @@ def load_cases(path: Path, case_ids: list[str] | tuple[str, ...]) -> dict[str, A
     return suite
 
 
+def load_impact_manifest(path: Path) -> dict[str, Any]:
+    manifest = yaml_module().safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise SystemExit(f"invalid impact manifest: {path}")
+    suites = manifest.get("suites")
+    rules = manifest.get("path_rules")
+    if not isinstance(suites, dict) or not isinstance(rules, list):
+        raise SystemExit(f"impact manifest needs suites and path_rules: {path}")
+    for suite_key, suite in suites.items():
+        if not isinstance(suite, dict):
+            raise SystemExit(f"invalid impact suite {suite_key}: {path}")
+        components = suite.get("components")
+        sentinels = suite.get("sentinels")
+        if not isinstance(components, dict) or not isinstance(sentinels, list):
+            raise SystemExit(
+                f"impact suite {suite_key} needs components and sentinels: {path}"
+            )
+        for component, case_ids in components.items():
+            if not isinstance(component, str) or not isinstance(case_ids, list):
+                raise SystemExit(
+                    f"invalid component {component!r} in impact suite {suite_key}"
+                )
+        configured = [
+            str(case_id)
+            for case_ids in components.values()
+            for case_id in case_ids
+        ]
+        duplicates = sorted(
+            case_id for case_id in set(configured) if configured.count(case_id) > 1
+        )
+        if duplicates:
+            raise SystemExit(
+                f"case ids must belong to one component in {suite_key}: "
+                + ", ".join(duplicates)
+            )
+        unknown_sentinels = set(str(value) for value in sentinels) - set(configured)
+        if unknown_sentinels:
+            raise SystemExit(
+                f"unknown sentinel case ids in {suite_key}: "
+                + ", ".join(sorted(unknown_sentinels))
+            )
+    for rule in rules:
+        if not isinstance(rule, dict) or not isinstance(rule.get("pattern"), str):
+            raise SystemExit(f"invalid path rule in impact manifest: {path}")
+        if rule.get("gate") not in {None, "full"}:
+            raise SystemExit(f"invalid path rule gate for {rule['pattern']}: {path}")
+        rule_suites = rule.get("suites", {})
+        if not isinstance(rule_suites, dict):
+            raise SystemExit(f"invalid path rule suites for {rule['pattern']}: {path}")
+        for suite_key, components in rule_suites.items():
+            if suite_key not in suites or not isinstance(components, list):
+                raise SystemExit(
+                    f"invalid path rule suite {suite_key} for {rule['pattern']}"
+                )
+            missing = set(str(value) for value in components) - set(
+                suites[suite_key]["components"]
+            )
+            if missing:
+                raise SystemExit(
+                    f"unknown path rule component(s) for {rule['pattern']}: "
+                    + ", ".join(sorted(missing))
+                )
+    return manifest
+
+
+def _suite_case_ids(suite: dict[str, Any]) -> list[str]:
+    return [str(case.get("id", "")) for case in suite["cases"]]
+
+
+def select_cases_for_gate(
+    suite: dict[str, Any],
+    *,
+    manifest: dict[str, Any],
+    suite_key: str,
+    gate: str | None,
+    case_ids: list[str] | tuple[str, ...],
+    components: list[str] | tuple[str, ...],
+    changed_paths: list[str] | tuple[str, ...],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Select a fail-closed full or targeted behavior gate."""
+
+    if gate not in {None, "full", "targeted"}:
+        raise SystemExit(f"unknown gate: {gate}")
+    selectors_present = bool(case_ids or components or changed_paths)
+    if gate == "full" and selectors_present:
+        raise SystemExit(
+            "--gate full cannot be combined with --case-id, --component, "
+            "or --changed-path"
+        )
+    if gate == "targeted" and not selectors_present:
+        raise SystemExit(
+            "--gate targeted requires --case-id, --component, or --changed-path"
+        )
+
+    manifest_suite = manifest.get("suites", {}).get(suite_key)
+    if not isinstance(manifest_suite, dict):
+        raise SystemExit(f"impact manifest has no suite: {suite_key}")
+    component_map = manifest_suite.get("components", {})
+    available_ids = set(_suite_case_ids(suite))
+
+    wanted = set(case_ids)
+    missing_cases = wanted - available_ids
+    if missing_cases:
+        raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing_cases))}")
+
+    selected_components = set(components)
+    unknown_components = selected_components - set(component_map)
+    if unknown_components:
+        raise SystemExit(
+            f"unknown component(s): {', '.join(sorted(unknown_components))}"
+        )
+
+    normalized_paths = [
+        str(path).replace("\\", "/").lstrip("./") for path in changed_paths
+    ]
+    unmapped_paths: list[str] = []
+    full_trigger_paths: list[str] = []
+    for changed_path in normalized_paths:
+        matching_rules = [
+            rule
+            for rule in manifest.get("path_rules", [])
+            if isinstance(rule, dict)
+            and isinstance(rule.get("pattern"), str)
+            and fnmatch.fnmatchcase(changed_path, rule["pattern"])
+        ]
+        if not matching_rules:
+            unmapped_paths.append(changed_path)
+            continue
+        for rule in matching_rules:
+            if rule.get("gate") == "full":
+                full_trigger_paths.append(changed_path)
+            suites = rule.get("suites", {})
+            if isinstance(suites, dict):
+                values = suites.get(suite_key, [])
+                if isinstance(values, list):
+                    selected_components.update(str(value) for value in values)
+
+    if full_trigger_paths:
+        if gate == "targeted":
+            raise SystemExit(
+                "changed path requires the full gate: "
+                + ", ".join(sorted(set(full_trigger_paths)))
+            )
+        return (
+            copy.deepcopy(suite),
+            {
+                "scope": "full",
+                "reason": "full-trigger-path",
+                "components": [],
+                "changed_paths": normalized_paths,
+            },
+        )
+    if unmapped_paths:
+        if gate == "targeted":
+            raise SystemExit(
+                "changed path is not mapped; run the full gate: "
+                + ", ".join(sorted(set(unmapped_paths)))
+            )
+        return (
+            copy.deepcopy(suite),
+            {
+                "scope": "full",
+                "reason": "unmapped-path",
+                "components": [],
+                "changed_paths": normalized_paths,
+            },
+        )
+
+    unknown_components = selected_components - set(component_map)
+    if unknown_components:
+        raise SystemExit(
+            "path rule references unknown component(s): "
+            + ", ".join(sorted(unknown_components))
+        )
+    for component in selected_components:
+        wanted.update(str(value) for value in component_map[component])
+    if selected_components:
+        wanted.update(str(value) for value in manifest_suite["sentinels"])
+
+    effective_scope = (
+        "targeted" if gate == "targeted" or selectors_present else "full"
+    )
+    if effective_scope == "full":
+        return (
+            copy.deepcopy(suite),
+            {
+                "scope": "full",
+                "reason": "explicit" if gate == "full" else "default",
+                "components": [],
+                "changed_paths": [],
+            },
+        )
+
+    selected = copy.deepcopy(suite)
+    selected["cases"] = [
+        case for case in selected["cases"] if case.get("id") in wanted
+    ]
+    selected_ids = {case.get("id") for case in selected["cases"]}
+    missing_manifest_ids = wanted - selected_ids
+    if missing_manifest_ids:
+        raise SystemExit(
+            "impact manifest references unknown case id(s): "
+            + ", ".join(sorted(missing_manifest_ids))
+        )
+    if not selected["cases"]:
+        raise SystemExit("no cases selected")
+    return (
+        selected,
+        {
+            "scope": "targeted",
+            "reason": "selectors",
+            "components": sorted(selected_components),
+            "changed_paths": normalized_paths,
+        },
+    )
+
+
+def make_run_fingerprint(inputs: dict[str, Any]) -> str:
+    payload = json.dumps(
+        inputs,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def load_resumable_run(
+    run_root: Path,
+    expected_fingerprint: str,
+) -> dict[str, Any] | None:
+    meta_path = run_root / "run-meta.json"
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if (
+        not isinstance(meta, dict)
+        or meta.get("run_fingerprint") != expected_fingerprint
+    ):
+        return None
+    artifacts = (
+        ("trace", "trace_sha256"),
+        ("final", "final_sha256"),
+        ("stderr", "stderr_sha256"),
+    )
+    try:
+        for path_key, hash_key in artifacts:
+            path = Path(str(meta.get(path_key, "")))
+            expected_hash = meta.get(hash_key)
+            if (
+                not path.is_file()
+                or not isinstance(expected_hash, str)
+                or sha256_file(path) != expected_hash
+            ):
+                return None
+    except OSError:
+        return None
+    resumed = copy.deepcopy(meta)
+    resumed["reused"] = True
+    return resumed
+
+
+def run_staged(
+    cases: list[dict[str, Any]],
+    *,
+    runs: int,
+    jobs: int,
+    execute: Callable[[dict[str, Any], int], dict[str, Any]],
+    progress: Callable[[dict[str, Any]], None] | None = None,
+) -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
+    """Run one canary per case, then schedule repeats only after canaries pass."""
+
+    if runs < 1 or jobs < 1:
+        raise ValueError("runs and jobs must be >= 1")
+    grouped: dict[int, list[dict[str, Any]]] = {
+        index: [] for index in range(len(cases))
+    }
+    total_runs = len(cases) * runs
+    completed_runs = 0
+    nonpassing_runs = 0
+    reused_runs = 0
+
+    def execute_stage(stage: str, run_numbers: range) -> None:
+        nonlocal completed_runs, nonpassing_runs, reused_runs
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
+            futures = {
+                executor.submit(execute, case, run_number): index
+                for index, case in enumerate(cases)
+                for run_number in run_numbers
+            }
+            for future in concurrent.futures.as_completed(futures):
+                result = future.result()
+                grouped[futures[future]].append(result)
+                completed_runs += 1
+                if not critical_run_passed(result):
+                    nonpassing_runs += 1
+                if result.get("reused") is True:
+                    reused_runs += 1
+                if progress is not None:
+                    progress(
+                        {
+                            "stage": stage,
+                            "completed_runs": completed_runs,
+                            "total_runs": total_runs,
+                            "nonpassing_runs": nonpassing_runs,
+                            "reused_runs": reused_runs,
+                        }
+                    )
+
+    execute_stage("canary", range(1, 2))
+    failed_critical_canary = any(
+        case.get("critical") is True
+        and (
+            not grouped[index]
+            or not critical_run_passed(grouped[index][0])
+        )
+        for index, case in enumerate(cases)
+    )
+    stopped_after_canary = bool(failed_critical_canary and runs > 1)
+    if not stopped_after_canary and runs > 1:
+        execute_stage("repeat", range(2, runs + 1))
+    for values in grouped.values():
+        values.sort(key=lambda item: int(item["run"]))
+    return (
+        grouped,
+        {
+            "stopped_after_canary": stopped_after_canary,
+            "completed_runs": completed_runs,
+            "total_runs": total_runs,
+            "nonpassing_runs": nonpassing_runs,
+            "reused_runs": reused_runs,
+        },
+    )
+
+
 def parse_jsonl(path: Path) -> tuple[list[dict[str, Any]], str | None]:
     events: list[dict[str, Any]] = []
     try:
@@ -274,8 +631,13 @@ def critical_run_passed(run: dict[str, Any]) -> bool:
     )
 
 
-def case_result(case: dict[str, Any], runs: list[dict[str, Any]]) -> str:
-    if not runs:
+def case_result(
+    case: dict[str, Any],
+    runs: list[dict[str, Any]],
+    *,
+    expected_runs: int | None = None,
+) -> str:
+    if not runs or (expected_runs is not None and len(runs) != expected_runs):
         return "fail"
     run_passes = [critical_run_passed(run) for run in runs]
     if case["critical"]:
