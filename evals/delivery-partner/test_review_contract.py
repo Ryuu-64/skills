@@ -192,19 +192,26 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertIn("--review-policy coordinator", persistence)
         self.assertIn('--artifact-ref "<artifact>"', persistence)
-        self.assertIn("safe single-work-item completion path", persistence)
+        self.assertIn(
+            "supports multiple accepted work items and requires a fresh "
+            "scan with an empty completion gap list",
+            " ".join(persistence.split()),
+        )
         self.assertIn("Coordinator\n  review requires author separation", persistence)
         self.assertIn(
             "`not-required` records no review decision",
             " ".join(persistence.split()),
         )
-        self.assertIn("Independent review fails closed", persistence)
+        self.assertIn("Independent review still fails closed", persistence)
         self.assertIn("candidate-bound semantic review transition", persistence)
         for action in (
             "goal-init",
             "dispatch-begin",
             "dispatch-ack",
             "handback-accept",
+            "work-accept",
+            "continuation-scan",
+            "wait-ready",
             "goal-complete",
         ):
             self.assertIn(f"`{action}`", skill)
