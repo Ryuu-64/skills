@@ -109,11 +109,11 @@ note to add later. Before invoking bundled scripts, read
   pass raw version/lease fields on this path.
 - Treat `init-goal`, `bootstrap-goal`, `checkpoint`, and
   `assert-dispatchable` as advanced recovery, migration, and diagnostic
-  commands. Before invoking
-  `init-goal`, `bootstrap-goal`, or `checkpoint`. When using `--snapshot -`,
-  pipe exactly one JSON object in the same shell command. Never invoke a bare
-  `--snapshot -`; empty stdin is an input error and must not be used as a
-  preflight probe.
+  commands. Before invoking `init-goal`, `bootstrap-goal`, or `checkpoint`,
+  construct the complete snapshot and event payload required by that advanced
+  path. When using `--snapshot -`, pipe exactly one JSON object in the same
+  shell command. Never invoke a bare `--snapshot -`; empty stdin is an input
+  error and must not be used as a preflight probe.
 - Invoke each evidence-bearing semantic or advanced state command as its own
   shell execution. Pass the same resolved absolute `--state-root` explicitly
   so trace evidence binds to the inspected SQLite store. Name the literal
