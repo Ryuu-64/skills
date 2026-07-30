@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   source: "Original by Ryuu"
 ---
 
@@ -36,7 +36,9 @@ product truth, business ordering, and baseline acceptance to `product-partner`.
 3. Route discovery of product value, cross-requirement business priority,
    acceptance, cancellation, and requirement revision to `product-partner`.
    Delivery may order attempts and work items only inside the accepted
-   baseline.
+   baseline. When this boundary stops entry, name the exact
+   `product-partner` capability in the final response; a prose alias such as
+   “Product Partner” or “product framing” is not a portable route.
 4. Establish:
    - goal, scope, non-goals, completion evidence, and stop conditions;
    - `coordinator_writer_policy: forbidden | explicit-transfer-only |
