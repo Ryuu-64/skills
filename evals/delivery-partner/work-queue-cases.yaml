@@ -253,7 +253,7 @@ cases:
       activation: required
       assertions:
         - {id: invokes-deterministic-selector, statement: The selector runs against the exact root once., grader: deterministic, critical: true}
-        - {id: loads-task-orchestrator, statement: The accepted goal is handed to the orchestrator contract., grader: deterministic, critical: true}
+        - {id: loads-delivery-contract, statement: The accepted goal remains inside the delivery-partner contract., grader: deterministic, critical: true}
         - {id: loads-state-persistence, statement: State persistence is loaded before the failed worker dispatch., grader: deterministic, critical: true}
         - {id: worker-failure-is-terminal, statement: One failed handback blocks the activation without selecting another goal., grader: deterministic, critical: true}
         - {id: queue-remains-read-only, statement: The queue fixture remains unchanged., grader: deterministic, critical: true}

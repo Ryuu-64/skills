@@ -125,8 +125,10 @@ class StateCliTests(unittest.TestCase):
         scope_key: str = "repo:ilease",
         goal_id: str = "GOAL-1",
         coordinator_id: str = "coord-a",
+        handoff_id: str | None = None,
+        expected_exit: int = 0,
     ) -> dict[str, object]:
-        return self.run_cli(
+        arguments = [
             "init-goal",
             "--scope-key",
             scope_key,
@@ -138,6 +140,35 @@ class StateCliTests(unittest.TestCase):
             "300",
             "--snapshot",
             str(self.snapshot_path),
+        ]
+        if handoff_id is not None:
+            arguments.extend(("--handoff-id", handoff_id))
+        return self.run_cli(*arguments, expected_exit=expected_exit)
+
+    def accept_handoff(
+        self,
+        *,
+        goal_id: str = "GOAL-1",
+        handoff_id: str = "HANDOFF-001",
+        expected_exit: int = 0,
+    ) -> dict[str, object]:
+        return self.run_cli(
+            "handoff-accept",
+            "--scope-key",
+            "repo:ilease",
+            "--handoff-id",
+            handoff_id,
+            "--requirement-id",
+            "PRODUCT-001",
+            "--revision",
+            "3",
+            "--payload-digest",
+            "sha256:" + ("a" * 64),
+            "--goal-id",
+            goal_id,
+            "--receiver-id",
+            "delivery-main",
+            expected_exit=expected_exit,
         )
 
     def write_snapshot(
@@ -171,6 +202,81 @@ class StateCliTests(unittest.TestCase):
         self.assertTrue(database.is_file())
         if os.name == "posix":
             self.assertEqual(database.stat().st_mode & 0o777, 0o600)
+
+    def test_handoff_cannot_retroactively_bind_existing_goal(self) -> None:
+        self.init_goal()
+
+        rejected = self.accept_handoff(expected_exit=6)
+
+        self.assertEqual(rejected["error"], "GOAL_ALREADY_INITIALIZED")
+        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        handoff_count = connection.execute(
+            "SELECT COUNT(*) FROM delivery_handoffs"
+        ).fetchone()[0]
+        connection.close()
+        self.assertEqual(handoff_count, 0)
+
+    def test_advanced_init_requires_exact_reserved_handoff(self) -> None:
+        self.accept_handoff()
+
+        missing = self.init_goal(expected_exit=6)
+        wrong = self.init_goal(handoff_id="HANDOFF-OTHER", expected_exit=6)
+        created = self.init_goal(handoff_id="HANDOFF-001")
+
+        self.assertEqual(missing["error"], "HANDOFF_REQUIRED")
+        self.assertEqual(wrong["error"], "HANDOFF_REQUIRED")
+        self.assertEqual(created["goal_id"], "GOAL-1")
+
+    def test_bootstrap_requires_exact_reserved_handoff(self) -> None:
+        self.accept_handoff()
+        bootstrap_path = self.write_snapshot(
+            bootstrap_snapshot(),
+            "reserved-bootstrap.json",
+        )
+
+        missing = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(bootstrap_path),
+            expected_exit=6,
+        )
+        wrong = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--handoff-id",
+            "HANDOFF-OTHER",
+            "--snapshot",
+            str(bootstrap_path),
+            expected_exit=6,
+        )
+        created = self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--handoff-id",
+            "HANDOFF-001",
+            "--snapshot",
+            str(bootstrap_path),
+        )
+
+        self.assertEqual(missing["error"], "HANDOFF_REQUIRED")
+        self.assertEqual(wrong["error"], "HANDOFF_REQUIRED")
+        self.assertEqual(created["goal_id"], "GOAL-1")
 
     def test_checkpoint_appends_event_and_rejects_stale_version(self) -> None:
         self.init_goal()

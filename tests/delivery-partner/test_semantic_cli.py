@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +19,7 @@ SCRIPT = (
 )
 sys.path.insert(0, str(SCRIPT.parent))
 from orchestration_core import TransitionError, complete_goal
+import delivery_state
 
 
 class SemanticStateCliTests(unittest.TestCase):
@@ -141,6 +144,67 @@ class SemanticStateCliTests(unittest.TestCase):
             "--goal-id",
             "GOAL-SEMANTIC",
         )
+
+    def test_goal_init_rechecks_handoff_inside_create_transaction(self) -> None:
+        arguments = argparse.Namespace(
+            scope_key="repo:semantic",
+            goal_id="GOAL-RACE",
+            coordinator_id="coord-a",
+            objective="Ship one candidate",
+            scope=["src/"],
+            non_goal=[],
+            completion_evidence=["unit tests"],
+            stop_condition=["authority missing"],
+            writer_policy="direct-eligible",
+            review_policy="coordinator",
+            topology="single-worker",
+            max_total_workers=2,
+            max_active_workers=1,
+            retry_budget=1,
+            queue_scope_key=None,
+            queue_item_id=None,
+            queue_input_version=None,
+            handoff_id=None,
+            lease_seconds=900,
+        )
+        original_create_goal = delivery_state.create_goal
+
+        def bind_handoff_before_create(
+            store: delivery_state.StateStore,
+            args: argparse.Namespace,
+            **kwargs: object,
+        ) -> dict[str, object]:
+            competing_store = delivery_state.StateStore(self.state_root)
+            try:
+                delivery_state.semantic_handoff_accept(
+                    competing_store,
+                    argparse.Namespace(
+                        scope_key="repo:semantic",
+                        handoff_id="HANDOFF-RACE",
+                        requirement_id="PRODUCT-RACE",
+                        revision=1,
+                        payload_digest="sha256:" + ("a" * 64),
+                        goal_id="GOAL-RACE",
+                        receiver_id="delivery-main",
+                    ),
+                )
+            finally:
+                competing_store.close()
+            return original_create_goal(store, args, **kwargs)
+
+        store = delivery_state.StateStore(self.state_root)
+        try:
+            with mock.patch.object(
+                delivery_state,
+                "create_goal",
+                side_effect=bind_handoff_before_create,
+            ):
+                with self.assertRaises(delivery_state.StateError) as raised:
+                    delivery_state.goal_init(store, arguments)
+        finally:
+            store.close()
+
+        self.assertEqual(raised.exception.code, "HANDOFF_REQUIRED")
 
     def test_semantic_flow_builds_state_without_snapshot_or_event_files(self) -> None:
         initialized = self.goal_init()

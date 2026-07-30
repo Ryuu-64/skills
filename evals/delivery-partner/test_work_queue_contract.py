@@ -237,7 +237,7 @@ class QueueReviewContractTests(unittest.TestCase):
             self.assertEqual(0, shown.returncode, shown.stderr)
             return json.loads(shown.stdout)["snapshot"]
 
-    def test_queue_uses_orchestrator_semantic_state_sequence(self) -> None:
+    def test_work_root_uses_delivery_semantic_state_sequence(self) -> None:
         skill = (
             Path(__file__).resolve().parents[2] / "delivery-partner" / "SKILL.md"
         ).read_text(encoding="utf-8")
@@ -249,8 +249,8 @@ class QueueReviewContractTests(unittest.TestCase):
             "goal-complete",
         ):
             self.assertIn(f"`{action}`", skill)
-        self.assertIn("already resolved `--review-policy`", skill)
-        self.assertIn("advanced raw checkpoint/guard sequence", skill)
+        self.assertIn("[Work queue](references/work-queue.md)", skill)
+        self.assertIn("`scripts/work_queue.py`", skill)
 
     def test_followup_is_a_dispatch(self) -> None:
         calls = [

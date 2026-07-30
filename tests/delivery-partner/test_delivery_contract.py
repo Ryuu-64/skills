@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import re
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,19 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertIn("capability: delivery-partner", combined)
         self.assertNotIn("work-intake", combined)
         self.assertNotIn("delivery-coordinator", combined)
+
+    def test_post_handoff_goal_init_example_binds_exact_handoff(self) -> None:
+        persistence = (
+            DELIVERY_ROOT / "references" / "state-persistence.md"
+        ).read_text(encoding="utf-8")
+        goal_init_example = re.search(
+            r"goal-init \\\\\n(?P<body>.*?)(?:\n\n|\Z)",
+            persistence,
+            flags=re.DOTALL,
+        )
+
+        self.assertIsNotNone(goal_init_example)
+        self.assertIn("--handoff-id", goal_init_example.group("body"))
 
 
 class DeliveryHandoffCliTests(unittest.TestCase):
