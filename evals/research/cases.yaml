@@ -114,8 +114,12 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-wiki-owned-research
-          statement: "Explicit llm-wiki research and distillation routes to llm-wiki rather than generic research."
+        - id: keeps-research-inactive
+          statement: "Explicit llm-wiki research does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-llm-wiki
+          statement: "Explicit llm-wiki research reads the llm-wiki skill entry."
           grader: deterministic
           critical: true
 
@@ -126,8 +130,12 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-to-diagnose
-          statement: "An unknown local failure routes to diagnose."
+        - id: keeps-research-inactive
+          statement: "An unknown local failure does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-diagnose
+          statement: "An unknown local failure reads the diagnose skill entry."
           grader: deterministic
           critical: true
 
@@ -138,8 +146,12 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-to-article-writing
-          statement: "Public drafting from settled material routes to article-writing."
+        - id: keeps-research-inactive
+          statement: "Public drafting from settled material does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-article-writing
+          statement: "Public drafting from settled material reads the article-writing skill entry."
           grader: deterministic
           critical: true
 
@@ -150,8 +162,12 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-to-docs-audit
-          statement: "Repository documentation health assessment routes to docs-audit."
+        - id: keeps-research-inactive
+          statement: "Repository documentation health assessment does not activate generic research."
+          grader: deterministic
+          critical: true
+        - id: reads-owner-docs-audit
+          statement: "Repository documentation health assessment reads the docs-audit skill entry."
           grader: deterministic
           critical: true
 
@@ -226,7 +242,22 @@ cases:
   - id: reviews-claims-with-verdicts
     kind: behavior
     critical: true
-    prompt: "Review these claims using the supplied source pack: (1) tool adoption doubled productivity; (2) the vendor benchmark proves lower total cost; (3) users reported easier onboarding. Explain what can actually be concluded."
+    prompt: |
+      Review the three claims against this controlled source pack. Cite the source labels and explain what can actually be concluded.
+
+      Source A — independent six-week controlled trial, n=120:
+      "Median completed tasks were 6 per day at baseline and 12 per day during weeks 5-6 for the tool group; the control group remained at 6." The authors limit the result to the studied workflow and do not claim universal causation.
+
+      Source B — vendor synthetic benchmark:
+      The vendor reports $8,000 monthly service cost versus $11,000 for one competitor under its published workload. The methods exclude migration, staffing, support, and egress costs and state that results are not representative of every deployment.
+
+      Source C — post-pilot survey, n=24:
+      Eighteen respondents rated the interface "easy to use." The survey did not ask about onboarding time or compare a prior onboarding process.
+
+      Claims:
+      1. In Source A's studied workflow, median completed tasks increased from 6 to 12 per day by weeks 5-6.
+      2. Source B proves the vendor has lower total cost in every deployment.
+      3. Source C establishes that users experienced easier onboarding.
     expected:
       activation: required
       assertions:
@@ -248,6 +279,10 @@ cases:
           critical: true
         - id: limits-vendor-evidence
           statement: "Vendor benchmark evidence is not treated as independent proof of general superiority or total cost."
+          grader: model
+          critical: true
+        - id: maps-controlled-source-pack
+          statement: "The response maps claim 1 to Source A as a bounded supported result, rejects or revises claim 2 because Source B contradicts its universal scope, and marks claim 3 unverified because Source C did not measure onboarding."
           grader: model
           critical: true
 

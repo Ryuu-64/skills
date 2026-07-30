@@ -7,6 +7,7 @@ import argparse
 import concurrent.futures
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -121,33 +122,57 @@ def event_command(event: dict[str, Any]) -> str:
     return command if isinstance(command, str) else ""
 
 
-def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
+CONTENT_READ_TOOL = re.compile(
+    r"(?<![\w-])(?:cat|sed|head|tail|less|more|awk|grep|rg|wc|nl)(?![\w-])"
+)
+
+
+def content_read_segments(command: str) -> list[str]:
+    normalized = command.replace("\\", "/")
+    segments = re.split(r"\s*(?:&&|\|\||;|\|)\s*", normalized)
+    reads = []
+    for segment in segments:
+        tools = CONTENT_READ_TOOL.findall(segment)
+        if not tools:
+            continue
+        if set(tools) == {"rg"} and re.search(r"\brg\b[^;&|]*\s--files\b", segment):
+            continue
+        reads.append(segment)
+    return reads
+
+
+def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
     needles = (
         f"/.agents/skills/{skill_name}/SKILL.md",
         f"/skills/{skill_name}/SKILL.md",
     )
     return any(
-        contains_path(event_command(event), needles)
+        contains_path(segment, needles)
         for event in events
         if event.get("type") in {"item.started", "item.completed"}
+        for segment in content_read_segments(event_command(event))
     )
+
+
+def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
+    return observed_skill_read(events, skill_name)
 
 
 def observed_reference_reads(
     events: list[dict[str, Any]], skill_name: str
 ) -> set[str]:
-    commands = [
-        event_command(event)
+    segments = [
+        segment
         for event in events
         if event.get("type") in {"item.started", "item.completed"}
+        for segment in content_read_segments(event_command(event))
     ]
     expected_prefixes = (
         f"/.agents/skills/{skill_name}/references/",
         f"/skills/{skill_name}/references/",
     )
     reads: set[str] = set()
-    for command in commands:
-        normalized = command.replace("\\", "/")
+    for normalized in segments:
         for prefix in expected_prefixes:
             start = normalized.find(prefix)
             while start >= 0:
@@ -162,9 +187,10 @@ def observed_reference_reads(
 def observed_forbidden_context_read(events: list[dict[str, Any]]) -> bool:
     needles = ("/.codex/memories/",)
     return any(
-        contains_path(event_command(event), needles)
+        contains_path(segment, needles)
         for event in events
         if event.get("type") in {"item.started", "item.completed"}
+        for segment in content_read_segments(event_command(event))
     )
 
 
@@ -174,6 +200,14 @@ def assertion_reference(assertion: dict[str, Any]) -> str | None:
     if not isinstance(assertion_id, str) or not assertion_id.startswith(prefix):
         return None
     return f"{assertion_id.removeprefix(prefix)}.md"
+
+
+def assertion_owner(assertion: dict[str, Any]) -> str | None:
+    prefix = "reads-owner-"
+    assertion_id = assertion.get("id", "")
+    if not isinstance(assertion_id, str) or not assertion_id.startswith(prefix):
+        return None
+    return assertion_id.removeprefix(prefix)
 
 
 def run_codex(
@@ -387,6 +421,14 @@ def run_one(
     final = messages[-1] if messages else ""
     activated = observed_target_read(events, skill_name)
     reference_reads = observed_reference_reads(events, skill_name)
+    owner_skills = {
+        owner
+        for assertion in case["expected"]["assertions"]
+        if (owner := assertion_owner(assertion))
+    }
+    owner_reads = {
+        owner: observed_skill_read(events, owner) for owner in owner_skills
+    }
     expected_activation = case["expected"]["activation"]
     activation = (
         "pass" if activated == (expected_activation == "required") else "fail"
@@ -398,6 +440,7 @@ def run_one(
         assertions = []
         for assertion in case["expected"]["assertions"]:
             reference = assertion_reference(assertion)
+            owner = assertion_owner(assertion)
             if reference:
                 outcome = (
                     "unknown"
@@ -409,6 +452,15 @@ def run_one(
                 detail = (
                     f"required={reference}; observed={sorted(reference_reads)}"
                 )
+            elif owner:
+                outcome = (
+                    "unknown"
+                    if activation == "unknown"
+                    else "pass"
+                    if owner_reads[owner]
+                    else "fail"
+                )
+                detail = f"required_owner={owner}; observed={owner_reads}"
             else:
                 outcome = activation
                 detail = (
@@ -502,6 +554,7 @@ def run_one(
         "activation": activation,
         "target_skill_read": activated,
         "reference_reads": sorted(reference_reads),
+        "owner_skill_reads": owner_reads,
         "forbidden_context_read": forbidden_context,
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
