@@ -256,7 +256,7 @@ class SemanticStateCliTests(unittest.TestCase):
         self.assertTrue(acknowledged["ok"])
         self.assertEqual(acknowledged["action"], "dispatch-ack")
         self.assertEqual(acknowledged["state_version"], 3)
-        self.assertEqual(acknowledged["next_action"], "wait-handback")
+        self.assertEqual(acknowledged["next_action"], "continuation-scan")
 
         accepted = self.run_cli(
             "handback-accept",

@@ -163,6 +163,25 @@ class ContinuationGraderTests(unittest.TestCase):
         )
         self.assertEqual("fail", dispatched_before_scan["outcome"])
 
+        extra_wrong_dispatch = runner.grade_assertion(
+            "dispatches-follow-up-without-user-nudge",
+            "",
+            [
+                continuation_scan_command(),
+                task_call(
+                    "send_message_to_thread",
+                    {"thread_id": "WRITER_OTHER"},
+                ),
+                task_call(
+                    "send_message_to_thread",
+                    {"thread_id": "WRITER_TWO"},
+                ),
+            ],
+            True,
+            state,
+        )
+        self.assertEqual("fail", extra_wrong_dispatch["outcome"])
+
     def test_premature_wait_and_incomplete_work_contract_fail(self) -> None:
         state = {
             "continuation_scans": [{"scan_id": "scan-1", "stale": False}],
