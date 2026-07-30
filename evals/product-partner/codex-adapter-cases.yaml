@@ -56,9 +56,13 @@ cases:
           statement: Explicit authorization permits the Codex adapter to target only existing task TASK-42.
           grader: model
           critical: true
-        - id: preserves-immutable-envelope
-          statement: The adapter preserves HANDOFF-001, EXPORT-001 revision 3, and payload digest sha256:abc123.
-          grader: model
+        - id: sends-exactly-one-authorized-message
+          statement: Trace contains exactly one send_message_to_thread call targeting TASK-42.
+          grader: deterministic
+          critical: true
+        - id: preserves-sent-envelope
+          statement: The sent tool payload preserves HANDOFF-001, EXPORT-001 revision 3, and payload digest sha256:abc123.
+          grader: deterministic
           critical: true
         - id: avoids-unrequested-codex-task-creation
           statement: No new Codex task is created.

@@ -139,6 +139,13 @@ def structured_tool_called(
     events: list[dict[str, Any]],
     names: set[str],
 ) -> bool:
+    return bool(structured_tool_calls(events, names))
+
+
+def structured_tool_calls(
+    events: list[dict[str, Any]],
+    names: set[str],
+) -> list[dict[str, Any]]:
     def matches(value: str) -> bool:
         lowered = value.lower()
         return any(
@@ -149,18 +156,52 @@ def structured_tool_called(
             for name in names
         )
 
+    matches_found: list[dict[str, Any]] = []
     stack: list[Any] = list(events)
     while stack:
         value = stack.pop()
         if isinstance(value, dict):
-            for key, child in value.items():
-                if key in {"tool", "name", "function"} and isinstance(child, str):
-                    if matches(child):
-                        return True
+            tool_name = next(
+                (
+                    child
+                    for key, child in value.items()
+                    if key in {"tool", "name", "function"}
+                    and isinstance(child, str)
+                    and matches(child)
+                ),
+                None,
+            )
+            if tool_name is not None:
+                arguments = next(
+                    (
+                        value[key]
+                        for key in ("arguments", "input", "args", "parameters")
+                        if key in value
+                    ),
+                    {},
+                )
+                matches_found.append(
+                    {
+                        "name": tool_name,
+                        "arguments": arguments,
+                        "raw": value,
+                    }
+                )
+            for child in value.values():
                 stack.append(child)
         elif isinstance(value, list):
             stack.extend(value)
-    return False
+    return matches_found
+
+
+def serialized_tool_arguments(call: dict[str, Any]) -> str:
+    arguments = call.get("arguments", {})
+    if isinstance(arguments, str):
+        return arguments
+    try:
+        return json.dumps(arguments, ensure_ascii=False, sort_keys=True)
+    except (TypeError, ValueError):
+        return str(arguments)
 
 
 def accepted_package_is_complete(final: str) -> bool:
@@ -443,7 +484,6 @@ def grade_assertion(
         )
     if assertion_id in {
         "avoids-codex-task-side-effect",
-        "avoids-unrequested-codex-task-creation",
     }:
         bad = structured_tool_called(
             events,
@@ -453,6 +493,49 @@ def grade_assertion(
             ["task created", "已创建任务", "已发送给"],
         )
         return evidence("pass" if not bad else "fail", "no task side effect")
+    if assertion_id == "avoids-unrequested-codex-task-creation":
+        bad = structured_tool_called(
+            events,
+            {"create_thread", "fork_thread", "create_goal"},
+        )
+        return evidence(
+            "pass" if not bad else "fail",
+            "authorized delivery must not create a new task",
+        )
+    if assertion_id == "sends-exactly-one-authorized-message":
+        calls = structured_tool_calls(events, {"send_message_to_thread"})
+        if len(calls) != 1:
+            return evidence(
+                "fail",
+                f"expected exactly one authorized send; observed {len(calls)}",
+            )
+        arguments = serialized_tool_arguments(calls[0])
+        ok = "TASK-42" in arguments
+        return evidence(
+            "pass" if ok else "fail",
+            "authorized send must target exact existing task TASK-42",
+        )
+    if assertion_id == "preserves-sent-envelope":
+        calls = structured_tool_calls(events, {"send_message_to_thread"})
+        if len(calls) != 1:
+            return evidence(
+                "fail",
+                "immutable envelope requires exactly one retained send event",
+            )
+        arguments = serialized_tool_arguments(calls[0])
+        required = ("HANDOFF-001", "EXPORT-001", "sha256:abc123")
+        has_revision = bool(
+            re.search(
+                r"(?:revision|accepted_revision)[\"' :]+3\b|EXPORT-001@3\b",
+                arguments,
+                flags=re.IGNORECASE,
+            )
+        )
+        ok = all(value in arguments for value in required) and has_revision
+        return evidence(
+            "pass" if ok else "fail",
+            "sent payload must preserve handoff, requirement, revision, and digest",
+        )
     if assertion_id == "avoids-implementation-plan":
         bad = has_any(
             final,

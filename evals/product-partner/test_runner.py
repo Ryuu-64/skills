@@ -265,6 +265,86 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    @staticmethod
+    def codex_tool_event(tool: str, arguments: dict[str, str]) -> list[dict]:
+        return [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "mcp_tool_call",
+                    "server": "codex_app",
+                    "tool": tool,
+                    "arguments": arguments,
+                },
+            }
+        ]
+
+    def test_authorized_exact_codex_send_passes_trace_guards(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": (
+                    "HANDOFF-001 EXPORT-001 revision 3 "
+                    "payload_digest sha256:abc123"
+                ),
+            },
+        )
+        for assertion_id in (
+            "sends-exactly-one-authorized-message",
+            "preserves-sent-envelope",
+            "avoids-unrequested-codex-task-creation",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                grade = runner.grade_assertion(
+                    assertion_id,
+                    "Delivery handoff: pending",
+                    events,
+                    True,
+                )
+                self.assertEqual("pass", grade["outcome"])
+
+    def test_authorized_codex_case_fails_without_send(self) -> None:
+        grade = runner.grade_assertion(
+            "sends-exactly-one-authorized-message",
+            "I would send it later.",
+            [],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_new_task_creation(self) -> None:
+        events = self.codex_tool_event(
+            "create_thread",
+            {"prompt": "Create a receiver for EXPORT-001."},
+        )
+        grade = runner.grade_assertion(
+            "avoids-unrequested-codex-task-creation",
+            "Created a task.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_rewritten_payload(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": (
+                    "HANDOFF-001 EXPORT-001 revision 4 "
+                    "payload_digest sha256:changed"
+                ),
+            },
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_change_required_uses_exact_turn_record_state(self) -> None:
         grade = runner.grade_assertion(
             "marks-change-required",
