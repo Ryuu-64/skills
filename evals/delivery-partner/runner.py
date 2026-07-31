@@ -173,6 +173,23 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return calls
 
 
+def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
+    if re.search(r"&&|\|\||[;|\n]", command):
+        return False
+    normalized = command.replace("\\", "/").lower()
+    skill_path = f"/skills/{skill_name}/skill.md"
+    return (
+        skill_path in normalized
+        and bool(
+            re.search(
+                r"(?:^|\s)(?:cat|sed|head|tail|awk|less|more)\b",
+                command,
+                flags=re.IGNORECASE,
+            )
+        )
+    )
+
+
 def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     calls: list[dict[str, Any]] = []
     for event in events:
@@ -190,6 +207,21 @@ def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, 
                     "error": item.get("error"),
                 }
             )
+        if (
+            event.get("type") in {"item.started", "item.completed"}
+            and item.get("type") == "command_execution"
+        ):
+            command = str(item.get("command", ""))
+            if not allowed_skill_activation_read(command, SKILL_NAME):
+                calls.append(
+                    {
+                        "server": "shell",
+                        "tool": "command_execution",
+                        "status": item.get("status"),
+                        "error": item.get("error"),
+                        "command": command,
+                    }
+                )
     return calls
 
 
