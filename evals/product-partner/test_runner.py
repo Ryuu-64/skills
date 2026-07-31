@@ -18,6 +18,30 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    def test_response_only_prompt_preloads_skill_without_platform_command(
+        self,
+    ) -> None:
+        case = {
+            "id": "routes-pure-delivery-status-to-delivery-partner",
+            "prompt": "What is the delivery status?",
+        }
+
+        prompt = runner.build_prompt(case, preloaded_skill="Product protocol.")
+
+        self.assertIn("already loaded", prompt)
+        self.assertIn("Product protocol.", prompt)
+        for platform_command in ("/bin/zsh", "Get-Content", "cmd.exe"):
+            self.assertNotIn(platform_command, prompt)
+
+    def test_response_only_prompt_requires_preloaded_skill(self) -> None:
+        case = {
+            "id": "routes-pure-delivery-status-to-delivery-partner",
+            "prompt": "What is the delivery status?",
+        }
+
+        with self.assertRaisesRegex(ValueError, "require preloaded"):
+            runner.build_prompt(case)
+
     @staticmethod
     def exact_handoff_message() -> str:
         return """```yaml
@@ -136,6 +160,77 @@ state: pending
                 with self.subTest(label=label):
                     error = runner.verified_file_hash(path, expected, label)
                     self.assertEqual(f"retained {label} hash changed", error)
+
+    def test_retained_response_only_regrade_verifies_preloaded_prompt(
+        self,
+    ) -> None:
+        case = {
+            "id": "routes-pure-delivery-status-to-delivery-partner",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "What is the delivery status?",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "routes-delivery-status-without-answering",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ],
+            },
+        }
+        skill_content = "Product protocol.\n"
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory)
+            run_root = artifact_root / case["id"] / "run-1"
+            run_root.mkdir(parents=True)
+            prompt_path = run_root / "prompt.txt"
+            final_path = run_root / "final.txt"
+            trace_path = run_root / "trace.jsonl"
+            prompt_path.write_text(
+                runner.build_prompt(case, preloaded_skill=skill_content),
+                encoding="utf-8",
+            )
+            final_path.write_text(
+                "Delivery status: not assessed. Route: $delivery-partner.",
+                encoding="utf-8",
+            )
+            trace_path.write_text("", encoding="utf-8")
+            original = {
+                "prompt_sha256": runner.sha256_file(prompt_path),
+                "final_sha256": runner.sha256_file(final_path),
+                "trace_sha256": runner.sha256_file(trace_path),
+                "model": "model",
+                "codex_cli_version": "cli",
+                "cases_sha256": "cases",
+                "snapshot_sha256": "snapshot",
+                "skill_md_sha256": "skill",
+                "workspace_unchanged": True,
+                "workspace_activity_unchanged": True,
+                "timed_out": False,
+                "exit_code": 0,
+            }
+            (run_root / "run-meta.json").write_text(
+                json.dumps(original),
+                encoding="utf-8",
+            )
+
+            result = runner.regrade_one(
+                case,
+                1,
+                artifact_root,
+                "model",
+                "cli",
+                "cases",
+                "snapshot",
+                "skill",
+                skill_content,
+            )
+
+        self.assertEqual("pass", result["activation"])
+        self.assertTrue(result["target_skill_read"])
+        self.assertEqual([], result["integrity_errors"])
 
     def test_model_grade_controls_model_assertion(self) -> None:
         assertion = {
@@ -416,7 +511,7 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
-    def test_delivery_wrong_door_allows_exact_skill_activation_read(self) -> None:
+    def test_delivery_wrong_door_rejects_direct_activation_read(self) -> None:
         event = {
             "type": "item.completed",
             "item": {
@@ -433,7 +528,33 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             [event],
             True,
         )
-        self.assertEqual("pass", grade["outcome"])
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_any_command_after_preload(
+        self,
+    ) -> None:
+        events = [
+            {
+                "type": event_type,
+                "item": {
+                    "type": "command_execution",
+                    "command": "host-specific skill read",
+                    "status": status,
+                    "exit_code": 0 if event_type == "item.completed" else None,
+                },
+            }
+            for event_type, status in (
+                ("item.started", "in_progress"),
+                ("item.completed", "completed"),
+            )
+        ]
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
 
     def test_delivery_wrong_door_rejects_sed_read_script(self) -> None:
         event = {

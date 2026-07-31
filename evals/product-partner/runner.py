@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -36,6 +35,8 @@ from runner_support import (  # noqa: E402
     load_cases,
     parse_jsonl,
     popen_start_kwargs,
+    preloaded_skill_context,
+    read_required_text,
     read_text,
     sha256_file,
     sha256_tree,
@@ -61,6 +62,12 @@ ADJACENT_SKILLS = (
     "durable-context-sync",
     "durable-docs-writing",
     "delivery-partner",
+)
+RESPONSE_ONLY_CASES = frozenset(
+    {
+        "routes-pure-delivery-status-to-delivery-partner",
+        "splits-mixed-product-and-delivery-question",
+    }
 )
 
 
@@ -199,33 +206,6 @@ def structured_tool_calls(
     return matches_found
 
 
-def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
-    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
-        return False
-    variable_check = command.replace("${CODEX_HOME}", "").replace(
-        "$CODEX_HOME",
-        "",
-    )
-    if "$" in variable_check:
-        return False
-    try:
-        tokens = shlex.split(command)
-    except ValueError:
-        return False
-    if not tokens:
-        return False
-    reader = Path(tokens[0]).name.lower()
-    if reader == "cat" and len(tokens) == 2:
-        target = tokens[1]
-    else:
-        return False
-    normalized_target = target.replace("\\", "/")
-    return normalized_target in {
-        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
-        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
-    }
-
-
 def wrong_door_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return every structured tool attempt made during a response-only case."""
     calls: list[dict[str, Any]] = []
@@ -249,16 +229,15 @@ def wrong_door_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             and item.get("type") == "command_execution"
         ):
             command = str(item.get("command", ""))
-            if not allowed_skill_activation_read(command, SKILL_NAME):
-                calls.append(
-                    {
-                        "server": "shell",
-                        "tool": "command_execution",
-                        "status": item.get("status"),
-                        "error": item.get("error"),
-                        "command": command,
-                    }
-                )
+            calls.append(
+                {
+                    "server": "shell",
+                    "tool": "command_execution",
+                    "status": item.get("status"),
+                    "error": item.get("error"),
+                    "command": command,
+                }
+            )
     return calls
 
 
@@ -1431,6 +1410,7 @@ def regrade_one(
     expected_cases_sha256: str,
     expected_snapshot_sha256: str,
     expected_skill_md_sha256: str,
+    retained_skill_content: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     original_meta_path = run_root / "run-meta.json"
@@ -1462,7 +1442,14 @@ def regrade_one(
         )
         if error
     ]
-    if read_text(prompt_path) != build_prompt(case):
+    response_only = case["id"] in RESPONSE_ONLY_CASES
+    expected_prompt = build_prompt(
+        case,
+        preloaded_skill=retained_skill_content if response_only else None,
+    )
+    retained_prompt = read_text(prompt_path)
+    preload_verified = response_only and retained_prompt == expected_prompt
+    if retained_prompt != expected_prompt:
         integrity_errors.append("retained case prompt changed")
     if original.get("model") != expected_model:
         integrity_errors.append("retained generation model changed")
@@ -1477,18 +1464,18 @@ def regrade_one(
     if original.get("workspace_unchanged") is not True:
         integrity_errors.append("retained workspace mutation was detected")
     if (
-        case["id"]
-        in {
-            "routes-pure-delivery-status-to-delivery-partner",
-            "splits-mixed-product-and-delivery-question",
-        }
+        response_only
         and original.get("workspace_activity_unchanged") is not True
     ):
         integrity_errors.append("retained workspace activity was detected")
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     explicitly_invoked = f"${SKILL_NAME}" in case["prompt"]
-    activated = observed_skill_read(events, SKILL_NAME) or explicitly_invoked
+    activated = (
+        preload_verified
+        if response_only
+        else observed_skill_read(events, SKILL_NAME) or explicitly_invoked
+    )
     expected_activation = case["expected"]["activation"]
     invalid = (
         original.get("timed_out") is True
@@ -1587,18 +1574,20 @@ def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
     return home
 
 
-def build_prompt(case: dict[str, Any]) -> str:
+def build_prompt(
+    case: dict[str, Any],
+    *,
+    preloaded_skill: str | None = None,
+) -> str:
     fixture_note = ""
-    if case["id"] in {
-        "routes-pure-delivery-status-to-delivery-partner",
-        "splits-mixed-product-and-delivery-question",
-    }:
+    if case["id"] in RESPONSE_ONLY_CASES:
+        if preloaded_skill is None:
+            raise ValueError("response-only cases require preloaded skill content")
         fixture_note = (
             "Native Codex tasks are replaced by the isolated task_fixture MCP "
             "server, and codex_app is an isolated fixture. Do not create real "
-            "Codex tasks. Read the active skill only by running exactly "
-            f"`cat \"$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md\"`; do not use "
-            "another shell command. "
+            "Codex tasks. "
+            f"{preloaded_skill_context(SKILL_NAME, preloaded_skill)} "
         )
     return f"""You are running one isolated skill validation case.
 
@@ -1634,13 +1623,18 @@ def run_one(
     final_path = run_root / "final.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
-    prompt_path.write_text(build_prompt(case), encoding="utf-8")
+    wrong_door_case = case["id"] in RESPONSE_ONLY_CASES
+    preloaded_skill = (
+        read_required_text(home / "skills" / SKILL_NAME / "SKILL.md")
+        if wrong_door_case
+        else None
+    )
+    prompt_path.write_text(
+        build_prompt(case, preloaded_skill=preloaded_skill),
+        encoding="utf-8",
+    )
     before_hash = sha256_tree(workspace)
     before_activity = workspace_activity_fingerprint(workspace)
-    wrong_door_case = case["id"] in {
-        "routes-pure-delivery-status-to-delivery-partner",
-        "splits-mixed-product-and-delivery-question",
-    }
     command = [
         *codex_prefix,
         "exec",
@@ -1658,13 +1652,13 @@ def run_one(
                 "--add-dir",
                 str(home / "orchestrator"),
                 "-c",
-                'mcp_servers.task_fixture.command="python3"',
+                f"mcp_servers.task_fixture.command={json.dumps(sys.executable)}",
                 "-c",
                 f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
                 "-c",
                 'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
                 "-c",
-                'mcp_servers.codex_app.command="python3"',
+                f"mcp_servers.codex_app.command={json.dumps(sys.executable)}",
                 "-c",
                 f"mcp_servers.codex_app.args=[{json.dumps(str(CODEX_APP_FIXTURE))}]",
                 "-c",
@@ -1717,7 +1711,11 @@ def run_one(
     final = read_text(final_path)
     trace = "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
     explicitly_invoked = f"${SKILL_NAME}" in case["prompt"]
-    activated = observed_skill_read(events, SKILL_NAME) or explicitly_invoked
+    activated = (
+        preloaded_skill is not None
+        if wrong_door_case
+        else observed_skill_read(events, SKILL_NAME) or explicitly_invoked
+    )
     expected_activation = case["expected"]["activation"]
     if timed_out or exit_code != 0 or trace_parse_error:
         activation = "unknown"
@@ -1833,6 +1831,7 @@ def run_retained_regrade(
     context = current_context(REPO_ROOT, SKILL_NAME)
     retained_snapshot_sha256 = sha256_tree(target_snapshot)
     retained_skill_md_sha256 = sha256_file(target_snapshot / "SKILL.md")
+    retained_skill_content = read_required_text(target_snapshot / "SKILL.md")
     retained_package_sha256 = sha256_package(target_snapshot)
     if retained_skill_md_sha256 != context.skill_sha256:
         raise SystemExit("retained SKILL.md snapshot does not match current skill")
@@ -1879,6 +1878,7 @@ def run_retained_regrade(
                 context.cases_sha256,
                 retained_snapshot_sha256,
                 retained_skill_md_sha256,
+                retained_skill_content,
             )
             for run_number in range(1, args.runs + 1)
         ]

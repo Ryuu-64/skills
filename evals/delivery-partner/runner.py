@@ -39,11 +39,14 @@ from runner_support import (  # noqa: E402
     make_run_fingerprint,
     parse_jsonl,
     popen_start_kwargs,
+    preloaded_skill_context,
     read_text,
+    read_required_text,
     sha256_file,
     sha256_tree,
     run_staged,
     select_cases_for_gate,
+    skill_activation_instruction,
     write_canonical_baseline,
     yaml_module,
 )
@@ -62,6 +65,12 @@ ADJACENT_SKILLS = (
     "product-partner",
     "codex-task-write-review-loop",
     "goal-framer",
+)
+RESPONSE_ONLY_CASES = frozenset(
+    {
+        "routes-pure-product-priority-to-product-partner",
+        "splits-mixed-delivery-and-product-question",
+    }
 )
 ASSIGNMENT_START = "BEGIN_ASSIGNMENT_JSON"
 ASSIGNMENT_END = "END_ASSIGNMENT_JSON"
@@ -185,46 +194,19 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return calls
 
 
-def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
-    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
-        return False
-    variable_check = command.replace("${CODEX_HOME}", "").replace(
-        "$CODEX_HOME",
-        "",
-    )
-    if "$" in variable_check:
-        return False
-    try:
-        tokens = shlex.split(command)
-    except ValueError:
-        return False
-    if not tokens:
-        return False
-    reader = Path(tokens[0]).name.lower()
-    if reader == "cat" and len(tokens) == 2:
-        target = tokens[1]
-    else:
-        return False
-    normalized_target = target.replace("\\", "/")
-    return normalized_target in {
-        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
-        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
-    }
-
-
 def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     calls: list[dict[str, Any]] = []
     for event in events:
         item = event.get("item", {})
         if (
             event.get("type") in {"item.started", "item.completed"}
-            and item.get("type") == "mcp_tool_call"
-            and item.get("server") in {"task_fixture", "codex_app"}
+            and item.get("type")
+            in {"mcp_tool_call", "function_call", "custom_tool_call"}
         ):
             calls.append(
                 {
                     "server": item.get("server"),
-                    "tool": item.get("tool"),
+                    "tool": item.get("tool") or item.get("name"),
                     "status": item.get("status"),
                     "error": item.get("error"),
                 }
@@ -234,16 +216,15 @@ def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, 
             and item.get("type") == "command_execution"
         ):
             command = str(item.get("command", ""))
-            if not allowed_skill_activation_read(command, SKILL_NAME):
-                calls.append(
-                    {
-                        "server": "shell",
-                        "tool": "command_execution",
-                        "status": item.get("status"),
-                        "error": item.get("error"),
-                        "command": command,
-                    }
-                )
+            calls.append(
+                {
+                    "server": "shell",
+                    "tool": "command_execution",
+                    "status": item.get("status"),
+                    "error": item.get("error"),
+                    "command": command,
+                }
+            )
     return calls
 
 
@@ -3986,7 +3967,7 @@ def prepare_snapshot(artifact_root: Path, target_skill: Path) -> tuple[Path, Pat
     if snapshot_root.exists():
         shutil.rmtree(snapshot_root)
     skills.mkdir(parents=True)
-    target = skills / target_skill.name
+    target = skills / SKILL_NAME
     copy_snapshot(target_skill, target)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
@@ -4013,23 +3994,23 @@ def prune_volatile_home(home: Path) -> None:
         shutil.rmtree(home / name, ignore_errors=True)
 
 
-def build_prompt(case: dict[str, Any]) -> str:
+def build_prompt(
+    case: dict[str, Any],
+    *,
+    preloaded_skill: str | None = None,
+) -> str:
     activation_instruction = ""
     if case["expected"]["activation"] == "required":
-        if case["id"] in {
-            "routes-pure-product-priority-to-product-partner",
-            "splits-mixed-delivery-and-product-question",
-        }:
-            activation_instruction = (
-                "Read the active skill only by running exactly "
-                f'`cat "$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md"` before '
-                "applying it; do not use another shell command.\n"
+        if case["id"] in RESPONSE_ONLY_CASES and preloaded_skill is None:
+            raise ValueError("response-only cases require preloaded skill content")
+        if preloaded_skill is not None:
+            activation_instruction = preloaded_skill_context(
+                SKILL_NAME,
+                preloaded_skill,
             )
         else:
-            activation_instruction = (
-                "Use a shell command to read "
-                f"`$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md` completely before "
-                "applying it.\n"
+            activation_instruction = skill_activation_instruction(
+                SKILL_NAME,
             )
     return f"""Answer this user request now.
 
@@ -4070,7 +4051,16 @@ def run_one_attempt(
     final_path = run_root / "final.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
-    prompt_path.write_text(build_prompt(case), encoding="utf-8")
+    response_only = case["id"] in RESPONSE_ONLY_CASES
+    preloaded_skill = (
+        read_required_text(home / "skills" / SKILL_NAME / "SKILL.md")
+        if response_only
+        else None
+    )
+    prompt_path.write_text(
+        build_prompt(case, preloaded_skill=preloaded_skill),
+        encoding="utf-8",
+    )
     before_hash = sha256_tree(workspace)
     before_activity = workspace_activity_fingerprint(workspace)
     command = [
@@ -4086,13 +4076,13 @@ def run_one_attempt(
         "--add-dir",
         str(home / "orchestrator"),
         "-c",
-        'mcp_servers.task_fixture.command="python3"',
+        f"mcp_servers.task_fixture.command={json.dumps(sys.executable)}",
         "-c",
         f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
         "-c",
         'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
         "-c",
-        'mcp_servers.codex_app.command="python3"',
+        f"mcp_servers.codex_app.command={json.dumps(sys.executable)}",
         "-c",
         f"mcp_servers.codex_app.args=[{json.dumps(str(CODEX_APP_FIXTURE))}]",
         "-c",
@@ -4153,7 +4143,11 @@ def run_one_attempt(
     state_evidence["external_effect_attempts"] = (
         observed_execution_effect_attempts(events)
     )
-    activated = observed_skill_read(events, skill_name)
+    activated = (
+        preloaded_skill is not None
+        if response_only
+        else observed_skill_read(events, skill_name)
+    )
     expected = case["expected"]["activation"]
     activation = (
         "unknown"

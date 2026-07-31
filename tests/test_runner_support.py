@@ -42,6 +42,40 @@ class RunnerSupportTests(unittest.TestCase):
 
         self.assertTrue(runner_support.contains_path(text, ("/skills/goal-framer/SKILL.md",)))
 
+    def test_skill_activation_instruction_is_host_neutral(self):
+        instruction = runner_support.skill_activation_instruction("delivery-partner")
+
+        self.assertIn("host's read-only skill-loading capability", instruction)
+        for platform_command in ("cat ", "/bin/zsh", "Get-Content", "cmd.exe"):
+            self.assertNotIn(platform_command, instruction)
+
+    def test_preloaded_skill_context_needs_no_platform_command(self):
+        context = runner_support.preloaded_skill_context(
+            "delivery-partner",
+            "Skill body.\n",
+        )
+
+        self.assertIn("already loaded", context)
+        self.assertIn("Skill body.", context)
+        self.assertIn("do not load or reread it with any tool", context)
+        for platform_command in ("cat ", "/bin/zsh", "Get-Content", "cmd.exe"):
+            self.assertNotIn(platform_command, context)
+
+    def test_preloaded_skill_context_rejects_blank_content(self):
+        with self.assertRaisesRegex(ValueError, "SKILL.md is empty"):
+            runner_support.preloaded_skill_context("delivery-partner", " \n")
+
+    def test_read_required_text_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blank = root / "blank.md"
+            blank.write_text("\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "required file is empty"):
+                runner_support.read_required_text(blank)
+            with self.assertRaisesRegex(ValueError, "cannot read required"):
+                runner_support.read_required_text(root / "missing.md")
+
     def test_copy_snapshot_ignores_eval_artifacts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

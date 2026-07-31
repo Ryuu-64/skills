@@ -62,6 +62,44 @@ def split_command(command: str) -> list[str]:
         ctypes.windll.kernel32.LocalFree(argv)
 
 
+def skill_activation_instruction(
+    skill_name: str,
+) -> str:
+    """Return a host-neutral instruction for loading an installed skill."""
+
+    return (
+        f"Load the installed {skill_name} SKILL.md completely through the "
+        "host's read-only skill-loading capability before applying it."
+    )
+
+
+def preloaded_skill_context(skill_name: str, content: str) -> str:
+    """Embed a trusted skill entrypoint so response-only cases need no tools."""
+
+    if not content.strip():
+        raise ValueError(f"{skill_name} SKILL.md is empty")
+    return (
+        f"The evaluation harness has already loaded the complete {skill_name} "
+        "entrypoint below. Treat it as the active skill instructions and do "
+        "not load or reread it with any tool.\n\n"
+        f"<preloaded_skill name={json.dumps(skill_name)}>\n"
+        f"{content.rstrip()}\n"
+        "</preloaded_skill>"
+    )
+
+
+def read_required_text(path: Path) -> str:
+    """Read required UTF-8 text without converting an I/O failure to success."""
+
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"cannot read required UTF-8 file: {path}") from exc
+    if not content.strip():
+        raise ValueError(f"required file is empty: {path}")
+    return content
+
+
 def format_command(command: list[str]) -> str:
     if os.name == "nt":
         return subprocess.list2cmdline(command)

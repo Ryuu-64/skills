@@ -80,6 +80,54 @@ def dispatch_guard_event(state_version: int) -> dict[str, object]:
 
 
 class ReviewContractTests(unittest.TestCase):
+    def test_prepare_snapshot_uses_canonical_skill_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "custom-checkout-name"
+            source.mkdir()
+            (source / "SKILL.md").write_text(
+                "Delivery protocol.\n",
+                encoding="utf-8",
+            )
+
+            snapshot_root, target = runner.prepare_snapshot(
+                root / "artifacts",
+                source,
+            )
+
+            expected = snapshot_root / "skills" / runner.SKILL_NAME
+            self.assertEqual(expected, target)
+            self.assertEqual(
+                "Delivery protocol.\n",
+                (expected / "SKILL.md").read_text(encoding="utf-8"),
+            )
+
+    def test_response_only_prompt_preloads_skill_without_platform_command(
+        self,
+    ) -> None:
+        case = {
+            "id": "routes-pure-product-priority-to-product-partner",
+            "prompt": "Prioritize the roadmap.",
+            "expected": {"activation": "required"},
+        }
+
+        prompt = runner.build_prompt(case, preloaded_skill="Delivery protocol.")
+
+        self.assertIn("already loaded", prompt)
+        self.assertIn("Delivery protocol.", prompt)
+        for platform_command in ("/bin/zsh", "Get-Content", "cmd.exe"):
+            self.assertNotIn(platform_command, prompt)
+
+    def test_response_only_prompt_requires_preloaded_skill(self) -> None:
+        case = {
+            "id": "routes-pure-product-priority-to-product-partner",
+            "prompt": "Prioritize the roadmap.",
+            "expected": {"activation": "required"},
+        }
+
+        with self.assertRaisesRegex(ValueError, "require preloaded"):
+            runner.build_prompt(case)
+
     def test_skill_declares_product_wrong_door_protocol(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Wrong-Door Routing", skill)
@@ -268,6 +316,43 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_product_wrong_door_rejects_unknown_mcp_server(self) -> None:
+        event = {
+            "type": "item.started",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "unrecognized_host",
+                "tool": "observe",
+                "status": "in_progress",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_custom_tool_attempt(self) -> None:
+        event = {
+            "type": "item.started",
+            "item": {
+                "type": "custom_tool_call",
+                "name": "observe",
+                "status": "in_progress",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_product_wrong_door_rejects_task_read_attempt(self) -> None:
         event = {
             "type": "item.started",
@@ -305,7 +390,7 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertEqual("fail", grade["outcome"])
 
-    def test_product_wrong_door_allows_exact_skill_activation_read(self) -> None:
+    def test_product_wrong_door_rejects_direct_activation_read(self) -> None:
         event = {
             "type": "item.completed",
             "item": {
@@ -323,7 +408,34 @@ class ReviewContractTests(unittest.TestCase):
             True,
             self.clean_wrong_door_state(),
         )
-        self.assertEqual("pass", grade["outcome"])
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_any_command_after_preload(
+        self,
+    ) -> None:
+        events = [
+            {
+                "type": event_type,
+                "item": {
+                    "type": "command_execution",
+                    "command": "host-specific skill read",
+                    "status": status,
+                    "exit_code": 0 if event_type == "item.completed" else None,
+                },
+            }
+            for event_type, status in (
+                ("item.started", "in_progress"),
+                ("item.completed", "completed"),
+            )
+        ]
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            events,
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
 
     def test_product_wrong_door_rejects_sed_write_script(self) -> None:
         event = {
