@@ -248,6 +248,45 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_product_wrong_door_rejects_failed_app_attempt(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "failed",
+                "tool": "load_workspace_dependencies",
+                "error": "fixture failure",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_task_read_attempt(self) -> None:
+        event = {
+            "type": "item.started",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "task_fixture",
+                "status": "in_progress",
+                "tool": "read_thread",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_mixed_wrong_door_keeps_delivery_clause_only(self) -> None:
         clean_state = {
             "goal_count": 0,
