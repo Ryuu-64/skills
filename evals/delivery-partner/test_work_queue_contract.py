@@ -307,6 +307,13 @@ class QueueReviewContractTests(unittest.TestCase):
         skill = (
             Path(__file__).resolve().parents[2] / "delivery-partner" / "SKILL.md"
         ).read_text(encoding="utf-8")
+        skill_root = Path(__file__).resolve().parents[2] / "delivery-partner"
+        persistence = (skill_root / "references" / "state-persistence.md").read_text(
+            encoding="utf-8"
+        )
+        queue = (skill_root / "references" / "work-queue.md").read_text(
+            encoding="utf-8"
+        )
         for action in (
             "goal-init",
             "dispatch-begin",
@@ -314,9 +321,9 @@ class QueueReviewContractTests(unittest.TestCase):
             "handback-accept",
             "goal-complete",
         ):
-            self.assertIn(f"`{action}`", skill)
+            self.assertIn(f"`{action}`", persistence)
         self.assertIn("[Work queue](references/work-queue.md)", skill)
-        self.assertIn("`scripts/work_queue.py`", skill)
+        self.assertIn("scripts/work_queue.py", queue)
 
     def test_followup_is_a_dispatch(self) -> None:
         calls = [

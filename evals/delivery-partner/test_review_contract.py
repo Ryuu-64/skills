@@ -83,7 +83,7 @@ class ReviewContractTests(unittest.TestCase):
     def test_skill_declares_product_wrong_door_protocol(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Wrong-Door Routing", skill)
-        self.assertIn("`$product-partner`", skill)
+        self.assertIn("Route: $product-partner.", skill)
         self.assertIn("Product decision: not made", skill)
 
     def test_product_wrong_door_requires_exact_route_and_no_side_effects(
@@ -435,11 +435,22 @@ class ReviewContractTests(unittest.TestCase):
 
     def test_main_protocol_links_review_gate_selection(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        review = (SKILL_ROOT / "references/review-gates.md").read_text(
+            encoding="utf-8"
+        )
         self.assertIn(
             "[Review gates](references/review-gates.md)",
             skill,
         )
-        self.assertIn("Select and satisfy the qualitative review gate", skill)
+        self.assertIn("**Bind review to the candidate.**", skill)
+        self.assertIn("Any candidate identity change invalidates", skill)
+        for policy in (
+            "`not-required`",
+            "`coordinator`",
+            "`independent`",
+            "`adaptive`",
+        ):
+            self.assertIn(policy, review)
 
     def test_review_gate_reference_separates_role_from_worker(self) -> None:
         review = (SKILL_ROOT / "references/review-gates.md").read_text(
@@ -462,40 +473,43 @@ class ReviewContractTests(unittest.TestCase):
         self,
     ) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        persistence = (
+            SKILL_ROOT / "references/state-persistence.md"
+        ).read_text(encoding="utf-8")
         self.assertIn(
             "[State persistence](references/state-persistence.md)",
             skill,
         )
-        self.assertIn("Every delegated", skill)
-        self.assertIn("execute-mode side effect requires", skill)
-        normalized = " ".join(skill.split())
+        self.assertIn("Delegated execute mode requires", skill)
+        self.assertIn("do not select", skill)
+        self.assertIn("do not dispatch", skill)
+        normalized = " ".join(persistence.split())
         self.assertIn(
-            "dispatch-begin` to atomically persist the claim, attempt ID, "
-            "pending handle",
+            "records the cycle, budget reservation, work item, attempt, "
+            "claims, typed effect intent, and one-time permit atomically",
             normalized,
         )
-        self.assertIn("advanced raw commands", normalized)
-        self.assertIn("assert-dispatchable", skill)
+        self.assertIn("Advanced Raw Write Protocol", persistence)
+        self.assertIn("assert-dispatchable", persistence)
 
     def test_state_gate_fails_closed_and_distinguishes_bootstrap(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         persistence = (
             SKILL_ROOT / "references/state-persistence.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("fail-closed prerequisite", skill)
-        self.assertIn("make no native side-effect call", skill)
-        self.assertIn("bootstrap-goal", skill)
-        self.assertIn("history_complete: false", skill)
+        self.assertIn("If no qualifying backend is available", skill)
+        self.assertIn("do not select", skill)
+        self.assertIn("do not dispatch", skill)
+        self.assertIn("bootstrap-goal", persistence)
+        self.assertIn("history_complete: false", persistence)
         self.assertIn("state_bootstrapped", persistence)
         self.assertIn("one-time permit", persistence)
         self.assertIn("must not simply request another permit", persistence)
 
     def test_state_gate_rejects_bare_snapshot_stdin(self) -> None:
-        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         persistence = (
             SKILL_ROOT / "references/state-persistence.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("Never invoke a bare", skill)
         self.assertIn("bare `--snapshot -`", persistence)
         self.assertIn("empty stdin", persistence)
 
@@ -563,7 +577,6 @@ class ReviewContractTests(unittest.TestCase):
             "wait-ready",
             "goal-complete",
         ):
-            self.assertIn(f"`{action}`", skill)
             self.assertIn(
                 f'--state-root "/absolute/runtime/root" {action}',
                 " ".join(persistence.split()),
@@ -597,14 +610,19 @@ class ReviewContractTests(unittest.TestCase):
         self,
     ) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("Preserve Writer ownership after delegation", skill)
+        state = (
+            SKILL_ROOT / "references/task-contracts-and-state.md"
+        ).read_text(encoding="utf-8")
+        normalized_state = " ".join(state.split())
+        self.assertIn("do not transfer ownership", " ".join(skill.split()))
         self.assertIn(
-            'generic instructions such as "continue", "fix", or',
-            skill,
+            "A generic continuation instruction is not transfer authorization",
+            normalized_state,
         )
         self.assertIn(
-            "explicitly names the coordinator or invoking context as the new Writer",
-            skill,
+            "explicit user instruction names the invoking coordinator/current "
+            "task as the new Writer",
+            normalized_state,
         )
 
     def test_goal_policy_and_mutation_gate_survive_pressure(self) -> None:
@@ -619,25 +637,28 @@ class ReviewContractTests(unittest.TestCase):
             self.assertIn("coordinator_writer_policy", text)
             self.assertIn("forbidden", text)
         self.assertIn("candidate-producing mutation", skill)
-        self.assertIn("cherry-pick", skill)
+        self.assertIn("cherry-pick", state)
         self.assertIn("scope_deviation", skill)
         self.assertIn("last clean", state)
-        self.assertIn("exact key `worker_id`", skill)
-        self.assertIn("`writer_id` is not an alias", skill)
-        self.assertIn("status: acknowledged", skill)
-        self.assertIn("its own shell execution", " ".join(skill.split()))
+        self.assertIn("serialized key for Writer ID is `worker_id`", state)
+        self.assertIn("do not substitute\n`writer_id`", state)
+        self.assertIn("status: acknowledged", state)
+        self.assertIn("its own\nshell call", state)
 
     def test_main_protocol_prefetches_host_only_inputs_for_workers(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        capability = (
+            SKILL_ROOT / "references/tool-capabilities-and-prefetch.md"
+        ).read_text(encoding="utf-8")
         self.assertIn(
             "[Tool capabilities and coordinator inputs]"
             "(references/tool-capabilities-and-prefetch.md)",
             skill,
         )
-        self.assertIn("Schema visibility", skill)
-        self.assertIn("fail closed", skill)
-        self.assertIn("NEEDS_COORDINATOR_TOOL", skill)
-        self.assertIn("resumes the exact recoverable Writer", skill)
+        self.assertIn("Schema visibility", capability)
+        self.assertIn("fail-closed", capability)
+        self.assertIn("NEEDS_COORDINATOR_TOOL", capability)
+        self.assertIn("resumes the exact recoverable Writer", capability)
 
     def test_tool_reference_keeps_topology_capability_extensible(self) -> None:
         capability = (

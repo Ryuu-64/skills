@@ -826,18 +826,19 @@ class ContinuationDocumentationTests(unittest.TestCase):
         skill = (REPO_ROOT / "delivery-partner" / "SKILL.md").read_text(
             encoding="utf-8"
         )
-        reference = (
+        reference_path = (
             REPO_ROOT
             / "delivery-partner"
             / "references"
             / "continuation-discovery.md"
         )
+        reference = reference_path.read_text(encoding="utf-8")
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
-        self.assertTrue(reference.is_file())
+        self.assertTrue(reference_path.is_file())
         self.assertIn("references/continuation-discovery.md", skill)
-        self.assertIn("continuation-scan", skill)
-        self.assertIn("wait-ready", skill)
+        self.assertIn("continuation-scan", reference)
+        self.assertIn("wait-ready", reference)
         self.assertNotIn("## 设计计划", readme)
         self.assertFalse(
             (
