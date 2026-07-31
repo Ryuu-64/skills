@@ -174,7 +174,13 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
-    if re.search(r"&&|\|\||[;|\n]", command):
+    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
+        return False
+    variable_check = command.replace("${CODEX_HOME}", "").replace(
+        "$CODEX_HOME",
+        "",
+    )
+    if "$" in variable_check:
         return False
     try:
         tokens = shlex.split(command)

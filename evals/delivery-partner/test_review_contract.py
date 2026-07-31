@@ -347,6 +347,26 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_product_wrong_door_rejects_command_substitution_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    'cat "$(cat candidate.md)/skills/delivery-partner/SKILL.md"'
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_mixed_wrong_door_keeps_delivery_clause_only(self) -> None:
         clean_state = {
             "goal_count": 0,

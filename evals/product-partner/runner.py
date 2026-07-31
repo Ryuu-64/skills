@@ -200,7 +200,13 @@ def structured_tool_calls(
 
 
 def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
-    if re.search(r"&&|\|\||[;|\n]", command):
+    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
+        return False
+    variable_check = command.replace("${CODEX_HOME}", "").replace(
+        "$CODEX_HOME",
+        "",
+    )
+    if "$" in variable_check:
         return False
     try:
         tokens = shlex.split(command)
