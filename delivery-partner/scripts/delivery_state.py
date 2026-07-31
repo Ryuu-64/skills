@@ -823,6 +823,16 @@ def create_goal(
     validate_identifier("scope_key", args.scope_key)
     validate_identifier("goal_id", args.goal_id)
     validate_identifier("coordinator_id", args.coordinator_id)
+    goal_contract = value.get("goal_contract")
+    if (
+        not isinstance(goal_contract, dict)
+        or goal_contract.get("goal_id") != args.goal_id
+    ):
+        raise StateError(
+            "GOAL_IDENTITY_MISMATCH",
+            "snapshot goal_contract.goal_id must match --goal-id",
+            6,
+        )
     now = time.time()
     store.begin()
     try:

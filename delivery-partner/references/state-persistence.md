@@ -297,10 +297,12 @@ semantic `dispatch-begin` may reserve budget and issue a permit.
    three create state version `1` and lease epoch `1`.
 2. Reconstruct only evidence-backed legacy state and keep
    `dispatch_frozen: true` with explicit reconciliation.
-3. Do not add an execution lease or reset a bounded counter through raw
+3. Bind `snapshot.goal_contract.goal_id` exactly to CLI `--goal-id`; an
+   identity mismatch must create no goal, event, or coordinator lease.
+4. Do not add an execution lease or reset a bounded counter through raw
    checkpoint. Use `goal-init`, `dispatch-begin`, `handback-accept`,
    `work-accept`, `cycle-close`, and decision commands.
-4. Renew the coordinator lease during long recovery waits. Release it at an
+5. Renew the coordinator lease during long recovery waits. Release it at an
    intentional handoff or terminal state.
 
 Feed sanitized snapshot JSON on stdin with `--snapshot -` when practical. If a

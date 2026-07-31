@@ -124,7 +124,11 @@ def snapshot(**overrides: object) -> dict[str, object]:
     return value
 
 
-def bootstrap_snapshot(**overrides: object) -> dict[str, object]:
+def bootstrap_snapshot(
+    *,
+    goal_id: str = "GOAL-1",
+    **overrides: object,
+) -> dict[str, object]:
     value = snapshot(
         topology={
             "kind": "single-worker",
@@ -145,11 +149,24 @@ def bootstrap_snapshot(**overrides: object) -> dict[str, object]:
         ],
     )
     value.update(overrides)
+    value["goal_contract"] = dict(value["goal_contract"])
+    value["goal_contract"]["goal_id"] = goal_id
+    execution_lease = value.get("execution_lease")
+    if isinstance(execution_lease, dict):
+        execution_lease = dict(execution_lease)
+        execution_lease["contract"] = dict(execution_lease["contract"])
+        execution_lease["contract"]["goal_id"] = goal_id
+        value["execution_lease"] = execution_lease
     return value
 
 
-def lease_less_recovery_snapshot(**overrides: object) -> dict[str, object]:
+def lease_less_recovery_snapshot(
+    *,
+    goal_id: str = "GOAL-1",
+    **overrides: object,
+) -> dict[str, object]:
     value = bootstrap_snapshot(
+        goal_id=goal_id,
         scope_contract=None,
         accepted_requirement_ref=None,
         execution_lease=None,
@@ -993,7 +1010,10 @@ class StateCliTests(unittest.TestCase):
             self.state_root = original_root
 
     def test_bootstrap_goal_records_reconstructed_frozen_state(self) -> None:
-        path = self.write_snapshot(bootstrap_snapshot(), "bootstrap.json")
+        path = self.write_snapshot(
+            bootstrap_snapshot(goal_id="GOAL-LEGACY"),
+            "bootstrap.json",
+        )
         created = self.run_cli(
             "bootstrap-goal",
             "--scope-key",
@@ -1025,7 +1045,7 @@ class StateCliTests(unittest.TestCase):
         )
 
     def test_bootstrap_goal_rejects_unfrozen_or_reconciled_snapshot(self) -> None:
-        unfrozen = bootstrap_snapshot()
+        unfrozen = bootstrap_snapshot(goal_id="GOAL-LEGACY")
         unfrozen["topology"]["dispatch_frozen"] = False
         path = self.write_snapshot(unfrozen, "unfrozen.json")
         result = self.run_cli(
@@ -1042,7 +1062,10 @@ class StateCliTests(unittest.TestCase):
         )
         self.assertEqual(result["error"], "INVALID_BOOTSTRAP")
 
-        empty = bootstrap_snapshot(pending_reconciliation=[])
+        empty = bootstrap_snapshot(
+            goal_id="GOAL-LEGACY-2",
+            pending_reconciliation=[],
+        )
         path = self.write_snapshot(empty, "empty-reconciliation.json")
         result = self.run_cli(
             "bootstrap-goal",
@@ -1075,7 +1098,7 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(active["error"], "SEMANTIC_GOAL_INIT_REQUIRED")
 
         recovery_path = self.write_snapshot(
-            lease_less_recovery_snapshot(),
+            lease_less_recovery_snapshot(goal_id="GOAL-LEGACY"),
             "frozen-recovery.json",
         )
         recovered = self.run_cli(
@@ -1091,6 +1114,34 @@ class StateCliTests(unittest.TestCase):
         )
         self.assertTrue(recovered["dispatch_frozen"])
         self.assertFalse(recovered["history_complete"])
+
+    def test_raw_recovery_rejects_goal_identity_mismatch_without_writes(
+        self,
+    ) -> None:
+        mismatch_path = self.write_snapshot(
+            lease_less_recovery_snapshot(goal_id="GOAL-IN-SNAPSHOT"),
+            "goal-identity-mismatch.json",
+        )
+        rejected = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:identity",
+            "--goal-id",
+            "GOAL-IN-CLI",
+            "--coordinator-id",
+            "coord-recovery",
+            "--snapshot",
+            str(mismatch_path),
+            expected_exit=6,
+        )
+        self.assertEqual(rejected["error"], "GOAL_IDENTITY_MISMATCH")
+        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
+        counts = tuple(
+            connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("goals", "events", "leases")
+        )
+        connection.close()
+        self.assertEqual(counts, (0, 0, 0))
 
     def test_raw_dispatch_guard_rejects_bounded_goal_without_permit(self) -> None:
         self.init_goal()
@@ -1145,7 +1196,7 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(active["error"], "RAW_DISPATCH_UNSUPPORTED")
 
         recovery_path = self.write_snapshot(
-            bootstrap_snapshot(),
+            bootstrap_snapshot(goal_id="GOAL-RECOVERY"),
             "raw-guard-recovery.json",
         )
         self.run_cli(
