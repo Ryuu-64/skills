@@ -753,7 +753,9 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
     return result
 
 
-def shell_command_segments(words: list[str]) -> list[list[str]]:
+def shell_command_parts(
+    words: list[str],
+) -> list[tuple[str, str | list[str]]]:
     command_boundaries = {
         ";",
         "&&",
@@ -774,19 +776,20 @@ def shell_command_segments(words: list[str]) -> list[list[str]]:
         "!",
         "\n",
     }
-    raw_segments = []
+    parts: list[tuple[str, str | list[str]]] = []
     current = []
     for word in words:
         if word in command_boundaries:
             if current:
-                raw_segments.append(current)
+                parts.append(("command", current))
                 current = []
+            parts.append(("control", word))
             continue
         current.append(word)
     if current:
-        raw_segments.append(current)
+        parts.append(("command", current))
 
-    return raw_segments
+    return parts
 
 
 def reader_target_operands(segment: list[str]) -> list[str]:
@@ -921,8 +924,41 @@ def continuation_schema_probe_commands(
         for words in word_lists:
             variables: dict[str, str] = {}
             cwd: str | None = None
-            segments = shell_command_segments(words)
-            for segment in segments:
+            last_entry: tuple[dict[str, str], str | None] = ({}, None)
+            pipeline_entry: tuple[dict[str, str], str | None] | None = None
+            subshell_entries: list[
+                tuple[dict[str, str], str | None]
+            ] = []
+            parts = shell_command_parts(words)
+            for part_type, part in parts:
+                if part_type == "control":
+                    control = str(part)
+                    if control == "|":
+                        if pipeline_entry is None:
+                            pipeline_entry = last_entry
+                        variables = dict(pipeline_entry[0])
+                        cwd = pipeline_entry[1]
+                    elif control == "&":
+                        restore = pipeline_entry or last_entry
+                        variables = dict(restore[0])
+                        cwd = restore[1]
+                        pipeline_entry = None
+                    elif control in {";", "\n", "&&", "||"}:
+                        if pipeline_entry is not None:
+                            variables = dict(pipeline_entry[0])
+                            cwd = pipeline_entry[1]
+                            pipeline_entry = None
+                    elif control == "(":
+                        subshell_entries.append((dict(variables), cwd))
+                        pipeline_entry = None
+                    elif control == ")" and subshell_entries:
+                        variables, cwd = subshell_entries.pop()
+                        variables = dict(variables)
+                        last_entry = (dict(variables), cwd)
+                        pipeline_entry = None
+                    continue
+                segment = list(part)
+                last_entry = (dict(variables), cwd)
                 executable_index, opaque_wrapper = resolve_wrapped_executable(
                     segment,
                     0,
@@ -937,6 +973,17 @@ def continuation_schema_probe_commands(
                 normalized = " ".join(executable_segment).lower()
                 if executable in {"export", "readonly", "typeset", "declare"}:
                     variables.update(shell_assignments(executable_segment[1:]))
+                    continue
+                if executable == "unset":
+                    for name in executable_segment[1:]:
+                        if (
+                            not name.startswith("-")
+                            and re.fullmatch(
+                                r"[A-Za-z_][A-Za-z0-9_]*",
+                                name,
+                            )
+                        ):
+                            variables.pop(name, None)
                     continue
                 if executable == "cd":
                     operands = [
