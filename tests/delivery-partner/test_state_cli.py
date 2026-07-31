@@ -20,6 +20,7 @@ SCRIPT = (
 CODEX_ADAPTER = (
     REPO_ROOT
     / "delivery-partner"
+    / "scripts"
     / "adapters"
     / "codex"
     / "delivery_state.py"

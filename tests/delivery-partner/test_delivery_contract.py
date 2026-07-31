@@ -148,6 +148,7 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         codex_state_adapter = (
             DELIVERY_ROOT
+            / "scripts"
             / "adapters"
             / "codex"
             / "delivery_state.py"

@@ -10,7 +10,7 @@ import sys
 from typing import Optional, Sequence
 
 
-SCRIPT_ROOT = Path(__file__).resolve().parents[2] / "scripts"
+SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPT_ROOT))
 
 from delivery_state import main as core_main  # noqa: E402

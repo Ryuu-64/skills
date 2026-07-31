@@ -33,7 +33,7 @@ mechanics, not a core effect class.
 ## Runtime Mapping
 
 - The host-neutral path supplies an explicit `--state-root`.
-- On Codex only, use `adapters/codex/delivery_state.py`. It injects
+- On Codex only, use `scripts/adapters/codex/delivery_state.py`. It injects
   `${CODEX_HOME}/orchestrator/` as the adapter default when `CODEX_HOME` is
   present and writable, then delegates to the same core CLI. The core
   `scripts/delivery_state.py` never reads `CODEX_HOME`.
