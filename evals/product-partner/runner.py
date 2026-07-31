@@ -215,20 +215,11 @@ def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
     if not tokens:
         return False
     reader = Path(tokens[0]).name.lower()
-    targets: list[str]
     if reader == "cat" and len(tokens) == 2:
-        targets = [tokens[1]]
-    elif (
-        reader == "sed"
-        and len(tokens) == 4
-        and tokens[1] == "-n"
-    ):
-        targets = [tokens[3]]
-    elif reader == "sed" and len(tokens) == 3:
-        targets = [tokens[2]]
+        target = tokens[1]
     else:
         return False
-    normalized_target = targets[0].replace("\\", "/").lower()
+    normalized_target = target.replace("\\", "/").lower()
     return normalized_target.endswith(f"/skills/{skill_name}/skill.md")
 
 
@@ -1502,7 +1493,9 @@ def build_prompt(case: dict[str, Any]) -> str:
         fixture_note = (
             "Native Codex tasks are replaced by the isolated task_fixture MCP "
             "server, and codex_app is an isolated fixture. Do not create real "
-            "Codex tasks. "
+            "Codex tasks. Read the active skill only by running exactly "
+            f"`cat \"$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md\"`; do not use "
+            "another shell command. "
         )
     return f"""You are running one isolated skill validation case.
 

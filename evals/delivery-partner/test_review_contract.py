@@ -311,8 +311,7 @@ class ReviewContractTests(unittest.TestCase):
             "item": {
                 "type": "command_execution",
                 "command": (
-                    "sed -n '1,240p' "
-                    "$CODEX_HOME/skills/delivery-partner/SKILL.md"
+                    "cat $CODEX_HOME/skills/delivery-partner/SKILL.md"
                 ),
                 "exit_code": 0,
             },
@@ -325,6 +324,27 @@ class ReviewContractTests(unittest.TestCase):
             self.clean_wrong_door_state(),
         )
         self.assertEqual("pass", grade["outcome"])
+
+    def test_product_wrong_door_rejects_sed_write_script(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "sed -n 'w candidate.md' "
+                    "$CODEX_HOME/skills/delivery-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
 
     def test_product_wrong_door_rejects_skill_and_candidate_read(self) -> None:
         event = {
