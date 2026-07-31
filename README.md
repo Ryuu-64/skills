@@ -12,7 +12,11 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 开发计划
 
-- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 通用契约已完成 deterministic 验证；P1 硬预算候选实施中，P2–P4 的取消、验证成本治理和完整行为验证仍待推进。
+- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 通用契约与 P1 硬预算实现已合入并完成 deterministic 验证；P1 完整行为验收及 P2–P4 仍待推进。
+
+## 分析与设计输入
+
+- [obra/superpowers Skill 体系对本仓库的启发](./docs/analysis/obra-superpowers-skill-system-lessons.md)：记录默认交付路线、渐进式披露、不可变审查包、循环断路器和跨 skill 验证方面的启发；当前状态为 `DEFERRED`，不代表已批准实施。
 
 ## 许可与来源
 
