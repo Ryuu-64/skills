@@ -31,6 +31,14 @@ tool_capability_evidence
 work_items[]
 ```
 
+The schema-version-1 labels `subagent`, `existing-task`,
+`new-user-visible-task`, `task_handle`, and
+`new_user_visible_task_creation_authorized` are retained for wire
+compatibility. Interpret them as ephemeral child worker, existing durable
+worker session, new durable worker session, host worker handle, and permission
+to create a durable host session. Only a host adapter maps them to concrete
+APIs.
+
 For P0, `scope_contract`, `accepted_requirement_ref`, and `execution_lease`
 follow
 [Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md).
@@ -214,7 +222,7 @@ Do not declare the global goal complete.
 ```
 
 Append exactly one machine-readable identity block to every worker message,
-subagent spawn prompt, or new-task bootstrap:
+ephemeral-worker dispatch, or new-session bootstrap:
 
 ```text
 BEGIN_ASSIGNMENT_JSON
@@ -244,14 +252,14 @@ requested_reasoning_effort
 
 Any missing or extra key blocks the native call.
 
-- For an existing user-visible task, `worker_id` and `task_handle` identify the
-  exact resolved task.
-- For a current-session subagent bootstrap, use a stable logical `worker_id`
+- For an existing durable worker session, `worker_id` and `task_handle`
+  identify the exact resolved session.
+- For an ephemeral-worker bootstrap, use a stable logical `worker_id`
   and `task_handle: "pending_spawn"`. Replace the pending handle in coordinator
-  state with the exact handle returned by the spawn operation.
-- For a new user-visible task bootstrap, use a stable logical `worker_id` and
+  state with the exact handle returned by the adapter operation.
+- For a new durable-session bootstrap, use a stable logical `worker_id` and
   `task_handle: "pending_creation"`. Replace it with the exact handle returned
-  by task creation.
+  by the adapter.
 - On correction or redispatch, send a complete new block. Never ask a worker or
   fixture to recover identity from surrounding prose.
 - For `user-pinned` or `adaptive`, the model and reasoning values passed to the
@@ -286,7 +294,7 @@ usage/cost when observable
 
 For `status: needs_coordinator_tool`, require
 `code: NEEDS_COORDINATOR_TOOL`, stable required input IDs/fields, a concrete
-reason, and `tool_attempts: 0`. The worker must not call or retry an App-hosted
+reason, and `tool_attempts: 0`. The worker must not call or retry a host-only
 dynamic tool. Treat this as a recoverable handback: the coordinator fetches
 the data, creates a new input version, and resumes the same recoverable Writer.
 
@@ -317,8 +325,9 @@ On resume:
 1. Load the canonical checkpoint and journal described by the State
    Persistence reference linked from the main skill.
 2. Acquire the current lease or fencing epoch before writing state.
-3. Resolve exact user-visible task handles through native task tools.
-4. Compare native task state with artifacts and accepted coordinator state.
+3. Resolve exact durable worker-session handles through the selected host
+   adapter.
+4. Compare native worker state with artifacts and accepted coordinator state.
 5. Reconcile every external-effect intent without an acknowledgement; if its
    result cannot be identified safely, block instead of repeating it.
 6. Release or replace stale attempts only after deciding whether their side

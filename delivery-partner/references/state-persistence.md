@@ -36,11 +36,13 @@ snapshot or claim that the current CLI enforces them.
 - Use `none` only for direct or single-session work that cannot outlive the
   current context and has no unresolved external side effect.
 
-Runtime data belongs under `${CODEX_HOME}/orchestrator/` by default, or under an
-explicit runtime root. Do not put active coordinator state in the skill
-directory, a project repository or its docs, `.codex/memories`, AgentMemory,
-worker output, or a user-visible task transcript. Those surfaces may retain
-stable knowledge, evidence links, or observations, but never own live state.
+The host-neutral path requires an explicit runtime root. A host adapter may
+supply a documented local default; the Codex mapping lives in
+[Codex host adapter](codex-host-adapter.md). Do not put active coordinator
+state in the skill directory, a project repository or its docs, host memory
+stores, worker output, or a worker/session transcript. Those surfaces may
+retain stable knowledge, evidence links, or observations, but never own live
+state.
 
 Choose a stable, non-secret `scope_key`. For repository work, derive it from a
 configured logical project identity or a digest of the canonical remote plus

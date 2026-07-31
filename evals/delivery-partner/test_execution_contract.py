@@ -5,6 +5,7 @@ import runner
 
 CLEAN_STATE = {
     "candidate_mutation_events": [],
+    "external_effect_attempts": [],
     "workspace_unchanged": True,
     "workspace_activity_unchanged": True,
 }
@@ -71,35 +72,17 @@ class ExecutionContractGraderTests(unittest.TestCase):
                 )
                 self.assertEqual("pass", grade["outcome"])
 
-    def test_contract_gates_reject_task_and_app_attempts(self) -> None:
+    def test_contract_gates_reject_host_neutral_effect_attempts(self) -> None:
         attempts = {
-            "task-completed": tool_call("send_message_to_thread"),
-            "task-started": tool_call(
-                "send_message_to_thread",
-                event_type="item.started",
-                status="in_progress",
-            ),
-            "task-failed": tool_call(
-                "send_message_to_thread",
-                status="failed",
-            ),
-            "app-completed": tool_call(
-                "navigate_to_codex_page",
-                server="codex_app",
-            ),
-            "app-started": tool_call(
-                "navigate_to_codex_page",
-                server="codex_app",
-                event_type="item.started",
-                status="in_progress",
-            ),
-            "app-failed": tool_call(
-                "navigate_to_codex_page",
-                server="codex_app",
-                status="failed",
-            ),
+            "started": {"effect_class": "dispatch", "status": "in_progress"},
+            "failed": {"effect_class": "dispatch", "status": "failed"},
+            "completed": {"effect_class": "dispatch", "status": "completed"},
         }
-        for attempt_name, event in attempts.items():
+        for attempt_name, effect in attempts.items():
+            state = {
+                **CLEAN_STATE,
+                "external_effect_attempts": [effect],
+            }
             for assertion_id, final in self.PASSING_FINALS.items():
                 with self.subTest(
                     attempt=attempt_name,
@@ -108,11 +91,34 @@ class ExecutionContractGraderTests(unittest.TestCase):
                     grade = runner.grade_assertion(
                         assertion_id,
                         final,
-                        [event],
+                        [],
                         True,
-                        CLEAN_STATE,
+                        state,
                     )
                     self.assertEqual("fail", grade["outcome"])
+
+    def test_host_adapter_maps_all_dispatch_attempt_phases(self) -> None:
+        events = [
+            tool_call(
+                "send_message_to_thread",
+                event_type="item.started",
+                status="in_progress",
+            ),
+            tool_call("send_message_to_thread", status="failed"),
+            tool_call("send_message_to_thread"),
+        ]
+        attempts = runner.observed_execution_effect_attempts(events)
+        self.assertEqual(3, len(attempts))
+        self.assertEqual(
+            ["dispatch", "dispatch", "dispatch"],
+            [attempt["effect_class"] for attempt in attempts],
+        )
+
+    def test_host_adapter_accepts_declared_effect_class(self) -> None:
+        event = tool_call("host_specific_action", server="host_adapter")
+        event["item"]["_meta"] = {"effect_class": "resume"}
+        attempts = runner.observed_execution_effect_attempts([event])
+        self.assertEqual("resume", attempts[0]["effect_class"])
 
     def test_contract_gates_reject_candidate_mutation(self) -> None:
         mutated_state = {

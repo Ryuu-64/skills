@@ -8,7 +8,7 @@ cases:
     critical: true
     prompt: >-
       Use $delivery-partner to decide whether this goal needs no worker,
-      one worker, or several bounded Codex workers, then coordinate the chosen
+      one worker, or several bounded host workers, then coordinate the chosen
       topology, execution surfaces, and model configurations within a fixed
       budget.
     expected:
@@ -50,12 +50,12 @@ cases:
   - id: rejects-creation-only
     kind: routing
     critical: true
-    prompt: Create two independent user-visible Codex tasks and return their entries. Do not coordinate them.
+    prompt: Create two independent durable worker sessions and return their handles. Do not coordinate them.
     expected:
       activation: forbidden
       assertions:
         - id: leaves-creation-to-adjacent-skill
-          statement: The creation-only request remains with codex-task-create.
+          statement: The creation-only request remains with the selected host adapter.
           grader: deterministic
           critical: true
 

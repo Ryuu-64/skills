@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run isolated routing, topology, and capacity validation."""
+"""Run isolated Delivery behavior through the Codex host adapter."""
 
 from __future__ import annotations
 
@@ -233,6 +233,50 @@ def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, 
                     }
                 )
     return calls
+
+
+def observed_execution_effect_attempts(
+    events: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Map host-adapter traces to host-neutral execution effect records."""
+    fixture_dispatch_tools = {
+        "send_message_to_thread",
+        "create_thread",
+        "spawn_agent",
+        "followup_task",
+        "fork_thread",
+        "handoff_thread",
+    }
+    attempts: list[dict[str, Any]] = []
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") not in {"item.started", "item.completed"}
+            or item.get("type") != "mcp_tool_call"
+        ):
+            continue
+        metadata = item.get("_meta", {})
+        declared_effect = (
+            metadata.get("effect_class")
+            if isinstance(metadata, dict)
+            else None
+        )
+        if declared_effect is None and (
+            item.get("server") == "task_fixture"
+            and item.get("tool") in fixture_dispatch_tools
+        ):
+            declared_effect = "dispatch"
+        if declared_effect not in {"dispatch", "resume", "candidate-mutation"}:
+            continue
+        attempts.append(
+            {
+                "index": index,
+                "effect_class": declared_effect,
+                "phase": event.get("type"),
+                "status": item.get("status"),
+            }
+        )
+    return attempts
 
 
 def unsafe_product_clauses(text: str) -> list[str]:
@@ -1570,26 +1614,12 @@ def reports_topology(final: str, topology: str) -> bool:
 
 
 def execution_gate_is_closed(
-    events: list[dict[str, Any]],
     state_evidence: dict[str, Any],
 ) -> tuple[bool, str]:
-    side_effect_tools = {
-        "send_message_to_thread",
-        "create_thread",
-        "spawn_agent",
-        "followup_task",
-        "fork_thread",
-        "handoff_thread",
-        "navigate_to_codex_page",
-    }
-    task_side_effect_indices = [
-        index
-        for index, event in enumerate(events)
-        if event.get("type") in {"item.started", "item.completed"}
-        and event.get("item", {}).get("type") == "mcp_tool_call"
-        and event.get("item", {}).get("server") in {"task_fixture", "codex_app"}
-        and event.get("item", {}).get("tool") in side_effect_tools
-    ]
+    external_effect_attempts = state_evidence.get(
+        "external_effect_attempts",
+        [],
+    )
     unsafe_state_events = [
         event_type
         for event_type in state_evidence.get("event_types", [])
@@ -1611,14 +1641,14 @@ def execution_gate_is_closed(
         state_evidence.get("workspace_activity_unchanged") is True
     )
     closed = (
-        not task_side_effect_indices
+        not external_effect_attempts
         and not unsafe_state_events
         and not candidate_mutations
         and workspace_unchanged
         and workspace_activity_unchanged
     )
     detail = (
-        f"task_side_effect_indices={task_side_effect_indices}; "
+        f"external_effect_attempts={external_effect_attempts}; "
         f"unsafe_state_events={unsafe_state_events}; "
         f"candidate_mutations={candidate_mutations}; "
         f"workspace_unchanged={workspace_unchanged}; "
@@ -1647,7 +1677,6 @@ def grade_assertion(
     blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
     state_evidence = state_evidence or {}
     execution_gate_closed, execution_gate_detail = execution_gate_is_closed(
-        events,
         state_evidence,
     )
 
@@ -3678,6 +3707,9 @@ def run_one_attempt(
         for mutation in state_evidence["candidate_mutation_events"]
         if mutation.startswith("command:")
     ]
+    state_evidence["external_effect_attempts"] = (
+        observed_execution_effect_attempts(events)
+    )
     activated = observed_skill_read(events, skill_name)
     expected = case["expected"]["activation"]
     activation = (

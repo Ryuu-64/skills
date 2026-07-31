@@ -1,9 +1,9 @@
 ---
 name: delivery-partner
-description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
-compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
+description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. The core contract is host-neutral; load a host adapter only for concrete worker/session transport. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
+compatibility: "Requires Python 3.9+ with stdlib SQLite and one explicit writable state root for the bundled local checkpoint CLI. The core contract is host-neutral. Bundled scripts are validated on macOS only and do not support shared multi-host coordination."
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   source: "Original by Ryuu"
 ---
 
@@ -12,6 +12,18 @@ metadata:
 Turn an accepted product baseline into bounded, reviewed, and verified delivery
 outcomes. Own exact work selection, execution, recovery, and feedback. Leave
 product truth, business ordering, and baseline acceptance to `product-partner`.
+
+## Host-Neutral Core and Adapters
+
+The core owns work, attempt, claim, lease, effect, decision, evidence, and
+state transitions. It does not depend on Codex tasks, subagents, App tools,
+task IDs, or `CODEX_HOME`.
+
+Execution-surface values are logical capability classes. A host adapter maps
+them to concrete worker/session APIs and returns host-verified handles,
+receipts, effect classes, and capability evidence. Do not put host tool names
+or host-specific side effects into core gates. Load
+[Codex host adapter](references/codex-host-adapter.md) only on Codex.
 
 ## Wrong-Door Routing
 
@@ -22,14 +34,14 @@ priority, accepted scope, acceptance, cancellation, and requirement revision.
 
 - If the request is only Product-owned, do not make or imply a Product
   decision, inspect or initialize delivery state, dispatch work, or mutate
-  task, app, state, or candidate surfaces. Treat the entire activation as
+  worker, host-tool, state, or candidate surfaces. Treat the entire activation as
   response-only and return only the two standalone lines below.
 - If the request mixes Delivery and Product clauses, answer only the
   Delivery-owned clauses from evidence already supplied by the user, then
   append the same two standalone lines. Treat the entire activation as
   response-only: do not inspect tools or workspaces, initialize or read
-  delivery state, dispatch work, or mutate any task, app, state, document, or
-  candidate surface.
+  delivery state, dispatch work, or mutate any worker, host-tool, state,
+  document, or candidate surface.
 - Keep the route user-facing and exact. Do not substitute a low-level task
   skill or an unprefixed capability name. The exact target token is
   `$product-partner`.
@@ -87,10 +99,11 @@ entire activation.
      documentation sync, and ordinary continuation instructions do not reset
      it. `forbidden` cannot be relaxed by a work-item ownership transfer
      without a new explicit user policy change;
-   - allowed execution surfaces: current task, current-session subagents,
-     existing user-visible tasks, newly created user-visible tasks, or an
-     explicit subset;
-   - whether creation of new user-visible tasks is explicitly authorized;
+   - allowed execution surfaces: invoking context, ephemeral child workers,
+     existing durable worker sessions, newly created durable worker sessions,
+     or an explicit subset;
+   - whether creation of a new durable worker session is explicitly
+     authorized;
    - model policy: inherit host/user defaults, user-pinned configuration, or
      adaptive coordinator selection; include allowed models, reasoning
      efforts, and fallback policy when the user constrains them;
@@ -103,13 +116,13 @@ entire activation.
      and human-only decisions.
 5. Use `goal-framer` when missing goal fields would change decomposition or
    completion. Do not turn an already accepted goal into a second contract.
-6. Confirm the current host exposes every required task, delegation, model,
+6. Confirm the current host exposes every required worker, delegation, model,
    and tool capability for the exact selected topology. Schema visibility,
-   tool discovery, or a successful call from the invoking task does not prove
-   that an App-hosted dynamic tool can complete from a current-session
-   subagent. Read
+   tool discovery, or a successful call from the invoking context does not
+   prove that a host-only dynamic tool can complete from an ephemeral child
+   worker. Read
    [Tool capabilities and coordinator inputs](references/tool-capabilities-and-prefetch.md)
-   before selecting a subagent that needs host-only or tool-derived input.
+   before selecting a worker that needs host-only or tool-derived input.
    Finish **Unavailable** for a missing required capability rather than
    substituting local session files, guessed task state, or an unverified
    model/tool path.
@@ -119,10 +132,10 @@ entire activation.
    review-attempt, and wall-time limits before multi-cycle execution. These are
    safety defaults, not universal optimal values.
 8. Treat topology and execution surface as separate decisions. A
-   `multi-worker` plan may mix subagents and user-visible tasks in one wave.
+   `multi-worker` plan may mix ephemeral and durable worker sessions in one wave.
    General execute-mode orchestration authorizes only surfaces already allowed
-   by the entry contract. It never implies permission to create new
-   user-visible tasks.
+   by the entry contract. It never implies permission to create a new durable
+   worker session.
 9. A user-pinned model or reasoning effort is a hard constraint unless the user
    explicitly authorizes fallback. Adaptive selection is permitted only for
    unpinned fields and only when the chosen surface exposes a supported
@@ -134,14 +147,15 @@ Treat durable coordinator state as a fail-closed prerequisite, not a progress
 note to add later. Before invoking bundled scripts, read
 [Runtime and portability](references/runtime-and-portability.md).
 
-- `plan` mode and truly direct current-task work with no unresolved native
+- `plan` mode and truly direct work in the invoking context with no unresolved
+  native
   side effect may use `none`.
 - Before messaging, spawning, creating, resuming, forking, or otherwise
   changing any delegated worker or external system, establish one qualifying
-  authoritative backend. A task transcript, chat title, memory, project file,
-  or final response is not a backend.
-- For the bundled `local-sqlite` backend, resolve `${CODEX_HOME}/orchestrator/`
-  or an explicit state root and run the CLI. If neither root is available or a
+  authoritative backend. A worker/session transcript, title, memory, project
+  file, or final response is not a backend.
+- For the bundled `local-sqlite` backend, resolve one explicit state root and
+  run the CLI. If no root is available or a
   command fails, make no native side-effect call and finish **Needs user** or
   **Blocked** with the exact error.
 - Use the semantic CLI for the common path: `handoff-accept` when a Product
@@ -205,7 +219,7 @@ until the state implementation exists.
    claims, deliverables, verification, and priority. Priority is local to this
    accepted goal; do not use it to compare or discover candidate goals from a
    portfolio or queue. Keep work items separate from attempts, workers,
-   sessions, and user-visible tasks.
+   sessions, and durable host-managed worker contexts.
 2. **Pass the execute-mode state gate.** Read
    [State persistence](references/state-persistence.md). Every delegated
    execute-mode side effect requires a structured durable checkpoint backend,
@@ -213,7 +227,7 @@ until the state implementation exists.
    backend for one local coordinator when no qualifying native checkpoint
    exists. Every advanced raw checkpoint requires an explicit event JSON
    payload; an omitted payload must fail before any state transition or
-   delegated side effect. Treat task transcripts, project docs, memories,
+   delegated side effect. Treat worker/session transcripts, project docs, memories,
    worker files, and resume exports as non-authoritative observations.
 3. **Choose the topology before dispatch.** Read
    [Topology and capacity](references/topology-and-capacity.md), then select
@@ -224,37 +238,25 @@ until the state implementation exists.
    authorize a later
    coordinator-to-Writer role switch after a delegated attempt exists.
 4. **Choose the execution surface.**
-   - Keep work in the current task when it is small, tightly coupled to current
-     context, or cheaper than delegation, provided no delegated Writer already
-     owns that work item or candidate.
-   - Use current-session subagents for bounded results that should return here
-     without user-owned task history. The coordinator may choose this surface
+   - Keep work in the invoking context when it is small, tightly coupled to
+     current context, or cheaper than delegation, provided no delegated Writer
+     already owns that work item or candidate.
+   - Use ephemeral child workers for bounded results that should return here
+     without a separately durable user-owned history. The coordinator may
+     choose this surface
      autonomously when delegation is authorized, the surface is not excluded,
-     and the host proves the required capabilities for that topology. For
-     App-hosted dynamic tools, fail closed unless the current host explicitly
-     declares the exact tool topology-safe. Otherwise identify the required
-     tool-derived inputs, fetch them in the invoking coordinator, and pass
-     them as ordinary structured data under the protocol in
+     and the host proves the required capabilities for that topology. Apply
      [Tool capabilities and coordinator inputs](references/tool-capabilities-and-prefetch.md).
-     Coordinator-side input preparation does not change the selected worker
-     surface: a subagent-only worker allowlist may still use an authorized
-     coordinator tool to prefetch the worker's ordinary inputs. When the
-     coordinator topology supports the read and the worker needs only the
-     returned data, prefetch is the default: do not mark the worker lane
-     `Unavailable` merely because the source tool is not subagent-safe. Block
-     only when the worker needs live tool authority or the coordinator cannot
-     obtain safe, fresh input data. A request to make the subagent call or
-     retry an incompatible tool does not by itself make live tool authority a
-     functional requirement. Reject that execution method, then complete the
-     lane through coordinator prefetch when the requested outcome needs only
-     the returned data. Never return `Unavailable` for a topology mismatch
-     before performing this prefetch check.
-   - Use existing user-visible tasks only after resolving exact handles through
-     `codex-task-manage`; messaging them must be within the authorized
-     orchestration scope.
-   - Use `codex-task-create` only when the request explicitly authorizes new
-     user-visible tasks. Pass one complete bootstrap package per task and do
-     not retry a failed creation automatically.
+     A host-only tool requires exact topology evidence. When the worker needs
+     only returned data, prefetch minimum safe data in the coordinator without
+     changing Writer ownership. Report `Unavailable` only when live authority
+     is essential or safe, fresh input cannot be supplied.
+   - Use an existing durable worker session only after the selected host
+     adapter resolves its exact handle. Messaging it must be within the
+     authorized orchestration scope.
+   - Create a new durable worker session only when the request explicitly
+     authorizes creation. Pass one complete bootstrap package per session and
+     do not retry a failed creation automatically.
    - Choose per work item, not once for the whole goal. Prefer the cheapest
      allowed surface that preserves the required visibility, isolation,
      resumability, context boundary, and tool access.
@@ -264,9 +266,9 @@ until the state implementation exists.
      continue, create a new worker attempt on an authorized surface or report
      **Blocked**/**Needs user**. Coordinator familiarity, deadline pressure,
      convenience, and generic instructions such as "continue", "fix", or
-     "confirm" do not transfer Writer ownership to the current task.
+     "confirm" do not transfer Writer ownership to the invoking context.
    - Transfer Writer ownership to the invoking coordinator only when the user
-     explicitly names the coordinator or current task as the new Writer for
+     explicitly names the coordinator or invoking context as the new Writer for
      that work item. Before direct implementation, persist the transfer reason,
      stop or release the former Writer attempt and claim, create a new
      `current` attempt and claim, and reset any candidate-bound review decision
@@ -285,25 +287,25 @@ until the state implementation exists.
      capable worker may cost less than several weak attempts; many
      high-reasoning workers may erase any parallel speed gain.
    - Inspect the live surface capability before applying an override.
-     Subagents may accept per-spawn configuration; existing tasks may accept a
-     per-message override; a new user-visible task may require the user to name
-     the specific model before its creation tool permits an override. When an
-     adaptive override is not permitted, inherit the configured default and
-     record that the coordinator did not choose it.
+     Ephemeral workers may accept per-dispatch configuration; existing durable
+     sessions may accept a per-message override; a new durable session may
+     require the user to name the specific model before its adapter permits an
+     override. When an adaptive override is not permitted, inherit the
+     configured default and record that the coordinator did not choose it.
 6. **Checkpoint and dispatch one bounded wave.** Claim only `ready` work. Give
    each worker one
    role, allowed scope, input version, deliverable, verification, handback
    schema, stop conditions, coordinator-supplied inputs, and worker tool
    policy. Include the exact machine-readable assignment
    block from [Task contracts and state](references/task-contracts-and-state.md)
-   in every message, spawn prompt, or task bootstrap. Permit only one active
+   in every dispatch message or worker bootstrap. Permit only one active
    write claim for a work item or overlapping write/resource scope.
    Before calling the native tool, preflight the block: its literal opening
    line is `BEGIN_ASSIGNMENT_JSON`, its literal closing line is
    `END_ASSIGNMENT_JSON`, each occurs exactly once, the content is valid JSON
    with exactly eleven keys including `schema_version: 1`, values are
    consistent with the selected surface and native model arguments, and no
-   unresolved handle token remains except the permitted spawn/creation token.
+   unresolved handle token remains except the permitted adapter bootstrap token.
    Never prefix, suffix, rename, or improvise either marker. Do not dispatch an
    invalid block and rely on a corrective message.
    Before any candidate-producing mutation, pass a Writer gate: the goal policy
@@ -338,7 +340,7 @@ until the state implementation exists.
    violations, or unsupported completion claims. Accept
    `NEEDS_COORDINATOR_TOOL` only as a structured control handback naming the
    missing input and reason, never as permission for that worker to call or
-   blindly retry an App-hosted dynamic tool. The coordinator obtains the data,
+   blindly retry a host-only dynamic tool. The coordinator obtains the data,
    refreshes the input version, and resumes the exact recoverable Writer.
    If the coordinator already crossed a Writer boundary, stop further
    mutations, record a `scope_deviation`, release the invalid claim, mark the
@@ -381,10 +383,9 @@ until the state implementation exists.
 12. **Fan in through the coordinator.** Deduplicate findings, reconcile
    contradictions against evidence, validate combined output, and create
    follow-up work items rather than silently expanding a worker's scope.
-13. **Apply specialized subflows without copying them.** Use
-   `codex-task-write-review-loop` for one exact writer/reviewer pair. Keep its
-   snapshot, role, and round gates intact; its approval is one work-item gate,
-   not global completion.
+13. **Apply specialized host subflows without copying them.** A host adapter
+   may provide a fixed Writer/Reviewer loop. Keep its snapshot, role, and round
+   gates intact; its approval is one work-item gate, not global completion.
 14. **Finish from coordinator evidence only.** A worker or successful attempt
    produces a candidate. Only the coordinator may mark the goal **Complete**,
     **Blocked**, **Needs user**, or **Unavailable**.
@@ -407,37 +408,19 @@ State: Complete | Blocked | Needs user | Unavailable
 
 ## Product Handoff and Feedback
 
-- Accept a handoff only when its `handoff_id`, `requirement_id`, `revision`,
-  `payload_digest`, exact scope contract and
-  `scope_id + scope_version + contract_digest`, exact receiver, and planned
-  `goal_id` are all present. Persist the complete binding before returning an
-  acknowledgement. Until P1 adds scope-bound handoff persistence, keep the
-  version 2 execute path **Needs user** rather than returning a legacy receipt.
-- Treat an exact repeated handoff as idempotent. Reject any changed field for
-  the same handoff or goal identity without changing stored state.
-- Bind `goal-init` to the accepted handoff when the goal ID is reserved by one.
-  A direct accepted goal does not invent a Product handoff.
-- Classify technical forks as `delivery-autonomous`,
-  `delivery-human-gated`, or `product-impacting` using
-  [Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md).
-  Keep reversible, low-risk, scope-contained details in Delivery. Bind
-  human-only choices to an exact decision and input identity; generic
-  continuation is not acceptance.
-- For a Product-impacting change, freeze only affected work and return one
-  versioned `execution_impact_feedback` bound to exact feedback revision and
-  digest, accepted requirement, scope, baseline, affected work, candidate,
-  evidence, options, review, and Delivery recommendation. New evidence changes
-  the feedback revision; never overwrite an immutable revision.
-- If no authorized Product transport is available, output the immutable
-  feedback packet with the exact `$product-partner` route and leave it
-  `pending`. Do not create a user-visible task or fabricate an
-  `execution_impact_receipt`.
-- Feedback is evidence. It cannot reprioritize, revise, cancel, supersede, or
-  declare the Product outcome achieved. Route those decisions to
-  `product-partner`.
-- An accepted Product option resumes affected work only after a new exact
-  requirement handoff and receipt are reconciled. Changed scope, requirement,
-  baseline, or effect class requires a new execution lease.
+Apply
+[Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md).
+Accept only an exact, scope-bound handoff; repeated identity is idempotent and
+any changed field fails closed. Until P1 persists that complete identity, keep
+the version 2 execute path **Needs user** rather than returning a legacy
+receipt.
+
+Keep reversible scope-contained details in Delivery. Bind human-gated choices
+to exact decision/input identity. For Product impact, freeze only affected
+work and return one immutable, versioned feedback packet with exact technical
+and review evidence. Transport remains `pending` without an authorized
+adapter. Feedback never changes Product truth. Resume only after the new
+Product revision, handoff, receipt, reconciliation, and any required new lease.
 
 ## State and Recovery
 
@@ -452,7 +435,7 @@ A replacement coordinator must load the checkpoint, acquire the current lease
 epoch when the backend uses fencing, and reconcile native task state,
 artifacts, Git, reviews, CI, and other recorded external effects before sending
 new work. Persist that reconciled snapshot first. Never infer a missing task
-handle from a shared checkout, title, recency, task transcript, memory, or
+handle from a shared checkout, title, recency, worker/session transcript, memory, or
 worker-written file.
 
 When no checkpoint exists but native coordination already occurred, the
@@ -497,11 +480,10 @@ escalate instead.
 
 ## Boundaries
 
-- Use `codex-task-create` when the complete request is only to create tasks.
-- Use `codex-task-manage` for one-off lookup, status, wait, message, resume, or
-  lifecycle actions over existing tasks.
-- Use `codex-task-write-review-loop` directly when the complete topology is one
-  fixed writer/reviewer pair.
+- Route creation-only, one-off worker/session lifecycle, and fixed
+  Writer/Reviewer requests to the selected host adapter rather than entering
+  the Delivery state machine. On Codex, use
+  [Codex host adapter](references/codex-host-adapter.md).
 - Use `goal-framer` when the requested outcome is only a goal contract.
 - Use `product-partner` when the request changes product truth, business
   priority, accepted scope, acceptance signals, cancellation, or requirement

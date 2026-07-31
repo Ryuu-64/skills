@@ -61,9 +61,9 @@ Apply the declared independence level:
 
 - `author-separated`: the current coordinator may review if it did not modify
   the candidate.
-- `fresh-context`: use a new current-session subagent or another surface that
+- `fresh-context`: use a new ephemeral worker or another surface that
   does not inherit the writer's working context.
-- `distinct-task`: resolve an exact existing user-visible task, or create one
+- `distinct-task`: resolve an exact existing durable worker session, or create one
   only when creation was explicitly authorized.
 - `named-owner`: use the named reviewer or report **Needs user** if that person
   or identity is unavailable.
@@ -79,10 +79,10 @@ context, latency, and fan-in cost in the same capacity decision as every other
 work item; it is not free background parallelism.
 
 When the entire requested workflow is exactly one existing sole writer and one
-existing read-only reviewer with iterative fix/review rounds, route to
-`codex-task-write-review-loop`. That skill owns its fixed-SHA round protocol.
-This orchestrator owns only the review-gate decision, surface selection,
-capacity, integration, and global completion around that subflow.
+existing read-only reviewer with iterative fix/review rounds, use the selected
+host adapter's fixed-pair review loop when available. That adapter owns its
+round transport. Delivery owns only the review-gate decision, surface
+selection, capacity, integration, and global completion around that subflow.
 
 ## Candidate-Bound Decision
 

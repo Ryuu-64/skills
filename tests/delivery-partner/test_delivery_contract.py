@@ -122,6 +122,43 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertIn("delivery-human-gated", contract)
         self.assertIn("product-impacting", contract)
 
+    def test_product_and_delivery_cores_are_host_neutral(self) -> None:
+        product_skill = (
+            REPO_ROOT / "product-partner" / "SKILL.md"
+        ).read_text(encoding="utf-8")
+        delivery_skill = (DELIVERY_ROOT / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        adapter = (
+            DELIVERY_ROOT / "references" / "codex-host-adapter.md"
+        ).read_text(encoding="utf-8")
+        capability_contract = (
+            DELIVERY_ROOT
+            / "references"
+            / "tool-capabilities-and-prefetch.md"
+        ).read_text(encoding="utf-8")
+        state_contract = (
+            DELIVERY_ROOT / "references" / "state-persistence.md"
+        ).read_text(encoding="utf-8")
+        runner = (
+            REPO_ROOT / "evals" / "delivery-partner" / "runner.py"
+        ).read_text(encoding="utf-8")
+        gate_start = runner.index("def execution_gate_is_closed(")
+        gate_end = runner.index("\ndef grade_assertion(", gate_start)
+        gate_source = runner[gate_start:gate_end].lower()
+
+        self.assertIn("host-neutral contract design", product_skill)
+        self.assertIn("## Host-Neutral Core and Adapters", delivery_skill)
+        self.assertIn(
+            "[Codex host adapter](references/codex-host-adapter.md)",
+            delivery_skill,
+        )
+        self.assertNotIn("codex_app", capability_contract)
+        self.assertNotIn("CODEX_HOME", state_contract)
+        self.assertNotIn("codex", gate_source)
+        self.assertNotIn("navigate_to_codex_page", gate_source)
+        self.assertIn("Core code must not special-case `codex_app`", adapter)
+
     def test_p0_contract_does_not_claim_transactional_budget_support(self) -> None:
         contract = (
             DELIVERY_ROOT

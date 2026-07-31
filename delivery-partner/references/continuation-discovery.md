@@ -43,8 +43,8 @@ Before a native wait:
 4. Every `blocked` or `needs_user` gap must name evidence, a blocker, and a
    recheck trigger.
 5. Run `wait-ready` with the exact fresh `scan_id`.
-6. Wait only for the exact task or subagent already named by the covering
-   attempt.
+6. Wait only for the exact durable session or ephemeral worker already named
+   by the covering attempt.
 
 Do not wait merely because one Writer or CI job is already running. Independent
 ready work still needs coverage.

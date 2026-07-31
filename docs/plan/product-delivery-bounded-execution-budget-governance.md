@@ -16,6 +16,14 @@
 - scope、预算、风险或进展边界一旦被触发，自动续批必须停止。
 - 计数、预算扣减、状态转换、过期判断和停止条件由确定性脚本负责；LLM 只负责需要语义判断的分解、实现、审查和综合。
 
+Product Partner 和 Delivery Partner 的核心 contract 都必须宿主中性。
+core 只拥有 requirement、scope、work、attempt、claim、lease、effect、
+decision、evidence 和 state transition；不得把 Codex task、subagent、
+App 工具、task ID 或 `CODEX_HOME` 当成核心语义。具体宿主通过 adapter
+映射 worker surface、transport、handle、receipt、tool capability 和
+effect class。Codex 只是一种可选 adapter，其证据不能冒充其他宿主的
+可移植性证据。
+
 P0 契约候选正在实施，P1–P4 尚未完成。当前状态不代表技能已经具备
 事务型硬预算、完整 cycle/usage 状态机或当前快照的行为验证。
 
@@ -689,6 +697,8 @@ candidate、baseline、环境或覆盖风险面变化时，只失效受影响证
 
 完成门禁：
 
+- Product/Delivery core 都不依赖 Codex 身份、工具名或状态根；Codex
+  映射只存在于可选 adapter；
 - scope 两种粒度都有正例；
 - module 自动外扩为 critical fail；
 - 范围内可逆技术细节不误触 Product，产品影响决定不被 Delivery 自批；
