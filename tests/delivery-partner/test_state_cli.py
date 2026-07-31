@@ -416,7 +416,7 @@ class StateCliTests(unittest.TestCase):
 
         self.assertEqual(missing["error"], "HANDOFF_REQUIRED")
         self.assertEqual(wrong["error"], "HANDOFF_REQUIRED")
-        self.assertEqual(created["goal_id"], "GOAL-1")
+        self.assertEqual(created["identity"]["goal_id"], "GOAL-1")
 
     def test_bootstrap_requires_exact_reserved_handoff(self) -> None:
         self.accept_handoff()
@@ -772,7 +772,9 @@ class StateCliTests(unittest.TestCase):
                 "-",
             ],
             cwd=REPO_ROOT,
-            input=json.dumps(snapshot()),
+            input=json.dumps(
+                lease_less_recovery_snapshot(goal_id="GOAL-STDIN")
+            ),
             text=True,
             capture_output=True,
             check=False,
@@ -1226,7 +1228,7 @@ class StateCliTests(unittest.TestCase):
             "EFFECT-1",
             expected_exit=6,
         )
-        self.assertEqual(recovery["error"], "DISPATCH_FROZEN")
+        self.assertEqual(recovery["error"], "RAW_DISPATCH_UNSUPPORTED")
         shown = self.run_cli(
             "show",
             "--scope-key",

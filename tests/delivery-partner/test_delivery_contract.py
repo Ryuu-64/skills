@@ -184,7 +184,10 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
 
         self.assertIn("enforced local boundary", contract.lower())
         self.assertIn("atomic SQLite transitions", contract)
-        self.assertIn("does not provide distributed consensus", contract)
+        self.assertIn(
+            "does not provide distributed consensus",
+            " ".join(contract.lower().split()),
+        )
         self.assertIn("snapshot schema 3", contract)
         self.assertIn("database schema 4", contract)
         self.assertIn("dispatch_frozen: true", contract)

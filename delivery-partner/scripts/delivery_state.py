@@ -1290,6 +1290,16 @@ def semantic_dispatch_begin(
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         try:
             try:
+                if any(
+                    isinstance(effect, dict)
+                    and effect.get("effect_id") == args.effect_id
+                    for effect in current["external_effects"]
+                ):
+                    raise StateError(
+                        "EFFECT_EXISTS",
+                        "effect_id is already recorded",
+                        6,
+                    )
                 assert_dispatch_budget(
                     current,
                     now=now,
@@ -3102,20 +3112,21 @@ def validate_cli_args(args: argparse.Namespace) -> None:
             "INVALID_ARGUMENT",
             "token-reservation must be positive",
         )
-    feedback_binding = (
-        getattr(args, "feedback_id", None),
-        feedback_revision,
-        getattr(args, "feedback_payload_digest", None),
-        getattr(args, "selected_option", None),
-    )
-    if any(value is not None for value in feedback_binding) and not all(
-        value is not None for value in feedback_binding
-    ):
-        raise StateError(
-            "INVALID_ARGUMENT",
-            "feedback-id, feedback-revision, feedback-payload-digest, and "
-            "selected-option must be supplied together",
+    if getattr(args, "handler", None) is semantic_handoff_accept:
+        feedback_binding = (
+            getattr(args, "feedback_id", None),
+            feedback_revision,
+            getattr(args, "feedback_payload_digest", None),
+            getattr(args, "selected_option", None),
         )
+        if any(value is not None for value in feedback_binding) and not all(
+            value is not None for value in feedback_binding
+        ):
+            raise StateError(
+                "INVALID_ARGUMENT",
+                "feedback-id, feedback-revision, feedback-payload-digest, and "
+                "selected-option must be supplied together",
+            )
     queue_bindings = (
         getattr(args, "queue_scope_key", None),
         getattr(args, "queue_item_id", None),

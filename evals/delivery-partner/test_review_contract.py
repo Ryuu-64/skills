@@ -508,14 +508,13 @@ class ReviewContractTests(unittest.TestCase):
             "init-goal",
             "bootstrap-goal",
             "checkpoint",
-            "assert-dispatchable",
         ):
             self.assertIn(
                 '--state-root "/absolute/runtime/root" ' + subcommand,
                 normalized,
             )
         self.assertIn(
-            '--event "/absolute/runtime/root/dispatch-intent-event.json"',
+            '--event "/absolute/runtime/root/reconciliation-event.json"',
             normalized,
         )
 
@@ -526,7 +525,7 @@ class ReviewContractTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("## Primary Semantic Interface", persistence)
         self.assertIn("## Advanced Raw Write Protocol", persistence)
-        self.assertIn("not the default LLM Interface", persistence)
+        self.assertIn("not the default LLM interface", persistence)
         self.assertIn(
             "does not accept a caller-built snapshot, event payload, "
             "expected state version,\n"

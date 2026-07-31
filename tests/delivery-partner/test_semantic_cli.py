@@ -212,6 +212,10 @@ class SemanticStateCliTests(unittest.TestCase):
         )
 
     def test_goal_init_rechecks_handoff_inside_create_transaction(self) -> None:
+        race_lease = dict(self.execution_lease)
+        race_lease["goal_id"] = "GOAL-RACE"
+        race_lease_path = Path(self.temp_dir.name) / "race-lease.json"
+        race_lease_path.write_text(json.dumps(race_lease), encoding="utf-8")
         arguments = argparse.Namespace(
             scope_key="repo:semantic",
             goal_id="GOAL-RACE",
@@ -236,7 +240,7 @@ class SemanticStateCliTests(unittest.TestCase):
             requirement_id=self.requirement_ref["requirement_id"],
             requirement_revision=self.requirement_ref["revision"],
             requirement_payload_digest=self.requirement_ref["payload_digest"],
-            execution_lease=str(self.lease_path),
+            execution_lease=str(race_lease_path),
         )
         original_create_goal = delivery_state.create_goal
 

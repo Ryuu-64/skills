@@ -366,7 +366,25 @@ class ContinuationCliTests(unittest.TestCase):
         self.wait_ready("scan-3")
         self.handback(2)
         self.work_accept(2)
-        empty = self.scan("scan-4", "work-accepted:effect-2", [])
+        closed = self.run_cli(
+            "cycle-close",
+            "--scope-key",
+            "repo:continuation",
+            "--goal-id",
+            "GOAL-CONTINUATION",
+            "--coordinator-id",
+            "coord-a",
+            "--cycle-id",
+            "cycle-continuation",
+            "--terminal-state",
+            "progressed",
+            "--new-candidate-identity",
+            "sha256:candidate-1",
+            "--new-candidate-identity",
+            "sha256:candidate-2",
+        )
+        self.assertEqual(closed["next_action"], "continue")
+        empty = self.scan("scan-4", "cycle-closed:cycle-continuation", [])
         self.assertEqual(empty["next_action"], "goal-complete")
 
         completed = self.run_cli(
@@ -635,6 +653,10 @@ class ContinuationCliTests(unittest.TestCase):
             "sha256:empty",
             "--effect-id",
             "effect-empty",
+            "--cycle-id",
+            "cycle-continuation",
+            "--effect-class",
+            "dispatch",
             "--gap-id",
             "gap-ready",
             "--deliverable",
