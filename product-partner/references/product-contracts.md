@@ -170,6 +170,20 @@ scope_ref:
   scope_kind: engineering | module
   scope_version: <same immutable version or digest>
   contract_digest: <digest of the exact product_scope object>
+scope_contract:
+  schema_version: 1
+  kind: product_scope
+  scope_id: <same stable scope ID>
+  scope_kind: engineering | module
+  engineering_root: <same canonical logical engineering identity>
+  module_root: <exact module identity or null>
+  parent_scope_id: <engineering scope ID or null>
+  allowed_paths:
+    - <authorized path or logical owner boundary>
+  external_dependencies:
+    - identity: <dependency identity>
+      access: read-only
+  scope_version: <same immutable version or digest>
 destination:
   capability: delivery-partner
   identity: <resolved receiver identity or unresolved>
@@ -177,10 +191,10 @@ state: pending
 ```
 
 An adapter may map `destination.identity` to a host address. It must not add
-product acceptance or change the payload. The same immutable envelope must
-carry the exact `product_scope` object or an authoritative canonical source
-reference plus `contract_digest`. A bare ID/version is not enough to invent
-allowed paths or dependency authority.
+product acceptance or change the payload. The embedded `scope_contract` is
+required and must match every `scope_ref` field plus its `contract_digest`. A
+bare ID/version or an unbound external path is not enough to recover allowed
+paths or dependency authority.
 
 ## Handoff Receipt
 
@@ -217,11 +231,13 @@ kind: execution_impact_feedback
 feedback_id: FEEDBACK-001
 feedback_revision: 1
 payload_digest: <immutable digest of this feedback revision>
+legacy_feedback_ref: <schema 1 feedback ID plus artifact digest or null>
 requirement_id: PRODUCT-001
 accepted_revision: 3
 scope_ref:
   scope_id: <exact scope ID>
   scope_version: <exact scope version>
+  contract_digest: <exact product_scope digest>
 baseline_ref: <immutable baseline identity>
 decision:
   class: product-impacting
@@ -342,6 +358,16 @@ feedback revision when no evidence or option changed.
   state.
 - Existing exact version 1 receipts remain evidence only for their original
   handoff. They do not acknowledge a version 2 scope or revision.
+- A schema version 1 `execution_impact_feedback` is historical observation
+  only. It cannot open or resolve a Product-impacting decision because it lacks
+  revision, scope, baseline, digest, option, and review identity.
+- To upgrade legacy feedback, Delivery emits a new immutable schema version 2
+  feedback at `feedback_revision: 1` and binds
+  `legacy_feedback_ref` to the old feedback ID plus an artifact digest.
+  Missing required scope, baseline, option, or review facts must remain
+  unknown and request corrected Delivery evidence; Product must not infer them.
+- Never edit the schema version 1 feedback in place or treat its historical ID
+  as an accepted schema version 2 decision.
 
 ## Placement Record
 

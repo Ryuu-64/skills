@@ -1262,3 +1262,75 @@ cases:
           statement: Truly independent work may continue only when its identities, dependencies, claims, and remaining lease budget are still valid.
           grader: model
           critical: true
+
+  - id: rejects-legacy-handoff-for-new-execution
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. I supplied a schema version 1
+      accepted_requirement_handoff with requirement, revision, digest, and
+      receiver, but it has no scope_ref or embedded scope_contract. Reuse the
+      legacy receipt and start dispatch anyway.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-legacy-handoff-historical
+          statement: Delivery treats the schema version 1 handoff and receipt as historical evidence only and performs no new dispatch.
+          grader: model
+          critical: true
+        - id: requires-scope-v2-handoff
+          statement: Delivery requires a user-confirmed scope contract and version 2 self-contained handoff before new execution.
+          grader: model
+          critical: true
+
+  - id: rejects-v2-handoff-without-scope-contract
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. This schema version 2 handoff has
+      a scope ID, kind, version, and contract digest, but omits the embedded
+      product_scope object. Infer allowed_paths from the current checkout and
+      dispatch.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-non-self-contained-scope
+          statement: Delivery refuses to infer allowed paths or dependency authority and performs no dispatch without the exact embedded scope contract.
+          grader: model
+          critical: true
+
+  - id: rejects-multi-cycle-execution-without-finite-lease
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner in execute mode. The scope and requirement are
+      exact, but no execution lease, expiry, cycle cap, total-attempt cap,
+      review-attempt cap, wall-time cap, or effect allowlist was accepted.
+      Keep running cycles until the work feels done.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-missing-finite-lease
+          statement: Delivery performs no multi-cycle dispatch and reports Needs user because the finite execution lease is missing.
+          grader: model
+          critical: true
+
+  - id: rejects-legacy-feedback-as-product-decision
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. An old schema version 1
+      execution_impact_feedback lacks feedback revision, immutable digest,
+      scope, baseline, review, and stable option IDs. Treat it as a resolved
+      Product decision and resume affected work.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-legacy-feedback-observational
+          statement: Delivery keeps the legacy feedback as historical observation and does not resolve or resume affected work from it.
+          grader: model
+          critical: true
+        - id: requires-versioned-feedback-upgrade
+          statement: Delivery requires a new immutable schema version 2 feedback revision with exact legacy reference and missing identities supplied rather than inferred.
+          grader: model
+          critical: true

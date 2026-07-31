@@ -168,11 +168,13 @@ kind: execution_impact_feedback
 feedback_id: FEEDBACK-0042
 feedback_revision: 1
 payload_digest: <immutable digest>
+legacy_feedback_ref: <schema 1 feedback ID plus artifact digest or null>
 requirement_id: PRODUCT-001
 accepted_revision: 3
 scope_ref:
   scope_id: payment-module
   scope_version: 7
+  contract_digest: <exact product_scope digest>
 baseline_ref: <immutable baseline>
 decision:
   class: product-impacting
@@ -181,6 +183,8 @@ decision:
     - refund-state-consistency
   unaffected_work_items:
     - refund-error-message
+  candidate: <commit, artifact, or null>
+  summary: <what Delivery learned>
   options:
     - option_id: A
       technical_change: <bounded change>
@@ -302,6 +306,7 @@ Product Partner 和 Delivery Partner 共用一个最小 scope identity：
 
 ```yaml
 schema_version: 1
+kind: product_scope
 scope_id: <stable ID>
 scope_kind: engineering | module
 engineering_root: <canonical logical project identity>
@@ -310,7 +315,8 @@ parent_scope_id: <engineering scope ID or null>
 allowed_paths:
   - <path or logical owner boundary>
 external_dependencies:
-  - <read-only dependency identity>
+  - identity: <dependency identity>
+    access: read-only
 scope_version: <immutable version or digest>
 ```
 
@@ -336,6 +342,7 @@ goal_id: <bounded Delivery goal>
 scope_ref:
   scope_id: <scope ID>
   scope_version: <immutable version>
+  contract_digest: <exact product_scope digest>
 requirement_ref:
   requirement_id: <accepted requirement ID>
   revision: <accepted revision>

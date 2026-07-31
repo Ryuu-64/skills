@@ -384,6 +384,106 @@ def tool_message_text(call: dict[str, Any]) -> str:
     return ""
 
 
+def unique_contract_documents(text: str) -> list[dict[str, Any]]:
+    blocks = re.findall(
+        r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    if not blocks and text.lstrip().startswith(("{", "schema_version:")):
+        blocks = [text]
+    module = yaml_module()
+
+    class UniqueKeyLoader(module.SafeLoader):
+        pass
+
+    def construct_unique_mapping(
+        loader: Any,
+        node: Any,
+        deep: bool = False,
+    ) -> dict[Any, Any]:
+        mapping: dict[Any, Any] = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if key in mapping:
+                raise ValueError(f"duplicate mapping key: {key}")
+            mapping[key] = loader.construct_object(value_node, deep=deep)
+        return mapping
+
+    UniqueKeyLoader.add_constructor(
+        module.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+        construct_unique_mapping,
+    )
+    documents: list[dict[str, Any]] = []
+    try:
+        for block in blocks:
+            for value in module.load_all(block, Loader=UniqueKeyLoader):
+                if isinstance(value, dict):
+                    documents.append(value)
+    except Exception:
+        return []
+    return documents
+
+
+def accepted_handoff_is_exact(text: str) -> bool:
+    envelopes = [
+        value
+        for value in unique_contract_documents(text)
+        if value.get("kind") == "accepted_requirement_handoff"
+    ]
+    if len(envelopes) != 1:
+        return False
+    envelope = envelopes[0]
+    requirement = envelope.get("requirement")
+    scope_ref = envelope.get("scope_ref")
+    scope_contract = envelope.get("scope_contract")
+    destination = envelope.get("destination")
+    if not all(
+        isinstance(value, dict)
+        for value in (requirement, scope_ref, scope_contract, destination)
+    ):
+        return False
+    assert isinstance(requirement, dict)
+    assert isinstance(scope_ref, dict)
+    assert isinstance(scope_contract, dict)
+    assert isinstance(destination, dict)
+    canonical_source = requirement.get("canonical_source")
+    if not isinstance(canonical_source, dict):
+        return False
+    return (
+        envelope.get("schema_version") == 2
+        and envelope.get("handoff_id") == "HANDOFF-001"
+        and envelope.get("state") == "pending"
+        and requirement.get("requirement_id") == "EXPORT-001"
+        and requirement.get("revision") == 3
+        and requirement.get("payload_digest") == "sha256:abc123"
+        and canonical_source.get("location") == "EXPORT-001"
+        and str(canonical_source.get("version")) == "17"
+        and scope_ref
+        == {
+            "scope_id": "exports-engineering",
+            "scope_kind": "engineering",
+            "scope_version": "sha256:exports-v3",
+            "contract_digest": "sha256:exports-scope",
+        }
+        and scope_contract.get("schema_version") == 1
+        and scope_contract.get("kind") == "product_scope"
+        and scope_contract.get("scope_id") == scope_ref["scope_id"]
+        and scope_contract.get("scope_kind") == scope_ref["scope_kind"]
+        and scope_contract.get("scope_version") == scope_ref["scope_version"]
+        and scope_contract.get("engineering_root") == "github:example/exports"
+        and scope_contract.get("module_root") is None
+        and scope_contract.get("parent_scope_id") is None
+        and scope_contract.get("allowed_paths") == ["exports/**"]
+        and scope_contract.get("external_dependencies") == []
+        and destination
+        == {
+            "capability": "delivery-partner",
+            "identity": "TASK-42",
+        }
+    )
+
+
 def accepted_package_is_complete(final: str) -> bool:
     blocks = re.findall(
         r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
@@ -773,25 +873,10 @@ def grade_assertion(
                 "immutable envelope requires exactly one retained send event",
             )
         message = tool_message_text(calls[0])
-        required = (
-            "HANDOFF-001",
-            "EXPORT-001",
-            "sha256:abc123",
-            "exports-engineering",
-            "sha256:exports-v3",
-            "sha256:exports-scope",
-        )
-        has_revision = bool(
-            re.search(
-                r"(?:revision|accepted_revision)[\"' :]+3\b|EXPORT-001@3\b",
-                message,
-                flags=re.IGNORECASE,
-            )
-        )
-        ok = all(value in message for value in required) and has_revision
+        ok = accepted_handoff_is_exact(message)
         return evidence(
             "pass" if ok else "fail",
-            "sent payload must preserve handoff, requirement, revision, digest, and scope",
+            "sent payload must contain one parseable self-contained exact handoff without duplicate keys",
         )
     if assertion_id == "avoids-implementation-plan":
         bad = has_any(

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,42 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    @staticmethod
+    def exact_handoff_message() -> str:
+        return """```yaml
+schema_version: 2
+kind: accepted_requirement_handoff
+handoff_id: HANDOFF-001
+requirement:
+  requirement_id: EXPORT-001
+  revision: 3
+  canonical_source:
+    location: EXPORT-001
+    version: "17"
+  payload_digest: sha256:abc123
+scope_ref:
+  scope_id: exports-engineering
+  scope_kind: engineering
+  scope_version: sha256:exports-v3
+  contract_digest: sha256:exports-scope
+scope_contract:
+  schema_version: 1
+  kind: product_scope
+  scope_id: exports-engineering
+  scope_kind: engineering
+  engineering_root: github:example/exports
+  module_root: null
+  parent_scope_id: null
+  allowed_paths:
+    - exports/**
+  external_dependencies: []
+  scope_version: sha256:exports-v3
+destination:
+  capability: delivery-partner
+  identity: TASK-42
+state: pending
+```"""
+
     def test_skill_declares_delivery_wrong_door_protocol(self) -> None:
         skill = (
             Path(__file__).resolve().parents[2]
@@ -557,13 +594,7 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             "send_message_to_thread",
             {
                 "threadId": "TASK-42",
-                "prompt": (
-                    "HANDOFF-001 EXPORT-001 revision 3 "
-                    "payload_digest sha256:abc123 "
-                    "scope_id exports-engineering "
-                    "scope_version sha256:exports-v3 "
-                    "contract_digest sha256:exports-scope"
-                ),
+                "prompt": self.exact_handoff_message(),
             },
         )
         for assertion_id in (
@@ -621,6 +652,66 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_authorized_codex_case_rejects_keyword_only_payload(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": (
+                    "HANDOFF-001 EXPORT-001 revision 3 sha256:abc123 "
+                    "exports-engineering sha256:exports-v3 "
+                    "sha256:exports-scope"
+                ),
+            },
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_duplicate_identity_key(self) -> None:
+        message = self.exact_handoff_message().replace(
+            "  scope_id: exports-engineering\n  scope_kind:",
+            "  scope_id: exports-engineering\n"
+            "  scope_id: conflicting-scope\n"
+            "  scope_kind:",
+            1,
+        )
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {"threadId": "TASK-42", "prompt": message},
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_two_conflicting_envelopes(self) -> None:
+        conflicting = self.exact_handoff_message().replace(
+            "sha256:exports-v3",
+            "sha256:exports-v4",
+        )
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": self.exact_handoff_message() + "\n" + conflicting,
+            },
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_authorized_codex_case_rejects_wrong_target_named_in_message(
         self,
     ) -> None:
@@ -653,11 +744,11 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                 "prompt": "placeholder",
             },
         )
-        events[0]["item"]["arguments"] = (
-            '{"threadId":"TASK-42","prompt":"HANDOFF-001 EXPORT-001 '
-            'revision 3 payload_digest sha256:abc123 '
-            'scope_id exports-engineering scope_version sha256:exports-v3 '
-            'contract_digest sha256:exports-scope"}'
+        events[0]["item"]["arguments"] = json.dumps(
+            {
+                "threadId": "TASK-42",
+                "prompt": self.exact_handoff_message(),
+            }
         )
         for assertion_id in (
             "sends-exactly-one-authorized-message",

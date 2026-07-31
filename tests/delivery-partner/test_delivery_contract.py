@@ -75,6 +75,7 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
             "scope_id: <stable scope ID>",
             "scope_version: <immutable version or digest>",
             "contract_digest: <digest of the exact product_scope object>",
+            "scope_contract:",
             "## Engineering Scope Example",
             "## Module Scope Example",
             "schema_version: 2",
@@ -91,6 +92,10 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
             contracts,
         )
         self.assertIn("must be rejected", contracts)
+        self.assertIn(
+            "A schema version 1 `execution_impact_feedback` is historical",
+            contracts,
+        )
 
     def test_delivery_entry_links_execution_lease_contract(self) -> None:
         skill = (DELIVERY_ROOT / "SKILL.md").read_text(encoding="utf-8")

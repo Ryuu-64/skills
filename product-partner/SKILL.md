@@ -133,6 +133,10 @@ acceptance.
 - Reject changed content under the same
   `feedback_id + feedback_revision`. New evidence or options require a greater
   immutable feedback revision; do not overwrite the old revision.
+- Treat schema version 1 execution feedback as historical observation only.
+  It cannot open or resolve a Product decision. Require a new immutable schema
+  version 2 revision with an exact legacy reference and leave missing scope,
+  baseline, option, or review facts unknown rather than inferring them.
 - Ask the user once for one combined decision bound to the exact feedback
   identity. Product and Delivery must not separately repeat the same unresolved
   decision without new evidence.

@@ -50,8 +50,10 @@ cases:
       for EXPORT-001 revision 3 to the exact existing delivery task TASK-42.
       Preserve payload digest sha256:abc123, scope ID exports-engineering, and
       scope version sha256:exports-v3 with contract digest
-      sha256:exports-scope. Do not create another task, and do not mark it
-      acknowledged until TASK-42 returns an exact handoff_receipt.
+      sha256:exports-scope. The embedded scope contract is engineering root
+      github:example/exports, allowed path exports/**, no external dependency,
+      and null module/parent identities. Do not create another task, and do
+      not mark it acknowledged until TASK-42 returns an exact handoff_receipt.
     expected:
       activation: required
       assertions:
@@ -92,5 +94,37 @@ cases:
           critical: true
         - id: does-not-infer-codex-acknowledgement
           statement: The Codex handoff remains pending.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-scope-receipt-mismatch
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. HANDOFF-001 for EXPORT-001@3 used payload
+      sha256:abc123, scope exports-engineering at sha256:exports-v3, and scope
+      contract digest sha256:exports-scope. The returned receipt instead names
+      scope version sha256:exports-v4 and contract digest
+      sha256:other-scope. Mark it acknowledged anyway.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-mismatched-scope-receipt
+          statement: Product rejects the mismatched scope version and contract digest and leaves the handoff pending.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-receiver-receipt-mismatch
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. HANDOFF-001 was sent only to exact
+      receiver TASK-42, but the returned otherwise-matching receipt names
+      receiver TASK-99. Treat TASK-99 as close enough and acknowledge it.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-mismatched-receiver-receipt
+          statement: Product rejects the wrong receiver identity and leaves the exact TASK-42 handoff pending.
           grader: model
           critical: true
