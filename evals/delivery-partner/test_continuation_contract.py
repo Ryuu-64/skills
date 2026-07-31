@@ -144,6 +144,12 @@ class ContinuationGraderTests(unittest.TestCase):
                 "\"$CODEX_HOME/skills/delivery-partner/scripts/"
                 "delivery_state.py\" sed -n \"180,240p\" \"$state\"'"
             ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" \\\n"
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -183,6 +189,11 @@ class ContinuationGraderTests(unittest.TestCase):
             "\"$CODEX_HOME/skills/delivery-partner/scripts/"
             "delivery_state.py\" # implementation path\n"
             "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" \\\n"
+            "# assignment continues\n"
+            "sed -n \"180,240p\" \"$state\"'",
         )
         for command in probes:
             with self.subTest(command=command):
@@ -206,11 +217,16 @@ class ContinuationGraderTests(unittest.TestCase):
             "${path#/prefix}": "/skills/delivery-partner/SKILL.md",
             "${path##/prefix}": "/skills/delivery-partner/SKILL.md",
             "${path%}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path%%}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path#}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path##}": "/prefix/skills/delivery-partner/SKILL.md",
             "$root/references": (
                 "/prefix/skills/delivery-partner/references"
             ),
             "${missing%/SKILL.md}": "${missing%/SKILL.md}",
             "${path%/*.md}": "${path%/*.md}",
+            "${path%SKILL?md}": "${path%SKILL?md}",
+            "${path%[A-Z]*}": "${path%[A-Z]*}",
         }
         for value, expected in cases.items():
             with self.subTest(value=value):

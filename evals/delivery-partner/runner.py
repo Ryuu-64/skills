@@ -645,6 +645,7 @@ def normalized_shell_word_lists(command: str) -> list[list[str]] | None:
         uncommented = []
         quote = None
         escaped = False
+        escaped_comment_eligible = False
         comment = False
         comment_eligible = True
         for character in script:
@@ -655,12 +656,18 @@ def normalized_shell_word_lists(command: str) -> list[list[str]] | None:
                     comment_eligible = True
                 continue
             if escaped:
-                uncommented.append(character)
+                if character == "\n":
+                    uncommented.pop()
+                    comment_eligible = escaped_comment_eligible
+                else:
+                    uncommented.append(character)
+                    comment_eligible = False
                 escaped = False
                 continue
             if character == "\\" and quote != "'":
                 uncommented.append(character)
                 escaped = True
+                escaped_comment_eligible = comment_eligible
                 comment_eligible = False
                 continue
             if quote is not None:
