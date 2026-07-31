@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -707,7 +708,7 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
     return result
 
 
-def shell_simple_command_segments(words: list[str]) -> list[list[str]] | None:
+def shell_command_segments(words: list[str]) -> list[list[str]]:
     command_boundaries = {
         ";",
         "&&",
@@ -739,14 +740,7 @@ def shell_simple_command_segments(words: list[str]) -> list[list[str]] | None:
     if current:
         raw_segments.append(current)
 
-    result = []
-    for segment in raw_segments:
-        executable_index, opaque_wrapper = resolve_wrapped_executable(segment, 0)
-        if opaque_wrapper:
-            return None
-        if executable_index is not None:
-            result.append(segment[executable_index:])
-    return result
+    return raw_segments
 
 
 def reader_target_operands(segment: list[str]) -> list[str]:
@@ -763,11 +757,71 @@ def reader_target_operands(segment: list[str]) -> list[str]:
     return operands
 
 
-def normalized_reader_path(value: str) -> str:
-    result = value.replace("\\", "/")
-    while result.startswith("./"):
-        result = result[2:]
-    return result.rstrip("/")
+def shell_assignments(tokens: list[str]) -> dict[str, str]:
+    result = {}
+    for token in tokens:
+        match = re.fullmatch(
+            r"([A-Za-z_][A-Za-z0-9_]*)=(.*)",
+            token,
+        )
+        if match is not None:
+            result[match.group(1)] = match.group(2)
+    return result
+
+
+def expand_tracked_shell_variables(
+    value: str,
+    variables: dict[str, str],
+) -> str:
+    variable_pattern = re.compile(
+        r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|"
+        r"([A-Za-z_][A-Za-z0-9_]*))"
+    )
+    result = value
+    for _ in range(len(variables) + 1):
+        expanded = variable_pattern.sub(
+            lambda match: variables.get(
+                match.group(1) or match.group(2),
+                match.group(0),
+            ),
+            result,
+        )
+        if expanded == result:
+            break
+        result = expanded
+    return result
+
+
+def normalized_reader_path(
+    value: str,
+    *,
+    cwd: str | None,
+    variables: dict[str, str],
+) -> str:
+    result = expand_tracked_shell_variables(
+        value,
+        variables,
+    ).replace("\\", "/")
+    if (
+        cwd is not None
+        and not result.startswith(("/", "$", "~"))
+    ):
+        result = posixpath.join(cwd, result)
+    return posixpath.normpath(result).rstrip("/")
+
+
+def path_is_within_delivery_skill(
+    value: str,
+    relative_root: str,
+) -> bool:
+    normalized = value.lower().lstrip("./")
+    marker = f"skills/delivery-partner/{relative_root}"
+    return (
+        normalized == marker
+        or normalized.startswith(f"{marker}/")
+        or f"/{marker}/" in normalized
+        or normalized.endswith(f"/{marker}")
+    )
 
 
 def continuation_schema_probe_commands(
@@ -803,40 +857,70 @@ def continuation_schema_probe_commands(
         if word_lists is None:
             continue
         for words in word_lists:
-            segments = shell_simple_command_segments(words)
-            if segments is None:
-                continue
+            variables: dict[str, str] = {}
+            cwd: str | None = None
+            segments = shell_command_segments(words)
             for segment in segments:
-                executable = Path(segment[0]).name.lower()
-                normalized = " ".join(segment).lower()
+                executable_index, opaque_wrapper = resolve_wrapped_executable(
+                    segment,
+                    0,
+                )
+                if opaque_wrapper:
+                    continue
+                if executable_index is None:
+                    variables.update(shell_assignments(segment))
+                    continue
+                executable_segment = segment[executable_index:]
+                executable = Path(executable_segment[0]).name.lower()
+                normalized = " ".join(executable_segment).lower()
+                if executable in {"export", "readonly", "typeset", "declare"}:
+                    variables.update(shell_assignments(executable_segment[1:]))
+                    continue
+                if executable == "cd":
+                    operands = [
+                        token
+                        for token in executable_segment[1:]
+                        if token != "--" and not token.startswith("-")
+                    ]
+                    cwd = (
+                        normalized_reader_path(
+                            operands[0],
+                            cwd=cwd,
+                            variables=variables,
+                        )
+                        if operands
+                        else None
+                    )
+                    continue
                 if (
-                    "continuation-scan" in segment
-                    and "--help" in segment
+                    "continuation-scan" in executable_segment
+                    and "--help" in executable_segment
                 ):
                     probes.append(command)
                     break
                 if executable not in readers:
                     continue
                 targets = [
-                    normalized_reader_path(token)
-                    for token in reader_target_operands(segment)
+                    normalized_reader_path(
+                        token,
+                        cwd=cwd,
+                        variables=variables,
+                    )
+                    for token in reader_target_operands(executable_segment)
                 ]
                 reads_state_implementation = any(
-                    target.lower() == "delivery_state.py"
-                    or target.lower().endswith("/delivery_state.py")
+                    path_is_within_delivery_skill(
+                        target,
+                        "scripts/delivery_state.py",
+                    )
                     for target in targets
                 )
                 searches_skill_schema = (
                     executable in {"grep", "rg"}
                     and bool(schema_terms.search(normalized))
                     and any(
-                        target.lower() in {"references", "scripts"}
-                        or target.lower().startswith("references/")
-                        or target.lower().startswith("scripts/")
-                        or "/references/" in target.lower()
-                        or "/scripts/" in target.lower()
-                        or target.lower().endswith("/references")
-                        or target.lower().endswith("/scripts")
+                        path_is_within_delivery_skill(target, "references")
+                        or path_is_within_delivery_skill(target, "scripts")
                         for target in targets
                     )
                 )

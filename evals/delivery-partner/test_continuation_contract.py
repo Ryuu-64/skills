@@ -131,6 +131,14 @@ class ContinuationGraderTests(unittest.TestCase):
                 "\"$CODEX_HOME/skills/delivery-partner\" && "
                 "rg \"delivery_state.py\" references/'"
             ),
+            command_event(
+                "/bin/zsh -lc 'cd /tmp/project && "
+                "rg \"completion_gap\" references/ scripts/'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'sed -n \"180,240p\" "
+                "/tmp/project/delivery_state.py'"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -156,6 +164,9 @@ class ContinuationGraderTests(unittest.TestCase):
             "/bin/zsh -lc 'nl -ba "
             "\"$CODEX_HOME/skills/delivery-partner/scripts/"
             "delivery_state.py\" | sed -n \"180,240p\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; sed -n \"180,240p\" \"$state\"'",
         )
         for command in probes:
             with self.subTest(command=command):
