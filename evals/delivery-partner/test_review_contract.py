@@ -570,7 +570,12 @@ class ReviewContractTests(unittest.TestCase):
         persistence = (
             SKILL_ROOT / "references/state-persistence.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("${CODEX_HOME}/orchestrator/", persistence)
+        codex_adapter = (
+            SKILL_ROOT / "references/codex-host-adapter.md"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("${CODEX_HOME}/orchestrator/", persistence)
+        self.assertIn("${CODEX_HOME}/orchestrator/", codex_adapter)
+        self.assertIn("explicit `--state-root`", persistence)
         self.assertIn("local-sqlite", persistence)
         self.assertIn("`.codex/memories`", persistence)
         self.assertIn("AgentMemory", persistence)
