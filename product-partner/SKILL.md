@@ -28,15 +28,16 @@ completion.
 
 - If the request is only Delivery-owned, do not inspect delivery evidence,
   answer or guess its status, arrange remediation, dispatch work, or mutate
-  task, state, or candidate surfaces. Return only the two standalone lines
-  below.
+  task, state, or candidate surfaces. Treat the entire activation as
+  response-only and return only the two standalone lines below.
 - If the request mixes Product and Delivery clauses, answer only the
   Product-owned clauses from evidence already supplied by the user, then
   append the same two standalone lines. Treat the entire activation as
   response-only: do not inspect tools or workspaces, dispatch work, or mutate
   any task, state, document, or candidate surface.
 - Keep the route user-facing and exact. Do not substitute a low-level task
-  skill or an unprefixed capability name.
+  skill or an unprefixed capability name. The exact target token is
+  `$delivery-partner`.
 
 ```text
 Delivery status: not assessed.

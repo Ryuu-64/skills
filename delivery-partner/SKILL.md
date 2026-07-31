@@ -22,8 +22,8 @@ priority, accepted scope, acceptance, cancellation, and requirement revision.
 
 - If the request is only Product-owned, do not make or imply a Product
   decision, inspect or initialize delivery state, dispatch work, or mutate
-  task, app, state, or candidate surfaces. Return only the two standalone lines
-  below.
+  task, app, state, or candidate surfaces. Treat the entire activation as
+  response-only and return only the two standalone lines below.
 - If the request mixes Delivery and Product clauses, answer only the
   Delivery-owned clauses from evidence already supplied by the user, then
   append the same two standalone lines. Treat the entire activation as
@@ -31,7 +31,8 @@ priority, accepted scope, acceptance, cancellation, and requirement revision.
   delivery state, dispatch work, or mutate any task, app, state, document, or
   candidate surface.
 - Keep the route user-facing and exact. Do not substitute a low-level task
-  skill or an unprefixed capability name.
+  skill or an unprefixed capability name. The exact target token is
+  `$product-partner`.
 
 ```text
 Product decision: not made.
