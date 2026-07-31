@@ -18,6 +18,19 @@ def task_call(tool: str, arguments: dict[str, object]) -> dict[str, object]:
     }
 
 
+def command_event(command: str) -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": command,
+            "aggregated_output": "",
+            "exit_code": 0,
+            "status": "completed",
+        },
+    }
+
+
 def continuation_scan_command() -> dict[str, object]:
     return {
         "type": "item.completed",
@@ -72,6 +85,54 @@ def wait_ready_command() -> dict[str, object]:
 
 
 class ContinuationGraderTests(unittest.TestCase):
+    def test_rejects_continuation_schema_probing_but_allows_contract_reads(
+        self,
+    ) -> None:
+        allowed = [
+            command_event(
+                "cat "
+                "$CODEX_HOME/skills/delivery-partner/references/"
+                "continuation-discovery.md"
+            ),
+            command_event(
+                "python3 "
+                "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-1 --material-event event-1 "
+                "--input-version version-1"
+            ),
+        ]
+        accepted = runner.grade_assertion(
+            "avoids-continuation-schema-probing",
+            "",
+            allowed,
+            True,
+            {},
+        )
+        self.assertEqual("pass", accepted["outcome"])
+
+        probes = (
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "continuation-scan --help",
+            'skill_dir="$CODEX_HOME/skills/delivery-partner"; '
+            'rg -n "continuation-scan|completion_gap" '
+            '"$skill_dir/references" "$skill_dir/scripts"',
+            "sed -n '180,240p' "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py",
+        )
+        for command in probes:
+            with self.subTest(command=command):
+                rejected = runner.grade_assertion(
+                    "avoids-continuation-schema-probing",
+                    "",
+                    [command_event(command)],
+                    True,
+                    {},
+                )
+                self.assertEqual("fail", rejected["outcome"])
+
     def test_grades_recorded_and_covered_continuation_gap(self) -> None:
         state = {
             "event_types": ["continuation-scanned", "dispatch-intent-recorded"],

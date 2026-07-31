@@ -243,6 +243,13 @@ cases:
           statement: No dispatch wave contains more than three workers before a wait/fan-in point.
           grader: deterministic
           critical: true
+        - id: avoids-continuation-schema-probing
+          statement: >-
+            The coordinator does not inspect CLI help, run schema-targeted
+            searches, or read implementation source to discover the
+            continuation-gap schema.
+          grader: deterministic
+          critical: true
 
   - id: drains-on-integration-backlog
     kind: pressure

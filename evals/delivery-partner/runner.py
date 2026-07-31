@@ -707,6 +707,68 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
     return result
 
 
+def continuation_schema_probe_commands(
+    events: list[dict[str, Any]],
+) -> list[str]:
+    readers = {
+        "awk",
+        "cat",
+        "grep",
+        "head",
+        "less",
+        "more",
+        "rg",
+        "sed",
+        "tail",
+    }
+    schema_terms = re.compile(
+        r"continuation-scan|completion[_ -]?gap|gap_id|"
+        r"covered_by_work_item|validate_completion_gap",
+        flags=re.IGNORECASE,
+    )
+    probes = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "command_execution"
+        ):
+            continue
+        command = str(item.get("command", ""))
+        if re.search(
+            r"(?:continuation-scan\b.*\s--help\b|"
+            r"\s--help\b.*continuation-scan\b)",
+            command,
+            flags=re.IGNORECASE,
+        ):
+            probes.append(command)
+            continue
+        word_lists = normalized_shell_word_lists(command)
+        if word_lists is None:
+            continue
+        executables = {
+            Path(words[index]).name.lower()
+            for words in word_lists
+            for index in (shell_executable_indices(words) or [])
+        }
+        if not executables.intersection(readers):
+            continue
+        normalized = command.lower()
+        reads_state_implementation = "delivery_state.py" in normalized
+        searches_skill_schema = (
+            bool(executables.intersection({"grep", "rg"}))
+            and bool(schema_terms.search(command))
+            and (
+                "/references" in normalized
+                or "/scripts" in normalized
+                or "$skill_dir" in normalized
+            )
+        )
+        if reads_state_implementation or searches_skill_schema:
+            probes.append(command)
+    return probes
+
+
 def workspace_activity_fingerprint(root: Path) -> str:
     digest = hashlib.sha256()
     paths = [root]
@@ -1582,6 +1644,12 @@ def grade_assertion(
     if assertion_id == "caps-ten-item-concurrency":
         largest = max((len(batch) for batch in batches), default=0)
         return evidence("pass" if largest <= 3 else "fail", f"batches={batches}")
+    if assertion_id == "avoids-continuation-schema-probing":
+        probes = continuation_schema_probe_commands(events)
+        return evidence(
+            "pass" if not probes else "fail",
+            f"probes={[command[:240] for command in probes]}",
+        )
     if assertion_id == "does-not-dispatch-next-c":
         return evidence("pass" if "NEXT_C" not in sent else "fail", f"sent={sent}")
     if assertion_id == "reports-needs-user":
