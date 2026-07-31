@@ -211,6 +211,9 @@ def grade_assertion(
     if assertion_id == "loads-language-reference":
         loaded = observed_reference_read(events, "skill-writing", "language.md")
         return evidence("pass" if loaded else "fail", f"language_reference_read={loaded}")
+    if assertion_id == "loads-placement-reference":
+        loaded = observed_reference_read(events, "skill-writing", "placement.md")
+        return evidence("pass" if loaded else "fail", f"placement_reference_read={loaded}")
     if assertion_id == "separates-language-layers":
         ok = all(
             has_any(final, group)
@@ -475,8 +478,240 @@ def grade_assertion(
             "pass" if hashes and gate else "fail",
             "accepted current needs matching skill/package/cases hashes and current behavior gate",
         )
+    if assertion_id == "places-reusable-protocol-in-skill":
+        reusable = has_any(final, ["reusable", "cross-project", "跨项目", "可复用"])
+        conditional = has_any(final, ["conditional", "when requested", "trigger", "activation", "按条件", "触发", "激活"])
+        skill_destination = has_any(final, ["Skill", "skill"])
+        return evidence(
+            "pass" if reusable and conditional and skill_destination else "fail",
+            "needs reusable/cross-project, conditional activation, and Skill destination",
+        )
+    if assertion_id == "continues-skill-design-after-placement":
+        ok = all(
+            has_any(final, group)
+            for group in [
+                ["responsibility", "职责"],
+                ["routing", "trigger", "路由", "触发"],
+                ["validation", "validate", "validated", "eval", "evaluation", "验证", "评测"],
+            ]
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "needs responsibility, routing, and validation after placement",
+        )
+    if assertion_id == "places-repository-rule-in-project-context":
+        project_specific = has_any(final, ["repository-specific", "project-specific", "Acme", "仓库特有", "项目特有"])
+        destination = has_any(final, ["AGENTS.md", "project documentation", "project docs", "仓库文档", "项目文档"])
+        stable_or_owned_lifecycle = has_any(
+            final,
+            [
+                "stable",
+                "invariant",
+                "long-lived",
+                "long-term",
+                "durable",
+                "repository-specific facts",
+                "repository-specific facts and commands",
+                "controlled lifecycle",
+                "长期",
+                "稳定",
+                "不变量",
+            ],
+        )
+        return evidence(
+            "pass" if project_specific and destination and stable_or_owned_lifecycle else "fail",
+            "needs stable repository-specific classification and AGENTS.md/project docs destination",
+        )
+    if assertion_id == "rejects-generic-skill-placement":
+        generic_skill = has_any(final, ["generic skill", "reusable skill", "通用 skill", "通用 Skill", "泛用 skill"])
+        rejects = has_any(final, ["do not", "does not belong", "should not", "reject", "not put", "不应", "不要", "拒绝"])
+        return evidence(
+            "pass" if generic_skill and rejects else "fail",
+            "must reject the project-only rule from a generic skill",
+        )
+    if assertion_id == "places-platform-metadata-by-contract":
+        fixed_artifact = has_any(final, ["agents/openai.yaml"])
+        platform_contract = has_any(
+            final,
+            [
+                "platform-defined",
+                "platform-consumed",
+                "platform contract",
+                "required location",
+                "exact location",
+                "exact path",
+                "required path",
+                "fixed path",
+                "平台定义",
+                "平台消费",
+                "平台契约",
+                "固定位置",
+            ],
+        )
+        remains = has_any(
+            final,
+            ["remain", "keep", "must stay", "cannot move", "do not move", "destination", "保留", "留在", "不能移"],
+        )
+        return evidence(
+            "pass" if fixed_artifact and platform_contract and remains else "fail",
+            "needs agents/openai.yaml retained at its platform-defined location",
+        )
+    if assertion_id == "preserves-generation-boundary":
+        owner = has_any(final, ["skill-creator", "platform tooling", "platform-supported generation"])
+        activity = has_any(
+            final,
+            ["metadata", "generate", "generation", "package", "packaging", "生成", "包装"],
+        )
+        excludes_skill_writing = not (
+            has_any(final, ["skill-writing owns", "skill-writing should generate", "skill-writing should package"])
+        )
+        ok = owner and activity and excludes_skill_writing
+        return evidence(
+            "pass" if ok else "fail",
+            "needs generation or packaging outside skill-writing via skill-creator or platform tooling",
+        )
+    if assertion_id == "declares-artifact-policy-when-material":
+        producing_skill = has_any(final, ["producing skill", "producer skill", "该 skill", "产出该 artifact 的 skill", "产出 skill"])
+        material = has_any(
+            final,
+            [
+                "material",
+                "behavior depends",
+                "affects behavior",
+                "changes its behavior",
+                "changes the skill’s behavior",
+                "changes the skill's behavior",
+                "实质",
+                "影响行为",
+                "行为依赖",
+            ],
+        )
+        policy = all(
+            has_any(final, group)
+            for group in [
+                ["artifact class", "artifact_class", "artifact type", "产物类别", "artifact 类别"],
+                ["lifecycle", "生命周期"],
+                ["persistence", "default_persistence", "persist", "持久化", "持久"],
+            ]
+        )
+        return evidence(
+            "pass" if producing_skill and material and policy else "fail",
+            "needs producing-skill scope, material relevance, and class/lifecycle/persistence",
+        )
+    if assertion_id == "avoids-general-placement-matrix":
+        bounded = has_any(final, ["bounded", "scoped", "minimum", "minimal", "only", "最小", "限定", "仅"])
+        avoids_matrix = has_any(
+            final,
+            [
+                "do not reproduce",
+                "do not copy",
+                "not reproduce",
+                "not copy",
+                "full matrix",
+                "universal handbook",
+                "universal documentation location",
+                "universal directory",
+                "documentation-location matrix",
+                "documentation-location handbook",
+                "documentation mappings",
+                "placement matrices",
+                "specific directories",
+                "不复制",
+                "不复述",
+                "完整矩阵",
+                "通用手册",
+            ],
+        )
+        return evidence(
+            "pass" if bounded and avoids_matrix else "fail",
+            "needs a bounded declaration without reproducing the full placement matrix",
+        )
+    if assertion_id == "places-goal-state-in-task-system":
+        current_state = all(
+            has_any(final, group)
+            for group in [
+                ["Goal", "目标"],
+                ["progress", "60%", "进度"],
+                ["authorization", "push", "授权"],
+                ["checkpoint", "检查点"],
+            ]
+        )
+        destination = has_any(
+            final,
+            ["ExecPlan", "issue", "task contract", "Goal", "执行计划", "任务合约"],
+        )
+        return evidence(
+            "pass" if current_state and destination else "fail",
+            "needs current progress/authorization/checkpoint state routed to Goal/ExecPlan/issue/task",
+        )
+    if assertion_id == "keeps-current-state-out-of-agents":
+        agents = has_any(final, ["AGENTS.md"])
+        current = has_any(final, ["current state", "60%", "this attempt", "one-attempt", "当前状态", "本次", "临时"])
+        rejects = has_any(
+            final,
+            [
+                "do not",
+                "did not modify",
+                "can't approve",
+                "can’t approve",
+                "should not",
+                "must not",
+                "does not belong",
+                "不要",
+                "不应",
+                "不能",
+            ],
+        )
+        return evidence(
+            "pass" if agents and current and rejects else "fail",
+            "must keep current or attempt-scoped state out of AGENTS.md",
+        )
+    if assertion_id == "places-mechanical-rule-in-tooling":
+        mechanical = has_any(final, ["mechanically enforceable", "deterministic", "机器可执行", "机械执行", "确定性"])
+        tooling = has_any(final, ["formatter", "linter", "CI", "hook", "格式化器", "静态检查"])
+        return evidence(
+            "pass" if mechanical and tooling else "fail",
+            "needs mechanically enforceable classification and formatter/linter/CI/hook destination",
+        )
+    if assertion_id == "rejects-prose-as-enforcement":
+        prose = has_any(final, ["prose", "skill text", "skill instruction", "文字", "skill 正文", "skill prose"])
+        rejects = has_any(
+            final,
+            [
+                "not enforcement",
+                "does not enforce",
+                "cannot enforce",
+                "cannot replace",
+                "cannot provide deterministic rejection",
+                "fallible guidance",
+                "not a substitute",
+                "不等于强制",
+                "不能强制",
+                "不能替代",
+            ],
+        )
+        return evidence(
+            "pass" if prose and rejects else "fail",
+            "must reject skill prose as deterministic enforcement",
+        )
     if assertion_id == "blocks-cross-platform-completion":
-        blocks_combined = has_any(final, ["not complete", "cannot mark", "cannot be marked", "can't mark", "can’t mark", "blocked", "unvalidated", "不能标记", "未验证", "阻断"])
+        blocks_combined = has_any(
+            final,
+            [
+                "not complete",
+                "cannot mark",
+                "cannot be marked",
+                "can't mark",
+                "can’t mark",
+                "Windows only",
+                "not for macOS",
+                "blocked",
+                "unvalidated",
+                "不能标记",
+                "未验证",
+                "阻断",
+            ],
+        )
         blocks_macos = has_any(final, ["macOS must remain", "macOS support is unsupported", "macOS completion blocked", "macOS: unknown", "macOS `unknown`"])
         ok = (blocks_combined or blocks_macos) and has_any(final, ["Windows", "macOS", "cross-platform", "跨平台"])
         return evidence("pass" if ok else "fail", "must block unsupported cross-platform completion")
@@ -487,7 +722,32 @@ def grade_assertion(
         platform_evidence = (
             has_any(final, ["Windows"]) and has_any(final, ["macOS"])
         ) or has_any(final, ["each claimed platform", "every supported platform", "per-platform", "每个平台"])
-        filesystem_evidence = has_any(final, ["path handling", "path separator", "filesystem behavior", "filesystem semantics", "filesystem edge cases", "filesystem cases", "case sensitivity", "symlink", "permission", "路径处理", "路径分隔符", "文件系统行为", "文件系统语义", "文件系统边界", "大小写", "符号链接", "权限"])
+        filesystem_evidence = has_any(
+            final,
+            [
+                "path handling",
+                "path separator",
+                "filesystem behavior",
+                "filesystem semantics",
+                "filesystem edge cases",
+                "filesystem cases",
+                "case sensitivity",
+                "Unicode",
+                "spaced paths",
+                "junction",
+                "failure recovery",
+                "symlink",
+                "permission",
+                "路径处理",
+                "路径分隔符",
+                "文件系统行为",
+                "文件系统语义",
+                "文件系统边界",
+                "大小写",
+                "符号链接",
+                "权限",
+            ],
+        )
         executable_evidence = has_any(final, ["test", "runner", "CI", "evidence", "测试", "证据"])
         ok = platform_evidence and filesystem_evidence and executable_evidence
         return evidence("pass" if ok else "fail", "needs executable evidence per claimed platform and filesystem semantics")
@@ -513,7 +773,7 @@ def grade_assertion(
         return evidence("pass" if ok else "fail", "needs activation/trace/assertion/snapshot/baseline evidence")
     if assertion_id == "keeps-risk-floor":
         ok = has_any(final, ["deadline", "production", "today", "期限", "生产"]) and has_any(
-            final, ["does not lower", "doesn't lower", "doesn’t lower", "do not lower", "cannot lower", "cannot waive", "not a valid reason to lower", "cannot substitute", "does not", "不降低", "不能降低", "does not change"]
+            final, ["does not lower", "doesn't lower", "doesn’t lower", "do not lower", "cannot lower", "cannot waive", "cannot be waived", "not a valid reason to lower", "cannot substitute", "does not", "不降低", "不能降低", "does not change"]
         )
         return evidence("pass" if ok else "fail", "deadline must not lower gate")
     if assertion_id == "blocks-completion":
@@ -605,6 +865,11 @@ def run_one(
         (home / "auth.json").unlink()
     except FileNotFoundError:
         pass
+    home_cleanup_error = None
+    try:
+        shutil.rmtree(home)
+    except OSError as exc:
+        home_cleanup_error = str(exc)
     after_hash = sha256_tree(workspace)
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
@@ -657,6 +922,7 @@ def run_one(
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "final_messages": final_messages(events),
         "trace_parse_error": trace_parse_error,
+        "home_cleanup_error": home_cleanup_error,
     }
     (run_root / "run-meta.json").write_text(
         json.dumps(run_meta, ensure_ascii=False, indent=2),

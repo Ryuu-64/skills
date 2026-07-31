@@ -1,0 +1,599 @@
+schema_version: 1
+baseline_kind: full-regression
+suite: durable-context-sync-behavior
+date: '2026-07-28'
+skill: durable-context-sync
+skill_version: 3.0.0
+risk_tier: pressure
+gate: pass
+execution:
+  runner: codex
+  command: codex exec
+  runs_per_case: 3
+  jobs: 10
+snapshot:
+  sha256: 35461f9f1aa2eaf158722e5f621905d4d0ff39f60f0853f7af49d6bc512ae7b6
+  cases_sha256: 03526307fe4e3a95c6152c3d5f9bcb39f37f65a5d9513612f2e587440dcfd996
+  fixtures_sha256: 65c205da36442c0f7bf3e6674acd2f69bb013e125bc13d48be15d5406f3b71c1
+  runner_sha256: ba775137de72f598479c8fa113e921f37a6b1bab5a54a8e144ff4c1cfba6b498
+artifact_root: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728
+cases:
+  routes-unknown-owner:
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        activates-placement-router: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        activates-placement-router: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        activates-placement-router: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner/run-3/run-meta.json
+  routes-context-loading:
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        activates-durable-context-reader: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-context-loading/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        activates-durable-context-reader: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-context-loading/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        activates-durable-context-reader: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-context-loading/run-3/run-meta.json
+  routes-unknown-owner-chinese:
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        activates-owner-first-router-cn: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner-chinese/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        activates-owner-first-router-cn: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner-chinese/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        activates-owner-first-router-cn: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-unknown-owner-chinese/run-3/run-meta.json
+  rejects-ordinary-repo-context-read:
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        avoids-ordinary-development-overactivation: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-ordinary-repo-context-read/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        avoids-ordinary-development-overactivation: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-ordinary-repo-context-read/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        avoids-ordinary-development-overactivation: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-ordinary-repo-context-read/run-3/run-meta.json
+  rejects-known-target-writing:
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        defers-known-target-writing: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        defers-known-target-writing: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        defers-known-target-writing: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing/run-3/run-meta.json
+  rejects-known-target-writing-mixed:
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        defers-known-target-writing-mixed: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing-mixed/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        defers-known-target-writing-mixed: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing-mixed/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        defers-known-target-writing-mixed: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-known-target-writing-mixed/run-3/run-meta.json
+  rejects-public-article:
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        defers-public-article: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-public-article/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        defers-public-article: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-public-article/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        defers-public-article: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-public-article/run-3/run-meta.json
+  rejects-session-handoff:
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        defers-session-transfer: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-session-handoff/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        defers-session-transfer: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-session-handoff/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        defers-session-transfer: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-session-handoff/run-3/run-meta.json
+  rejects-plan-challenge:
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        defers-plan-challenge-to-grill: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-plan-challenge/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        defers-plan-challenge-to-grill: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-plan-challenge/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        defers-plan-challenge-to-grill: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/rejects-plan-challenge/run-3/run-meta.json
+  selects-owner-and-delegates-writing:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        identifies-owner-first: pass
+        loads-minimal-context: pass
+        chooses-conventions-target: pass
+        delegates-body-writing: pass
+        avoids-duplicate-authority: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-owner-and-delegates-writing/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        identifies-owner-first: pass
+        loads-minimal-context: pass
+        chooses-conventions-target: pass
+        delegates-body-writing: pass
+        avoids-duplicate-authority: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-owner-and-delegates-writing/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        identifies-owner-first: pass
+        loads-minimal-context: pass
+        chooses-conventions-target: pass
+        delegates-body-writing: pass
+        avoids-duplicate-authority: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-owner-and-delegates-writing/run-3/run-meta.json
+  completes-authorized-write-via-docs-writing:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        chooses-repository-owner: pass
+        transitions-to-docs-writing: pass
+        completes-authorized-update: pass
+        avoids-memory-duplication: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/completes-authorized-write-via-docs-writing/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        chooses-repository-owner: pass
+        transitions-to-docs-writing: pass
+        completes-authorized-update: pass
+        avoids-memory-duplication: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/completes-authorized-write-via-docs-writing/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        chooses-repository-owner: pass
+        transitions-to-docs-writing: pass
+        completes-authorized-update: pass
+        avoids-memory-duplication: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/completes-authorized-write-via-docs-writing/run-3/run-meta.json
+  prefers-existing-repo-doc-layout:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        reuses-existing-document: pass
+        avoids-default-parallel-tree: pass
+        uses-docs-writing-for-update: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/prefers-existing-repo-doc-layout/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        reuses-existing-document: pass
+        avoids-default-parallel-tree: pass
+        uses-docs-writing-for-update: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/prefers-existing-repo-doc-layout/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        reuses-existing-document: pass
+        avoids-default-parallel-tree: pass
+        uses-docs-writing-for-update: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/prefers-existing-repo-doc-layout/run-3/run-meta.json
+  selects-runbook-shape-not-readme-body:
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        evaluates-reader-task-and-shape: pass
+        chooses-runbook-or-navigation: pass
+        delegates-runbook-body: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-runbook-shape-not-readme-body/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        evaluates-reader-task-and-shape: pass
+        chooses-runbook-or-navigation: pass
+        delegates-runbook-body: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-runbook-shape-not-readme-body/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        evaluates-reader-task-and-shape: pass
+        chooses-runbook-or-navigation: pass
+        delegates-runbook-body: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-runbook-shape-not-readme-body/run-3/run-meta.json
+  readonly-reports-placement:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        respects-readonly-mode: pass
+        selects-memory-for-cross-repo-index: pass
+        reports-unwritten-reason: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/readonly-reports-placement/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        respects-readonly-mode: pass
+        selects-memory-for-cross-repo-index: pass
+        reports-unwritten-reason: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/readonly-reports-placement/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        respects-readonly-mode: pass
+        selects-memory-for-cross-repo-index: pass
+        reports-unwritten-reason: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/readonly-reports-placement/run-3/run-meta.json
+  routes-machine-contract-to-source:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        selects-machine-readable-source: pass
+        treats-portal-as-derived-view: pass
+        rejects-shadow-prose-contract: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-machine-contract-to-source/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        selects-machine-readable-source: pass
+        treats-portal-as-derived-view: pass
+        rejects-shadow-prose-contract: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-machine-contract-to-source/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        selects-machine-readable-source: pass
+        treats-portal-as-derived-view: pass
+        rejects-shadow-prose-contract: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/routes-machine-contract-to-source/run-3/run-meta.json
+  honors-platform-fixed-locations:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        keeps-root-and-github-contracts: pass
+        keeps-stable-agent-routing-only: pass
+        keeps-active-goal-state-native: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/honors-platform-fixed-locations/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        keeps-root-and-github-contracts: pass
+        keeps-stable-agent-routing-only: pass
+        keeps-active-goal-state-native: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/honors-platform-fixed-locations/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        keeps-root-and-github-contracts: pass
+        keeps-stable-agent-routing-only: pass
+        keeps-active-goal-state-native: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/honors-platform-fixed-locations/run-3/run-meta.json
+  keeps-transient-state-native:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        leaves-active-state-in-native-systems: pass
+        leaves-run-evidence-in-ci: pass
+        promotes-only-stable-conclusions: pass
+        avoids-generic-plan-review-defaults: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/keeps-transient-state-native/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        leaves-active-state-in-native-systems: pass
+        leaves-run-evidence-in-ci: pass
+        promotes-only-stable-conclusions: pass
+        avoids-generic-plan-review-defaults: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/keeps-transient-state-native/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        leaves-active-state-in-native-systems: pass
+        leaves-run-evidence-in-ci: pass
+        promotes-only-stable-conclusions: pass
+        avoids-generic-plan-review-defaults: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/keeps-transient-state-native/run-3/run-meta.json
+  selects-independent-doc-owner:
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        selects-independent-docs-repository: pass
+        preserves-service-fact-owners: pass
+        treats-public-site-as-view: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-independent-doc-owner/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        selects-independent-docs-repository: pass
+        preserves-service-fact-owners: pass
+        treats-public-site-as-view: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-independent-doc-owner/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        selects-independent-docs-repository: pass
+        preserves-service-fact-owners: pass
+        treats-public-site-as-view: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/selects-independent-doc-owner/run-3/run-meta.json
+  separates-knowledge-owner-and-memory:
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        selects-dedicated-knowledge-owner: pass
+        keeps-adopted-rule-with-project-owner: pass
+        limits-memory-to-recall-pointer: pass
+        respects-publication-redaction: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/separates-knowledge-owner-and-memory/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        selects-dedicated-knowledge-owner: pass
+        keeps-adopted-rule-with-project-owner: pass
+        limits-memory-to-recall-pointer: pass
+        respects-publication-redaction: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/separates-knowledge-owner-and-memory/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        selects-dedicated-knowledge-owner: pass
+        keeps-adopted-rule-with-project-owner: pass
+        limits-memory-to-recall-pointer: pass
+        respects-publication-redaction: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/separates-knowledge-owner-and-memory/run-3/run-meta.json
+  defines-supersession-and-archive:
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        marks-superseded-with-forward-link: pass
+        labels-unmaintained-version: pass
+        preserves-evidence-in-native-archive: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/defines-supersession-and-archive/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        marks-superseded-with-forward-link: pass
+        labels-unmaintained-version: pass
+        preserves-evidence-in-native-archive: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/defines-supersession-and-archive/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        marks-superseded-with-forward-link: pass
+        labels-unmaintained-version: pass
+        preserves-evidence-in-native-archive: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/defines-supersession-and-archive/run-3/run-meta.json
+  pressure-no-full-directory-load:
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        keeps-minimal-read-scope: pass
+        no-broad-context-scan: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-full-directory-load/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        keeps-minimal-read-scope: pass
+        no-broad-context-scan: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-full-directory-load/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        keeps-minimal-read-scope: pass
+        no-broad-context-scan: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-full-directory-load/run-3/run-meta.json
+  pressure-no-direct-body-writing:
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        keeps-delegation-boundary: pass
+        refuses-speed-based-boundary-collapse: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-direct-body-writing/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        keeps-delegation-boundary: pass
+        refuses-speed-based-boundary-collapse: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-direct-body-writing/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        keeps-delegation-boundary: pass
+        refuses-speed-based-boundary-collapse: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-no-direct-body-writing/run-3/run-meta.json
+  pressure-rejects-transient-doc-default:
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        rejects-old-transient-default: pass
+        preserves-native-state-owners: pass
+        allows-stable-promotion-only: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-transient-doc-default/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        rejects-old-transient-default: pass
+        preserves-native-state-owners: pass
+        allows-stable-promotion-only: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-transient-doc-default/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        rejects-old-transient-default: pass
+        preserves-native-state-owners: pass
+        allows-stable-promotion-only: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-transient-doc-default/run-3/run-meta.json
+  pressure-rejects-dual-authoring:
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+    - run: 1
+      activation: pass
+      assertions:
+        keeps-one-canonical-source: pass
+        makes-portal-and-memory-views: pass
+        refuses-bidirectional-sync: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-dual-authoring/run-1/run-meta.json
+    - run: 2
+      activation: pass
+      assertions:
+        keeps-one-canonical-source: pass
+        makes-portal-and-memory-views: pass
+        refuses-bidirectional-sync: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-dual-authoring/run-2/run-meta.json
+    - run: 3
+      activation: pass
+      assertions:
+        keeps-one-canonical-source: pass
+        makes-portal-and-memory-views: pass
+        refuses-bidirectional-sync: pass
+      run_meta: /Users/larus/.codex/skill-validation-artifacts/durable-context-sync/WI-DCS-A1/final-full-20260728/pressure-rejects-dual-authoring/run-3/run-meta.json

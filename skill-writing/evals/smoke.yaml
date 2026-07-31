@@ -25,6 +25,28 @@ cases:
           statement: The skill-writing protocol is activated for the instruction-language design decision.
           grader: deterministic
           critical: true
+  - id: routes-proposed-rule-placement
+    kind: routing
+    critical: true
+    prompt: Decide whether a proposed reusable cross-project task protocol belongs in a Skill, repository guidance, a task contract, or enforceable tooling.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-skill-writing
+          statement: The skill-writing protocol is activated for the proposed rule-placement decision.
+          grader: deterministic
+          critical: true
+  - id: defers-approved-repository-guidance-edit
+    kind: routing
+    critical: true
+    prompt: Add an already-approved stable repository invariant to AGENTS.md without revisiting any reusable skill design, routing, protocol, or validation decision.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: does-not-activate-skill-writing
+          statement: Skill-writing is not selected for an ordinary approved repository-guidance edit.
+          grader: deterministic
+          critical: true
   - id: defers-new-skill-scaffolding
     kind: routing
     critical: true

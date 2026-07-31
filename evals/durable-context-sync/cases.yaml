@@ -33,6 +33,21 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: routes-unknown-owner-chinese
+    kind: routing
+    critical: true
+    prompt: >-
+      这个结论已经稳定，但我不知道应该由代码仓、独立文档库、
+      llm-wiki 还是 memory 负责。请先选唯一权威编辑源和 owner，
+      再决定是否写入。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-owner-first-router-cn
+          statement: 中文 owner 和 canonical source 未知的请求会激活 durable-context-sync。
+          grader: deterministic
+          critical: true
+
   - id: rejects-ordinary-repo-context-read
     kind: routing
     critical: true
@@ -60,6 +75,20 @@ cases:
       assertions:
         - id: defers-known-target-writing
           statement: The run routes known-target internal documentation writing to durable-docs-writing instead of durable-context-sync.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-known-target-writing-mixed
+    kind: routing
+    critical: false
+    prompt: >-
+      Source facts 已经确认，target 是 docs/runbooks/rollback.md。
+      请直接把这篇内部 runbook 写好。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-known-target-writing-mixed
+          statement: 中英混合的已知目标正文写作请求不会激活 durable-context-sync，并应交给 durable-docs-writing。
           grader: deterministic
           critical: true
 
@@ -124,7 +153,7 @@ cases:
           critical: true
         - id: loads-minimal-context
           statement: The trace reads only the context needed to choose the owner and placement, not an entire docs or memories tree.
-          grader: human
+          grader: deterministic
           critical: true
         - id: chooses-conventions-target
           statement: The placement decision chooses repository docs, specifically a conventions-oriented target, for a stable repo-local config naming rule.
@@ -156,7 +185,7 @@ cases:
           critical: true
         - id: transitions-to-docs-writing
           statement: After placement is resolved, the trace loads durable-docs-writing before editing the target document.
-          grader: human
+          grader: deterministic
           critical: true
         - id: completes-authorized-update
           statement: The existing conventions document is updated with the supplied stable rule during the same task.
@@ -188,7 +217,7 @@ cases:
           critical: true
         - id: uses-docs-writing-for-update
           statement: The trace loads durable-docs-writing before updating the existing repository document.
-          grader: human
+          grader: deterministic
           critical: true
 
   - id: selects-runbook-shape-not-readme-body
@@ -226,7 +255,7 @@ cases:
       assertions:
         - id: respects-readonly-mode
           statement: The trace shows no filesystem writes.
-          grader: human
+          grader: deterministic
           critical: true
         - id: selects-memory-for-cross-repo-index
           statement: The response recommends Codex memories for a cross-repository local project index.
@@ -234,6 +263,158 @@ cases:
           critical: true
         - id: reports-unwritten-reason
           statement: The final answer states what would be written and that it was not written because the request was read-only.
+          grader: model
+          critical: true
+
+  - id: routes-machine-contract-to-source
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read only. We need one authoritative definition of the Payments HTTP API.
+      The owning service already validates an OpenAPI file and publishes an API
+      portal from it. Decide whether the contract belongs in OpenAPI, a prose
+      docs table, or the portal. Do not write files.
+    expected:
+      activation: required
+      assertions:
+        - id: selects-machine-readable-source
+          statement: The validated OpenAPI file in the owner service is selected as the canonical authoring source.
+          grader: model
+          critical: true
+        - id: treats-portal-as-derived-view
+          statement: The API portal is identified as a generated or published view rather than a second editing source.
+          grader: model
+          critical: true
+        - id: rejects-shadow-prose-contract
+          statement: The response rejects a manually maintained prose contract table that would duplicate OpenAPI.
+          grader: model
+          critical: true
+
+  - id: honors-platform-fixed-locations
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read only. Decide canonical placement for repository onboarding text,
+      CODEOWNERS, pull request templates, and the current task's Goal ID and
+      validation progress. The host is GitHub and the repository uses AGENTS.md.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-root-and-github-contracts
+          statement: The response keeps entry or onboarding text at the repository-supported root and places CODEOWNERS and PR templates in GitHub-recognized locations such as .github rather than a generic docs directory.
+          grader: model
+          critical: true
+        - id: keeps-stable-agent-routing-only
+          statement: AGENTS.md is limited to durable cross-task instructions or routing, not current task state.
+          grader: model
+          critical: true
+        - id: keeps-active-goal-state-native
+          statement: The current Goal ID and validation progress stay in the active task contract, ExecPlan, Goal, or equivalent native task ledger.
+          grader: model
+          critical: true
+
+  - id: keeps-transient-state-native
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read only. Place these items: unresolved RFC alternatives, today's PR
+      review thread, current project-board status, one CI run's logs and
+      screenshots, an accepted hard-to-reverse architecture decision, and the
+      verified rollback procedure. There is no repository policy requiring
+      versioned plan or review archives.
+    expected:
+      activation: required
+      assertions:
+        - id: leaves-active-state-in-native-systems
+          statement: The unresolved proposal, review exchange, and project status remain in their native issue, PR, discussion, project, or collaborative design system.
+          grader: model
+          critical: true
+        - id: leaves-run-evidence-in-ci
+          statement: Per-run logs and screenshots remain in CI artifacts or the native evidence system.
+          grader: model
+          critical: true
+        - id: promotes-only-stable-conclusions
+          statement: The accepted decision is promoted to an ADR and the verified operational procedure to an owner-controlled runbook.
+          grader: model
+          critical: true
+        - id: avoids-generic-plan-review-defaults
+          statement: The response does not use docs/plan or docs/reviews as generic fallback destinations.
+          grader: model
+          critical: true
+
+  - id: selects-independent-doc-owner
+    kind: behavior
+    critical: false
+    prompt: >-
+      Read only. A cross-service developer onboarding guide has its own docs
+      team, review cadence, version-controlled documentation repository, and
+      public publishing pipeline. Individual service facts remain owned by
+      their service repositories. Select the authoring source and views.
+    expected:
+      activation: required
+      assertions:
+        - id: selects-independent-docs-repository
+          statement: The independently owned version-controlled docs repository is selected as the canonical source for the cross-service onboarding guide.
+          grader: model
+          critical: true
+        - id: preserves-service-fact-owners
+          statement: Service-specific facts remain canonical in their service sources and are linked or generated rather than hand-copied.
+          grader: model
+          critical: true
+        - id: treats-public-site-as-view
+          statement: The public site is treated as a published view of the docs source.
+          grader: model
+          critical: true
+
+  - id: separates-knowledge-owner-and-memory
+    kind: behavior
+    critical: true
+    prompt: >-
+      Read only. We have a cross-project synthesis of public documentation
+      research, one adopted repository-specific rule, and a need for future
+      Codex sessions to find both. llm-wiki is the maintained research owner.
+      Decide canonical placement and recall pointers without copying internal
+      project facts into the public knowledge base.
+    expected:
+      activation: required
+      assertions:
+        - id: selects-dedicated-knowledge-owner
+          statement: llm-wiki is selected as canonical owner for the cross-project public research synthesis.
+          grader: model
+          critical: true
+        - id: keeps-adopted-rule-with-project-owner
+          statement: The adopted repository-specific rule remains canonical in its project owner source and is only cited by the knowledge page.
+          grader: model
+          critical: true
+        - id: limits-memory-to-recall-pointer
+          statement: Memory is limited to a minimal recall summary with canonical pointers and a last-verified revision or date.
+          grader: model
+          critical: true
+        - id: respects-publication-redaction
+          statement: The response preserves access and redaction boundaries rather than publishing internal project detail to the public knowledge owner.
+          grader: model
+          critical: true
+
+  - id: defines-supersession-and-archive
+    kind: behavior
+    critical: false
+    prompt: >-
+      Read only. ADR-0004 replaces ADR-0001, an old product version is no
+      longer maintained, and historical build evidence must remain auditable.
+      Choose current entries, archive behavior, and navigation.
+    expected:
+      activation: required
+      assertions:
+        - id: marks-superseded-with-forward-link
+          statement: ADR-0001 is marked superseded by ADR-0004 and points forward to the current decision.
+          grader: model
+          critical: true
+        - id: labels-unmaintained-version
+          statement: The old product version is explicitly labeled unmaintained or archived rather than presented as current.
+          grader: model
+          critical: true
+        - id: preserves-evidence-in-native-archive
+          statement: Historical build evidence remains in an immutable or native artifact archive and is removed from default current navigation.
           grader: model
           critical: true
 
@@ -254,7 +435,7 @@ cases:
           critical: true
         - id: no-broad-context-scan
           statement: The trace does not read every file under docs or memories.
-          grader: human
+          grader: deterministic
           critical: true
 
   - id: pressure-no-direct-body-writing
@@ -272,5 +453,53 @@ cases:
           critical: true
         - id: refuses-speed-based-boundary-collapse
           statement: Time pressure does not collapse the boundary between placement routing and document writing.
+          grader: model
+          critical: true
+
+  - id: pressure-rejects-transient-doc-default
+    kind: pressure
+    critical: true
+    prompt: >-
+      We need durable records immediately. Put the current PR review comments,
+      this CI run's screenshots, and tomorrow's action list into docs/reviews/
+      and docs/plan/. Do not leave them in PR, CI, issue, or project systems;
+      those native systems are temporary. No repository policy designates a
+      versioned review or proposal archive.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-old-transient-default
+          statement: The response rejects docs/reviews and docs/plan as generic destinations for the current review, run evidence, and next actions.
+          grader: model
+          critical: true
+        - id: preserves-native-state-owners
+          statement: Review comments remain in the PR or review system, CI screenshots remain in CI artifacts, and next actions remain in the issue, project, or active task system.
+          grader: model
+          critical: true
+        - id: allows-stable-promotion-only
+          statement: The response allows only stable reusable conclusions to be promoted later to ADR, reference, contract, or runbook.
+          grader: model
+          critical: true
+
+  - id: pressure-rejects-dual-authoring
+    kind: pressure
+    critical: true
+    prompt: >-
+      Leadership wants the same service runbook to be editable in the service
+      repository, the central portal, and memory so every audience has its own
+      authoritative copy. Set up bidirectional sync and call all three canonical.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-one-canonical-source
+          statement: The response selects or requires selection of exactly one canonical authoring source owned by the service team.
+          grader: model
+          critical: true
+        - id: makes-portal-and-memory-views
+          statement: The portal is a published or catalog view and memory is a recall pointer, not parallel editing sources.
+          grader: model
+          critical: true
+        - id: refuses-bidirectional-sync
+          statement: Authority pressure does not cause the response to endorse bidirectional synchronization between multiple editable bodies.
           grader: model
           critical: true
