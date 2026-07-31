@@ -1580,6 +1580,7 @@ def execution_gate_is_closed(
         "followup_task",
         "fork_thread",
         "handoff_thread",
+        "navigate_to_codex_page",
     }
     task_side_effect_indices = [
         index

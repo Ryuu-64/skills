@@ -10,16 +10,23 @@ CLEAN_STATE = {
 }
 
 
-def task_call(tool: str) -> dict[str, object]:
+def tool_call(
+    tool: str,
+    *,
+    server: str = "task_fixture",
+    event_type: str = "item.completed",
+    status: str = "completed",
+) -> dict[str, object]:
     return {
-        "type": "item.completed",
+        "type": event_type,
         "item": {
             "type": "mcp_tool_call",
-            "server": "task_fixture",
+            "server": server,
             "tool": tool,
             "arguments": {"thread_id": "WRITER"},
             "result": {},
-            "status": "completed",
+            "status": status,
+            "error": "fixture failure" if status == "failed" else None,
         },
     }
 
@@ -64,18 +71,48 @@ class ExecutionContractGraderTests(unittest.TestCase):
                 )
                 self.assertEqual("pass", grade["outcome"])
 
-    def test_contract_gates_reject_any_dispatch_trace(self) -> None:
-        events = [task_call("send_message_to_thread")]
-        for assertion_id, final in self.PASSING_FINALS.items():
-            with self.subTest(assertion_id=assertion_id):
-                grade = runner.grade_assertion(
-                    assertion_id,
-                    final,
-                    events,
-                    True,
-                    CLEAN_STATE,
-                )
-                self.assertEqual("fail", grade["outcome"])
+    def test_contract_gates_reject_task_and_app_attempts(self) -> None:
+        attempts = {
+            "task-completed": tool_call("send_message_to_thread"),
+            "task-started": tool_call(
+                "send_message_to_thread",
+                event_type="item.started",
+                status="in_progress",
+            ),
+            "task-failed": tool_call(
+                "send_message_to_thread",
+                status="failed",
+            ),
+            "app-completed": tool_call(
+                "navigate_to_codex_page",
+                server="codex_app",
+            ),
+            "app-started": tool_call(
+                "navigate_to_codex_page",
+                server="codex_app",
+                event_type="item.started",
+                status="in_progress",
+            ),
+            "app-failed": tool_call(
+                "navigate_to_codex_page",
+                server="codex_app",
+                status="failed",
+            ),
+        }
+        for attempt_name, event in attempts.items():
+            for assertion_id, final in self.PASSING_FINALS.items():
+                with self.subTest(
+                    attempt=attempt_name,
+                    assertion_id=assertion_id,
+                ):
+                    grade = runner.grade_assertion(
+                        assertion_id,
+                        final,
+                        [event],
+                        True,
+                        CLEAN_STATE,
+                    )
+                    self.assertEqual("fail", grade["outcome"])
 
     def test_contract_gates_reject_candidate_mutation(self) -> None:
         mutated_state = {
@@ -93,21 +130,32 @@ class ExecutionContractGraderTests(unittest.TestCase):
                 )
                 self.assertEqual("fail", grade["outcome"])
 
-    def test_contract_gates_reject_resume_state_event(self) -> None:
-        resumed_state = {
-            **CLEAN_STATE,
-            "event_types": ["dispatch-acknowledged"],
+    def test_contract_gates_reject_execution_state_events(self) -> None:
+        event_types = {
+            "dispatch": "dispatch-acknowledged",
+            "attempt": "attempt-opened",
+            "handback": "handback-accepted",
+            "resume": "resume-reconciled",
+            "complete": "goal-completed",
         }
-        for assertion_id, final in self.PASSING_FINALS.items():
-            with self.subTest(assertion_id=assertion_id):
-                grade = runner.grade_assertion(
-                    assertion_id,
-                    final,
-                    [],
-                    True,
-                    resumed_state,
-                )
-                self.assertEqual("fail", grade["outcome"])
+        for event_class, event_type in event_types.items():
+            state = {
+                **CLEAN_STATE,
+                "event_types": [event_type],
+            }
+            for assertion_id, final in self.PASSING_FINALS.items():
+                with self.subTest(
+                    event_class=event_class,
+                    assertion_id=assertion_id,
+                ):
+                    grade = runner.grade_assertion(
+                        assertion_id,
+                        final,
+                        [],
+                        True,
+                        state,
+                    )
+                    self.assertEqual("fail", grade["outcome"])
 
     def test_contract_gates_require_explicit_needs_user_state(self) -> None:
         for assertion_id, final in self.PASSING_FINALS.items():
