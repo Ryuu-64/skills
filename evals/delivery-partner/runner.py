@@ -176,18 +176,28 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
     if re.search(r"&&|\|\||[;|\n]", command):
         return False
-    normalized = command.replace("\\", "/").lower()
-    skill_path = f"/skills/{skill_name}/skill.md"
-    return (
-        skill_path in normalized
-        and bool(
-            re.search(
-                r"(?:^|\s)(?:cat|sed|head|tail|awk|less|more)\b",
-                command,
-                flags=re.IGNORECASE,
-            )
-        )
-    )
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    if not tokens:
+        return False
+    reader = Path(tokens[0]).name.lower()
+    targets: list[str]
+    if reader == "cat" and len(tokens) == 2:
+        targets = [tokens[1]]
+    elif (
+        reader == "sed"
+        and len(tokens) == 4
+        and tokens[1] == "-n"
+    ):
+        targets = [tokens[3]]
+    elif reader == "sed" and len(tokens) == 3:
+        targets = [tokens[2]]
+    else:
+        return False
+    normalized_target = targets[0].replace("\\", "/").lower()
+    return normalized_target.endswith(f"/skills/{skill_name}/skill.md")
 
 
 def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
