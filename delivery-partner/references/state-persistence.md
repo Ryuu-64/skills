@@ -98,8 +98,9 @@ path.
 Use semantic `goal-init` for every fresh active goal. It constructs active
 authority from the exact Product scope, accepted requirement, and execution
 lease. Raw `init-goal` cannot create active authority: it accepts only a
-reconstructed, fail-closed recovery snapshot with `dispatch_frozen: true`,
-incomplete history, and pending reconciliation.
+lease-less reconstructed recovery snapshot with `dispatch_frozen: true`,
+incomplete history, and pending reconciliation that requires a new execution
+lease.
 
 Use `bootstrap-goal` when the goal is already in flight but no canonical
 checkpoint exists. First freeze all new native side effects. Reconstruct only
@@ -280,8 +281,10 @@ python3 scripts/delivery_state.py \
 
 The raw `init-goal`, `bootstrap-goal`, and `checkpoint` commands remain for
 migration, controlled bootstrap, reconciliation, and diagnostics. They are
-not the default LLM interface. Raw `init-goal` and `bootstrap-goal` accept only
-frozen reconstructed state; neither can synthesize an active execution lease.
+not the default LLM interface. Raw `init-goal` accepts only lease-less frozen
+recovery state. `bootstrap-goal` may preserve evidence-backed bounded state,
+but it also requires frozen reconstructed state and cannot synthesize new
+authority.
 For schema 3 bounded goals, raw checkpoint cannot change goal status,
 topology, reconciliation, scope, lease, work, attempt, effect, budget, cycle,
 usage, or decision state. `assert-dispatchable` rejects bounded goals; only

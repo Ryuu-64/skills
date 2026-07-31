@@ -148,6 +148,26 @@ def bootstrap_snapshot(**overrides: object) -> dict[str, object]:
     return value
 
 
+def lease_less_recovery_snapshot(**overrides: object) -> dict[str, object]:
+    value = bootstrap_snapshot(
+        scope_contract=None,
+        accepted_requirement_ref=None,
+        execution_lease=None,
+        pending_reconciliation=[
+            {
+                "reconciliation_id": "RECON-1",
+                "reason": "pre-persistence coordinator activity",
+            },
+            {
+                "reconciliation_id": "RECON-LEASE",
+                "reason": "execution-lease-required",
+            },
+        ],
+    )
+    value.update(overrides)
+    return value
+
+
 class StateCliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory(prefix="orchestrator state ")
@@ -872,28 +892,46 @@ class StateCliTests(unittest.TestCase):
                     )
                     database = self.state_root / "state.sqlite3"
                     connection = sqlite3.connect(str(database))
-                    if version == 2:
-                        connection.executescript(
-                            """
-                            ALTER TABLE delivery_handoffs
-                                RENAME TO delivery_handoffs_v4;
-                            CREATE TABLE delivery_handoffs (
-                                scope_key TEXT NOT NULL,
-                                handoff_id TEXT NOT NULL,
-                                state_version INTEGER NOT NULL,
-                                requirement_id TEXT NOT NULL,
-                                revision INTEGER NOT NULL,
-                                payload_digest TEXT NOT NULL,
-                                goal_id TEXT NOT NULL,
-                                receiver_id TEXT NOT NULL,
-                                receipt_id TEXT NOT NULL,
-                                received_at TEXT NOT NULL,
-                                PRIMARY KEY (scope_key, handoff_id),
-                                UNIQUE (scope_key, goal_id)
-                            );
-                            DROP TABLE delivery_handoffs_v4;
-                            """
-                        )
+                    connection.executescript(
+                        """
+                        ALTER TABLE delivery_handoffs
+                            RENAME TO delivery_handoffs_v4;
+                        CREATE TABLE delivery_handoffs (
+                            scope_key TEXT NOT NULL,
+                            handoff_id TEXT NOT NULL,
+                            state_version INTEGER NOT NULL,
+                            requirement_id TEXT NOT NULL,
+                            revision INTEGER NOT NULL,
+                            payload_digest TEXT NOT NULL,
+                            goal_id TEXT NOT NULL,
+                            receiver_id TEXT NOT NULL,
+                            receipt_id TEXT NOT NULL,
+                            received_at TEXT NOT NULL,
+                            PRIMARY KEY (scope_key, handoff_id),
+                            UNIQUE (scope_key, goal_id)
+                        );
+                        DROP TABLE delivery_handoffs_v4;
+                        """
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO delivery_handoffs(
+                            scope_key, handoff_id, state_version,
+                            requirement_id, revision, payload_digest,
+                            goal_id, receiver_id, receipt_id, received_at
+                        ) VALUES(?, ?, 1, ?, 1, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            f"repo:v{version}",
+                            f"HANDOFF-V{version}",
+                            f"REQ-V{version}",
+                            f"sha256:v{version}",
+                            f"RESERVED-V{version}",
+                            "delivery-old",
+                            f"RECEIPT-V{version}",
+                            "2026-07-31T00:00:00Z",
+                        ),
+                    )
                     connection.execute(
                         "UPDATE metadata SET value = ? "
                         "WHERE key = 'schema_version'",
@@ -921,6 +959,15 @@ class StateCliTests(unittest.TestCase):
                             "PRAGMA table_info(delivery_handoffs)"
                         )
                     }
+                    preserved = connection.execute(
+                        """
+                        SELECT requirement_id, goal_id, receiver_id,
+                               feedback_id, scope_contract_digest
+                        FROM delivery_handoffs
+                        WHERE scope_key = ? AND handoff_id = ?
+                        """,
+                        (f"repo:v{version}", f"HANDOFF-V{version}"),
+                    ).fetchone()
                     connection.close()
                     self.assertEqual(migrated_version, "4")
                     self.assertTrue(
@@ -931,6 +978,16 @@ class StateCliTests(unittest.TestCase):
                             "selected_option",
                             "scope_contract_digest",
                         }.issubset(columns)
+                    )
+                    self.assertEqual(
+                        preserved,
+                        (
+                            f"REQ-V{version}",
+                            f"RESERVED-V{version}",
+                            "delivery-old",
+                            None,
+                            None,
+                        ),
                     )
         finally:
             self.state_root = original_root
@@ -1018,7 +1075,7 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(active["error"], "SEMANTIC_GOAL_INIT_REQUIRED")
 
         recovery_path = self.write_snapshot(
-            bootstrap_snapshot(),
+            lease_less_recovery_snapshot(),
             "frozen-recovery.json",
         )
         recovered = self.run_cli(
