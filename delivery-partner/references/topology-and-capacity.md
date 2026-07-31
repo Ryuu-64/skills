@@ -8,9 +8,11 @@ Read this reference before creating or resuming any worker.
   deliverable, verification, and stop conditions.
 - **Attempt:** one execution try for one work item.
 - **Worker:** the agent executing an attempt.
-- **User-visible task:** a Codex task/chat the user can enter and continue.
-- **Execution surface:** where an attempt runs: current task, current-session
-  subagent, existing user-visible task, or newly created user-visible task.
+- **Durable worker session:** a host-managed session the user can enter and
+  continue.
+- **Execution surface:** where an attempt runs: invoking context, ephemeral
+  child worker, existing durable worker session, or newly created durable
+  worker session.
 - **Topology-safe tool capability:** current host evidence that an exact tool
   can dispatch, complete, and return through one exact execution surface;
   schema visibility alone is not this evidence.
@@ -24,14 +26,15 @@ Read this reference before creating or resuming any worker.
   required independence.
 
 Do not require a one-to-one mapping. One worker may process related work items
-sequentially; one work item may need replacement attempts; a user-visible task
-may contain more than one related attempt. Keep one active write claim per
+sequentially; one work item may need replacement attempts; a durable worker
+session may contain more than one related attempt. Keep one active write claim per
 work item and per overlapping write/resource scope.
 
 Topology counts delegated lanes; surface chooses where each lane runs. They are
-orthogonal: `single-worker` may use either a subagent or one user-visible task,
-and `multi-worker` may mix surfaces. New user-visible task creation remains a
-separate explicit authorization even when `multi-worker` is selected.
+orthogonal: `single-worker` may use either an ephemeral worker or one durable
+worker session, and `multi-worker` may mix surfaces. New durable-session
+creation remains a separate explicit authorization even when `multi-worker`
+is selected.
 
 ## Topology Decision
 
@@ -73,16 +76,21 @@ a deduplication and adjudication plan.
 
 Choose the surface per work item:
 
-- `current`: no delegation; best for small or context-heavy direct work.
-- `subagent`: low visibility overhead and bounded return to this coordinator;
+- `current`: invoking context with no delegation; best for small or
+  context-heavy direct work.
+- `subagent`: logical ephemeral-child surface with low visibility overhead and
+  bounded return to this coordinator;
   best when the result does not need independent user-owned history and every
   required tool capability is topology-safe or its required result can be
   prefetched by the coordinator and passed as ordinary data.
-- `existing-task`: preserves a separately visible/resumable line whose exact
-  handle is already in scope.
-- `new-user-visible-task`: use only when separate visibility, resumability, or
-  ownership justifies creation cost and the user explicitly authorized
-  creation.
+- `existing-task`: logical existing-durable-session surface whose exact handle
+  is already in scope.
+- `new-user-visible-task`: logical new-durable-session surface; use only when
+  separate visibility, resumability, or ownership justifies creation cost and
+  the user explicitly authorized creation.
+
+These schema labels are host-neutral compatibility values. A host adapter owns
+their concrete API mapping.
 
 An allowed surface is not automatically the best surface. Compare packaging
 cost, lost context, user-visible noise, independent tool/workspace needs,
@@ -112,7 +120,7 @@ context compaction, and a new batch do not create a direct-work exception.
   context familiarity, or lower packaging cost as execution pressure, not an
   authorship transfer.
 - A coordinator-to-Writer transfer requires an explicit user instruction that
-  names the invoking coordinator or current task as the new Writer for the
+  names the invoking coordinator or invoking context as the new Writer for the
   work item. Record why the topology changed, release or supersede the old
   attempt and claim, acquire a new `current` claim, and invalidate every review
   decision tied to the changed candidate.

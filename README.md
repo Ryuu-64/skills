@@ -10,6 +10,10 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
 - 技能应只保留本仓库维护的通用或可复用技能；项目专属技能跟随对应项目仓库维护。
 
+## 开发计划
+
+- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 通用契约已完成 deterministic 验证；P1 硬预算候选实施中，P2–P4 的取消、验证成本治理和完整行为验证仍待推进。
+
 ## 许可与来源
 
 本仓库整体使用 [MIT License](./LICENSE)。
@@ -30,7 +34,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [codex-task-create](./codex-task-create/SKILL.md) | 创建新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [codex-task-manage](./codex-task-manage/SKILL.md) | 查找、读取、打开、监控、续接或 fork 已存在的 Codex 任务 | Ryuu（原创） |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
-| [delivery-partner](./delivery-partner/SKILL.md) | 接收准确产品交接、明确工作目录或已接受目标；内部完成工作选择、派工、审查、验证、恢复与交付反馈 | Ryuu（原创） |
+| [delivery-partner](./delivery-partner/SKILL.md) | 以宿主中性的交付合同接收准确产品交接、明确工作目录或已接受目标；内部完成工作选择、派工、审查、验证、恢复与反馈，具体 worker/session transport 由可选宿主 adapter 映射；多宿主行为仍待验证 | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | 维护 Codex 本地 memories 文件夹的合并、摘要、审计、extension 和空态规则 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |

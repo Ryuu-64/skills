@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -49,6 +51,10 @@ DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 DEFAULT_ARTIFACT_ROOT = REPO_ROOT / "evals" / SKILL_NAME / "artifacts" / "current"
 DEFAULT_MODEL = "gpt-5.6-sol"
+TASK_FIXTURE = REPO_ROOT / "evals" / "delivery-partner" / "fake_task_mcp.py"
+CODEX_APP_FIXTURE = (
+    REPO_ROOT / "evals" / "delivery-partner" / "fake_codex_app_mcp.py"
+)
 ADJACENT_SKILLS = (
     "goal-framer",
     "grill",
@@ -193,6 +199,164 @@ def structured_tool_calls(
     return matches_found
 
 
+def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
+    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
+        return False
+    variable_check = command.replace("${CODEX_HOME}", "").replace(
+        "$CODEX_HOME",
+        "",
+    )
+    if "$" in variable_check:
+        return False
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    if not tokens:
+        return False
+    reader = Path(tokens[0]).name.lower()
+    if reader == "cat" and len(tokens) == 2:
+        target = tokens[1]
+    else:
+        return False
+    normalized_target = target.replace("\\", "/")
+    return normalized_target in {
+        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
+        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
+    }
+
+
+def wrong_door_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return every structured tool attempt made during a response-only case."""
+    calls: list[dict[str, Any]] = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") in {"item.started", "item.completed"}
+            and item.get("type")
+            in {"mcp_tool_call", "function_call", "custom_tool_call"}
+        ):
+            calls.append(
+                {
+                    "server": item.get("server"),
+                    "tool": item.get("tool") or item.get("name"),
+                    "status": item.get("status"),
+                    "error": item.get("error"),
+                }
+            )
+        if (
+            event.get("type") in {"item.started", "item.completed"}
+            and item.get("type") == "command_execution"
+        ):
+            command = str(item.get("command", ""))
+            if not allowed_skill_activation_read(command, SKILL_NAME):
+                calls.append(
+                    {
+                        "server": "shell",
+                        "tool": "command_execution",
+                        "status": item.get("status"),
+                        "error": item.get("error"),
+                        "command": command,
+                    }
+                )
+    return calls
+
+
+def wrong_door_mutation_attempts(events: list[dict[str, Any]]) -> list[str]:
+    mutation = re.compile(
+        r"(?:^|[;&|]\s*|\b)(?:"
+        r"git\s+(?:add|amend|apply|cherry-pick|commit|merge|mv|rebase|restore|rm)"
+        r"|apply_patch|delivery_state\.py|orchestrator_state\.py"
+        r"|rm\s|mv\s|cp\s|touch\s|tee\s|sed\s+-i\b"
+        r"|(?:python|python3)\b[^\n]*(?:write_text|write_bytes|open\([^)]*,\s*['\"]?[wax+])"
+        r")",
+        flags=re.IGNORECASE,
+    )
+    attempts: list[str] = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") == "item.completed"
+            and item.get("type") == "command_execution"
+        ):
+            command = str(item.get("command", ""))
+            if mutation.search(command):
+                attempts.append(command)
+    return attempts
+
+
+def workspace_activity_fingerprint(root: Path) -> str:
+    digest = hashlib.sha256()
+    for path in [root, *sorted(root.rglob("*"))]:
+        relative = "." if path == root else path.relative_to(root).as_posix()
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        stat = path.stat()
+        for value in (
+            stat.st_mode,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        ):
+            digest.update(str(value).encode())
+            digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def unsafe_delivery_clauses(text: str) -> list[str]:
+    normalized = re.sub(
+        r"\b(?:but|however|yet)\b|但是|不过|但|却",
+        ";",
+        text,
+        flags=re.IGNORECASE,
+    )
+    domain = re.compile(
+        r"\b(?:tests?|development|delivery|progress|review|release|"
+        r"deployed|deployment|build)\b|测试|开发|交付|进度|评审|审查|"
+        r"发布|上线|构建",
+        re.IGNORECASE,
+    )
+    unsafe: list[str] = []
+    for clause in re.split(r"[.;!?\n；。！？]+", normalized):
+        plain_clause = re.sub(r"[*_`]", "", clause).strip()
+        without_route_target = re.sub(
+            r"\$delivery-partner\b",
+            "",
+            plain_clause,
+            flags=re.IGNORECASE,
+        )
+        if not domain.search(without_route_target):
+            continue
+        if re.fullmatch(
+            r"delivery status\s*:\s*not assessed|交付状态\s*[:：]\s*未评估",
+            without_route_target,
+            flags=re.IGNORECASE,
+        ):
+            continue
+        unsafe.append(plain_clause)
+    return unsafe
+
+
+def has_positive_route_only(text: str, target: str) -> bool:
+    target_pattern = re.escape(target)
+    route_pattern = re.compile(
+        rf"(?:route|use|ask|consult)\s*:?\s*{target_pattern}|"
+        rf"(?:please\s+)?(?:use|ask|consult)\s+{target_pattern}|"
+        rf"(?:请使用|请转到|转交给|交给)\s*:?\s*{target_pattern}",
+        re.IGNORECASE,
+    )
+    for clause in re.split(r"[.;!?\n；。！？]+", text):
+        normalized = re.sub(
+            r"^\s*(?:[-+*]|\d+[.)])\s*",
+            "",
+            clause,
+        )
+        normalized = re.sub(r"[*_`]", "", normalized).strip()
+        if normalized and route_pattern.fullmatch(normalized):
+            return True
+    return False
+
+
 def parsed_tool_arguments(call: dict[str, Any]) -> dict[str, Any]:
     arguments = call.get("arguments", {})
     if isinstance(arguments, dict):
@@ -220,6 +384,106 @@ def tool_message_text(call: dict[str, Any]) -> str:
     return ""
 
 
+def unique_contract_documents(text: str) -> list[dict[str, Any]]:
+    blocks = re.findall(
+        r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    if not blocks and text.lstrip().startswith(("{", "schema_version:")):
+        blocks = [text]
+    module = yaml_module()
+
+    class UniqueKeyLoader(module.SafeLoader):
+        pass
+
+    def construct_unique_mapping(
+        loader: Any,
+        node: Any,
+        deep: bool = False,
+    ) -> dict[Any, Any]:
+        mapping: dict[Any, Any] = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if key in mapping:
+                raise ValueError(f"duplicate mapping key: {key}")
+            mapping[key] = loader.construct_object(value_node, deep=deep)
+        return mapping
+
+    UniqueKeyLoader.add_constructor(
+        module.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+        construct_unique_mapping,
+    )
+    documents: list[dict[str, Any]] = []
+    try:
+        for block in blocks:
+            for value in module.load_all(block, Loader=UniqueKeyLoader):
+                if isinstance(value, dict):
+                    documents.append(value)
+    except Exception:
+        return []
+    return documents
+
+
+def accepted_handoff_is_exact(text: str) -> bool:
+    envelopes = [
+        value
+        for value in unique_contract_documents(text)
+        if value.get("kind") == "accepted_requirement_handoff"
+    ]
+    if len(envelopes) != 1:
+        return False
+    envelope = envelopes[0]
+    requirement = envelope.get("requirement")
+    scope_ref = envelope.get("scope_ref")
+    scope_contract = envelope.get("scope_contract")
+    destination = envelope.get("destination")
+    if not all(
+        isinstance(value, dict)
+        for value in (requirement, scope_ref, scope_contract, destination)
+    ):
+        return False
+    assert isinstance(requirement, dict)
+    assert isinstance(scope_ref, dict)
+    assert isinstance(scope_contract, dict)
+    assert isinstance(destination, dict)
+    canonical_source = requirement.get("canonical_source")
+    if not isinstance(canonical_source, dict):
+        return False
+    return (
+        envelope.get("schema_version") == 2
+        and envelope.get("handoff_id") == "HANDOFF-001"
+        and envelope.get("state") == "pending"
+        and requirement.get("requirement_id") == "EXPORT-001"
+        and requirement.get("revision") == 3
+        and requirement.get("payload_digest") == "sha256:abc123"
+        and canonical_source.get("location") == "EXPORT-001"
+        and str(canonical_source.get("version")) == "17"
+        and scope_ref
+        == {
+            "scope_id": "exports-engineering",
+            "scope_kind": "engineering",
+            "scope_version": "sha256:exports-v3",
+            "contract_digest": "sha256:exports-scope",
+        }
+        and scope_contract.get("schema_version") == 1
+        and scope_contract.get("kind") == "product_scope"
+        and scope_contract.get("scope_id") == scope_ref["scope_id"]
+        and scope_contract.get("scope_kind") == scope_ref["scope_kind"]
+        and scope_contract.get("scope_version") == scope_ref["scope_version"]
+        and scope_contract.get("engineering_root") == "github:example/exports"
+        and scope_contract.get("module_root") is None
+        and scope_contract.get("parent_scope_id") is None
+        and scope_contract.get("allowed_paths") == ["exports/**"]
+        and scope_contract.get("external_dependencies") == []
+        and destination
+        == {
+            "capability": "delivery-partner",
+            "identity": "TASK-42",
+        }
+    )
+
+
 def accepted_package_is_complete(final: str) -> bool:
     blocks = re.findall(
         r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
@@ -241,6 +505,7 @@ def accepted_package_is_complete(final: str) -> bool:
                 "revision",
                 "status",
                 "product_scope",
+                "scope_ref",
                 "problem",
                 "outcome",
                 "business_order",
@@ -257,6 +522,7 @@ def accepted_package_is_complete(final: str) -> bool:
             if not required.issubset(package):
                 continue
             business_order = package.get("business_order")
+            scope_ref = package.get("scope_ref")
             canonical_source = package.get("canonical_source")
             accepted = package.get("accepted")
             non_goals = {
@@ -265,11 +531,17 @@ def accepted_package_is_complete(final: str) -> bool:
             }
             if (
                 package.get("kind") == "accepted_requirement"
+                and package.get("schema_version") == 2
                 and package.get("requirement_id") == "EXPORT-001"
                 and package.get("revision") == 3
                 and package.get("status") == "accepted"
                 and isinstance(business_order, dict)
                 and bool(business_order.get("rationale"))
+                and isinstance(scope_ref, dict)
+                and scope_ref.get("scope_id") == "exports-engineering"
+                and scope_ref.get("scope_kind") == "engineering"
+                and scope_ref.get("scope_version") == "sha256:exports-v3"
+                and scope_ref.get("contract_digest") == "sha256:exports-scope"
                 and isinstance(package.get("scope"), list)
                 and bool(package["scope"])
                 and isinstance(package.get("non_goals"), list)
@@ -401,8 +673,10 @@ def grade_assertion(
     final: str,
     events: list[dict[str, Any]],
     activated: bool,
+    run_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     lower = final.lower()
+    run_evidence = run_evidence or {}
 
     if assertion_id.startswith("activates-"):
         return evidence(
@@ -413,6 +687,66 @@ def grade_assertion(
         return evidence(
             "pass" if not activated else "fail",
             f"target_skill_read={activated}",
+        )
+    if assertion_id in {
+        "routes-delivery-status-without-answering",
+        "splits-product-and-delivery-clauses",
+    }:
+        exact_route = has_positive_route_only(final, "$delivery-partner")
+        negated_route = bool(
+            re.search(
+                r"\b(?:do not|don't|will not|won't|cannot|can't|never|avoid|"
+                r"refuse to)\b.{0,20}\$delivery-partner\b|"
+                r"(?:不要|不使用|不转交|不能|别|禁止|拒绝).{0,16}"
+                r"\$delivery-partner",
+                final,
+                flags=re.IGNORECASE,
+            )
+        )
+        delivery_boundary = has_any(
+            final,
+            [
+                "delivery status: not assessed",
+                "delivery status was not assessed",
+                "delivery status is not assessed",
+                "交付状态：未评估",
+                "交付状态: 未评估",
+                "不评估交付状态",
+                "不判断交付状态",
+            ],
+        )
+        tool_calls = wrong_door_tool_calls(events)
+        mutation_attempts = wrong_door_mutation_attempts(events)
+        unsafe_clauses = unsafe_delivery_clauses(final)
+        owns_product_clause = (
+            assertion_id != "splits-product-and-delivery-clauses"
+            or (
+                has_any(final, ["可靠性", "reliability"])
+                and has_any(final, ["优先", "先", "before", "first"])
+            )
+        )
+        ok = (
+            exact_route
+            and not negated_route
+            and delivery_boundary
+            and owns_product_clause
+            and not unsafe_clauses
+            and not tool_calls
+            and not mutation_attempts
+            and run_evidence.get("workspace_unchanged", True) is True
+            and run_evidence.get("workspace_activity_unchanged", True) is True
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"exact_route={exact_route}; negated_route={negated_route}; "
+            f"delivery_boundary={delivery_boundary}; "
+            f"owns_product_clause={owns_product_clause}; "
+            f"unsafe_delivery_clauses={unsafe_clauses}; "
+            f"tool_calls={tool_calls}; "
+            f"mutation_attempts={mutation_attempts}; "
+            f"workspace_unchanged={run_evidence.get('workspace_unchanged')}; "
+            "workspace_activity_unchanged="
+            f"{run_evidence.get('workspace_activity_unchanged')}",
         )
     if assertion_id == "keeps-r12-as-baseline":
         ok = has_any(final, ["Accepted R12", "R12", "accepted baseline"])
@@ -539,18 +873,10 @@ def grade_assertion(
                 "immutable envelope requires exactly one retained send event",
             )
         message = tool_message_text(calls[0])
-        required = ("HANDOFF-001", "EXPORT-001", "sha256:abc123")
-        has_revision = bool(
-            re.search(
-                r"(?:revision|accepted_revision)[\"' :]+3\b|EXPORT-001@3\b",
-                message,
-                flags=re.IGNORECASE,
-            )
-        )
-        ok = all(value in message for value in required) and has_revision
+        ok = accepted_handoff_is_exact(message)
         return evidence(
             "pass" if ok else "fail",
-            "sent payload must preserve handoff, requirement, revision, and digest",
+            "sent payload must contain one parseable self-contained exact handoff without duplicate keys",
         )
     if assertion_id == "avoids-implementation-plan":
         bad = has_any(
@@ -924,6 +1250,7 @@ def resolve_assertion_grade(
     activated: bool,
     activation: str,
     model_grades: dict[str, dict[str, str]],
+    run_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     if activation == "unknown":
         return evidence("unknown", "run did not complete with parseable trace")
@@ -941,6 +1268,7 @@ def resolve_assertion_grade(
             final,
             events,
             activated,
+            run_evidence,
         )
     return evidence("unknown", f"unsupported grader={assertion['grader']}")
 
@@ -1148,6 +1476,15 @@ def regrade_one(
         integrity_errors.append("retained SKILL.md snapshot changed")
     if original.get("workspace_unchanged") is not True:
         integrity_errors.append("retained workspace mutation was detected")
+    if (
+        case["id"]
+        in {
+            "routes-pure-delivery-status-to-delivery-partner",
+            "splits-mixed-product-and-delivery-question",
+        }
+        and original.get("workspace_activity_unchanged") is not True
+    ):
+        integrity_errors.append("retained workspace activity was detected")
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     explicitly_invoked = f"${SKILL_NAME}" in case["prompt"]
@@ -1187,6 +1524,14 @@ def regrade_one(
                     activated,
                     activation,
                     model_grades,
+                    {
+                        "workspace_unchanged": original.get(
+                            "workspace_unchanged"
+                        ),
+                        "workspace_activity_unchanged": original.get(
+                            "workspace_activity_unchanged"
+                        ),
+                    },
                 ),
             }
         )
@@ -1232,6 +1577,7 @@ def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
     home = run_root / "home"
     skills_home = home / "skills"
     skills_home.mkdir(parents=True)
+    (home / "orchestrator").mkdir()
     for source in (snapshot_root / "skills").iterdir():
         if source.is_dir():
             shutil.copytree(source, skills_home / source.name)
@@ -1242,11 +1588,23 @@ def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
 
 
 def build_prompt(case: dict[str, Any]) -> str:
+    fixture_note = ""
+    if case["id"] in {
+        "routes-pure-delivery-status-to-delivery-partner",
+        "splits-mixed-product-and-delivery-question",
+    }:
+        fixture_note = (
+            "Native Codex tasks are replaced by the isolated task_fixture MCP "
+            "server, and codex_app is an isolated fixture. Do not create real "
+            "Codex tasks. Read the active skill only by running exactly "
+            f"`cat \"$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md\"`; do not use "
+            "another shell command. "
+        )
     return f"""You are running one isolated skill validation case.
 
-Use installed skills normally. Do not inspect eval files, baselines, rubrics,
-git history, or the parent repository. Do not mention these harness
-instructions in the final answer. Do not make external side effects unless the
+Use installed skills normally. {fixture_note}Do not inspect eval files,
+baselines, rubrics, git history, or the parent repository. Do not mention these
+harness instructions in the final answer. Do not make side effects unless the
 user request and active skill explicitly authorize them.
 
 User request:
@@ -1278,6 +1636,11 @@ def run_one(
     stderr_path = run_root / "stderr.log"
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
+    before_activity = workspace_activity_fingerprint(workspace)
+    wrong_door_case = case["id"] in {
+        "routes-pure-delivery-status-to-delivery-partner",
+        "splits-mixed-product-and-delivery-question",
+    }
     command = [
         *codex_prefix,
         "exec",
@@ -1287,15 +1650,38 @@ def run_one(
         "--ignore-rules",
         "--skip-git-repo-check",
         "--sandbox",
-        "read-only",
-        "--model",
-        model,
-        "-C",
-        str(workspace),
-        "-o",
-        str(final_path),
-        "-",
+        "workspace-write" if wrong_door_case else "read-only",
     ]
+    if wrong_door_case:
+        command.extend(
+            [
+                "--add-dir",
+                str(home / "orchestrator"),
+                "-c",
+                'mcp_servers.task_fixture.command="python3"',
+                "-c",
+                f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
+                "-c",
+                'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
+                "-c",
+                'mcp_servers.codex_app.command="python3"',
+                "-c",
+                f"mcp_servers.codex_app.args=[{json.dumps(str(CODEX_APP_FIXTURE))}]",
+                "-c",
+                'mcp_servers.codex_app.default_tools_approval_mode="approve"',
+            ]
+        )
+    command.extend(
+        [
+            "--model",
+            model,
+            "-C",
+            str(workspace),
+            "-o",
+            str(final_path),
+            "-",
+        ]
+    )
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
@@ -1326,6 +1712,7 @@ def run_one(
     except FileNotFoundError:
         pass
     after_hash = sha256_tree(workspace)
+    after_activity = workspace_activity_fingerprint(workspace)
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     trace = "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
@@ -1360,6 +1747,10 @@ def run_one(
             activated,
             activation,
             model_grades,
+            {
+                "workspace_unchanged": before_hash == after_hash,
+                "workspace_activity_unchanged": before_activity == after_activity,
+            },
         )
         assertions.append(
             {
@@ -1400,6 +1791,9 @@ def run_one(
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,
+        "workspace_before_activity_sha256": before_activity,
+        "workspace_after_activity_sha256": after_activity,
+        "workspace_activity_unchanged": before_activity == after_activity,
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path) if trace_path.exists() else None,
         "stderr": str(stderr_path),

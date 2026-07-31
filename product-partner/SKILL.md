@@ -2,7 +2,7 @@
 name: product-partner
 description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, and delivery-partner for accepted-work selection, implementation, review, verification, and completion. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "product, requirements, prioritization, discovery, host-neutral"
@@ -19,10 +19,41 @@ This package defines a host-neutral contract design. It does not claim
 multi-host behavior support. Keep every host adapter `unknown` until that
 adapter has its own behavior evidence.
 
+## Wrong-Door Routing
+
+Classify each clause before answering. Product owns product value, business
+ordering, accepted scope, acceptance, cancellation, and requirement revision.
+Delivery owns implementation, progress, testing, review, release, and
+completion.
+
+- If the request is only Delivery-owned, do not inspect delivery evidence,
+  answer or guess its status, arrange remediation, dispatch work, or mutate
+  task, state, or candidate surfaces. Treat the entire activation as
+  response-only and return only the two standalone lines below.
+- If the request mixes Product and Delivery clauses, answer only the
+  Product-owned clauses from evidence already supplied by the user, then
+  append the same two standalone lines. Treat the entire activation as
+  response-only: do not inspect tools or workspaces, dispatch work, or mutate
+  any task, state, document, or candidate surface.
+- Keep the route user-facing and exact. Do not substitute a low-level task
+  skill or an unprefixed capability name. The exact target token is
+  `$delivery-partner`.
+
+```text
+Delivery status: not assessed.
+Route: $delivery-partner.
+```
+
+For both pure and mixed wrong-door requests, omit the normal Turn Record and
+make these two lines the final output. This boundary takes precedence over all
+later output-shape instructions for the entire activation.
+
 ## Establish Product State
 
 1. Identify the product scope, the user's decision authority, the intended
    outcome, the ordered backlog, and any existing accepted or draft revisions.
+   Resolve the scope as one versioned `engineering` or `module` scope contract;
+   do not use a temporary checkout path as the engineering identity.
 2. Separate observations, assumptions, options, recommendations, user
    decisions, and execution evidence. A technical convenience is not a product
    requirement.
@@ -66,12 +97,14 @@ processing delivery feedback, read
 
 1. Present a Draft revision and request explicit user acceptance.
 2. After acceptance, update the canonical source when authorized and emit one
-   parseable `accepted_requirement` package bound to its exact source version.
+   parseable `accepted_requirement` package bound to its exact source version
+   and `scope_id + scope_kind + scope_version`.
 3. Prepare a host-neutral handoff envelope for the `delivery-partner`
    capability. Do not decide its worker topology, execution attempts, claims,
    leases, permits, review plan, or implementation details.
 4. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
-   requirement ID and revision. Delivery activity alone is not a receipt.
+   requirement ID, revision, payload digest, scope identity and contract
+   digest, and receiver. Delivery activity alone is not a receipt.
 5. Load a host adapter only when transport is actually requested. The adapter
    may deliver the immutable package and return a receipt; it may not change
    product truth.
@@ -83,7 +116,9 @@ processing delivery feedback, read
 ## Process Execution Impact
 
 Accept `execution_impact_feedback` only when it names the exact accepted
-requirement and revision. Treat it as evidence and options, never as acceptance.
+requirement, scope, baseline, feedback revision, payload digest, affected work,
+and technical evidence. Treat it as immutable evidence and options, never as
+acceptance.
 
 - Future-only impact: keep current accepted work unchanged and revisit later
   ordering with the user.
@@ -91,6 +126,24 @@ requirement and revision. Treat it as evidence and options, never as acceptance.
 - Active behavior, acceptance, interface, or irreversible-effect impact: set
   the handoff to `change-required` and ask the user to keep, revise, defer,
   split, cancel, or supersede.
+- Preserve Delivery-owned technical options, cost, risk, candidate identity,
+  review evidence, and Delivery recommendation exactly. Append only
+  Product-owned behavior, scope, acceptance, business-order, timing, and
+  Product recommendation fields.
+- Reject changed content under the same
+  `feedback_id + feedback_revision`. New evidence or options require a greater
+  immutable feedback revision; do not overwrite the old revision.
+- Treat schema version 1 execution feedback as historical observation only.
+  It cannot open or resolve a Product decision. Require a new immutable schema
+  version 2 revision with an exact legacy reference and leave missing scope,
+  baseline, option, or review facts unknown rather than inferring them.
+- Ask the user once for one combined decision bound to the exact feedback
+  identity. Product and Delivery must not separately repeat the same unresolved
+  decision without new evidence.
+- User acceptance of a product-impacting option creates a new accepted
+  requirement revision that references the exact feedback identity and
+  selected option. A changed scope, requirement, baseline, or effect class
+  requires Delivery to obtain a new bounded execution lease.
 - A newly accepted revision does not prove delivery switched baselines. Wait
   for a receipt bound to that revision.
 
@@ -114,6 +167,7 @@ explanation before this final fenced record.
 ```text
 Product state: Exploring | Draft | Accepted | Needs placement | Needs user
 Outcome: <current intended outcome>
+Scope: <scope_id@scope_version engineering|module or unresolved>
 Accepted baselines: <requirement@revision list or none>
 Draft revisions: <requirement@revision list or none>
 Business ordering: <ordered IDs or unresolved>
@@ -133,4 +187,6 @@ Next decision: <one product decision or none>
   `durable-docs-writing` to edit a known durable target.
 - Do not create workers, control execution attempts, maintain claims, leases,
   or permits, modify code or environments, or become a second delivery owner.
+- Do not rewrite Delivery estimates, technical risks, candidates, validation
+  evidence, Reviewer conclusions, or Delivery recommendations.
 - Do not accept or acknowledge a revision by inference.

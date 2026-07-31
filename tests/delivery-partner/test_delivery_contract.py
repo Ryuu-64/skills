@@ -61,6 +61,138 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertNotEqual(end, -1)
         self.assertIn("--handoff-id", persistence[start:end])
 
+    def test_product_contracts_bind_scope_and_versioned_decisions(self) -> None:
+        contracts = (
+            REPO_ROOT
+            / "product-partner"
+            / "references"
+            / "product-contracts.md"
+        ).read_text(encoding="utf-8")
+
+        for required in (
+            "## Scope Contract",
+            "scope_kind: engineering | module",
+            "scope_id: <stable scope ID>",
+            "scope_version: <immutable version or digest>",
+            "contract_digest: <digest of the exact product_scope object>",
+            "scope_contract:",
+            "## Engineering Scope Example",
+            "## Module Scope Example",
+            "schema_version: 2",
+            "feedback_revision:",
+            "payload_digest:",
+            "selected_option:",
+            "execution_impact_receipt",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, contracts)
+
+        self.assertIn(
+            "same `feedback_id + feedback_revision`",
+            contracts,
+        )
+        self.assertIn("must be rejected", contracts)
+        self.assertIn(
+            "A schema version 1 `execution_impact_feedback` is historical",
+            contracts,
+        )
+
+    def test_delivery_entry_links_execution_lease_contract(self) -> None:
+        skill = (DELIVERY_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        contract_path = (
+            DELIVERY_ROOT
+            / "references"
+            / "execution-scope-leases-and-decisions.md"
+        )
+        self.assertTrue(contract_path.is_file())
+        contract = contract_path.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "[Execution scope, leases, and decisions]"
+            "(references/execution-scope-leases-and-decisions.md)",
+            skill,
+        )
+        self.assertIn("max_total_workers: 2", contract)
+        self.assertIn("max_active_workers: 1", contract)
+        self.assertIn("max_cycles:", contract)
+        self.assertIn("max_total_attempts:", contract)
+        self.assertIn("max_review_attempts:", contract)
+        self.assertIn("max_wall_time_seconds:", contract)
+        self.assertIn("delivery-autonomous", contract)
+        self.assertIn("delivery-human-gated", contract)
+        self.assertIn("product-impacting", contract)
+
+    def test_product_and_delivery_cores_are_host_neutral(self) -> None:
+        product_skill = (
+            REPO_ROOT / "product-partner" / "SKILL.md"
+        ).read_text(encoding="utf-8")
+        delivery_skill = (DELIVERY_ROOT / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        adapter = (
+            DELIVERY_ROOT / "references" / "codex-host-adapter.md"
+        ).read_text(encoding="utf-8")
+        capability_contract = (
+            DELIVERY_ROOT
+            / "references"
+            / "tool-capabilities-and-prefetch.md"
+        ).read_text(encoding="utf-8")
+        state_contract = (
+            DELIVERY_ROOT / "references" / "state-persistence.md"
+        ).read_text(encoding="utf-8")
+        runner = (
+            REPO_ROOT / "evals" / "delivery-partner" / "runner.py"
+        ).read_text(encoding="utf-8")
+        core_state_cli = (
+            DELIVERY_ROOT / "scripts" / "delivery_state.py"
+        ).read_text(encoding="utf-8")
+        codex_state_adapter = (
+            DELIVERY_ROOT
+            / "scripts"
+            / "adapters"
+            / "codex"
+            / "delivery_state.py"
+        ).read_text(encoding="utf-8")
+        gate_start = runner.index("def execution_gate_is_closed(")
+        gate_end = runner.index("\ndef grade_assertion(", gate_start)
+        gate_source = runner[gate_start:gate_end].lower()
+
+        self.assertIn("host-neutral contract design", product_skill)
+        self.assertIn("## Host-Neutral Core and Adapters", delivery_skill)
+        self.assertIn(
+            "[Codex host adapter](references/codex-host-adapter.md)",
+            delivery_skill,
+        )
+        self.assertNotIn("codex_app", capability_contract)
+        self.assertNotIn("CODEX_HOME", state_contract)
+        self.assertNotIn("codex", gate_source)
+        self.assertNotIn("navigate_to_codex_page", gate_source)
+        self.assertNotIn("CODEX_HOME", core_state_cli)
+        self.assertIn("CODEX_HOME", codex_state_adapter)
+        self.assertIn(
+            "from delivery_state import main as core_main",
+            codex_state_adapter,
+        )
+        self.assertIn("Core code must not special-case `codex_app`", adapter)
+
+    def test_p1_contract_declares_bounded_local_transactional_support(self) -> None:
+        contract = (
+            DELIVERY_ROOT
+            / "references"
+            / "execution-scope-leases-and-decisions.md"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("enforced local boundary", contract.lower())
+        self.assertIn("atomic SQLite transitions", contract)
+        self.assertIn(
+            "does not provide distributed consensus",
+            " ".join(contract.lower().split()),
+        )
+        self.assertIn("snapshot schema 3", contract)
+        self.assertIn("database schema 4", contract)
+        self.assertIn("dispatch_frozen: true", contract)
+        self.assertIn("execution-lease-required", contract)
+
 
 class DeliveryHandoffCliTests(unittest.TestCase):
     def setUp(self) -> None:

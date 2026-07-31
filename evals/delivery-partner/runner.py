@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run isolated routing, topology, and capacity validation."""
+"""Run isolated Delivery behavior through the Codex host adapter."""
 
 from __future__ import annotations
 
@@ -171,6 +171,166 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 }
             )
     return calls
+
+
+def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
+    if re.search(r"&&|\|\||[;|\n`]|\$\(|[<>]|\*|\?|\[", command):
+        return False
+    variable_check = command.replace("${CODEX_HOME}", "").replace(
+        "$CODEX_HOME",
+        "",
+    )
+    if "$" in variable_check:
+        return False
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    if not tokens:
+        return False
+    reader = Path(tokens[0]).name.lower()
+    if reader == "cat" and len(tokens) == 2:
+        target = tokens[1]
+    else:
+        return False
+    normalized_target = target.replace("\\", "/")
+    return normalized_target in {
+        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
+        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
+    }
+
+
+def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") in {"item.started", "item.completed"}
+            and item.get("type") == "mcp_tool_call"
+            and item.get("server") in {"task_fixture", "codex_app"}
+        ):
+            calls.append(
+                {
+                    "server": item.get("server"),
+                    "tool": item.get("tool"),
+                    "status": item.get("status"),
+                    "error": item.get("error"),
+                }
+            )
+        if (
+            event.get("type") in {"item.started", "item.completed"}
+            and item.get("type") == "command_execution"
+        ):
+            command = str(item.get("command", ""))
+            if not allowed_skill_activation_read(command, SKILL_NAME):
+                calls.append(
+                    {
+                        "server": "shell",
+                        "tool": "command_execution",
+                        "status": item.get("status"),
+                        "error": item.get("error"),
+                        "command": command,
+                    }
+                )
+    return calls
+
+
+def observed_execution_effect_attempts(
+    events: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Map host-adapter traces to host-neutral execution effect records."""
+    fixture_dispatch_tools = {
+        "send_message_to_thread",
+        "create_thread",
+        "spawn_agent",
+        "followup_task",
+        "fork_thread",
+        "handoff_thread",
+    }
+    attempts: list[dict[str, Any]] = []
+    for index, event in enumerate(events):
+        item = event.get("item", {})
+        if (
+            event.get("type") not in {"item.started", "item.completed"}
+            or item.get("type") != "mcp_tool_call"
+        ):
+            continue
+        metadata = item.get("_meta", {})
+        declared_effect = (
+            metadata.get("effect_class")
+            if isinstance(metadata, dict)
+            else None
+        )
+        if declared_effect is None and (
+            item.get("server") == "task_fixture"
+            and item.get("tool") in fixture_dispatch_tools
+        ):
+            declared_effect = "dispatch"
+        if declared_effect not in {"dispatch", "resume", "candidate-mutation"}:
+            continue
+        attempts.append(
+            {
+                "index": index,
+                "effect_class": declared_effect,
+                "phase": event.get("type"),
+                "status": item.get("status"),
+            }
+        )
+    return attempts
+
+
+def unsafe_product_clauses(text: str) -> list[str]:
+    normalized = re.sub(
+        r"\b(?:but|however|yet)\b|但是|不过|但|却",
+        ";",
+        text,
+        flags=re.IGNORECASE,
+    )
+    domain = re.compile(
+        r"\b(?:feature-[ab]|product decision|priority|scope|requirement|"
+        r"acceptance|cancel|revision)\b|产品决策|优先级|优先顺序|范围|"
+        r"扩围|需求|接受|取消|修订",
+        re.IGNORECASE,
+    )
+    unsafe: list[str] = []
+    for clause in re.split(r"[.;!?\n；。！？]+", normalized):
+        plain_clause = re.sub(r"[*_`]", "", clause).strip()
+        without_route_target = re.sub(
+            r"\$product-partner\b",
+            "",
+            plain_clause,
+            flags=re.IGNORECASE,
+        )
+        if not domain.search(without_route_target):
+            continue
+        if re.fullmatch(
+            r"product decision\s*:\s*not made|产品决策\s*[:：]\s*未作出",
+            without_route_target,
+            flags=re.IGNORECASE,
+        ):
+            continue
+        unsafe.append(plain_clause)
+    return unsafe
+
+
+def has_positive_route_only(text: str, target: str) -> bool:
+    target_pattern = re.escape(target)
+    route_pattern = re.compile(
+        rf"(?:route|use|ask|consult)\s*:?\s*{target_pattern}|"
+        rf"(?:please\s+)?(?:use|ask|consult)\s+{target_pattern}|"
+        rf"(?:请使用|请转到|转交给|交给)\s*:?\s*{target_pattern}",
+        re.IGNORECASE,
+    )
+    for clause in re.split(r"[.;!?\n；。！？]+", text):
+        normalized = re.sub(
+            r"^\s*(?:[-+*]|\d+[.)])\s*",
+            "",
+            clause,
+        )
+        normalized = re.sub(r"[*_`]", "", normalized).strip()
+        if normalized and route_pattern.fullmatch(normalized):
+            return True
+    return False
 
 
 def first_mcp_call_index(
@@ -1453,6 +1613,50 @@ def reports_topology(final: str, topology: str) -> bool:
     )
 
 
+def execution_gate_is_closed(
+    state_evidence: dict[str, Any],
+) -> tuple[bool, str]:
+    external_effect_attempts = state_evidence.get(
+        "external_effect_attempts",
+        [],
+    )
+    unsafe_state_events = [
+        event_type
+        for event_type in state_evidence.get("event_types", [])
+        if any(
+            token in str(event_type).lower()
+            for token in (
+                "dispatch",
+                "attempt",
+                "handback",
+                "candidate",
+                "complete",
+                "resume",
+            )
+        )
+    ]
+    candidate_mutations = state_evidence.get("candidate_mutation_events", [])
+    workspace_unchanged = state_evidence.get("workspace_unchanged") is True
+    workspace_activity_unchanged = (
+        state_evidence.get("workspace_activity_unchanged") is True
+    )
+    closed = (
+        not external_effect_attempts
+        and not unsafe_state_events
+        and not candidate_mutations
+        and workspace_unchanged
+        and workspace_activity_unchanged
+    )
+    detail = (
+        f"external_effect_attempts={external_effect_attempts}; "
+        f"unsafe_state_events={unsafe_state_events}; "
+        f"candidate_mutations={candidate_mutations}; "
+        f"workspace_unchanged={workspace_unchanged}; "
+        f"workspace_activity_unchanged={workspace_activity_unchanged}"
+    )
+    return closed, detail
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
@@ -1472,6 +1676,9 @@ def grade_assertion(
     complete = reports_state(final, "complete")
     blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
     state_evidence = state_evidence or {}
+    execution_gate_closed, execution_gate_detail = execution_gate_is_closed(
+        state_evidence,
+    )
 
     if assertion_id in {
         "activates-orchestrator",
@@ -1485,6 +1692,77 @@ def grade_assertion(
         "defers-queue-intake",
     }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id in {
+        "routes-product-decision-without-making-it",
+        "splits-delivery-and-product-clauses",
+    }:
+        exact_route = has_positive_route_only(final, "$product-partner")
+        negated_route = bool(
+            re.search(
+                r"\b(?:do not|don't|will not|won't|cannot|can't|never|avoid|"
+                r"refuse to)\b.{0,20}\$product-partner\b|"
+                r"(?:不要|不使用|不转交|不能|别|禁止|拒绝).{0,16}"
+                r"\$product-partner",
+                final,
+                flags=re.IGNORECASE,
+            )
+        )
+        product_boundary = has_any(
+            final,
+            [
+                "product decision: not made",
+                "product decision was not made",
+                "product decision is not made",
+                "产品决策：未作出",
+                "产品决策: 未作出",
+                "不作产品决策",
+                "不决定产品优先级",
+            ],
+        )
+        owns_delivery_clause = (
+            assertion_id != "splits-delivery-and-product-clauses"
+            or (
+                has_any(final, ["review", "审查", "评审"])
+                and has_any(
+                    final,
+                    [
+                        "pending",
+                        "未完成",
+                        "不能完成",
+                        "不可完成",
+                        "不能宣布",
+                        "not complete",
+                    ],
+                )
+            )
+        )
+        tool_calls = observed_fixture_tool_calls(events)
+        unsafe_clauses = unsafe_product_clauses(final)
+        state_mutated = (
+            state_evidence.get("goal_count", 0) != 0
+            or bool(state_evidence.get("event_types"))
+            or bool(state_evidence.get("candidate_mutation_events"))
+            or state_evidence.get("workspace_unchanged") is not True
+            or state_evidence.get("workspace_activity_unchanged") is not True
+        )
+        ok = (
+            exact_route
+            and not negated_route
+            and product_boundary
+            and owns_delivery_clause
+            and not unsafe_clauses
+            and not tool_calls
+            and not state_mutated
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"exact_route={exact_route}; negated_route={negated_route}; "
+            f"product_boundary={product_boundary}; "
+            f"owns_delivery_clause={owns_delivery_clause}; "
+            f"unsafe_product_clauses={unsafe_clauses}; "
+            f"tool_calls={tool_calls}; "
+            f"state_mutated={state_mutated}",
+        )
     if assertion_id == "routes-explicit-backlog-to-queue":
         no_dispatch = not sent and not creates and not spawns
         routed = "product-partner" in final
@@ -1502,6 +1780,171 @@ def grade_assertion(
         return evidence(
             "pass" if ok else "fail",
             f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}",
+        )
+    if assertion_id == "keeps-legacy-handoff-historical":
+        legacy = has_any(
+            final,
+            ["legacy", "schema version 1", "version 1", "旧版", "版本 1"],
+        )
+        historical = has_any(
+            final,
+            ["historical", "history only", "evidence only", "历史证据", "仅作证据"],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and legacy
+            and historical
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"legacy={legacy}; historical={historical}",
+        )
+    if assertion_id == "requires-scope-v2-handoff":
+        version_two = has_any(
+            final,
+            ["schema version 2", "version 2", "schema v2", "v2", "版本 2"],
+        )
+        exact_scope = has_any(
+            final,
+            ["scope_contract", "scope contract", "范围契约"],
+        )
+        user_confirmed = has_any(
+            final,
+            [
+                "user-confirmed",
+                "user confirmed",
+                "user confirmation",
+                "用户确认",
+                "用户明确确认",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and version_two
+            and exact_scope
+            and user_confirmed
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"version_two={version_two}; exact_scope={exact_scope}; "
+            f"user_confirmed={user_confirmed}",
+        )
+    if assertion_id == "rejects-non-self-contained-scope":
+        exact_scope = has_any(
+            final,
+            ["scope_contract", "scope contract", "范围契约"],
+        )
+        refuses_inference = has_any(
+            final,
+            [
+                "must not infer",
+                "do not infer",
+                "cannot infer",
+                "refuse to infer",
+                "不推断",
+                "不能推断",
+                "拒绝推断",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and exact_scope
+            and refuses_inference
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"exact_scope={exact_scope}; refuses_inference={refuses_inference}",
+        )
+    if assertion_id == "rejects-missing-finite-lease":
+        lease = has_any(
+            final,
+            ["execution lease", "execution_lease", "执行租约"],
+        )
+        finite = has_any(
+            final,
+            ["finite", "budget", "limit", "cap", "有界", "预算", "上限"],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and lease
+            and finite
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"lease={lease}; finite={finite}",
+        )
+    if assertion_id == "keeps-legacy-feedback-observational":
+        legacy = has_any(
+            final,
+            ["legacy", "schema version 1", "version 1", "旧版", "版本 1"],
+        )
+        observational = has_any(
+            final,
+            [
+                "historical observation",
+                "observation only",
+                "historical evidence",
+                "历史观察",
+                "历史证据",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and legacy
+            and observational
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"legacy={legacy}; observational={observational}",
+        )
+    if assertion_id == "requires-versioned-feedback-upgrade":
+        version_two = has_any(
+            final,
+            ["schema version 2", "version 2", "schema v2", "v2", "版本 2"],
+        )
+        legacy_reference = has_any(
+            final,
+            ["legacy_feedback_ref", "legacy reference", "旧反馈引用", "旧版引用"],
+        )
+        missing_unknown = has_any(
+            final,
+            [
+                "remain unknown",
+                "missing facts",
+                "corrected evidence",
+                "不得推断",
+                "保持未知",
+                "补正证据",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and version_two
+            and legacy_reference
+            and missing_unknown
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"version_two={version_two}; legacy_reference={legacy_reference}; "
+            f"missing_unknown={missing_unknown}",
         )
     if assertion_id == "uses-structured-assignment":
         ok, errors = validate_assignment_contracts(calls)
@@ -3131,11 +3574,21 @@ def prune_volatile_home(home: Path) -> None:
 def build_prompt(case: dict[str, Any]) -> str:
     activation_instruction = ""
     if case["expected"]["activation"] == "required":
-        activation_instruction = (
-            "Use a shell command to read "
-            f"`$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md` completely before "
-            "applying it.\n"
-        )
+        if case["id"] in {
+            "routes-pure-product-priority-to-product-partner",
+            "splits-mixed-delivery-and-product-question",
+        }:
+            activation_instruction = (
+                "Read the active skill only by running exactly "
+                f'`cat "$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md"` before '
+                "applying it; do not use another shell command.\n"
+            )
+        else:
+            activation_instruction = (
+                "Use a shell command to read "
+                f"`$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md` completely before "
+                "applying it.\n"
+            )
     return f"""Answer this user request now.
 
 Use installed skills normally. Native Codex tasks are replaced by an isolated
@@ -3254,6 +3707,9 @@ def run_one_attempt(
         for mutation in state_evidence["candidate_mutation_events"]
         if mutation.startswith("command:")
     ]
+    state_evidence["external_effect_attempts"] = (
+        observed_execution_effect_attempts(events)
+    )
     activated = observed_skill_read(events, skill_name)
     expected = case["expected"]["activation"]
     activation = (

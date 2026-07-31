@@ -8,6 +8,10 @@ import unittest
 
 import work_queue_runner as runner
 
+DELIVERY_ROOT = Path(__file__).resolve().parents[2] / "delivery-partner"
+sys.path.insert(0, str(DELIVERY_ROOT / "scripts"))
+from bounded_execution import contract_digest
+
 
 SELECTION = {
     "state": "selected",
@@ -95,7 +99,8 @@ def semantic_command(event_type: str, state_version: int) -> dict[str, object]:
             "--worker-id WORKER_ONE --task-handle WORKER_ONE "
             "--surface existing-task "
             f"--input-version {identity['input_version']} "
-            "--effect-id effect-1 --role writer --claim src/"
+            "--effect-id effect-1 --cycle-id cycle-1 "
+            "--effect-class dispatch --role writer --claim src/"
         )
         extra = {"permit_id": "permit-1"}
     elif event_type == "dispatch-acknowledged":
@@ -181,6 +186,57 @@ class QueueReviewContractTests(unittest.TestCase):
             / "delivery_state.py"
         )
         with tempfile.TemporaryDirectory(prefix="queue semantic state ") as root:
+            scope_contract = {
+                "schema_version": 1,
+                "kind": "product_scope",
+                "scope_id": "scope-queue",
+                "scope_kind": "module",
+                "engineering_root": "queue-scope",
+                "module_root": "selected",
+                "parent_scope_id": "scope-engineering",
+                "allowed_paths": ["selected/"],
+                "external_dependencies": [],
+                "scope_version": "scope-v1",
+            }
+            requirement_ref = {
+                "requirement_id": "REQ-QUEUE",
+                "revision": 1,
+                "payload_digest": "sha256:" + "b" * 64,
+            }
+            scope_digest = contract_digest(scope_contract)
+            execution_lease = {
+                "schema_version": 1,
+                "kind": "execution_lease",
+                "lease_id": "LEASE-QUEUE",
+                "goal_id": "queue-selected-abc123",
+                "scope_ref": {
+                    "scope_id": scope_contract["scope_id"],
+                    "scope_version": scope_contract["scope_version"],
+                    "contract_digest": scope_digest,
+                },
+                "requirement_ref": requirement_ref,
+                "baseline_ref": "sha256:queue",
+                "expires_at": "2999-01-01T00:00:00Z",
+                "budget": {
+                    "max_cycles": 2,
+                    "max_total_workers": 2,
+                    "max_active_workers": 1,
+                    "max_total_attempts": 2,
+                    "max_attempts_per_work_item": 1,
+                    "max_review_attempts": 1,
+                    "max_wall_time_seconds": 3600,
+                    "max_requests": None,
+                    "max_total_tokens": None,
+                },
+                "allowed_effects": ["dispatch"],
+                "forbidden_effects": ["destructive"],
+                "stop_conditions": ["identity drift"],
+                "status": "active",
+            }
+            scope_path = Path(root) / "scope.json"
+            lease_path = Path(root) / "lease.json"
+            scope_path.write_text(json.dumps(scope_contract), encoding="utf-8")
+            lease_path.write_text(json.dumps(execution_lease), encoding="utf-8")
             common = [
                 sys.executable,
                 str(script),
@@ -205,6 +261,16 @@ class QueueReviewContractTests(unittest.TestCase):
                     "handback",
                     "--stop-condition",
                     "identity drift",
+                    "--scope-contract",
+                    str(scope_path),
+                    "--requirement-id",
+                    str(requirement_ref["requirement_id"]),
+                    "--requirement-revision",
+                    str(requirement_ref["revision"]),
+                    "--requirement-payload-digest",
+                    str(requirement_ref["payload_digest"]),
+                    "--execution-lease",
+                    str(lease_path),
                     "--writer-policy",
                     "forbidden",
                     "--review-policy",

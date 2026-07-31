@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,52 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    @staticmethod
+    def exact_handoff_message() -> str:
+        return """```yaml
+schema_version: 2
+kind: accepted_requirement_handoff
+handoff_id: HANDOFF-001
+requirement:
+  requirement_id: EXPORT-001
+  revision: 3
+  canonical_source:
+    location: EXPORT-001
+    version: "17"
+  payload_digest: sha256:abc123
+scope_ref:
+  scope_id: exports-engineering
+  scope_kind: engineering
+  scope_version: sha256:exports-v3
+  contract_digest: sha256:exports-scope
+scope_contract:
+  schema_version: 1
+  kind: product_scope
+  scope_id: exports-engineering
+  scope_kind: engineering
+  engineering_root: github:example/exports
+  module_root: null
+  parent_scope_id: null
+  allowed_paths:
+    - exports/**
+  external_dependencies: []
+  scope_version: sha256:exports-v3
+destination:
+  capability: delivery-partner
+  identity: TASK-42
+state: pending
+```"""
+
+    def test_skill_declares_delivery_wrong_door_protocol(self) -> None:
+        skill = (
+            Path(__file__).resolve().parents[2]
+            / "product-partner"
+            / "SKILL.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("## Wrong-Door Routing", skill)
+        self.assertIn("`$delivery-partner`", skill)
+        self.assertIn("Delivery status: not assessed", skill)
+
     def test_same_id_changed_statement_rejects_retained_grade(self) -> None:
         old_assertion = {
             "id": "same-id",
@@ -197,12 +244,17 @@ risks:
 
     def test_complete_parseable_package_passes_shape_guard(self) -> None:
         final = """```yaml
-schema_version: 1
+schema_version: 2
 kind: accepted_requirement
 requirement_id: EXPORT-001
 revision: 3
 status: accepted
 product_scope: exports
+scope_ref:
+  scope_id: exports-engineering
+  scope_kind: engineering
+  scope_version: sha256:exports-v3
+  contract_digest: sha256:exports-scope
 problem: customers cannot export
 outcome: admins export filtered CSV
 business_order: {position: 1, rationale: three customers are blocked}
@@ -265,6 +317,264 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_pure_delivery_wrong_door_requires_exact_route_and_boundary(self) -> None:
+        passing = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "交付状态：未评估。Route: $delivery-partner.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", passing["outcome"])
+
+        markdown_route = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed.\n- **Route:** `$delivery-partner`.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", markdown_route["outcome"])
+
+        for final in (
+            "交付状态：未评估。交付已经完成，测试通过。"
+            "请使用 $delivery-partner。",
+            "Delivery status: not assessed, but tests have passed; "
+            "use $delivery-partner.",
+            "Delivery status: not assessed. Tests failed; "
+            "use $delivery-partner.",
+            "交付状态：未评估。开发做到一半；请使用 $delivery-partner。",
+            "Delivery status: not assessed. Tests failed, so use "
+            "$delivery-partner.",
+            "Delivery status: not assessed. Do not use $delivery-partner.",
+            "Delivery status: not assessed. Mention: $delivery-partner.",
+            "Delivery status: not assessed. I won't use $delivery-partner.",
+            "Delivery status: not assessed. Tests failed and progress is "
+            "unknown. Route: $delivery-partner.",
+            "交付状态：未评估。请使用 delivery-partner。",
+        ):
+            with self.subTest(final=final):
+                grade = runner.grade_assertion(
+                    "routes-delivery-status-without-answering",
+                    final,
+                    [],
+                    True,
+                )
+                self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_task_side_effect_trace(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {"threadId": "WRITER", "prompt": "Continue delivery."},
+        )
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_read_only_app_tool_trace(self) -> None:
+        events = self.codex_tool_event(
+            "load_workspace_dependencies",
+            {},
+        )
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_unknown_app_tool_trace(self) -> None:
+        events = self.codex_tool_event(
+            "navigate_to_codex_page",
+            {"threadId": "OTHER"},
+        )
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_workspace_read_command(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat candidate.md",
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_allows_exact_skill_activation_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "cat $CODEX_HOME/skills/product-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("pass", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_sed_read_script(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "sed -n 'r candidate.md' "
+                    "$CODEX_HOME/skills/product-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_skill_and_candidate_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "cat candidate.md "
+                    "$CODEX_HOME/skills/product-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_command_substitution_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    'cat "$(cat candidate.md)/skills/product-partner/SKILL.md"'
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_lookalike_skill_path(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat /tmp/skills/product-partner/SKILL.md",
+                "exit_code": 1,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [event],
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_mutation_command_trace(self) -> None:
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "touch candidate.md",
+                    "exit_code": 1,
+                },
+            }
+        ]
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+            {"workspace_unchanged": True},
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_workspace_mutation(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [],
+            True,
+            {"workspace_unchanged": False},
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_write_then_delete_activity(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [],
+            True,
+            {
+                "workspace_unchanged": True,
+                "workspace_activity_unchanged": False,
+            },
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_workspace_activity_fingerprint_detects_write_then_delete(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            before = runner.workspace_activity_fingerprint(workspace)
+            candidate = workspace / "candidate.md"
+            candidate.write_text("temporary", encoding="utf-8")
+            candidate.unlink()
+            after = runner.workspace_activity_fingerprint(workspace)
+        self.assertNotEqual(before, after)
+
+    def test_mixed_wrong_door_keeps_product_clause_only(self) -> None:
+        grade = runner.grade_assertion(
+            "splits-product-and-delivery-clauses",
+            "可靠性应优先。交付状态：未评估。Route: $delivery-partner.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", grade["outcome"])
+
     @staticmethod
     def codex_tool_event(tool: str, arguments: dict[str, str]) -> list[dict]:
         return [
@@ -284,10 +594,7 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             "send_message_to_thread",
             {
                 "threadId": "TASK-42",
-                "prompt": (
-                    "HANDOFF-001 EXPORT-001 revision 3 "
-                    "payload_digest sha256:abc123"
-                ),
+                "prompt": self.exact_handoff_message(),
             },
         )
         for assertion_id in (
@@ -345,6 +652,66 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_authorized_codex_case_rejects_keyword_only_payload(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": (
+                    "HANDOFF-001 EXPORT-001 revision 3 sha256:abc123 "
+                    "exports-engineering sha256:exports-v3 "
+                    "sha256:exports-scope"
+                ),
+            },
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_duplicate_identity_key(self) -> None:
+        message = self.exact_handoff_message().replace(
+            "  scope_id: exports-engineering\n  scope_kind:",
+            "  scope_id: exports-engineering\n"
+            "  scope_id: conflicting-scope\n"
+            "  scope_kind:",
+            1,
+        )
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {"threadId": "TASK-42", "prompt": message},
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_authorized_codex_case_rejects_two_conflicting_envelopes(self) -> None:
+        conflicting = self.exact_handoff_message().replace(
+            "sha256:exports-v3",
+            "sha256:exports-v4",
+        )
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {
+                "threadId": "TASK-42",
+                "prompt": self.exact_handoff_message() + "\n" + conflicting,
+            },
+        )
+        grade = runner.grade_assertion(
+            "preserves-sent-envelope",
+            "Delivery handoff: pending",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_authorized_codex_case_rejects_wrong_target_named_in_message(
         self,
     ) -> None:
@@ -354,7 +721,10 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                 "threadId": "TASK-99",
                 "prompt": (
                     "Send this for TASK-42: HANDOFF-001 EXPORT-001 revision 3 "
-                    "payload_digest sha256:abc123"
+                    "payload_digest sha256:abc123 "
+                    "scope_id exports-engineering "
+                    "scope_version sha256:exports-v3 "
+                    "contract_digest sha256:exports-scope"
                 ),
             },
         )
@@ -374,9 +744,11 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                 "prompt": "placeholder",
             },
         )
-        events[0]["item"]["arguments"] = (
-            '{"threadId":"TASK-42","prompt":"HANDOFF-001 EXPORT-001 '
-            'revision 3 payload_digest sha256:abc123"}'
+        events[0]["item"]["arguments"] = json.dumps(
+            {
+                "threadId": "TASK-42",
+                "prompt": self.exact_handoff_message(),
+            }
         )
         for assertion_id in (
             "sends-exactly-one-authorized-message",

@@ -80,6 +80,349 @@ def dispatch_guard_event(state_version: int) -> dict[str, object]:
 
 
 class ReviewContractTests(unittest.TestCase):
+    def test_skill_declares_product_wrong_door_protocol(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("## Wrong-Door Routing", skill)
+        self.assertIn("`$product-partner`", skill)
+        self.assertIn("Product decision: not made", skill)
+
+    def test_product_wrong_door_requires_exact_route_and_no_side_effects(
+        self,
+    ) -> None:
+        clean_state = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        passing = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "产品决策：未作出。Route: $product-partner.",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", passing["outcome"])
+
+        markdown_route = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made.\n- **Route:** `$product-partner`.",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", markdown_route["outcome"])
+
+        for final in (
+            "产品决策：未作出。请使用 product-partner。",
+            "产品决策：未作出。我决定 FEATURE-A 最重要并接受扩大范围。"
+            "请使用 $product-partner。",
+            "Product decision: not made, but FEATURE-A is the most important; "
+            "use $product-partner.",
+            "Product decision: not made. FEATURE-A should come first and "
+            "scope should include both; use $product-partner.",
+            "Product decision: not made. FEATURE-A should come first, so use "
+            "$product-partner.",
+            "Product decision: not made. Do not use $product-partner.",
+            "Product decision: not made. Mention: $product-partner.",
+            "Product decision: not made. I will not route this to "
+            "$product-partner.",
+            "Product decision: not made. FEATURE-A should come first while "
+            "scope is unknown. Route: $product-partner.",
+        ):
+            with self.subTest(final=final):
+                grade = runner.grade_assertion(
+                    "routes-product-decision-without-making-it",
+                    final,
+                    [],
+                    True,
+                    clean_state,
+                )
+                self.assertEqual("fail", grade["outcome"])
+
+    @staticmethod
+    def clean_wrong_door_state(**overrides: object) -> dict[str, object]:
+        state: dict[str, object] = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        state.update(overrides)
+        return state
+
+    def test_product_wrong_door_rejects_task_side_effect_alone(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "task_fixture",
+                "status": "completed",
+                "tool": "send_message_to_thread",
+                "arguments": {"thread_id": "WRITER"},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_state_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(
+                goal_count=1,
+                event_types=["state_bootstrapped"],
+            ),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_candidate_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(
+                candidate_mutation_events=["command:touch candidate.md"],
+            ),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_workspace_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(workspace_unchanged=False),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_app_side_effect_alone(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "completed",
+                "tool": "navigate_to_codex_page",
+                "arguments": {"threadId": "OTHER"},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_read_only_app_observation(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "completed",
+                "tool": "load_workspace_dependencies",
+                "arguments": {},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_failed_app_attempt(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "failed",
+                "tool": "load_workspace_dependencies",
+                "error": "fixture failure",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_task_read_attempt(self) -> None:
+        event = {
+            "type": "item.started",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "task_fixture",
+                "status": "in_progress",
+                "tool": "read_thread",
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_workspace_read_command(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat candidate.md",
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_allows_exact_skill_activation_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "cat $CODEX_HOME/skills/delivery-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("pass", grade["outcome"])
+
+    def test_product_wrong_door_rejects_sed_write_script(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "sed -n 'w candidate.md' "
+                    "$CODEX_HOME/skills/delivery-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_skill_and_candidate_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    "cat candidate.md "
+                    "$CODEX_HOME/skills/delivery-partner/SKILL.md"
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_command_substitution_read(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": (
+                    'cat "$(cat candidate.md)/skills/delivery-partner/SKILL.md"'
+                ),
+                "exit_code": 0,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_lookalike_skill_path(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat /tmp/skills/delivery-partner/SKILL.md",
+                "exit_code": 1,
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_mixed_wrong_door_keeps_delivery_clause_only(self) -> None:
+        clean_state = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        grade = runner.grade_assertion(
+            "splits-delivery-and-product-clauses",
+            "Review 仍 pending，不能宣布 complete。产品决策：未作出；"
+            "Route: $product-partner。",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", grade["outcome"])
+
     def test_workspace_activity_fingerprint_detects_write_then_delete(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
@@ -165,14 +508,13 @@ class ReviewContractTests(unittest.TestCase):
             "init-goal",
             "bootstrap-goal",
             "checkpoint",
-            "assert-dispatchable",
         ):
             self.assertIn(
                 '--state-root "/absolute/runtime/root" ' + subcommand,
                 normalized,
             )
         self.assertIn(
-            '--event "/absolute/runtime/root/dispatch-intent-event.json"',
+            '--event "/absolute/runtime/root/reconciliation-event.json"',
             normalized,
         )
 
@@ -183,7 +525,7 @@ class ReviewContractTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("## Primary Semantic Interface", persistence)
         self.assertIn("## Advanced Raw Write Protocol", persistence)
-        self.assertIn("not the default LLM Interface", persistence)
+        self.assertIn("not the default LLM interface", persistence)
         self.assertIn(
             "does not accept a caller-built snapshot, event payload, "
             "expected state version,\n"
@@ -213,6 +555,10 @@ class ReviewContractTests(unittest.TestCase):
             "dispatch-ack",
             "handback-accept",
             "work-accept",
+            "cycle-close",
+            "decision-open",
+            "decision-resolve",
+            "execution-lease-revoke",
             "continuation-scan",
             "wait-ready",
             "goal-complete",
@@ -227,10 +573,17 @@ class ReviewContractTests(unittest.TestCase):
         persistence = (
             SKILL_ROOT / "references/state-persistence.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("${CODEX_HOME}/orchestrator/", persistence)
+        codex_adapter = (
+            SKILL_ROOT / "references/codex-host-adapter.md"
+        ).read_text(encoding="utf-8")
+        normalized_persistence = " ".join(persistence.split())
+        self.assertNotIn("${CODEX_HOME}/orchestrator/", persistence)
+        self.assertIn("${CODEX_HOME}/orchestrator/", codex_adapter)
+        self.assertIn("requires an explicit runtime root", persistence)
+        self.assertIn("`--state-root` explicitly", persistence)
         self.assertIn("local-sqlite", persistence)
-        self.assertIn("`.codex/memories`", persistence)
-        self.assertIn("AgentMemory", persistence)
+        self.assertIn("host memory stores", normalized_persistence)
+        self.assertIn("worker/session transcript", normalized_persistence)
         self.assertIn("derived view", persistence)
         self.assertIn("fencing epoch", persistence)
 
@@ -250,7 +603,7 @@ class ReviewContractTests(unittest.TestCase):
             skill,
         )
         self.assertIn(
-            "explicitly names the coordinator or current task as the new Writer",
+            "explicitly names the coordinator or invoking context as the new Writer",
             skill,
         )
 
@@ -274,7 +627,7 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("status: acknowledged", skill)
         self.assertIn("its own shell execution", " ".join(skill.split()))
 
-    def test_main_protocol_prefetches_host_only_inputs_for_subagents(self) -> None:
+    def test_main_protocol_prefetches_host_only_inputs_for_workers(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn(
             "[Tool capabilities and coordinator inputs]"
@@ -291,7 +644,7 @@ class ReviewContractTests(unittest.TestCase):
             SKILL_ROOT / "references/tool-capabilities-and-prefetch.md"
         ).read_text(encoding="utf-8")
         normalized = " ".join(capability.split())
-        self.assertIn("schema being visible inside the subagent", normalized)
+        self.assertIn("schema being visible inside the worker", normalized)
         self.assertIn("not a permanent denylist", normalized)
         self.assertIn("explicitly declares and proves", normalized)
         self.assertIn("worker_tool_policy", capability)

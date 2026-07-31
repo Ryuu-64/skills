@@ -3,6 +3,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Iterable, Optional
 
+from bounded_execution import new_execution_runtime
+
 
 class TransitionError(Exception):
     def __init__(self, code: str, message: str) -> None:
@@ -28,6 +30,10 @@ def initial_snapshot(
     queue_scope_key: Optional[str],
     queue_item_id: Optional[str],
     queue_input_version: Optional[str],
+    scope_contract: dict[str, object],
+    requirement_ref: dict[str, object],
+    execution_lease: dict[str, object],
+    now: float,
 ) -> dict[str, object]:
     goal_contract = {
         "goal_id": goal_id,
@@ -47,7 +53,7 @@ def initial_snapshot(
             }
         )
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "goal_status": "running",
         "goal_contract": goal_contract,
         "topology": {
@@ -62,7 +68,10 @@ def initial_snapshot(
         "claims": [],
         "external_effects": [],
         "reviews": [],
-        "budget": {"retry_remaining": retry_budget},
+        "budget": {
+            "retry_remaining": retry_budget,
+            "no_progress_count": 0,
+        },
         "artifacts": [],
         "blockers": [],
         "pending_reconciliation": [],
@@ -70,6 +79,13 @@ def initial_snapshot(
         "scope_deviations": [],
         "completion_gaps": [],
         "continuation_scan": None,
+        "scope_contract": deepcopy(scope_contract),
+        "accepted_requirement_ref": deepcopy(requirement_ref),
+        "execution_lease": new_execution_runtime(execution_lease, now=now),
+        "cycles": [],
+        "usage_records": [],
+        "pending_decisions": [],
+        "cancellation_intents": [],
     }
 
 
@@ -150,9 +166,11 @@ def validate_work_identity(
     attempts = [
         item
         for item in snapshot["attempts"]
-        if isinstance(item, dict) and item.get("work_item_id") == work_item_id
+        if isinstance(item, dict)
+        and item.get("work_item_id") == work_item_id
+        and item.get("status") == attempt_status
     ]
-    if len(attempts) != 1 or attempts[0].get("status") != attempt_status:
+    if len(attempts) != 1:
         raise TransitionError(
             "WORK_IDENTITY_MISMATCH",
             f"work item {work_item_id} requires one {attempt_status} attempt",
@@ -282,12 +300,30 @@ def begin_dispatch(
         value=effect_id,
         code="EFFECT_EXISTS",
     )
-    _reject_existing(
-        value["work_items"],
-        key="work_item_id",
-        value=work_item_id,
-        code="WORK_ITEM_EXISTS",
-    )
+    existing_work_items = [
+        item
+        for item in value["work_items"]
+        if isinstance(item, dict) and item.get("work_item_id") == work_item_id
+    ]
+    if len(existing_work_items) > 1:
+        raise TransitionError(
+            "WORK_ITEM_EXISTS",
+            f"work_item_id={work_item_id} is duplicated",
+        )
+    retry_work_item = existing_work_items[0] if existing_work_items else None
+    if retry_work_item is not None and retry_work_item.get("state") != "failed":
+        raise TransitionError(
+            "WORK_ITEM_EXISTS",
+            f"work_item_id={work_item_id} already exists",
+        )
+    if (
+        retry_work_item is not None
+        and retry_work_item.get("input_version") != input_version
+    ):
+        raise TransitionError(
+            "WORK_INPUT_DRIFT",
+            "retry input_version must match the failed work item",
+        )
     _reject_existing(
         value["attempts"],
         key="attempt_id",
@@ -363,8 +399,7 @@ def begin_dispatch(
     )
     if gap_id is not None:
         identity["completion_gap_id"] = gap_id
-    value["work_items"].append(
-        {
+    work_item_record = {
             "work_item_id": work_item_id,
             "role": role,
             "state": "claimed",
@@ -374,7 +409,10 @@ def begin_dispatch(
             "verification": list(verification or []),
             "completion_gap_id": gap_id,
         }
-    )
+    if retry_work_item is None:
+        value["work_items"].append(work_item_record)
+    else:
+        retry_work_item.update(work_item_record)
     if selected_gap is not None:
         selected_gap["classification"] = "running"
         selected_gap["covered_by_work_item"] = work_item_id
@@ -747,12 +785,12 @@ def complete_goal(
         )
     if not isinstance(attempts, list) or any(
         not isinstance(item, dict)
-        or item.get("status") not in {"completed", "superseded"}
+        or item.get("status") not in {"completed", "failed", "superseded"}
         for item in attempts
     ):
         raise TransitionError(
             "GOAL_WORK_REMAINS",
-            "all attempts must be completed or superseded",
+            "all attempts must be terminal",
         )
     attempt_ids = {
         str(item.get("attempt_id"))
@@ -834,6 +872,22 @@ def complete_goal(
             "CONTINUATION_WORK_REMAINS",
             "goal completion requires an empty completion gap set",
         )
+    if any(
+        isinstance(cycle, dict) and cycle.get("status") == "open"
+        for cycle in value.get("cycles", [])
+    ):
+        raise TransitionError(
+            "CYCLE_WORK_REMAINS",
+            "goal completion requires every cycle to be closed",
+        )
+    if any(
+        isinstance(decision, dict) and decision.get("status") == "pending"
+        for decision in value.get("pending_decisions", [])
+    ):
+        raise TransitionError(
+            "DECISION_REQUIRED",
+            "goal completion requires every decision to be resolved",
+        )
     goal_contract = value.get("goal_contract")
     goal_id = (
         str(goal_contract.get("goal_id"))
@@ -841,4 +895,7 @@ def complete_goal(
         else ""
     )
     value["goal_status"] = "complete"
+    execution_lease = value.get("execution_lease")
+    if isinstance(execution_lease, dict):
+        execution_lease["runtime_status"] = "completed"
     return value, {"goal_id": goal_id}

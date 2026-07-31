@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -19,6 +20,7 @@ SCRIPT = (
 )
 sys.path.insert(0, str(SCRIPT.parent))
 from orchestration_core import TransitionError, complete_goal
+from bounded_execution import contract_digest
 import delivery_state
 
 
@@ -26,6 +28,56 @@ class SemanticStateCliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory(prefix="orchestrator semantic ")
         self.state_root = Path(self.temp_dir.name) / "state"
+        self.scope_contract = {
+            "schema_version": 1,
+            "kind": "product_scope",
+            "scope_id": "scope-semantic",
+            "scope_kind": "module",
+            "engineering_root": "repo:semantic",
+            "module_root": "src",
+            "parent_scope_id": "scope-engineering",
+            "allowed_paths": ["src/"],
+            "external_dependencies": [],
+            "scope_version": "scope-v1",
+        }
+        self.requirement_ref = {
+            "requirement_id": "REQ-SEMANTIC",
+            "revision": 1,
+            "payload_digest": "sha256:" + ("a" * 64),
+        }
+        self.execution_lease = {
+            "schema_version": 1,
+            "kind": "execution_lease",
+            "lease_id": "LEASE-SEMANTIC",
+            "goal_id": "GOAL-SEMANTIC",
+            "scope_ref": {
+                "scope_id": self.scope_contract["scope_id"],
+                "scope_version": self.scope_contract["scope_version"],
+                "contract_digest": contract_digest(self.scope_contract),
+            },
+            "requirement_ref": self.requirement_ref,
+            "baseline_ref": "sha256:abc",
+            "expires_at": "2999-01-01T00:00:00Z",
+            "budget": {
+                "max_cycles": 4,
+                "max_total_workers": 2,
+                "max_active_workers": 1,
+                "max_total_attempts": 4,
+                "max_attempts_per_work_item": 2,
+                "max_review_attempts": 1,
+                "max_wall_time_seconds": 3600,
+                "max_requests": None,
+                "max_total_tokens": None,
+            },
+            "allowed_effects": ["dispatch"],
+            "forbidden_effects": ["destructive"],
+            "stop_conditions": ["authority missing"],
+            "status": "active",
+        }
+        self.scope_path = Path(self.temp_dir.name) / "scope.json"
+        self.lease_path = Path(self.temp_dir.name) / "lease.json"
+        self.scope_path.write_text(json.dumps(self.scope_contract), encoding="utf-8")
+        self.lease_path.write_text(json.dumps(self.execution_lease), encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
@@ -79,6 +131,16 @@ class SemanticStateCliTests(unittest.TestCase):
             "unit tests",
             "--stop-condition",
             "authority missing",
+            "--scope-contract",
+            str(self.scope_path),
+            "--requirement-id",
+            str(self.requirement_ref["requirement_id"]),
+            "--requirement-revision",
+            str(self.requirement_ref["revision"]),
+            "--requirement-payload-digest",
+            str(self.requirement_ref["payload_digest"]),
+            "--execution-lease",
+            str(self.lease_path),
             "--writer-policy",
             writer_policy,
             "--review-policy",
@@ -129,6 +191,10 @@ class SemanticStateCliTests(unittest.TestCase):
             "sha256:abc",
             "--effect-id",
             effect_id,
+            "--cycle-id",
+            "cycle-1",
+            "--effect-class",
+            "dispatch",
             "--role",
             "writer",
             "--claim",
@@ -146,6 +212,10 @@ class SemanticStateCliTests(unittest.TestCase):
         )
 
     def test_goal_init_rechecks_handoff_inside_create_transaction(self) -> None:
+        race_lease = dict(self.execution_lease)
+        race_lease["goal_id"] = "GOAL-RACE"
+        race_lease_path = Path(self.temp_dir.name) / "race-lease.json"
+        race_lease_path.write_text(json.dumps(race_lease), encoding="utf-8")
         arguments = argparse.Namespace(
             scope_key="repo:semantic",
             goal_id="GOAL-RACE",
@@ -166,6 +236,11 @@ class SemanticStateCliTests(unittest.TestCase):
             queue_input_version=None,
             handoff_id=None,
             lease_seconds=900,
+            scope_contract=str(self.scope_path),
+            requirement_id=self.requirement_ref["requirement_id"],
+            requirement_revision=self.requirement_ref["revision"],
+            requirement_payload_digest=self.requirement_ref["payload_digest"],
+            execution_lease=str(race_lease_path),
         )
         original_create_goal = delivery_state.create_goal
 
@@ -186,6 +261,11 @@ class SemanticStateCliTests(unittest.TestCase):
                         payload_digest="sha256:" + ("a" * 64),
                         goal_id="GOAL-RACE",
                         receiver_id="delivery-main",
+                        feedback_id=None,
+                        feedback_revision=None,
+                        feedback_payload_digest=None,
+                        selected_option=None,
+                        scope_contract_digest=None,
                     ),
                 )
             finally:
@@ -415,6 +495,16 @@ class SemanticStateCliTests(unittest.TestCase):
             "tests",
             "--stop-condition",
             "identity missing",
+            "--scope-contract",
+            str(self.scope_path),
+            "--requirement-id",
+            str(self.requirement_ref["requirement_id"]),
+            "--requirement-revision",
+            str(self.requirement_ref["revision"]),
+            "--requirement-payload-digest",
+            str(self.requirement_ref["payload_digest"]),
+            "--execution-lease",
+            str(self.lease_path),
             "--writer-policy",
             "forbidden",
             "--review-policy",
@@ -566,6 +656,24 @@ class SemanticStateCliTests(unittest.TestCase):
             },
         )
 
+        closed = self.run_cli(
+            "cycle-close",
+            "--scope-key",
+            "repo:semantic",
+            "--goal-id",
+            "GOAL-SEMANTIC",
+            "--coordinator-id",
+            "coord-a",
+            "--cycle-id",
+            "cycle-1",
+            "--terminal-state",
+            "progressed",
+            "--new-candidate-identity",
+            "sha256:candidate",
+        )
+        self.assertEqual(closed["state_version"], 6)
+        self.assertEqual(closed["next_action"], "continue")
+
         scanned = self.run_cli(
             "continuation-scan",
             "--scope-key",
@@ -581,7 +689,7 @@ class SemanticStateCliTests(unittest.TestCase):
             "--input-version",
             "sha256:scan-final",
         )
-        self.assertEqual(scanned["state_version"], 6)
+        self.assertEqual(scanned["state_version"], 7)
         self.assertEqual(scanned["next_action"], "goal-complete")
 
         completed = self.run_cli(
@@ -593,7 +701,7 @@ class SemanticStateCliTests(unittest.TestCase):
             "--coordinator-id",
             "coord-a",
         )
-        self.assertEqual(completed["state_version"], 7)
+        self.assertEqual(completed["state_version"], 8)
         self.assertEqual(completed["next_action"], "report-complete")
 
         shown = self.show()

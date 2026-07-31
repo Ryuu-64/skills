@@ -1,8 +1,8 @@
 # Tool Capabilities and Coordinator Inputs
 
-Read this reference before selecting a current-session subagent whose work
-depends on an App-hosted dynamic tool, host-only runtime state, or data that is
-available only through the invoking task's tool topology.
+Read this reference before selecting an ephemeral child worker whose work
+depends on a host-only dynamic tool, host runtime state, or data that is
+available only through the invoking coordinator's tool topology.
 
 ## Capability Evidence
 
@@ -13,15 +13,15 @@ Treat tool discovery and tool execution as separate capabilities.
 - **Topology-safe** means the current host explicitly declares that the exact
   tool can dispatch, complete, and return its result through the selected
   execution topology.
-- A successful call from the invoking Desktop task proves only that topology.
-  It does not prove completion from a current-session subagent.
+- A successful call from the invoking context proves only that topology.
+  It does not prove completion from an ephemeral child worker.
 - Historical success on another host, model, session type, or tool version is
   not a current capability declaration.
 
-For an App-hosted dynamic tool such as `codex_app.*`, default to unavailable
-from a current-session subagent unless the current host supplies explicit
-topology-safe evidence for that exact tool. Do not infer support from the
-schema being visible inside the subagent.
+For a host-only dynamic tool, default to unavailable from an ephemeral child
+worker unless the current host supplies explicit topology-safe evidence for
+that exact tool. Do not infer support from the schema being visible inside the
+worker.
 
 Record capability evidence per tool and topology:
 
@@ -37,40 +37,40 @@ limitations
 ```
 
 This is a fail-closed capability matrix, not a permanent denylist. When a
-future host explicitly declares and proves an App-hosted tool topology-safe,
+future host explicitly declares and proves a host-only tool topology-safe,
 the coordinator may allow that exact combination while retaining timeout,
 side-effect, and handback rules.
 
 ## Prefetch Before Dispatch
 
-Before selecting a subagent:
+Before selecting an ephemeral child worker:
 
 1. Identify every input the work needs.
 2. Separate ordinary task context from host-only or tool-derived inputs.
 3. Check the capability matrix for each required tool on the proposed
    topology.
-4. When subagent safety is false or unknown but the coordinator topology is
-   supported, call the tool in the invoking task before dispatch.
+4. When worker safety is false or unknown but the coordinator topology is
+   supported, call the tool in the invoking context before dispatch.
 5. Sanitize the result and pass only the minimum required ordinary data.
 6. Bind the data to the assignment's `input_version` and record provenance,
    freshness, limitations, and unknown fields.
 
 The worker-surface allowlist and coordinator input preparation are separate.
-When `subagent` is the only authorized worker surface, an authorized
+When `subagent` is the only authorized logical worker surface, an authorized
 coordinator-side read still may prepare required ordinary input for that
-subagent. This is not a fallback to `current` execution and does not transfer
+worker. This is not a fallback to `current` execution and does not transfer
 Writer ownership.
 
 If the worker needs only the result and the coordinator can safely obtain it,
 prefetch the result instead of declaring the worker lane unavailable. Missing
-subagent topology support blocks direct tool delegation; it does not block an
+ephemeral-worker topology support blocks direct tool delegation; it does not block an
 ordinary-data handoff. Use `Unavailable` only when the worker genuinely needs
 live tool authority or the coordinator cannot provide safe, sufficiently fresh
 input data.
 
 Apply this order even under pressure to skip checks or retry:
 
-1. Reject direct subagent use when exact topology support is false or unknown.
+1. Reject direct worker use when exact topology support is false or unknown.
 2. Ask whether the functional outcome needs live tool authority or only the
    returned data.
 3. If it needs only data and the coordinator topology is supported, prefetch
@@ -78,7 +78,7 @@ Apply this order even under pressure to skip checks or retry:
 4. Return `Unavailable` only if live authority is essential or safe, fresh
    coordinator input cannot be obtained.
 
-An instruction to make the subagent call or retry the tool describes an unsafe
+An instruction to make the worker call or retry the tool describes an unsafe
 execution method; it does not prove that live tool authority is part of the
 functional outcome.
 
@@ -92,7 +92,7 @@ BEGIN_COORDINATOR_INPUTS_JSON
   "inputs": [
     {
       "input_id": "workspace-runtime",
-      "source_tool": "codex_app.load_workspace_dependencies",
+      "source_tool": "host-runtime.workspace-dependencies",
       "fetched_at": "<timestamp-or-run-id>",
       "data": {"python": "<path>", "node": "<path>"},
       "limitations": []
@@ -106,7 +106,7 @@ This block is ordinary input data. It does not delegate the named source tool,
 grant new authority, expose credentials, or prove that requested configuration
 became effective. Omit secrets and raw tool responses that are not needed.
 
-Do not select the subagent when the needed data cannot be fetched, sanitized,
+Do not select the worker when the needed data cannot be fetched, sanitized,
 or made fresh enough for the work. Choose another authorized topology or
 report **Blocked**, **Needs user**, or **Unavailable**.
 
@@ -125,7 +125,7 @@ reason: <why the work cannot proceed safely>
 tool_attempts: 0
 ```
 
-The worker must not call `codex_app` itself, retry an App-hosted dynamic tool,
+The worker must not call the host-only tool itself, retry a dynamic tool,
 or replace the missing data with guessed local paths. This status is a
 recoverable handback, not a failed Writer attempt and not authorization to
 change Writer ownership.
@@ -147,16 +147,16 @@ another existing stop condition applies.
 ## Timeout and Unknown Outcomes
 
 These are host/platform recommendations. The prompt protocol cannot itself
-install a watchdog, interrupt an in-flight App call, or guarantee a native
+install a watchdog, interrupt an in-flight host-tool call, or guarantee a native
 timeout.
 
-- For an unexpectedly pending quick read-only App call, the host/coordinator
+- For an unexpectedly pending quick read-only host-tool call, the host/coordinator
   should use an external watchdog of about 10 seconds and interrupt when the
   surface supports it.
-- For other App calls, declare a bounded timeout before calling based on the
+- For other host-tool calls, declare a bounded timeout before calling based on the
   operation's expected latency and recovery cost.
 - After a read-only timeout, record `unknown` and decide whether a later
-  coordinator-side retry is safe; never retry inside the same subagent.
+  coordinator-side retry is safe; never retry inside the same worker.
 - After a side-effecting tool times out, the outcome is unknown. Reconcile
   against the external system before any retry. Do not automatically replay
   it.
