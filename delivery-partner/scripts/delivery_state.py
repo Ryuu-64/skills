@@ -431,16 +431,8 @@ def read_json(path_value: str, *, snapshot: bool = False) -> object:
     return value
 
 
-def state_root_from_args(value: Optional[str]) -> Path:
-    if value:
-        return Path(value).expanduser().resolve()
-    codex_home = os.environ.get("CODEX_HOME")
-    if not codex_home:
-        raise StateError(
-            "STATE_ROOT_REQUIRED",
-            "set CODEX_HOME or pass --state-root",
-        )
-    return (Path(codex_home).expanduser().resolve() / "orchestrator")
+def state_root_from_args(value: str) -> Path:
+    return Path(value).expanduser().resolve()
 
 
 def harden_directory(path: Path) -> None:
@@ -2065,7 +2057,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--state-root",
-        help="Runtime root. Defaults to $CODEX_HOME/orchestrator.",
+        required=True,
+        help="Explicit writable runtime root.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

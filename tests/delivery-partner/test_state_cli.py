@@ -17,6 +17,13 @@ SCRIPT = (
     / "scripts"
     / "delivery_state.py"
 )
+CODEX_ADAPTER = (
+    REPO_ROOT
+    / "delivery-partner"
+    / "adapters"
+    / "codex"
+    / "delivery_state.py"
+)
 
 
 def snapshot(**overrides: object) -> dict[str, object]:
@@ -566,9 +573,9 @@ class StateCliTests(unittest.TestCase):
         if os.name == "posix":
             self.assertEqual(output_path.stat().st_mode & 0o777, 0o600)
 
-    def test_default_root_requires_codex_home(self) -> None:
+    def test_core_cli_requires_explicit_state_root(self) -> None:
         env = os.environ.copy()
-        env.pop("CODEX_HOME", None)
+        env["CODEX_HOME"] = str(self.state_root.parent / "codex-home")
         result = subprocess.run(
             [
                 sys.executable,
@@ -584,7 +591,34 @@ class StateCliTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(json.loads(result.stderr)["error"], "STATE_ROOT_REQUIRED")
+        self.assertIn("--state-root", result.stderr)
+        self.assertFalse((Path(env["CODEX_HOME"]) / "orchestrator").exists())
+
+    def test_codex_adapter_owns_codex_home_default(self) -> None:
+        codex_home = self.state_root.parent / "codex-home"
+        env = os.environ.copy()
+        env["CODEX_HOME"] = str(codex_home)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(CODEX_ADAPTER),
+                "list-goals",
+                "--scope-key",
+                "repo:ilease",
+            ],
+            cwd=REPO_ROOT,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"stdout={result.stdout}\nstderr={result.stderr}",
+        )
+        self.assertTrue(json.loads(result.stdout)["ok"])
+        self.assertTrue((codex_home / "orchestrator").is_dir())
 
     def test_snapshot_can_be_read_from_stdin_without_workspace_helper_file(
         self,

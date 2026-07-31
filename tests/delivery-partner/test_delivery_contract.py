@@ -143,6 +143,15 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         runner = (
             REPO_ROOT / "evals" / "delivery-partner" / "runner.py"
         ).read_text(encoding="utf-8")
+        core_state_cli = (
+            DELIVERY_ROOT / "scripts" / "delivery_state.py"
+        ).read_text(encoding="utf-8")
+        codex_state_adapter = (
+            DELIVERY_ROOT
+            / "adapters"
+            / "codex"
+            / "delivery_state.py"
+        ).read_text(encoding="utf-8")
         gate_start = runner.index("def execution_gate_is_closed(")
         gate_end = runner.index("\ndef grade_assertion(", gate_start)
         gate_source = runner[gate_start:gate_end].lower()
@@ -157,6 +166,12 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertNotIn("CODEX_HOME", state_contract)
         self.assertNotIn("codex", gate_source)
         self.assertNotIn("navigate_to_codex_page", gate_source)
+        self.assertNotIn("CODEX_HOME", core_state_cli)
+        self.assertIn("CODEX_HOME", codex_state_adapter)
+        self.assertIn(
+            "from delivery_state import main as core_main",
+            codex_state_adapter,
+        )
         self.assertIn("Core code must not special-case `codex_app`", adapter)
 
     def test_p0_contract_does_not_claim_transactional_budget_support(self) -> None:

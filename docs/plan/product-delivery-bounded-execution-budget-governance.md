@@ -454,7 +454,8 @@ Cycle 必须在以下任一状态结束：
 
 ### 派工后
 
-- `dispatch-ack` 绑定精确 task/subagent handle；
+- `dispatch-ack` 绑定精确 worker/session handle 与 attempt identity；schema
+  v1 的 `task_handle` 仅是 wire-compatibility 字段，由宿主 adapter 解释；
 - `handback-accept` 记录候选、artifact、状态和可观测 usage；
 - `work-accept` 只在验证和当前候选 review gate 满足后释放 claim；
 - `cycle-close` 汇总 usage、归还未使用预留、更新 no-progress 计数，并决定下一动作；
