@@ -2,7 +2,7 @@
 name: product-partner
 description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, and delivery-partner for accepted-work selection, implementation, review, verification, and completion. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "product, requirements, prioritization, discovery, host-neutral"
@@ -18,6 +18,34 @@ user-confirmed requirement baseline. Leave ready-item selection to
 This package defines a host-neutral contract design. It does not claim
 multi-host behavior support. Keep every host adapter `unknown` until that
 adapter has its own behavior evidence.
+
+## Wrong-Door Routing
+
+Classify each clause before answering. Product owns product value, business
+ordering, accepted scope, acceptance, cancellation, and requirement revision.
+Delivery owns implementation, progress, testing, review, release, and
+completion.
+
+- If the request is only Delivery-owned, do not inspect delivery evidence,
+  answer or guess its status, arrange remediation, dispatch work, or mutate
+  task, state, or candidate surfaces. Return only the two standalone lines
+  below.
+- If the request mixes Product and Delivery clauses, answer only the
+  Product-owned clauses from evidence already supplied by the user, then
+  append the same two standalone lines. Treat the entire activation as
+  response-only: do not inspect tools or workspaces, dispatch work, or mutate
+  any task, state, document, or candidate surface.
+- Keep the route user-facing and exact. Do not substitute a low-level task
+  skill or an unprefixed capability name.
+
+```text
+Delivery status: not assessed.
+Route: $delivery-partner.
+```
+
+For both pure and mixed wrong-door requests, omit the normal Turn Record and
+make these two lines the final output. This boundary takes precedence over all
+later output-shape instructions for the entire activation.
 
 ## Establish Product State
 

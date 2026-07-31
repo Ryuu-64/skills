@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   source: "Original by Ryuu"
 ---
 
@@ -12,6 +12,36 @@ metadata:
 Turn an accepted product baseline into bounded, reviewed, and verified delivery
 outcomes. Own exact work selection, execution, recovery, and feedback. Leave
 product truth, business ordering, and baseline acceptance to `product-partner`.
+
+## Wrong-Door Routing
+
+Classify each clause before entering the delivery state machine. Delivery owns
+implementation, progress, testing, review, release, and completion inside an
+accepted baseline. Product owns product value, cross-requirement business
+priority, accepted scope, acceptance, cancellation, and requirement revision.
+
+- If the request is only Product-owned, do not make or imply a Product
+  decision, inspect or initialize delivery state, dispatch work, or mutate
+  task, app, state, or candidate surfaces. Return only the two standalone lines
+  below.
+- If the request mixes Delivery and Product clauses, answer only the
+  Delivery-owned clauses from evidence already supplied by the user, then
+  append the same two standalone lines. Treat the entire activation as
+  response-only: do not inspect tools or workspaces, initialize or read
+  delivery state, dispatch work, or mutate any task, app, state, document, or
+  candidate surface.
+- Keep the route user-facing and exact. Do not substitute a low-level task
+  skill or an unprefixed capability name.
+
+```text
+Product decision: not made.
+Route: $product-partner.
+```
+
+For both pure and mixed wrong-door requests, omit the normal delivery record
+and make these two lines the final output. This boundary takes precedence over
+the Entry Contract, state gate, and all later output-shape instructions for the
+entire activation.
 
 ## Entry Contract
 
