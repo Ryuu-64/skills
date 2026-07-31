@@ -1,6 +1,6 @@
 # Product/Delivery 轻量有界执行与预算治理计划
 
-**状态：** in progress（P0 contract candidate）
+**状态：** in progress（P1 hard-budget implementation candidate）
 **记录日期：** 2026-07-31
 **设计基线：** `59a9ebfb6ac7cd9cb1e7e3d07aabb829c3e7421b`
 **实施基线：** `2a1a68787e8f263a4734513cb27eb48dbaa8b33f`
@@ -24,8 +24,10 @@ App 工具、task ID 或 `CODEX_HOME` 当成核心语义。具体宿主通过 ad
 effect class。Codex 只是一种可选 adapter，其证据不能冒充其他宿主的
 可移植性证据。
 
-P0 契约候选正在实施，P1–P4 尚未完成。当前状态不代表技能已经具备
-事务型硬预算、完整 cycle/usage 状态机或当前快照的行为验证。
+P0 契约与宿主中性边界已完成 deterministic 验证。P1 的 snapshot
+schema 3/database schema 4、execution lease、预算预留、cycle/usage 和
+decision 状态机正在实施；P2–P4 尚未完成。当前状态不代表完整行为
+验证、多宿主可移植性或真实长期试运行已经通过。
 
 ## 已确认决策
 

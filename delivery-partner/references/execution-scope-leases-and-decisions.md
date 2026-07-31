@@ -4,26 +4,17 @@ Read this reference before accepting a new Product handoff, authorizing
 multi-cycle execution, handling module scope drift, or opening a technical
 decision.
 
-## P0 Contract-Only Boundary
+## Enforced Local Boundary
 
-This reference freezes the Product/Delivery contract for the P0 batch. The
-bundled state CLI currently enforces coordinator fencing, Writer ownership,
-claims, worker caps, retry budget, and candidate-bound review. The full
-scope-bound Product handoff, execution lease, cycle, usage, and decision
-budgets below are **not transactionally enforced** until P1 changes the SQLite
-schema and semantic commands.
+The bundled host-neutral state CLI implements this contract with snapshot
+schema 3 and database schema 4. Initialization, dispatch reservation and
+permit issuance, usage recording, cycle close, decision transitions, and
+execution-lease revocation are atomic SQLite transitions.
 
-Until that implementation exists:
-
-- do not claim hard execution-budget support;
-- do not use the legacy `handoff-accept` receipt as proof that a version 2
-  Product scope was persisted;
-- do not treat this document or an LLM-maintained counter as an authoritative
-  runtime ledger;
-- keep execution within the existing bounded goal and semantic CLI gates;
-- do not automatically renew work across multiple cycles on the strength of
-  this contract alone; and
-- return **Needs user** when the requested run depends on a P1-only hard gate.
+This proves one local coordinator ledger only. It does not provide distributed
+consensus, multi-host coordination, a global account budget, host-enforced
+model limits, or correctness of an untested host adapter. Missing host usage
+remains `unknown`; request/token-capped continuation then fails closed.
 
 ## Scope Identity
 
@@ -153,8 +144,8 @@ cycle records its input identities, reservation, work/attempt/worker,
 candidate, evidence, review, observable usage, progress delta, remaining
 budget, and next action.
 
-Until P1 implements `cycle-close`, these fields are contract design only and
-cannot authorize another automatic cycle.
+`cycle-close` persists these fields and computes the next action from the
+authoritative state. A chat response or memory summary cannot close a cycle.
 
 ## Technical Decision Classes
 
@@ -217,10 +208,9 @@ requirement, baseline, or effect-class change requires a new execution lease.
 No owner rewrites another owner's evidence. Cross-capability transfer uses
 immutable payloads and exact receipts, not a conversation summary.
 
-## P1 State and Migration Contract
+## State and Migration Contract
 
-P1 will implement this contract by moving from current snapshot schema 2 and
-database schema 3 to **snapshot schema 3** and **database schema 4**.
+The active formats are **snapshot schema 3** and **database schema 4**.
 
 Snapshot schema 3 adds at least:
 
@@ -245,6 +235,7 @@ Migration rules:
   identities; do not silently reset budgets or approvals.
 - Require explicit scope and lease acceptance before any new dispatch.
 - Unknown future database or snapshot versions fail closed.
-- P1 must make initialization, permit reservation, usage update, cycle close,
-  and decision transitions atomic SQLite operations before this skill claims
-  transactional budget enforcement.
+- Initialization, permit reservation, usage update, cycle close, decision
+  transitions, and revocation use atomic SQLite operations. Raw checkpoint
+  remains an advanced migration/recovery surface and cannot create missing
+  execution authority by inference.

@@ -175,15 +175,16 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         )
         self.assertIn("Core code must not special-case `codex_app`", adapter)
 
-    def test_p0_contract_does_not_claim_transactional_budget_support(self) -> None:
+    def test_p1_contract_declares_bounded_local_transactional_support(self) -> None:
         contract = (
             DELIVERY_ROOT
             / "references"
             / "execution-scope-leases-and-decisions.md"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("p0 contract-only boundary", contract.lower())
-        self.assertIn("not transactionally enforced", contract)
+        self.assertIn("enforced local boundary", contract.lower())
+        self.assertIn("atomic SQLite transitions", contract)
+        self.assertIn("does not provide distributed consensus", contract)
         self.assertIn("snapshot schema 3", contract)
         self.assertIn("database schema 4", contract)
         self.assertIn("dispatch_frozen: true", contract)

@@ -39,13 +39,12 @@ worker session, new durable worker session, host worker handle, and permission
 to create a durable host session. Only a host adapter maps them to concrete
 APIs.
 
-For P0, `scope_contract`, `accepted_requirement_ref`, and `execution_lease`
-follow
+`scope_contract`, `accepted_requirement_ref`, and `execution_lease` follow
 [Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md).
-They are required contract inputs for budgeted multi-cycle delivery, but the
-current snapshot schema 2 CLI does not yet transactionally persist or enforce
-their complete field set. Do not represent that limitation by dropping fields,
-inventing defaults, or keeping authoritative counters in prose.
+Snapshot schema 3 persists their complete identity together with cycles,
+usage, pending decisions, and cancellation intents. The semantic CLI derives
+budget gates from that authoritative state; do not drop fields, invent
+defaults, or keep authoritative counters in prose.
 
 Each work item contains:
 

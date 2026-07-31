@@ -15,6 +15,25 @@ import tempfile
 import time
 from typing import Any, Optional, Sequence
 
+from bounded_execution import (
+    BoundedExecutionError,
+    CYCLE_TERMINAL_STATES,
+    PROGRESS_DELTA_KEYS,
+    assert_dispatch_budget,
+    close_cycle,
+    contract_digest,
+    migrate_legacy_snapshot,
+    open_decision,
+    record_dispatch_reservation,
+    record_usage,
+    resolve_decision,
+    revoke_execution_lease,
+    usage_input,
+    validate_bounded_snapshot,
+    validate_execution_lease,
+    validate_requirement_ref,
+    validate_scope_contract,
+)
 from orchestration_core import (
     TransitionError,
     accept_handback,
@@ -27,9 +46,9 @@ from orchestration_core import (
 )
 
 
-DATABASE_SCHEMA_VERSION = 3
-DATABASE_SCHEMA_UPGRADE_FROM = {1, 2}
-SNAPSHOT_SCHEMA_VERSION = 2
+DATABASE_SCHEMA_VERSION = 4
+DATABASE_SCHEMA_UPGRADE_FROM = {1, 2, 3}
+SNAPSHOT_SCHEMA_VERSION = 3
 MAX_JSON_BYTES = 2 * 1024 * 1024
 SNAPSHOT_KEYS = {
     "schema_version",
@@ -49,8 +68,24 @@ SNAPSHOT_KEYS = {
     "scope_deviations",
     "completion_gaps",
     "continuation_scan",
+    "scope_contract",
+    "accepted_requirement_ref",
+    "execution_lease",
+    "cycles",
+    "usage_records",
+    "pending_decisions",
+    "cancellation_intents",
 }
-LEGACY_SNAPSHOT_KEYS = SNAPSHOT_KEYS - {
+SNAPSHOT_V2_KEYS = SNAPSHOT_KEYS - {
+    "scope_contract",
+    "accepted_requirement_ref",
+    "execution_lease",
+    "cycles",
+    "usage_records",
+    "pending_decisions",
+    "cancellation_intents",
+}
+SNAPSHOT_V1_KEYS = SNAPSHOT_V2_KEYS - {
     "completion_gaps",
     "continuation_scan",
 }
@@ -70,6 +105,10 @@ SNAPSHOT_REQUIRED_TYPES = {
     "coordinator_writer_policy": str,
     "scope_deviations": list,
     "completion_gaps": list,
+    "cycles": list,
+    "usage_records": list,
+    "pending_decisions": list,
+    "cancellation_intents": list,
 }
 COORDINATOR_WRITER_POLICIES = {
     "forbidden",
@@ -171,15 +210,20 @@ def reject_sensitive_fields(value: object, path: str = "$") -> None:
 
 
 def migrate_snapshot(value: object) -> object:
-    if not isinstance(value, dict) or value.get("schema_version") != 1:
+    if not isinstance(value, dict):
         return value
-    if set(value) != LEGACY_SNAPSHOT_KEYS:
+    version = value.get("schema_version")
+    if version == SNAPSHOT_SCHEMA_VERSION:
         return value
     migrated = dict(value)
-    migrated["schema_version"] = SNAPSHOT_SCHEMA_VERSION
-    migrated["completion_gaps"] = []
-    migrated["continuation_scan"] = None
-    return migrated
+    if version == 1 and set(value) == SNAPSHOT_V1_KEYS:
+        migrated["schema_version"] = 2
+        migrated["completion_gaps"] = []
+        migrated["continuation_scan"] = None
+        version = 2
+    if version == 2 and set(migrated) == SNAPSHOT_V2_KEYS:
+        return migrate_legacy_snapshot(migrated)
+    return value
 
 
 def validate_completion_gap(value: object) -> dict[str, object]:
@@ -348,6 +392,10 @@ def validate_snapshot(value: object) -> dict[str, object]:
             "INVALID_SNAPSHOT",
             "completion gaps require a continuation scan",
         )
+    try:
+        validate_bounded_snapshot(value)
+    except BoundedExecutionError as error:
+        raise StateError(error.code, error.message) from error
     reject_sensitive_fields(value)
     return value
 
@@ -569,20 +617,53 @@ class StateStore:
                 receiver_id TEXT NOT NULL,
                 receipt_id TEXT NOT NULL,
                 received_at TEXT NOT NULL,
+                feedback_id TEXT,
+                feedback_revision INTEGER,
+                feedback_payload_digest TEXT,
+                selected_option TEXT,
+                scope_contract_digest TEXT,
                 PRIMARY KEY (scope_key, handoff_id),
                 UNIQUE (scope_key, goal_id)
-            );
-            INSERT INTO metadata(key, value)
-            VALUES('schema_version', '{DATABASE_SCHEMA_VERSION}')
-            ON CONFLICT(key) DO UPDATE SET value = excluded.value
-            WHERE metadata.value IN (
-                '{DATABASE_SCHEMA_VERSION}',
-                '2',
-                '1'
             );
             COMMIT;
             """
         )
+        self.begin()
+        try:
+            handoff_columns = {
+                row["name"]
+                for row in self.connection.execute(
+                    "PRAGMA table_info(delivery_handoffs)"
+                ).fetchall()
+            }
+            for name, declaration in (
+                ("feedback_id", "TEXT"),
+                ("feedback_revision", "INTEGER"),
+                ("feedback_payload_digest", "TEXT"),
+                ("selected_option", "TEXT"),
+                ("scope_contract_digest", "TEXT"),
+            ):
+                if name not in handoff_columns:
+                    self.connection.execute(
+                        f"ALTER TABLE delivery_handoffs "
+                        f"ADD COLUMN {name} {declaration}"
+                    )
+            self.connection.execute(
+                """
+                INSERT INTO metadata(key, value)
+                VALUES('schema_version', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                WHERE metadata.value IN (?, '3', '2', '1')
+                """,
+                (
+                    str(DATABASE_SCHEMA_VERSION),
+                    str(DATABASE_SCHEMA_VERSION),
+                ),
+            )
+            self.commit()
+        except Exception:
+            self.rollback()
+            raise
         row = self.connection.execute(
             "SELECT value FROM metadata WHERE key = 'schema_version'"
         ).fetchone()
@@ -747,7 +828,9 @@ def create_goal(
     try:
         handoff = store.connection.execute(
             """
-            SELECT handoff_id FROM delivery_handoffs
+            SELECT handoff_id, requirement_id, revision, payload_digest,
+                   scope_contract_digest
+            FROM delivery_handoffs
             WHERE scope_key = ? AND goal_id = ?
             """,
             (args.scope_key, args.goal_id),
@@ -765,6 +848,33 @@ def create_goal(
                 "exact handoff binding was not accepted",
                 6,
             )
+        if requested_handoff is not None and handoff is not None:
+            requirement_ref = value.get("accepted_requirement_ref")
+            expected_requirement = (
+                requirement_ref.get("requirement_id"),
+                requirement_ref.get("revision"),
+                requirement_ref.get("payload_digest"),
+            ) if isinstance(requirement_ref, dict) else (None, None, None)
+            actual_requirement = (
+                handoff["requirement_id"],
+                handoff["revision"],
+                handoff["payload_digest"],
+            )
+            scope_value = value.get("scope_contract")
+            expected_scope_digest = (
+                contract_digest(scope_value)
+                if isinstance(scope_value, dict)
+                else None
+            )
+            if (
+                expected_requirement != actual_requirement
+                or handoff["scope_contract_digest"] != expected_scope_digest
+            ):
+                raise StateError(
+                    "HANDOFF_IDENTITY_MISMATCH",
+                    "goal initialization does not match the accepted handoff",
+                    6,
+                )
         existing = store.connection.execute(
             "SELECT 1 FROM goals WHERE scope_key = ? AND goal_id = ?",
             (args.scope_key, args.goal_id),
@@ -858,11 +968,16 @@ def handoff_identity(args: argparse.Namespace) -> dict[str, object]:
         "revision": args.revision,
         "payload_digest": args.payload_digest,
         "goal_id": args.goal_id,
+        "feedback_id": args.feedback_id,
+        "feedback_revision": args.feedback_revision,
+        "feedback_payload_digest": args.feedback_payload_digest,
+        "selected_option": args.selected_option,
+        "scope_contract_digest": args.scope_contract_digest,
     }
 
 
 def handoff_receipt(row: sqlite3.Row) -> dict[str, object]:
-    return {
+    receipt = {
         "schema_version": 1,
         "kind": "handoff_receipt",
         "receipt_id": row["receipt_id"],
@@ -877,6 +992,16 @@ def handoff_receipt(row: sqlite3.Row) -> dict[str, object]:
         "received_at": row["received_at"],
         "state": "acknowledged",
     }
+    if row["feedback_id"] is not None:
+        receipt["feedback_ref"] = {
+            "feedback_id": row["feedback_id"],
+            "feedback_revision": row["feedback_revision"],
+            "payload_digest": row["feedback_payload_digest"],
+            "selected_option": row["selected_option"],
+        }
+    if row["scope_contract_digest"] is not None:
+        receipt["scope_contract_digest"] = row["scope_contract_digest"]
+    return receipt
 
 
 def semantic_handoff_accept(
@@ -911,6 +1036,11 @@ def semantic_handoff_accept(
                 "payload_digest": existing["payload_digest"],
                 "goal_id": existing["goal_id"],
                 "receiver_id": existing["receiver_id"],
+                "feedback_id": existing["feedback_id"],
+                "feedback_revision": existing["feedback_revision"],
+                "feedback_payload_digest": existing["feedback_payload_digest"],
+                "selected_option": existing["selected_option"],
+                "scope_contract_digest": existing["scope_contract_digest"],
             }
             if actual != expected:
                 raise StateError(
@@ -951,8 +1081,10 @@ def semantic_handoff_accept(
                 INSERT INTO delivery_handoffs(
                     scope_key, handoff_id, state_version, requirement_id,
                     revision, payload_digest, goal_id, receiver_id,
-                    receipt_id, received_at
-                ) VALUES(?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+                    receipt_id, received_at, feedback_id, feedback_revision,
+                    feedback_payload_digest, selected_option,
+                    scope_contract_digest
+                ) VALUES(?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     args.scope_key,
@@ -964,6 +1096,11 @@ def semantic_handoff_accept(
                     args.receiver_id,
                     receipt_id,
                     received_at,
+                    args.feedback_id,
+                    args.feedback_revision,
+                    args.feedback_payload_digest,
+                    args.selected_option,
+                    args.scope_contract_digest,
                 ),
             )
             row = store.connection.execute(
@@ -1045,6 +1182,45 @@ def write_snapshot_event(
 
 
 def goal_init(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
+    raw_scope = read_json(args.scope_contract)
+    raw_lease = read_json(args.execution_lease)
+    try:
+        requirement_ref = validate_requirement_ref(
+            {
+                "requirement_id": args.requirement_id,
+                "revision": args.requirement_revision,
+                "payload_digest": args.requirement_payload_digest,
+            }
+        )
+        scope_contract = validate_scope_contract(raw_scope)
+        execution_lease = validate_execution_lease(
+            raw_lease,
+            goal_id=args.goal_id,
+            scope_contract=scope_contract,
+            requirement_ref=requirement_ref,
+        )
+    except BoundedExecutionError as error:
+        raise StateError(error.code, error.message, 6) from error
+    lease_budget = execution_lease["budget"]
+    for name, requested, expected in (
+        (
+            "max-total-workers",
+            args.max_total_workers,
+            lease_budget["max_total_workers"],
+        ),
+        (
+            "max-active-workers",
+            args.max_active_workers,
+            lease_budget["max_active_workers"],
+        ),
+    ):
+        if requested is not None and requested != expected:
+            raise StateError(
+                "EXECUTION_LEASE_IDENTITY_MISMATCH",
+                f"{name} does not match the execution lease",
+                6,
+            )
+    now = time.time()
     value = initial_snapshot(
         goal_id=args.goal_id,
         objective=args.objective,
@@ -1055,12 +1231,19 @@ def goal_init(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
         writer_policy=args.writer_policy,
         review_policy=args.review_policy,
         topology_kind=args.topology,
-        max_total_workers=args.max_total_workers,
-        max_active_workers=args.max_active_workers,
-        retry_budget=args.retry_budget,
+        max_total_workers=int(lease_budget["max_total_workers"]),
+        max_active_workers=int(lease_budget["max_active_workers"]),
+        retry_budget=max(
+            0,
+            int(lease_budget["max_attempts_per_work_item"]) - 1,
+        ),
         queue_scope_key=args.queue_scope_key,
         queue_item_id=args.queue_item_id,
         queue_input_version=args.queue_input_version,
+        scope_contract=scope_contract,
+        requirement_ref=requirement_ref,
+        execution_lease=execution_lease,
+        now=now,
     )
     validate_fresh_initial_state(validate_snapshot(value))
     created = create_goal(
@@ -1096,6 +1279,48 @@ def semantic_dispatch_begin(
         )
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         try:
+            try:
+                assert_dispatch_budget(
+                    current,
+                    now=now,
+                    cycle_id=args.cycle_id,
+                    work_item_id=args.work_item_id,
+                    worker_id=args.worker_id,
+                    role=args.role,
+                    effect_class=args.effect_class,
+                    request_reservation=args.request_reservation,
+                    token_reservation=args.token_reservation,
+                )
+            except BoundedExecutionError as error:
+                if error.code in {
+                    "EXECUTION_LEASE_EXPIRED",
+                    "EXECUTION_BUDGET_EXHAUSTED",
+                } and current["execution_lease"]["runtime_status"] in {
+                    "expired",
+                    "exhausted",
+                }:
+                    status_version = int(goal["state_version"]) + 1
+                    status_identity = {
+                        "goal_id": args.goal_id,
+                        "lease_id": current["execution_lease"]["contract"][
+                            "lease_id"
+                        ],
+                        "runtime_status": current["execution_lease"][
+                            "runtime_status"
+                        ],
+                    }
+                    write_snapshot_event(
+                        store,
+                        args=args,
+                        value=current,
+                        identity=status_identity,
+                        event_type="execution-lease-status-changed",
+                        state_version=status_version,
+                        lease_epoch=int(lease["lease_epoch"]),
+                        now=now,
+                    )
+                    store.commit()
+                raise
             value, identity = begin_dispatch(
                 current,
                 coordinator_id=args.coordinator_id,
@@ -1113,6 +1338,20 @@ def semantic_dispatch_begin(
                 deliverables=args.deliverable,
                 verification=args.verification,
             )
+            record_dispatch_reservation(
+                value,
+                now=now,
+                cycle_id=args.cycle_id,
+                attempt_id=args.attempt_id,
+                effect_id=args.effect_id,
+                effect_class=args.effect_class,
+                request_reservation=args.request_reservation,
+                token_reservation=args.token_reservation,
+                requested_model=args.requested_model,
+                requested_reasoning_effort=args.requested_reasoning_effort,
+            )
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
         except TransitionError as error:
             raise_transition(error)
         next_version = int(goal["state_version"]) + 1
@@ -1232,6 +1471,14 @@ def semantic_handback_accept(
     store: StateStore,
     args: argparse.Namespace,
 ) -> dict[str, object]:
+    usage_records: list[Optional[dict[str, object]]] = []
+    try:
+        for usage_path in args.usage:
+            usage_records.append(usage_input(read_json(usage_path)))
+    except BoundedExecutionError as error:
+        raise StateError(error.code, error.message, 6) from error
+    if not usage_records:
+        usage_records.append(None)
     now = time.time()
     store.begin()
     try:
@@ -1251,6 +1498,18 @@ def semantic_handback_accept(
                 candidate_identity=args.candidate_identity,
                 artifact_refs=args.artifact_ref,
             )
+            usage_ids = [
+                record_usage(
+                    value,
+                    attempt_id=str(identity["attempt_id"]),
+                    usage=usage,
+                    usage_index=index,
+                )
+                for index, usage in enumerate(usage_records, start=1)
+            ]
+            identity["usage_ids"] = usage_ids
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
         except TransitionError as error:
             raise_transition(error)
         next_version = int(goal["state_version"]) + 1
@@ -1513,6 +1772,283 @@ def semantic_work_accept(
     )
 
 
+def progress_delta_from_args(args: argparse.Namespace) -> dict[str, list[str]]:
+    return {
+        "new_candidate_identities": list(args.new_candidate_identity),
+        "new_evidence_ids": list(args.new_evidence_id),
+        "new_decision_ids": list(args.new_decision_id),
+        "closed_risk_ids": list(args.closed_risk_id),
+        "terminal_work_item_ids": list(args.terminal_work_item_id),
+        "new_executable_unblock_paths": list(
+            args.new_executable_unblock_path
+        ),
+    }
+
+
+def semantic_cycle_close(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        value = dict(current)
+        try:
+            terminal_state, next_action = close_cycle(
+                value,
+                now=now,
+                cycle_id=args.cycle_id,
+                requested_state=args.terminal_state,
+                progress_delta=progress_delta_from_args(args),
+            )
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
+        next_version = int(goal["state_version"]) + 1
+        identity = {
+            "goal_id": args.goal_id,
+            "cycle_id": args.cycle_id,
+            "terminal_state": terminal_state,
+        }
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="cycle-closed",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="cycle-close",
+        state_version=next_version,
+        identity=identity,
+        next_action=next_action,
+    )
+
+
+def semantic_decision_open(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        value = dict(current)
+        try:
+            decision, changed = open_decision(
+                value,
+                decision_class=args.decision_class,
+                decision_key=args.decision_key,
+                revision=args.decision_revision,
+                payload_digest=args.decision_payload_digest,
+                input_version=args.input_version,
+                affected_work_item_ids=args.affected_work_item,
+                authorized_effect=args.authorized_effect,
+                options=args.option,
+                now=now,
+            )
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
+        identity = {
+            "goal_id": args.goal_id,
+            "decision_class": args.decision_class,
+            "decision_key": args.decision_key,
+            "revision": args.decision_revision,
+            "payload_digest": args.decision_payload_digest,
+        }
+        if changed:
+            next_version = int(goal["state_version"]) + 1
+            write_snapshot_event(
+                store,
+                args=args,
+                value=value,
+                identity=identity,
+                event_type="decision-opened",
+                state_version=next_version,
+                lease_epoch=int(lease["lease_epoch"]),
+                now=now,
+            )
+        else:
+            next_version = int(goal["state_version"])
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    next_action = (
+        "route-product"
+        if decision["decision_class"] == "product-impacting"
+        else "ask-user"
+    )
+    return semantic_receipt(
+        action="decision-open",
+        state_version=next_version,
+        identity=identity,
+        next_action=next_action,
+    )
+
+
+def semantic_decision_resolve(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        value = dict(current)
+        if args.decision_class == "product-impacting":
+            receipt = store.connection.execute(
+                """
+                SELECT feedback_id, feedback_revision,
+                       feedback_payload_digest, selected_option
+                FROM delivery_handoffs
+                WHERE scope_key = ? AND receipt_id = ?
+                """,
+                (args.scope_key, args.resolution_receipt_id),
+            ).fetchone()
+            if (
+                receipt is None
+                or receipt["feedback_id"] != args.decision_key
+                or receipt["feedback_revision"] != args.decision_revision
+                or receipt["feedback_payload_digest"]
+                != args.decision_payload_digest
+                or receipt["selected_option"] != args.selected_option
+            ):
+                raise StateError(
+                    "PRODUCT_HANDOFF_REQUIRED",
+                    "resolution receipt does not bind the exact Product decision",
+                    6,
+                )
+        try:
+            decision = resolve_decision(
+                value,
+                decision_class=args.decision_class,
+                decision_key=args.decision_key,
+                revision=args.decision_revision,
+                payload_digest=args.decision_payload_digest,
+                input_version=args.input_version,
+                selected_option=args.selected_option,
+                resolution_source=args.resolution_source,
+                resolution_receipt_id=args.resolution_receipt_id,
+                now=now,
+            )
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
+        next_action = "resume-with-current-lease"
+        if args.decision_class == "product-impacting":
+            execution_lease = value["execution_lease"]
+            execution_lease["runtime_status"] = "revoked"
+            execution_lease["revoked_reason"] = (
+                "product decision requires a new accepted execution identity"
+            )
+            value["topology"]["dispatch_frozen"] = True
+            next_action = "require-new-lease"
+        next_version = int(goal["state_version"]) + 1
+        identity = {
+            "goal_id": args.goal_id,
+            "decision_class": args.decision_class,
+            "decision_key": args.decision_key,
+            "revision": args.decision_revision,
+            "payload_digest": args.decision_payload_digest,
+            "selected_option": decision["selected_option"],
+        }
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="decision-resolved",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="decision-resolve",
+        state_version=next_version,
+        identity=identity,
+        next_action=next_action,
+    )
+
+
+def semantic_execution_lease_revoke(
+    store: StateStore,
+    args: argparse.Namespace,
+) -> dict[str, object]:
+    now = time.time()
+    store.begin()
+    try:
+        goal = store.require_goal(args.scope_key, args.goal_id)
+        lease = store.require_active_coordinator(
+            args.scope_key,
+            args.goal_id,
+            args.coordinator_id,
+            now,
+        )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        value = dict(current)
+        try:
+            revoke_execution_lease(value, reason=args.reason)
+        except BoundedExecutionError as error:
+            raise StateError(error.code, error.message, 6) from error
+        next_version = int(goal["state_version"]) + 1
+        identity = {
+            "goal_id": args.goal_id,
+            "lease_id": value["execution_lease"]["contract"]["lease_id"],
+        }
+        write_snapshot_event(
+            store,
+            args=args,
+            value=value,
+            identity=identity,
+            event_type="execution-lease-revoked",
+            state_version=next_version,
+            lease_epoch=int(lease["lease_epoch"]),
+            now=now,
+        )
+        store.commit()
+    except Exception:
+        store.rollback()
+        raise
+    return semantic_receipt(
+        action="execution-lease-revoke",
+        state_version=next_version,
+        identity=identity,
+        next_action="stop",
+    )
+
+
 def semantic_goal_complete(
     store: StateStore,
     args: argparse.Namespace,
@@ -1730,6 +2266,40 @@ def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]
                 f"expected {args.expected_version}, found {goal['state_version']}",
                 3,
             )
+        current = validate_snapshot(json.loads(goal["snapshot_json"]))
+        protected_runtime_fields = (
+            "scope_contract",
+            "accepted_requirement_ref",
+            "execution_lease",
+            "work_items",
+            "attempts",
+            "claims",
+            "external_effects",
+            "reviews",
+            "budget",
+            "cycles",
+            "usage_records",
+            "pending_decisions",
+            "cancellation_intents",
+        )
+        if current.get("execution_lease") is not None and any(
+            current.get(key) != value.get(key)
+            for key in protected_runtime_fields
+        ):
+            raise StateError(
+                "RAW_CHECKPOINT_FORBIDDEN",
+                "active bounded state changes require a semantic command",
+                6,
+            )
+        if (
+            current.get("execution_lease") is None
+            and value.get("execution_lease") is not None
+        ):
+            raise StateError(
+                "EXECUTION_LEASE_REQUIRED",
+                "raw checkpoint cannot synthesize missing execution authority",
+                6,
+            )
         next_version = goal["state_version"] + 1
         store.connection.execute(
             """
@@ -1797,6 +2367,12 @@ def assert_dispatchable(
                 3,
             )
         value = validate_snapshot(json.loads(goal["snapshot_json"]))
+        if value.get("execution_lease") is not None:
+            raise StateError(
+                "RAW_DISPATCH_UNSUPPORTED",
+                "use semantic dispatch-begin for bounded execution",
+                6,
+            )
         topology = value["topology"]
         if topology.get("state_backend") != "local-sqlite":
             raise StateError(
@@ -2070,6 +2646,11 @@ def build_parser() -> argparse.ArgumentParser:
     handoff_accept_parser.add_argument("--payload-digest", required=True)
     handoff_accept_parser.add_argument("--goal-id", required=True)
     handoff_accept_parser.add_argument("--receiver-id", required=True)
+    handoff_accept_parser.add_argument("--feedback-id")
+    handoff_accept_parser.add_argument("--feedback-revision", type=int)
+    handoff_accept_parser.add_argument("--feedback-payload-digest")
+    handoff_accept_parser.add_argument("--selected-option")
+    handoff_accept_parser.add_argument("--scope-contract-digest")
     handoff_accept_parser.set_defaults(handler=semantic_handoff_accept)
 
     goal_init_parser = subparsers.add_parser("goal-init")
@@ -2088,6 +2669,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         required=True,
     )
+    goal_init_parser.add_argument("--scope-contract", required=True)
+    goal_init_parser.add_argument("--requirement-id", required=True)
+    goal_init_parser.add_argument(
+        "--requirement-revision",
+        required=True,
+        type=int,
+    )
+    goal_init_parser.add_argument(
+        "--requirement-payload-digest",
+        required=True,
+    )
+    goal_init_parser.add_argument("--execution-lease", required=True)
     goal_init_parser.add_argument(
         "--writer-policy",
         choices=sorted(COORDINATOR_WRITER_POLICIES),
@@ -2103,9 +2696,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("direct", "single-worker", "multi-worker"),
         default="single-worker",
     )
-    goal_init_parser.add_argument("--max-total-workers", type=int, default=2)
-    goal_init_parser.add_argument("--max-active-workers", type=int, default=1)
-    goal_init_parser.add_argument("--retry-budget", type=int, default=1)
+    goal_init_parser.add_argument("--max-total-workers", type=int)
+    goal_init_parser.add_argument("--max-active-workers", type=int)
     goal_init_parser.add_argument("--queue-scope-key")
     goal_init_parser.add_argument("--queue-item-id")
     goal_init_parser.add_argument("--queue-input-version")
@@ -2132,6 +2724,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     dispatch_begin_parser.add_argument("--input-version", required=True)
     dispatch_begin_parser.add_argument("--effect-id", required=True)
+    dispatch_begin_parser.add_argument("--cycle-id", required=True)
+    dispatch_begin_parser.add_argument("--effect-class", required=True)
+    dispatch_begin_parser.add_argument(
+        "--request-reservation",
+        type=int,
+        default=1,
+    )
+    dispatch_begin_parser.add_argument("--token-reservation", type=int)
+    dispatch_begin_parser.add_argument(
+        "--requested-model",
+        default="host-default",
+    )
+    dispatch_begin_parser.add_argument(
+        "--requested-reasoning-effort",
+        default="host-default",
+    )
     dispatch_begin_parser.add_argument("--role", default="writer")
     dispatch_begin_parser.add_argument("--gap-id")
     dispatch_begin_parser.add_argument("--deliverable", action="append", default=[])
@@ -2157,6 +2765,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     handback_parser.add_argument("--candidate-identity")
     handback_parser.add_argument("--artifact-ref", action="append", default=[])
+    handback_parser.add_argument("--usage", action="append", default=[])
     handback_parser.set_defaults(handler=semantic_handback_accept)
 
     work_accept_parser = subparsers.add_parser("work-accept")
@@ -2175,6 +2784,117 @@ def build_parser() -> argparse.ArgumentParser:
     )
     work_accept_parser.add_argument("--reviewer-surface")
     work_accept_parser.set_defaults(handler=semantic_work_accept)
+
+    cycle_close_parser = subparsers.add_parser("cycle-close")
+    add_identity_arguments(cycle_close_parser)
+    cycle_close_parser.add_argument("--coordinator-id", required=True)
+    cycle_close_parser.add_argument("--cycle-id", required=True)
+    cycle_close_parser.add_argument(
+        "--terminal-state",
+        choices=sorted(CYCLE_TERMINAL_STATES),
+        required=True,
+    )
+    cycle_close_parser.add_argument(
+        "--new-candidate-identity",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.add_argument(
+        "--new-evidence-id",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.add_argument(
+        "--new-decision-id",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.add_argument(
+        "--closed-risk-id",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.add_argument(
+        "--terminal-work-item-id",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.add_argument(
+        "--new-executable-unblock-path",
+        action="append",
+        default=[],
+    )
+    cycle_close_parser.set_defaults(handler=semantic_cycle_close)
+
+    decision_open_parser = subparsers.add_parser("decision-open")
+    add_identity_arguments(decision_open_parser)
+    decision_open_parser.add_argument("--coordinator-id", required=True)
+    decision_open_parser.add_argument(
+        "--decision-class",
+        choices=("delivery-human-gated", "product-impacting"),
+        required=True,
+    )
+    decision_open_parser.add_argument("--decision-key", required=True)
+    decision_open_parser.add_argument(
+        "--decision-revision",
+        type=int,
+        required=True,
+    )
+    decision_open_parser.add_argument(
+        "--decision-payload-digest",
+        required=True,
+    )
+    decision_open_parser.add_argument("--input-version", required=True)
+    decision_open_parser.add_argument(
+        "--affected-work-item",
+        action="append",
+        required=True,
+    )
+    decision_open_parser.add_argument("--authorized-effect", required=True)
+    decision_open_parser.add_argument(
+        "--option",
+        action="append",
+        required=True,
+    )
+    decision_open_parser.set_defaults(handler=semantic_decision_open)
+
+    decision_resolve_parser = subparsers.add_parser("decision-resolve")
+    add_identity_arguments(decision_resolve_parser)
+    decision_resolve_parser.add_argument("--coordinator-id", required=True)
+    decision_resolve_parser.add_argument(
+        "--decision-class",
+        choices=("delivery-human-gated", "product-impacting"),
+        required=True,
+    )
+    decision_resolve_parser.add_argument("--decision-key", required=True)
+    decision_resolve_parser.add_argument(
+        "--decision-revision",
+        type=int,
+        required=True,
+    )
+    decision_resolve_parser.add_argument(
+        "--decision-payload-digest",
+        required=True,
+    )
+    decision_resolve_parser.add_argument("--input-version", required=True)
+    decision_resolve_parser.add_argument("--selected-option", required=True)
+    decision_resolve_parser.add_argument(
+        "--resolution-source",
+        choices=("user-explicit", "product-handoff"),
+        required=True,
+    )
+    decision_resolve_parser.add_argument("--resolution-receipt-id")
+    decision_resolve_parser.set_defaults(handler=semantic_decision_resolve)
+
+    execution_revoke_parser = subparsers.add_parser(
+        "execution-lease-revoke"
+    )
+    add_identity_arguments(execution_revoke_parser)
+    execution_revoke_parser.add_argument("--coordinator-id", required=True)
+    execution_revoke_parser.add_argument("--reason", required=True)
+    execution_revoke_parser.set_defaults(
+        handler=semantic_execution_lease_revoke
+    )
 
     continuation_parser = subparsers.add_parser("continuation-scan")
     add_identity_arguments(continuation_parser)
@@ -2278,8 +2998,21 @@ def validate_cli_args(args: argparse.Namespace) -> None:
         "queue_input_version",
         "handoff_id",
         "requirement_id",
+        "requirement_payload_digest",
         "payload_digest",
         "receiver_id",
+        "feedback_id",
+        "feedback_payload_digest",
+        "selected_option",
+        "scope_contract_digest",
+        "cycle_id",
+        "effect_class",
+        "requested_model",
+        "requested_reasoning_effort",
+        "decision_key",
+        "decision_payload_digest",
+        "authorized_effect",
+        "resolution_receipt_id",
     ):
         value = getattr(args, name, None)
         if value is not None:
@@ -2317,6 +3050,50 @@ def validate_cli_args(args: argparse.Namespace) -> None:
     revision = getattr(args, "revision", None)
     if revision is not None and revision < 1:
         raise StateError("INVALID_ARGUMENT", "revision must be positive")
+    requirement_revision = getattr(args, "requirement_revision", None)
+    if requirement_revision is not None and requirement_revision < 1:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "requirement-revision must be positive",
+        )
+    feedback_revision = getattr(args, "feedback_revision", None)
+    if feedback_revision is not None and feedback_revision < 1:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "feedback-revision must be positive",
+        )
+    decision_revision = getattr(args, "decision_revision", None)
+    if decision_revision is not None and decision_revision < 1:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "decision-revision must be positive",
+        )
+    request_reservation = getattr(args, "request_reservation", None)
+    if request_reservation is not None and request_reservation < 1:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "request-reservation must be positive",
+        )
+    token_reservation = getattr(args, "token_reservation", None)
+    if token_reservation is not None and token_reservation < 1:
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "token-reservation must be positive",
+        )
+    feedback_binding = (
+        getattr(args, "feedback_id", None),
+        feedback_revision,
+        getattr(args, "feedback_payload_digest", None),
+        getattr(args, "selected_option", None),
+    )
+    if any(value is not None for value in feedback_binding) and not all(
+        value is not None for value in feedback_binding
+    ):
+        raise StateError(
+            "INVALID_ARGUMENT",
+            "feedback-id, feedback-revision, feedback-payload-digest, and "
+            "selected-option must be supplied together",
+        )
     queue_bindings = (
         getattr(args, "queue_scope_key", None),
         getattr(args, "queue_item_id", None),

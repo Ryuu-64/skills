@@ -14,12 +14,63 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "delivery-partner" / "scripts" / "delivery_state.py"
 sys.path.insert(0, str(SCRIPT.parent))
 from orchestration_core import TransitionError, accept_work, complete_goal
+from bounded_execution import contract_digest
 
 
 class ContinuationCliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory(prefix="delivery continuation ")
         self.state_root = Path(self.temp_dir.name) / "state"
+        self.scope_contract = {
+            "schema_version": 1,
+            "kind": "product_scope",
+            "scope_id": "scope-continuation",
+            "scope_kind": "module",
+            "engineering_root": "repo:continuation",
+            "module_root": "src",
+            "parent_scope_id": "scope-engineering",
+            "allowed_paths": ["src/"],
+            "external_dependencies": [],
+            "scope_version": "scope-v1",
+        }
+        self.requirement_ref = {
+            "requirement_id": "REQ-CONTINUATION",
+            "revision": 1,
+            "payload_digest": "sha256:" + ("b" * 64),
+        }
+        self.execution_lease = {
+            "schema_version": 1,
+            "kind": "execution_lease",
+            "lease_id": "LEASE-CONTINUATION",
+            "goal_id": "GOAL-CONTINUATION",
+            "scope_ref": {
+                "scope_id": self.scope_contract["scope_id"],
+                "scope_version": self.scope_contract["scope_version"],
+                "contract_digest": contract_digest(self.scope_contract),
+            },
+            "requirement_ref": self.requirement_ref,
+            "baseline_ref": "sha256:continuation",
+            "expires_at": "2999-01-01T00:00:00Z",
+            "budget": {
+                "max_cycles": 8,
+                "max_total_workers": 8,
+                "max_active_workers": 8,
+                "max_total_attempts": 8,
+                "max_attempts_per_work_item": 2,
+                "max_review_attempts": 2,
+                "max_wall_time_seconds": 3600,
+                "max_requests": None,
+                "max_total_tokens": None,
+            },
+            "allowed_effects": ["dispatch"],
+            "forbidden_effects": ["destructive"],
+            "stop_conditions": ["authority missing"],
+            "status": "active",
+        }
+        self.scope_path = Path(self.temp_dir.name) / "scope.json"
+        self.lease_path = Path(self.temp_dir.name) / "lease.json"
+        self.scope_path.write_text(json.dumps(self.scope_contract), encoding="utf-8")
+        self.lease_path.write_text(json.dumps(self.execution_lease), encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
@@ -67,6 +118,16 @@ class ContinuationCliTests(unittest.TestCase):
             "all accepted gaps verified",
             "--stop-condition",
             "authority missing",
+            "--scope-contract",
+            str(self.scope_path),
+            "--requirement-id",
+            str(self.requirement_ref["requirement_id"]),
+            "--requirement-revision",
+            str(self.requirement_ref["revision"]),
+            "--requirement-payload-digest",
+            str(self.requirement_ref["payload_digest"]),
+            "--execution-lease",
+            str(self.lease_path),
             "--writer-policy",
             "forbidden",
             "--review-policy",
@@ -101,6 +162,10 @@ class ContinuationCliTests(unittest.TestCase):
             f"sha256:input-{number}",
             "--effect-id",
             f"effect-{number}",
+            "--cycle-id",
+            "cycle-continuation",
+            "--effect-class",
+            "dispatch",
             "--role",
             "writer",
             "--deliverable",

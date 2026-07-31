@@ -25,13 +25,62 @@ CODEX_ADAPTER = (
     / "codex"
     / "delivery_state.py"
 )
+sys.path.insert(0, str(SCRIPT.parent))
+from bounded_execution import contract_digest
 
 
 def snapshot(**overrides: object) -> dict[str, object]:
+    scope_contract = {
+        "schema_version": 1,
+        "kind": "product_scope",
+        "scope_id": "scope-ilease",
+        "scope_kind": "engineering",
+        "engineering_root": "repo:ilease",
+        "module_root": None,
+        "parent_scope_id": None,
+        "allowed_paths": ["skill"],
+        "external_dependencies": [],
+        "scope_version": "scope-v1",
+    }
+    requirement_ref = {
+        "requirement_id": "PRODUCT-001",
+        "revision": 3,
+        "payload_digest": "sha256:" + ("a" * 64),
+    }
+    execution_lease_contract = {
+        "schema_version": 1,
+        "kind": "execution_lease",
+        "lease_id": "LEASE-1",
+        "goal_id": "GOAL-1",
+        "scope_ref": {
+            "scope_id": scope_contract["scope_id"],
+            "scope_version": scope_contract["scope_version"],
+            "contract_digest": contract_digest(scope_contract),
+        },
+        "requirement_ref": requirement_ref,
+        "baseline_ref": "sha256:baseline",
+        "expires_at": "2999-01-01T00:00:00Z",
+        "budget": {
+            "max_cycles": 4,
+            "max_total_workers": 2,
+            "max_active_workers": 1,
+            "max_total_attempts": 4,
+            "max_attempts_per_work_item": 2,
+            "max_review_attempts": 1,
+            "max_wall_time_seconds": 3600,
+            "max_requests": None,
+            "max_total_tokens": None,
+        },
+        "allowed_effects": ["dispatch"],
+        "forbidden_effects": ["destructive"],
+        "stop_conditions": ["authority missing"],
+        "status": "active",
+    }
     value: dict[str, object] = {
-        "schema_version": 2,
+        "schema_version": 3,
         "goal_status": "running",
         "goal_contract": {
+            "goal_id": "GOAL-1",
             "objective": "Ship a recoverable coordinator",
             "scope": ["skill"],
             "non_goals": ["project tracker"],
@@ -50,7 +99,7 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "claims": [],
         "external_effects": [],
         "reviews": [],
-        "budget": {"retry_remaining": 1},
+        "budget": {"retry_remaining": 1, "no_progress_count": 0},
         "artifacts": [],
         "blockers": [],
         "pending_reconciliation": [],
@@ -58,6 +107,18 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "scope_deviations": [],
         "completion_gaps": [],
         "continuation_scan": None,
+        "scope_contract": scope_contract,
+        "accepted_requirement_ref": requirement_ref,
+        "execution_lease": {
+            "contract": execution_lease_contract,
+            "runtime_status": "active",
+            "started_at": 0.0,
+            "revoked_reason": None,
+        },
+        "cycles": [],
+        "usage_records": [],
+        "pending_decisions": [],
+        "cancellation_intents": [],
     }
     value.update(overrides)
     return value
@@ -178,6 +239,8 @@ class StateCliTests(unittest.TestCase):
             goal_id,
             "--receiver-id",
             "delivery-main",
+            "--scope-contract-digest",
+            contract_digest(snapshot()["scope_contract"]),
             expected_exit=expected_exit,
         )
 
@@ -213,14 +276,24 @@ class StateCliTests(unittest.TestCase):
         if os.name == "posix":
             self.assertEqual(database.stat().st_mode & 0o777, 0o600)
 
-    def test_schema_one_snapshot_migrates_to_continuation_state(self) -> None:
+    def test_schema_one_snapshot_cannot_reopen_as_dispatchable_state(self) -> None:
         legacy = snapshot()
         legacy["schema_version"] = 1
-        legacy.pop("completion_gaps")
-        legacy.pop("continuation_scan")
+        for key in (
+            "completion_gaps",
+            "continuation_scan",
+            "scope_contract",
+            "accepted_requirement_ref",
+            "execution_lease",
+            "cycles",
+            "usage_records",
+            "pending_decisions",
+            "cancellation_intents",
+        ):
+            legacy.pop(key)
         legacy_path = self.write_snapshot(legacy, "legacy-snapshot.json")
 
-        self.run_cli(
+        rejected = self.run_cli(
             "init-goal",
             "--scope-key",
             "repo:legacy",
@@ -230,18 +303,9 @@ class StateCliTests(unittest.TestCase):
             "coord-a",
             "--snapshot",
             str(legacy_path),
+            expected_exit=2,
         )
-        shown = self.run_cli(
-            "show",
-            "--scope-key",
-            "repo:legacy",
-            "--goal-id",
-            "GOAL-LEGACY",
-        )
-
-        self.assertEqual(shown["snapshot"]["schema_version"], 2)
-        self.assertEqual(shown["snapshot"]["completion_gaps"], [])
-        self.assertIsNone(shown["snapshot"]["continuation_scan"])
+        self.assertEqual(rejected["error"], "INVALID_INITIAL_STATE")
 
     def test_handoff_cannot_retroactively_bind_existing_goal(self) -> None:
         self.init_goal()
@@ -493,7 +557,7 @@ class StateCliTests(unittest.TestCase):
     def test_unknown_schema_and_sensitive_fields_fail_closed(self) -> None:
         invalid_path = Path(self.temp_dir.name) / "invalid.json"
         invalid_path.write_text(
-            json.dumps(snapshot(schema_version=3)),
+            json.dumps(snapshot(schema_version=4)),
             encoding="utf-8",
         )
         invalid = self.run_cli(
@@ -696,6 +760,16 @@ class StateCliTests(unittest.TestCase):
         stored.pop("scope_deviations")
         stored.pop("completion_gaps")
         stored.pop("continuation_scan")
+        for key in (
+            "scope_contract",
+            "accepted_requirement_ref",
+            "execution_lease",
+            "cycles",
+            "usage_records",
+            "pending_decisions",
+            "cancellation_intents",
+        ):
+            stored.pop(key)
         connection.execute(
             "UPDATE goals SET snapshot_json = ?",
             (json.dumps(stored),),
@@ -721,9 +795,15 @@ class StateCliTests(unittest.TestCase):
             "forbidden",
         )
         self.assertEqual(shown["snapshot"]["scope_deviations"], [])
-        self.assertEqual(shown["snapshot"]["schema_version"], 2)
+        self.assertEqual(shown["snapshot"]["schema_version"], 3)
         self.assertEqual(shown["snapshot"]["completion_gaps"], [])
         self.assertIsNone(shown["snapshot"]["continuation_scan"])
+        self.assertTrue(shown["snapshot"]["topology"]["dispatch_frozen"])
+        self.assertIsNone(shown["snapshot"]["execution_lease"])
+        self.assertEqual(
+            shown["snapshot"]["pending_reconciliation"][0]["reason"],
+            "execution-lease-required",
+        )
 
         connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
         persisted = json.loads(
@@ -746,7 +826,7 @@ class StateCliTests(unittest.TestCase):
         ).fetchone()
         connection.close()
         self.assertEqual(persisted, shown["snapshot"])
-        self.assertEqual(version, "3")
+        self.assertEqual(version, "4")
         self.assertEqual(permit_table, ("dispatch_permits",))
         self.assertEqual(handoff_table, ("delivery_handoffs",))
 

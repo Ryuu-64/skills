@@ -12,7 +12,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 开发计划
 
-- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 契约实施中；P1–P4 的状态硬门禁、取消、验证成本治理和完整行为验证仍待推进。
+- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 通用契约已完成 deterministic 验证；P1 硬预算候选实施中，P2–P4 的取消、验证成本治理和完整行为验证仍待推进。
 
 ## 许可与来源
 

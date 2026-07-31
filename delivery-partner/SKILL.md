@@ -63,9 +63,7 @@ entire activation.
      `accepted_requirement_handoff` including its
      `scope_id + scope_kind + scope_version + scope contract digest`. Before
      execution, require the exact scope contract and a backend that can persist
-     that complete identity and return a scope-bound `handoff_receipt`. The
-     current P0 CLI stores only the legacy handoff identity; do not pass a
-     version 2 handoff to it and claim scope acknowledgement.
+     that complete identity and return a scope-bound `handoff_receipt`.
    - **Exact work root:** require one exact work root supplied by the user,
      project configuration, or authorized automation. Read
      [Work queue](references/work-queue.md), use
@@ -160,8 +158,9 @@ note to add later. Before invoking bundled scripts, read
   **Blocked** with the exact error.
 - Use the semantic CLI for the common path: `handoff-accept` when a Product
   handoff exists, then `goal-init`, `dispatch-begin`, `dispatch-ack`,
-  `handback-accept`, `work-accept`, `continuation-scan`, `wait-ready` when
-  waiting is necessary, and `goal-complete`. These commands read the current
+  `handback-accept`, `work-accept`, `cycle-close`, decision commands,
+  `continuation-scan`, `wait-ready` when waiting is necessary, and
+  `goal-complete`. These commands read the current
   version and lease, construct typed events and snapshots internally, and
   return a minimal JSON receipt. Do not create snapshot/event helper files or
   pass raw version/lease fields on this path.
@@ -171,7 +170,8 @@ note to add later. Before invoking bundled scripts, read
   construct the complete snapshot and event payload required by that advanced
   path. When using `--snapshot -`, pipe exactly one JSON object in the same
   shell command. Never invoke a bare `--snapshot -`; empty stdin is an input
-  error and must not be used as a preflight probe.
+  error and must not be used as a preflight probe. Raw checkpoint cannot
+  mutate bounded runtime fields, and raw dispatch rejects schema 3 goals.
 - Invoke each evidence-bearing semantic or advanced state command as its own
   shell execution. Pass the same resolved absolute `--state-root` explicitly
   so trace evidence binds to the inspected SQLite store. Name the literal
@@ -196,7 +196,7 @@ note to add later. Before invoking bundled scripts, read
 - Immediately after the native call, call `dispatch-ack` with the exact effect
   and returned target handle. After the exact-handle terminal wait, call
   `handback-accept`. After verification and the required qualitative review,
-  call `work-accept`, then run the continuation protocol before another
+  call `work-accept`, close the exact cycle, then run the continuation protocol before another
   dispatch, wait, or `goal-complete`; do not rebuild the final snapshot
   manually. If the native call may have happened but acknowledgement fails,
   reconcile the recorded permit/effect and never replay automatically.
@@ -206,12 +206,12 @@ behavior tests therefore make compliance observable and fail closed; a host
 with a native transactional backend may substitute an equivalent atomic
 intent, lease/version check, one-time permit, and acknowledgement protocol.
 
-The current bundled CLI does not yet transactionally enforce the full
-execution lease, cycle, usage, and technical-decision contract. Follow the
-P0 availability boundary in
-[Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md):
-do not claim hard-budget support or automatically renew P1-dependent cycles
-until the state implementation exists.
+The bundled local CLI transactionally enforces the scope-bound execution
+lease, dispatch reservation, cycle, usage, and technical-decision contract in
+[Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md).
+This is local SQLite evidence, not multi-host or global-account enforcement.
+Use `cycle-close` for every bounded wave, `decision-open`/`decision-resolve`
+for gated effects, and `execution-lease-revoke` for explicit revocation.
 
 ## Core Protocol
 
@@ -411,9 +411,9 @@ State: Complete | Blocked | Needs user | Unavailable
 Apply
 [Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md).
 Accept only an exact, scope-bound handoff; repeated identity is idempotent and
-any changed field fails closed. Until P1 persists that complete identity, keep
-the version 2 execute path **Needs user** rather than returning a legacy
-receipt.
+any changed field fails closed. `goal-init` persists the exact scope,
+requirement, baseline, and execution lease; missing legacy authority stays
+frozen with `execution-lease-required`.
 
 Keep reversible scope-contained details in Delivery. Bind human-gated choices
 to exact decision/input identity. For Product impact, freeze only affected
@@ -463,9 +463,7 @@ Stop automatic dispatch and report **Blocked** or **Needs user** when:
   its decision names a stale or changed candidate;
 - the worker, concurrency, time/token, retry, or review/integration budget is
   exhausted;
-- the requested automatic cycle depends on execution-lease, usage, cycle, or
-  decision enforcement that the current bundled state schema does not yet
-  implement transactionally;
+- request/token continuation is capped but host usage is `unknown`;
 - module work would mutate outside `allowed_paths`, or the accepted scope,
   requirement, baseline, or effect identity changed without a new lease;
 - two completed waves add no material new evidence, or repeated findings cannot
