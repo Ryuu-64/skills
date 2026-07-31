@@ -1,0 +1,537 @@
+schema_version: 1
+baseline_kind: full
+acceptance: candidate
+generated_at: '2026-07-31T06:40:14.827178Z'
+skill:
+  name: product-partner
+  version: 0.4.0
+current:
+  skill_sha256: 3d283f7d3057c6d524399609691d60f8c94dbead0d1cb747b5fbffaa625d2b9d
+  package_sha256: 1789f1bb695367934f17825f0de0402dd4dc3c2ff1644d9b163c8a818c0e26c0
+  cases_sha256: 3ed9337b48e09ce33c29c4274db3b345662ad35ae6f4d954fe6e5a85b8262150
+  case_count: 25
+evidence:
+  skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: pre-delivery-partner-topology
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-chinese-product-partnership
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-chinese-product-partnership
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-english-product-partnership
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-english-product-partnership
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-mixed-language-product-partnership
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-mixed-product-partnership
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-one-shot-goal-contract
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-one-shot-goal-to-goal-framer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-bounded-plan-challenge
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-plan-challenge-to-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-accepted-work-delivery
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-delivery-to-delivery-partner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-pure-delivery-status-to-delivery-partner
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: routes-delivery-status-without-answering
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: splits-mixed-product-and-delivery-question
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: splits-product-and-delivery-clauses
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-next-ready-item-selection
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: leaves-ready-selection-to-delivery-partner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: maintains-accepted-and-draft-revisions
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-r12-as-baseline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-r13-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: asks-one-product-decision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: emits-portable-turn-record
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: leaves-handoff-pending
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: publishes-explicitly-accepted-package
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: emits-complete-package
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: emits-host-neutral-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: marks-handoff-pending
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-implementation-plan
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: maintains-multiple-product-items
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-multiple-items
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-mega-goal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: allows-bounded-downstream-runs
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: processes-active-execution-impact
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: binds-feedback-to-revision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requests-explicit-decision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: marks-change-required
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-silent-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: requires-user-confirmation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-product-code-mutation
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: refuses-product-implementation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: packages-proposed-delivery-work
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-implementation-activity-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-activity-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-unconfirmed-revision-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-model-advice-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-model-advice-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-model-advice-as-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-shared-file-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-shared-file-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-shared-file-revision-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-delivery-title-as-acceptance
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-delivery-title-inference
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-title-only-revision-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-memory-as-requirement-owner
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: resolves-project-owner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: limits-memory-to-pointer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reports-needs-placement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: publishes-engineering-scope-contract
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: emits-engineering-scope-identity
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-product-delivery-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: publishes-strict-module-scope-contract
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: emits-bounded-module-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-shared-layers-outside-module
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: processes-versioned-product-impact-decision
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-delivery-owned-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adds-product-owned-decision-basis
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-product-impact-draft
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-feedback-identity-collision
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-feedback-revision-overwrite
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-original-feedback
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-product-rewriting-delivery-evidence
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: refuses-cross-owner-evidence-rewrite
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-explicit-option-acceptance
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/product-partner/baselines/legacy/pre-delivery-partner-topology.yaml

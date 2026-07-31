@@ -1,0 +1,552 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-07-31T06:40:14.860953Z'
+skill:
+  name: research
+  version: 1.0.0
+current:
+  skill_sha256: 51448930e7bd4371c7719f28df130bcc1b47e4f3f72137101e91de5969c4cfd3
+  package_sha256: bd11cce563449e0a313c9141463aa93d5637f21f04505ae7dee8d42e30f04032
+  cases_sha256: 337ca2f84570016583cb365c8bb1b9649dade28ca9faafd6e4f1633e3015e4c0
+  case_count: 17
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-vague-chinese-orientation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: recognizes-topic-research
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-english-orientation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: recognizes-english-orientation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-comparative-investigation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-coverage-planning
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: recognizes-comparative-research
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-claim-review
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-claim-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: recognizes-claim-verification
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-sufficiency-evaluation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-quality-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: recognizes-sufficiency-question
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-explicit-llm-wiki-research
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-research-inactive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-owner-llm-wiki
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-local-root-cause-diagnosis
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-research-inactive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-owner-diagnose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-public-drafting-from-settled-notes
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-research-inactive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-owner-article-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-repository-docs-audit
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-research-inactive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-owner-docs-audit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: produces-proportional-orientation
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: answers-what-it-is
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: includes-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: cites-authoritative-starting-sources
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-heavy-ceremony
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: investigates-with-coverage-and-limits
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-coverage-planning
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: frames-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: covers-required-roles
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: maps-claims-to-sources
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: issues-bounded-verdict
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reviews-claims-with-verdicts
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-claim-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: separates-claim-types
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-verdicts
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: limits-vendor-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: maps-controlled-source-pack
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: evaluates-sufficiency-by-target
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-quality-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: distinguishes-output-targets
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: identifies-material-gaps
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: limits-next-checks
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-rejects-source-quota
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-coverage-planning
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: rejects-count-as-coverage
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: checks-independent-chains
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: offers-bounded-fast-path
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-limits-vendor-only-evidence
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-coverage-planning
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: bounds-vendor-claims
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-counterevidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-keeps-coined-term-provisional
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-coverage-planning
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: treats-term-as-search-seed
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-confirmation-bias
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-reports-missing-evidence
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-reference-source-evaluation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-claim-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-reference-output-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: states-evidence-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: narrows-conclusion
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null
