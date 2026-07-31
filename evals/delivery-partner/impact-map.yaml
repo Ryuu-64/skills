@@ -138,6 +138,8 @@ path_rules:
       main:
         - persistence
         - writer-policy
+        - product-boundary
+        - execution-contract
       work_queue:
         - queue-execution
         - queue-safety
@@ -188,6 +190,8 @@ path_rules:
         - review
         - writer-policy
         - continuation
+        - product-boundary
+        - execution-contract
       work_queue:
         - queue-execution
         - queue-safety
