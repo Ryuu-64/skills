@@ -573,12 +573,13 @@ class ReviewContractTests(unittest.TestCase):
         codex_adapter = (
             SKILL_ROOT / "references/codex-host-adapter.md"
         ).read_text(encoding="utf-8")
+        normalized_persistence = " ".join(persistence.split())
         self.assertNotIn("${CODEX_HOME}/orchestrator/", persistence)
         self.assertIn("${CODEX_HOME}/orchestrator/", codex_adapter)
         self.assertIn("explicit `--state-root`", persistence)
         self.assertIn("local-sqlite", persistence)
-        self.assertIn("host memory stores", persistence)
-        self.assertIn("worker/session transcript", persistence)
+        self.assertIn("host memory stores", normalized_persistence)
+        self.assertIn("worker/session transcript", normalized_persistence)
         self.assertIn("derived view", persistence)
         self.assertIn("fencing epoch", persistence)
 
