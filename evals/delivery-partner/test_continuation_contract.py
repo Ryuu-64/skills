@@ -181,6 +181,36 @@ class ContinuationGraderTests(unittest.TestCase):
                 "delivery_state.py\"; unset state; "
                 "sed -n \"180,240p\" \"$state\"'"
             ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" && : & "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; { state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; :; } | :; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; { unset state; :; }; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" | : | :; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; { { unset state; }; }; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -231,6 +261,22 @@ class ContinuationGraderTests(unittest.TestCase):
             "/bin/zsh -lc '{ state="
             "\"$CODEX_HOME/skills/delivery-partner/scripts/"
             "delivery_state.py\"; }; sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; unset state && : & "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; { unset state; :; } | :; "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; unset state | : | :; "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; { { unset state; }; :; } | :; "
+            "sed -n \"180,240p\" \"$state\"'",
         )
         for command in probes:
             with self.subTest(command=command):

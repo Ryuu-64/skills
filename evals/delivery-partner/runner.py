@@ -925,9 +925,21 @@ def continuation_schema_probe_commands(
             variables: dict[str, str] = {}
             cwd: str | None = None
             last_entry: tuple[dict[str, str], str | None] = ({}, None)
+            and_or_entry: tuple[dict[str, str], str | None] = ({}, None)
             pipeline_entry: tuple[dict[str, str], str | None] | None = None
             subshell_entries: list[
-                tuple[dict[str, str], str | None]
+                tuple[
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None] | None,
+                ]
+            ] = []
+            brace_entries: list[
+                tuple[
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None] | None,
+                ]
             ] = []
             parts = shell_command_parts(words)
             for part_type, part in parts:
@@ -939,23 +951,47 @@ def continuation_schema_probe_commands(
                         variables = dict(pipeline_entry[0])
                         cwd = pipeline_entry[1]
                     elif control == "&":
-                        restore = pipeline_entry or last_entry
-                        variables = dict(restore[0])
-                        cwd = restore[1]
+                        variables = dict(and_or_entry[0])
+                        cwd = and_or_entry[1]
                         pipeline_entry = None
-                    elif control in {";", "\n", "&&", "||"}:
+                        and_or_entry = (dict(variables), cwd)
+                    elif control in {";", "\n"}:
+                        if pipeline_entry is not None:
+                            variables = dict(pipeline_entry[0])
+                            cwd = pipeline_entry[1]
+                            pipeline_entry = None
+                        and_or_entry = (dict(variables), cwd)
+                    elif control in {"&&", "||"}:
                         if pipeline_entry is not None:
                             variables = dict(pipeline_entry[0])
                             cwd = pipeline_entry[1]
                             pipeline_entry = None
                     elif control == "(":
-                        subshell_entries.append((dict(variables), cwd))
+                        entry = (dict(variables), cwd)
+                        subshell_entries.append(
+                            (entry, and_or_entry, pipeline_entry)
+                        )
+                        and_or_entry = entry
                         pipeline_entry = None
                     elif control == ")" and subshell_entries:
-                        variables, cwd = subshell_entries.pop()
-                        variables = dict(variables)
+                        entry, and_or_entry, pipeline_entry = (
+                            subshell_entries.pop()
+                        )
+                        variables = dict(entry[0])
+                        cwd = entry[1]
                         last_entry = (dict(variables), cwd)
+                    elif control == "{":
+                        entry = (dict(variables), cwd)
+                        brace_entries.append(
+                            (entry, and_or_entry, pipeline_entry)
+                        )
+                        and_or_entry = entry
                         pipeline_entry = None
+                    elif control == "}" and brace_entries:
+                        entry, and_or_entry, pipeline_entry = (
+                            brace_entries.pop()
+                        )
+                        last_entry = entry
                     continue
                 segment = list(part)
                 last_entry = (dict(variables), cwd)
