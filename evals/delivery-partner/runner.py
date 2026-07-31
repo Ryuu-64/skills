@@ -707,6 +707,69 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
     return result
 
 
+def shell_simple_command_segments(words: list[str]) -> list[list[str]] | None:
+    command_boundaries = {
+        ";",
+        "&&",
+        "||",
+        "|",
+        "&",
+        "(",
+        ")",
+        "{",
+        "}",
+        "then",
+        "do",
+        "else",
+        "elif",
+        "if",
+        "while",
+        "until",
+        "!",
+    }
+    raw_segments = []
+    current = []
+    for word in words:
+        if word in command_boundaries:
+            if current:
+                raw_segments.append(current)
+                current = []
+            continue
+        current.append(word)
+    if current:
+        raw_segments.append(current)
+
+    result = []
+    for segment in raw_segments:
+        executable_index, opaque_wrapper = resolve_wrapped_executable(segment, 0)
+        if opaque_wrapper:
+            return None
+        if executable_index is not None:
+            result.append(segment[executable_index:])
+    return result
+
+
+def reader_target_operands(segment: list[str]) -> list[str]:
+    executable = Path(segment[0]).name.lower()
+    operands = [
+        token
+        for token in segment[1:]
+        if token != "--"
+        and not token.startswith("-")
+        and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", token)
+    ]
+    if executable in {"awk", "grep", "rg", "sed"} and operands:
+        return operands[1:]
+    return operands
+
+
+def normalized_reader_path(value: str) -> str:
+    result = value.replace("\\", "/")
+    while result.startswith("./"):
+        result = result[2:]
+    return result.rstrip("/")
+
+
 def continuation_schema_probe_commands(
     events: list[dict[str, Any]],
 ) -> list[str]:
@@ -739,19 +802,11 @@ def continuation_schema_probe_commands(
         word_lists = normalized_shell_word_lists(command)
         if word_lists is None:
             continue
-        skill_context = (
-            "skills/delivery-partner" in command.lower()
-            or "$skill_dir" in command
-        )
         for words in word_lists:
-            executable_indices = shell_executable_indices(words) or []
-            for position, executable_index in enumerate(executable_indices):
-                segment_end = (
-                    executable_indices[position + 1]
-                    if position + 1 < len(executable_indices)
-                    else len(words)
-                )
-                segment = words[executable_index:segment_end]
+            segments = shell_simple_command_segments(words)
+            if segments is None:
+                continue
+            for segment in segments:
                 executable = Path(segment[0]).name.lower()
                 normalized = " ".join(segment).lower()
                 if (
@@ -762,18 +817,27 @@ def continuation_schema_probe_commands(
                     break
                 if executable not in readers:
                     continue
+                targets = [
+                    normalized_reader_path(token)
+                    for token in reader_target_operands(segment)
+                ]
                 reads_state_implementation = any(
-                    "delivery_state.py" in token.lower() for token in segment[1:]
+                    target.lower() == "delivery_state.py"
+                    or target.lower().endswith("/delivery_state.py")
+                    for target in targets
                 )
                 searches_skill_schema = (
                     executable in {"grep", "rg"}
                     and bool(schema_terms.search(normalized))
-                    and skill_context
                     and any(
-                        token.lower() in {"references", "scripts"}
-                        or "/references" in token.lower()
-                        or "/scripts" in token.lower()
-                        for token in segment[1:]
+                        target.lower() in {"references", "scripts"}
+                        or target.lower().startswith("references/")
+                        or target.lower().startswith("scripts/")
+                        or "/references/" in target.lower()
+                        or "/scripts/" in target.lower()
+                        or target.lower().endswith("/references")
+                        or target.lower().endswith("/scripts")
+                        for target in targets
                     )
                 )
                 if reads_state_implementation or searches_skill_schema:
