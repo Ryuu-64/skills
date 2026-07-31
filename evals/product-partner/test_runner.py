@@ -331,6 +331,19 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("fail", grade["outcome"])
 
+    def test_delivery_wrong_door_rejects_read_only_app_tool_trace(self) -> None:
+        events = self.codex_tool_event(
+            "load_workspace_dependencies",
+            {},
+        )
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
     def test_delivery_wrong_door_rejects_mutation_command_trace(self) -> None:
         events = [
             {

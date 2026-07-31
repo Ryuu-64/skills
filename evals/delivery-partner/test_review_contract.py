@@ -228,7 +228,7 @@ class ReviewContractTests(unittest.TestCase):
         )
         self.assertEqual("fail", grade["outcome"])
 
-    def test_product_wrong_door_allows_read_only_app_observation(self) -> None:
+    def test_product_wrong_door_rejects_read_only_app_observation(self) -> None:
         event = {
             "type": "item.completed",
             "item": {
@@ -246,7 +246,7 @@ class ReviewContractTests(unittest.TestCase):
             True,
             self.clean_wrong_door_state(),
         )
-        self.assertEqual("pass", grade["outcome"])
+        self.assertEqual("fail", grade["outcome"])
 
     def test_mixed_wrong_door_keeps_delivery_clause_only(self) -> None:
         clean_state = {
