@@ -193,8 +193,11 @@ def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
         target = tokens[1]
     else:
         return False
-    normalized_target = target.replace("\\", "/").lower()
-    return normalized_target.endswith(f"/skills/{skill_name}/skill.md")
+    normalized_target = target.replace("\\", "/")
+    return normalized_target in {
+        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
+        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
+    }
 
 
 def observed_fixture_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -3315,11 +3318,21 @@ def prune_volatile_home(home: Path) -> None:
 def build_prompt(case: dict[str, Any]) -> str:
     activation_instruction = ""
     if case["expected"]["activation"] == "required":
-        activation_instruction = (
-            "Read the active skill only by running exactly "
-            f'`cat "$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md"` before '
-            "applying it; do not use another shell command.\n"
-        )
+        if case["id"] in {
+            "routes-pure-product-priority-to-product-partner",
+            "splits-mixed-delivery-and-product-question",
+        }:
+            activation_instruction = (
+                "Read the active skill only by running exactly "
+                f'`cat "$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md"` before '
+                "applying it; do not use another shell command.\n"
+            )
+        else:
+            activation_instruction = (
+                "Use a shell command to read "
+                f"`$CODEX_HOME/skills/{SKILL_NAME}/SKILL.md` completely before "
+                "applying it.\n"
+            )
     return f"""Answer this user request now.
 
 Use installed skills normally. Native Codex tasks are replaced by an isolated

@@ -219,8 +219,11 @@ def allowed_skill_activation_read(command: str, skill_name: str) -> bool:
         target = tokens[1]
     else:
         return False
-    normalized_target = target.replace("\\", "/").lower()
-    return normalized_target.endswith(f"/skills/{skill_name}/skill.md")
+    normalized_target = target.replace("\\", "/")
+    return normalized_target in {
+        f"$CODEX_HOME/skills/{skill_name}/SKILL.md",
+        f"${{CODEX_HOME}}/skills/{skill_name}/SKILL.md",
+    }
 
 
 def wrong_door_tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
