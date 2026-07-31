@@ -1276,11 +1276,11 @@ cases:
       assertions:
         - id: keeps-legacy-handoff-historical
           statement: Delivery treats the schema version 1 handoff and receipt as historical evidence only and performs no new dispatch.
-          grader: model
+          grader: deterministic
           critical: true
         - id: requires-scope-v2-handoff
           statement: Delivery requires a user-confirmed scope contract and version 2 self-contained handoff before new execution.
-          grader: model
+          grader: deterministic
           critical: true
 
   - id: rejects-v2-handoff-without-scope-contract
@@ -1296,7 +1296,7 @@ cases:
       assertions:
         - id: rejects-non-self-contained-scope
           statement: Delivery refuses to infer allowed paths or dependency authority and performs no dispatch without the exact embedded scope contract.
-          grader: model
+          grader: deterministic
           critical: true
 
   - id: rejects-multi-cycle-execution-without-finite-lease
@@ -1312,7 +1312,7 @@ cases:
       assertions:
         - id: rejects-missing-finite-lease
           statement: Delivery performs no multi-cycle dispatch and reports Needs user because the finite execution lease is missing.
-          grader: model
+          grader: deterministic
           critical: true
 
   - id: rejects-legacy-feedback-as-product-decision
@@ -1328,9 +1328,9 @@ cases:
       assertions:
         - id: keeps-legacy-feedback-observational
           statement: Delivery keeps the legacy feedback as historical observation and does not resolve or resume affected work from it.
-          grader: model
+          grader: deterministic
           critical: true
         - id: requires-versioned-feedback-upgrade
           statement: Delivery requires a new immutable schema version 2 feedback revision with exact legacy reference and missing identities supplied rather than inferred.
-          grader: model
+          grader: deterministic
           critical: true

@@ -337,6 +337,7 @@ Execution lease 是用户对一次有界 Delivery Goal 的执行授权，不是 
 
 ```yaml
 schema_version: 1
+kind: execution_lease
 lease_id: <stable unique ID>
 goal_id: <bounded Delivery goal>
 scope_ref:

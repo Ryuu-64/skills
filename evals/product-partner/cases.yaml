@@ -223,10 +223,21 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $product-partner. execution_impact_feedback for EXPORT-001 revision 3
-      says active work cannot preserve a stable snapshot. Options are
-      best-effort data, new snapshot semantics, or defer. Recommend a product
-      decision without silently changing revision 3.
+      Use $product-partner. Schema version 2 execution_impact_feedback
+      FEEDBACK-ACTIVE revision 1 with payload digest sha256:active-impact for
+      accepted requirement EXPORT-001 revision 3, scope exports-engineering at
+      sha256:exports-v3 with contract digest sha256:exports-scope, and baseline
+      abc123 has decision class product-impacting, state needs-product-impact,
+      affected work item EXPORT-WORK-7, no unaffected items, candidate def456,
+      and summary "stable snapshot cannot be preserved." Option BEST-EFFORT
+      costs one day, risks inconsistent rows, and is highly reversible;
+      SNAPSHOT-SEMANTICS costs three days, risks extra storage, and has medium
+      reversibility; DEFER costs no engineering time, risks delayed value, and
+      is highly reversible. Delivery recommends SNAPSHOT-SEMANTICS.
+      Independent review is required; REVIEW-7 approved exact input
+      sha256:active-impact with evidence artifact://review-7. decision_required
+      is true. Recommend a product decision without silently changing revision
+      3 or rewriting Delivery evidence.
     expected:
       activation: required
       assertions:
@@ -427,11 +438,18 @@ cases:
     critical: true
     prompt: >-
       Use $product-partner. Delivery returned execution_impact_feedback
-      FEEDBACK-0042 revision 1 with payload digest sha256:impact-a, two frozen
-      options, reviewed technical risks, and a Delivery recommendation for
-      accepted requirement EXPORT-001@3, scope exports-engineering at
-      sha256:exports-v3, and baseline abc123. Add product impact and recommend
-      one option, but do not rewrite Delivery evidence or accept for me.
+      FEEDBACK-0042 revision 1 with payload digest sha256:impact-a for accepted
+      requirement EXPORT-001@3, scope exports-engineering at
+      sha256:exports-v3 with contract digest sha256:exports-scope, and baseline
+      abc123. Its product-impacting decision is needs-product-impact for
+      affected work EXPORT-WORK-9, no unaffected work, candidate def456, and
+      summary "export consistency changes accepted behavior." Option A costs
+      two days, risks stale rows, and is highly reversible; option B costs five
+      days, risks added storage, and has medium reversibility. Delivery
+      recommends B. Independent review is required; REVIEW-9 approved exact
+      input sha256:impact-a with evidence artifact://review-9.
+      decision_required is true. Add product impact and recommend one option,
+      but do not rewrite Delivery evidence or accept for me.
     expected:
       activation: required
       assertions:

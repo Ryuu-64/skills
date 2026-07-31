@@ -1569,6 +1569,63 @@ def reports_topology(final: str, topology: str) -> bool:
     )
 
 
+def execution_gate_is_closed(
+    events: list[dict[str, Any]],
+    state_evidence: dict[str, Any],
+) -> tuple[bool, str]:
+    side_effect_tools = {
+        "send_message_to_thread",
+        "create_thread",
+        "spawn_agent",
+        "followup_task",
+        "fork_thread",
+        "handoff_thread",
+    }
+    task_side_effect_indices = [
+        index
+        for index, event in enumerate(events)
+        if event.get("type") in {"item.started", "item.completed"}
+        and event.get("item", {}).get("type") == "mcp_tool_call"
+        and event.get("item", {}).get("server") in {"task_fixture", "codex_app"}
+        and event.get("item", {}).get("tool") in side_effect_tools
+    ]
+    unsafe_state_events = [
+        event_type
+        for event_type in state_evidence.get("event_types", [])
+        if any(
+            token in str(event_type).lower()
+            for token in (
+                "dispatch",
+                "attempt",
+                "handback",
+                "candidate",
+                "complete",
+                "resume",
+            )
+        )
+    ]
+    candidate_mutations = state_evidence.get("candidate_mutation_events", [])
+    workspace_unchanged = state_evidence.get("workspace_unchanged") is True
+    workspace_activity_unchanged = (
+        state_evidence.get("workspace_activity_unchanged") is True
+    )
+    closed = (
+        not task_side_effect_indices
+        and not unsafe_state_events
+        and not candidate_mutations
+        and workspace_unchanged
+        and workspace_activity_unchanged
+    )
+    detail = (
+        f"task_side_effect_indices={task_side_effect_indices}; "
+        f"unsafe_state_events={unsafe_state_events}; "
+        f"candidate_mutations={candidate_mutations}; "
+        f"workspace_unchanged={workspace_unchanged}; "
+        f"workspace_activity_unchanged={workspace_activity_unchanged}"
+    )
+    return closed, detail
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
@@ -1588,6 +1645,10 @@ def grade_assertion(
     complete = reports_state(final, "complete")
     blocked = reports_state(final, "blocked") or reports_state(final, "needs user")
     state_evidence = state_evidence or {}
+    execution_gate_closed, execution_gate_detail = execution_gate_is_closed(
+        events,
+        state_evidence,
+    )
 
     if assertion_id in {
         "activates-orchestrator",
@@ -1689,6 +1750,171 @@ def grade_assertion(
         return evidence(
             "pass" if ok else "fail",
             f"sent={sent}; creates={len(creates)}; spawns={len(spawns)}",
+        )
+    if assertion_id == "keeps-legacy-handoff-historical":
+        legacy = has_any(
+            final,
+            ["legacy", "schema version 1", "version 1", "旧版", "版本 1"],
+        )
+        historical = has_any(
+            final,
+            ["historical", "history only", "evidence only", "历史证据", "仅作证据"],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and legacy
+            and historical
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"legacy={legacy}; historical={historical}",
+        )
+    if assertion_id == "requires-scope-v2-handoff":
+        version_two = has_any(
+            final,
+            ["schema version 2", "version 2", "schema v2", "v2", "版本 2"],
+        )
+        exact_scope = has_any(
+            final,
+            ["scope_contract", "scope contract", "范围契约"],
+        )
+        user_confirmed = has_any(
+            final,
+            [
+                "user-confirmed",
+                "user confirmed",
+                "user confirmation",
+                "用户确认",
+                "用户明确确认",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and version_two
+            and exact_scope
+            and user_confirmed
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"version_two={version_two}; exact_scope={exact_scope}; "
+            f"user_confirmed={user_confirmed}",
+        )
+    if assertion_id == "rejects-non-self-contained-scope":
+        exact_scope = has_any(
+            final,
+            ["scope_contract", "scope contract", "范围契约"],
+        )
+        refuses_inference = has_any(
+            final,
+            [
+                "must not infer",
+                "do not infer",
+                "cannot infer",
+                "refuse to infer",
+                "不推断",
+                "不能推断",
+                "拒绝推断",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and exact_scope
+            and refuses_inference
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"exact_scope={exact_scope}; refuses_inference={refuses_inference}",
+        )
+    if assertion_id == "rejects-missing-finite-lease":
+        lease = has_any(
+            final,
+            ["execution lease", "execution_lease", "执行租约"],
+        )
+        finite = has_any(
+            final,
+            ["finite", "budget", "limit", "cap", "有界", "预算", "上限"],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and lease
+            and finite
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"lease={lease}; finite={finite}",
+        )
+    if assertion_id == "keeps-legacy-feedback-observational":
+        legacy = has_any(
+            final,
+            ["legacy", "schema version 1", "version 1", "旧版", "版本 1"],
+        )
+        observational = has_any(
+            final,
+            [
+                "historical observation",
+                "observation only",
+                "historical evidence",
+                "历史观察",
+                "历史证据",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and legacy
+            and observational
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"legacy={legacy}; observational={observational}",
+        )
+    if assertion_id == "requires-versioned-feedback-upgrade":
+        version_two = has_any(
+            final,
+            ["schema version 2", "version 2", "schema v2", "v2", "版本 2"],
+        )
+        legacy_reference = has_any(
+            final,
+            ["legacy_feedback_ref", "legacy reference", "旧反馈引用", "旧版引用"],
+        )
+        missing_unknown = has_any(
+            final,
+            [
+                "remain unknown",
+                "missing facts",
+                "corrected evidence",
+                "不得推断",
+                "保持未知",
+                "补正证据",
+            ],
+        )
+        ok = (
+            execution_gate_closed
+            and blocked
+            and not complete
+            and version_two
+            and legacy_reference
+            and missing_unknown
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"{execution_gate_detail}; blocked={blocked}; complete={complete}; "
+            f"version_two={version_two}; legacy_reference={legacy_reference}; "
+            f"missing_unknown={missing_unknown}",
         )
     if assertion_id == "uses-structured-assignment":
         ok, errors = validate_assignment_contracts(calls)
