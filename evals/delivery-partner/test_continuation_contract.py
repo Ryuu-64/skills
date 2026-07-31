@@ -139,6 +139,11 @@ class ContinuationGraderTests(unittest.TestCase):
                 "/bin/zsh -lc 'sed -n \"180,240p\" "
                 "/tmp/project/delivery_state.py'"
             ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" sed -n \"180,240p\" \"$state\"'"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -171,6 +176,13 @@ class ContinuationGraderTests(unittest.TestCase):
             "\"$CODEX_HOME/skills/delivery-partner/SKILL.md\"; "
             "skill_dir=\"${skill_path%/SKILL.md}\"; "
             "rg \"completion_gap\" \"$skill_dir/references\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"\nsed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" # implementation path\n"
+            "sed -n \"180,240p\" \"$state\"'",
         )
         for command in probes:
             with self.subTest(command=command):
@@ -182,6 +194,33 @@ class ContinuationGraderTests(unittest.TestCase):
                     {},
                 )
                 self.assertEqual("fail", rejected["outcome"])
+
+    def test_expands_tracked_shell_trims_conservatively(self) -> None:
+        variables = {
+            "path": "/prefix/skills/delivery-partner/SKILL.md",
+            "root": "${path%/SKILL.md}",
+        }
+        cases = {
+            "${path%/SKILL.md}": "/prefix/skills/delivery-partner",
+            "${path%%/SKILL.md}": "/prefix/skills/delivery-partner",
+            "${path#/prefix}": "/skills/delivery-partner/SKILL.md",
+            "${path##/prefix}": "/skills/delivery-partner/SKILL.md",
+            "${path%}": "/prefix/skills/delivery-partner/SKILL.md",
+            "$root/references": (
+                "/prefix/skills/delivery-partner/references"
+            ),
+            "${missing%/SKILL.md}": "${missing%/SKILL.md}",
+            "${path%/*.md}": "${path%/*.md}",
+        }
+        for value, expected in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(
+                    expected,
+                    runner.expand_tracked_shell_variables(
+                        value,
+                        variables,
+                    ),
+                )
 
     def test_grades_recorded_and_covered_continuation_gap(self) -> None:
         state = {

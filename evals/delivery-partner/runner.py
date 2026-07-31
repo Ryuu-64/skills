@@ -642,20 +642,57 @@ def normalized_shell_word_lists(command: str) -> list[list[str]] | None:
     scripts = [shell_script] if shell_script is not None else [command]
     result = []
     for script in scripts:
+        uncommented = []
+        quote = None
+        escaped = False
+        comment = False
+        comment_eligible = True
+        for character in script:
+            if comment:
+                if character == "\n":
+                    uncommented.append(character)
+                    comment = False
+                    comment_eligible = True
+                continue
+            if escaped:
+                uncommented.append(character)
+                escaped = False
+                continue
+            if character == "\\" and quote != "'":
+                uncommented.append(character)
+                escaped = True
+                comment_eligible = False
+                continue
+            if quote is not None:
+                uncommented.append(character)
+                if character == quote:
+                    quote = None
+                continue
+            if character in {"'", '"'}:
+                uncommented.append(character)
+                quote = character
+                comment_eligible = False
+                continue
+            if character == "#" and comment_eligible:
+                comment = True
+                continue
+            uncommented.append(character)
+            comment_eligible = character in " \t\r\n;&|()<>"
         try:
             lexer = shlex.shlex(
-                script,
+                "".join(uncommented),
                 posix=True,
-                punctuation_chars=";&|(){}<>",
+                punctuation_chars=";&|(){}<>\n",
             )
+            lexer.whitespace = " \t\r"
             lexer.whitespace_split = True
-            lexer.commenters = "#"
+            lexer.commenters = ""
             raw_words = list(lexer)
         except ValueError:
             return None
         words = []
         for word in raw_words:
-            if not re.fullmatch(r"[;&|(){}<>]+", word):
+            if not re.fullmatch(r"[;&|(){}<>\n]+", word):
                 words.append(word)
                 continue
             cursor = 0
@@ -688,6 +725,7 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
         "while",
         "until",
         "!",
+        "\n",
     }
     starts = [
         index
@@ -727,6 +765,7 @@ def shell_command_segments(words: list[str]) -> list[list[str]]:
         "while",
         "until",
         "!",
+        "\n",
     }
     raw_segments = []
     current = []
