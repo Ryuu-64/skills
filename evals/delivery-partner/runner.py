@@ -773,18 +773,34 @@ def expand_tracked_shell_variables(
     value: str,
     variables: dict[str, str],
 ) -> str:
+    trim_pattern = re.compile(
+        r"\$\{([A-Za-z_][A-Za-z0-9_]*)(%%|%|##|#)([^}]*)\}"
+    )
     variable_pattern = re.compile(
         r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|"
         r"([A-Za-z_][A-Za-z0-9_]*))"
     )
+
+    def trim_variable(match: re.Match[str]) -> str:
+        name, operator, pattern = match.groups()
+        variable = variables.get(name)
+        if variable is None or any(token in pattern for token in "*?["):
+            return match.group(0)
+        if operator in {"%", "%%"} and variable.endswith(pattern):
+            return variable[: -len(pattern)] if pattern else variable
+        if operator in {"#", "##"} and variable.startswith(pattern):
+            return variable[len(pattern) :]
+        return variable
+
     result = value
     for _ in range(len(variables) + 1):
+        expanded = trim_pattern.sub(trim_variable, result)
         expanded = variable_pattern.sub(
             lambda match: variables.get(
                 match.group(1) or match.group(2),
                 match.group(0),
             ),
-            result,
+            expanded,
         )
         if expanded == result:
             break

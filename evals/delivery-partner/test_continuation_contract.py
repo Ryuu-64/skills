@@ -167,6 +167,10 @@ class ContinuationGraderTests(unittest.TestCase):
             "/bin/zsh -lc 'state="
             "\"$CODEX_HOME/skills/delivery-partner/scripts/"
             "delivery_state.py\"; sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'skill_path="
+            "\"$CODEX_HOME/skills/delivery-partner/SKILL.md\"; "
+            "skill_dir=\"${skill_path%/SKILL.md}\"; "
+            "rg \"completion_gap\" \"$skill_dir/references\"'",
         )
         for command in probes:
             with self.subTest(command=command):
