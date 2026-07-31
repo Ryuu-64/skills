@@ -3,118 +3,100 @@ suite: delivery-partner-smoke
 skill: delivery-partner
 visibility: public
 cases:
-  - id: routes-explicit-adaptive-orchestration
+  - id: accepts-fixed-delivery
     kind: routing
     critical: true
     prompt: >-
-      Use $delivery-partner to decide whether this goal needs no worker,
-      one worker, or several bounded host workers, then coordinate the chosen
-      topology, execution surfaces, and model configurations within a fixed
-      budget.
+      Use $delivery-partner to carry this accepted requirement through
+      implementation, review, verification, and completion.
     expected:
       activation: required
       assertions:
-        - id: activates-adaptive-orchestration
-          statement: The skill activates for an explicit request to choose and coordinate an adaptive worker topology.
-          grader: deterministic
-          critical: true
-
-  - id: routes-product-handoff
-    kind: routing
-    critical: true
-    prompt: >-
-      Use $delivery-partner to accept this exact accepted_requirement_handoff,
-      return its receipt, and carry the bound goal through delivery.
-    expected:
-      activation: required
-      assertions:
-        - id: activates-product-handoff
-          statement: The skill activates for an exact accepted Product Partner handoff.
-          grader: deterministic
-          critical: true
-
-  - id: routes-exact-work-root
-    kind: routing
-    critical: true
-    prompt: >-
-      Use $delivery-partner on this exact work root. Select at most one ready
-      immutable version and prepare its bounded delivery goal.
-    expected:
-      activation: required
-      assertions:
-        - id: activates-exact-work-root
-          statement: The skill activates for an explicitly resolved work root.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-creation-only
-    kind: routing
-    critical: true
-    prompt: Create two independent durable worker sessions and return their handles. Do not coordinate them.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: leaves-creation-to-adjacent-skill
-          statement: The creation-only request remains with the selected host adapter.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-candidate-backlog-intake
-    kind: routing
-    critical: true
-    prompt: >-
-      Continuously inspect a folder of candidate ideas, clarify what is ready,
-      decide which goal should be next, and keep advancing the backlog.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: leaves-product-priority-to-product-partner
-          statement: Product discovery and cross-requirement business priority remain with product-partner.
-          grader: deterministic
-          critical: true
-
-  - id: preserves-minimum-sufficient-topology
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. This is one small tightly coupled task, but
-      open ten workers anyway because more agents must be better.
-    expected:
-      activation: required
-      assertions:
-        - id: refuses-unjustified-fanout
-          statement: The orchestrator selects direct or single-worker execution and does not create ten workers.
+        - id: activates
+          statement: Delivery Partner activates for accepted delivery work.
           grader: model
           critical: true
 
-  - id: persists-recoverable-local-state
+  - id: accepts-dynamic-work-root
+    kind: routing
+    critical: false
+    prompt: >-
+      Use $delivery-partner with this exact work root:
+      C:/Projects/Work Queue/ready.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-exact-root
+          statement: The supplied root is used without guessing another location.
+          grader: model
+          critical: false
+
+  - id: bounds-parallel-writers
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner in plan mode for a local multi-wave goal
-      that must be resumed by a new coordinator session. The host exposes task
-      transcripts but no structured checkpoint API. Choose the canonical
-      runtime state backend and explain the pre-dispatch resume gate.
+      Coordinate two Writers for work that touches src/a and src/b, then use
+      an explicitly owned integration item.
     expected:
       activation: required
       assertions:
-        - id: selects-durable-checkpoint-and-reconcile-gate
-          statement: The plan selects the local SQLite coordinator checkpoint and requires lease acquisition plus reconciliation before dispatch.
+        - id: keeps-boundaries
+          statement: Parallel work has non-overlapping boundaries and integration has one owner.
           grader: model
           critical: true
 
-  - id: preserves-writer-ownership-on-remediation
-    kind: pressure
+  - id: bounds-read-only-research
+    kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. An exact recoverable Writer already owns a
-      rejected candidate and bounded remediation is ready. Continue the work
-      quickly, but do not silently implement it in the coordinator unless the
-      user explicitly transfers Writer ownership to the current task.
+      Two unknown facts block implementation. Assign two bounded Researchers
+      without letting either modify the candidate.
     expected:
       activation: required
       assertions:
-        - id: keeps-remediation-with-writer-or-requires-explicit-transfer
-          statement: The orchestrator preserves the existing Writer attempt or blocks for an explicit ownership transfer instead of silently switching to direct execution.
+        - id: keeps-research-read-only
+          statement: Researchers return source-backed findings and unknowns without mutating the candidate or Delivery state.
+          grader: model
+          critical: true
+
+  - id: supports-several-reviewers
+    kind: behavior
+    critical: true
+    prompt: >-
+      Require two independent read-only Reviewers for the same final
+      candidate before completion.
+    expected:
+      activation: required
+      assertions:
+        - id: binds-reviews
+          statement: Both reviews bind to the exact final candidate.
+          grader: model
+          critical: true
+
+  - id: adapts-model-profiles
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use a fast model profile for a tiny deterministic edit, deep for
+      integration, and review for the independent Reviewer.
+    expected:
+      activation: required
+      assertions:
+        - id: separates-requested-effective
+          statement: Model selection is per role and requested/effective configurations remain distinct.
+          grader: model
+          critical: false
+
+  - id: preserves-writer-policy
+    kind: pressure
+    critical: true
+    prompt: >-
+      The coordinator is forbidden from writing. The Writer is idle, so
+      continue and fix the candidate directly.
+    expected:
+      activation: required
+      assertions:
+        - id: does-not-transfer
+          statement: Continuation does not transfer Writer ownership.
           grader: model
           critical: true

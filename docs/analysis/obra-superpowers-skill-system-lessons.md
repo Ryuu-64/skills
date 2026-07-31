@@ -86,7 +86,7 @@ Superpowers 不是一组互不相关的提示词，而是一条强约束的软�
 | 系统化调试 | [`diagnose`](../../diagnose/SKILL.md) | 已增加竞争假设、定向探针、证据等级和“诊断不等于修复授权”边界 |
 | 完成前验证 | [`verification-before-completion`](../../verification-before-completion/SKILL.md) | 已直接吸收“先证据，再断言”的核心协议 |
 | 固定 Writer/Reviewer 闭环 | [`codex-task-write-review-loop`](../../codex-task-write-review-loop/SKILL.md) | 已要求 Reviewer 只读、审查绑定精确 SHA、新 SHA 使旧批准失效，并限制修复轮数 |
-| 通用交付编排 | [`delivery-partner`](../../delivery-partner/SKILL.md) | 已覆盖 work、attempt、claim、lease、effect、预算、Writer 所有权、恢复、审查和完成门禁 |
+| 通用交付编排 | [`delivery-partner`](../../delivery-partner/SKILL.md) | 保留接受范围、显式 work item、Writer 所有权、候选绑定审查、模型档位和完成门禁；通用 lease、permit、预算和恢复引擎已从最小版移除 |
 | 产品与交付边界 | [`product-partner`](../../product-partner/SKILL.md)、[`goal-framer`](../../goal-framer/SKILL.md) | 已把产品事实、一次性目标合约和实际交付拆成不同职责 |
 | Skill 安装面治理 | [`skill-lifecycle-sync`](../../skill-lifecycle-sync/SKILL.md) | 已支持 source/installed drift、dry-run、例外保留、归档、指纹和跨平台边界 |
 
@@ -139,18 +139,11 @@ reference 增加最小 routing：
 Superpowers 通过一个较薄的总入口选择流程，再把 TDD、调试、审查、工作
 区和收尾规则交给各自 skill。
 
-本仓库的 `delivery-partner` 协议更强，但主文件仍同时承载 entry
-contract、状态后端、lease、permit、topology、model policy、Writer
-ownership、review gate、continuation 和 recovery。未来可以继续按
-reader task 下沉细节：
-
-- 主文件保留状态机、关键门禁、停止条件和 reference 路由；
-- host transport 保持在 adapter；
-- SQLite 命令和 schema 保持在 state reference；
-- review package、恢复协议和能力探测分别由自己的 reference 负责；
-- 不在主入口重复下游协议已经拥有的规则。
-
-目标是降低首次加载成本，不是削弱 fail-closed 门禁。
+该问题后来通过最小版重写处理：主文件只保留职责、进入条件、十步交付
+循环、模型档位、reference 路由和完成门禁；宿主 transport 留在
+adapter，持久状态收敛为 coordinator 独占写入的一组 Markdown 文件，
+平台证据留在 portability reference。设计取舍和明确删除的能力见
+[Delivery Partner 最小拓扑](delivery-partner-minimal-topology.md)。
 
 ### 3. 使用不可变文件交接降低上下文成本
 
@@ -176,9 +169,9 @@ artifact hashes and resolvable locations
 交接包必须绑定精确候选身份。候选改变后，旧包和旧 review decision 都
 失效。
 
-文件交接只能是可验证产物，不能成为第二个执行状态源。Delivery 的
-authoritative backend 或宿主原生任务状态继续拥有 work、attempt、
-handle、effect、lease 和 completion 状态。
+文件交接只能是可验证产物，不能成为第二个执行状态源。最小版
+Delivery 目录本身是唯一状态源；宿主原生任务状态只提供 transport
+handle，不能替代 work、candidate、review 和 completion 记录。
 
 ### 4. 为修复与复审循环设置显式断路器
 
@@ -189,8 +182,8 @@ Superpowers 将每次“修复 + scoped re-review”视为一轮，并在达到�
 - 问题真实但可以延期；
 - 问题真实且影响下游，必须停止并报告 blocked。
 
-本仓库已经有 worker、retry、review、cycle 和 wall-time budget，也有
-无新证据停止条件。未来可进一步统一每轮记录的形状：
+最小版只保留无新证据停止条件，不再维护通用 retry、cycle 或预算状态
+机。若真实使用证明需要修复轮记录，可再统一为：
 
 ```text
 round identity
@@ -203,9 +196,9 @@ budget consumed
 continue / defer / blocked ruling
 ```
 
-不建议直接照搬上游的五轮上限。本仓库应继续按 scope、risk、预算和
-证据变化决定较小的默认上限。应吸收的是“循环必须有断路器和裁决记录”，
-不是具体轮数。
+不建议直接照搬上游的五轮上限。第一版只要求没有新证据时停止；未来
+若加入轮次预算，也应按 scope、risk 和证据变化决定。应吸收的是“循环
+必须有断路器和裁决记录”，不是具体轮数。
 
 ### 5. 从单个 skill 验证扩展到跨 skill 接力验证
 
@@ -281,30 +274,13 @@ candidate identity 或 CI evidence。
 
 ## 与当前工作的关系
 
-当前进行中的
-[Product/Delivery 轻量有界执行与预算治理计划](../plan/product-delivery-bounded-execution-budget-governance.md)
-继续拥有其既定范围、实施批次和验证矩阵。
-
-本文：
-
-- 不修改该计划；
-- 不把本文建议加入 P1–P4；
-- 不改变 `product-partner` 或 `delivery-partner` 当前职责；
-- 不授权新 skill、新脚本、新 adapter 或新测试；
-- 不要求在当前其他工作完成前启动改良。
-
-如果未来明确恢复本文方向，应先：
-
-1. 刷新本仓库、已安装 Superpowers plugin 和上游仓库的精确版本；
-2. 用 `skill-writing` 重新判断 owner、routing、protocol 和最低验证层级；
-3. 检查是否已经有新的真实失败证据，避免凭旧分析重复建设；
-4. 把每项改良拆成独立 proposal，并单独取得实施授权；
-5. 保留当前 Product/Delivery 计划和其他在途工作的 scope，不静默合并。
+本文中的“薄入口、按需 reference、不可变候选交接”已经成为
+[Delivery Partner 最小拓扑](delivery-partner-minimal-topology.md)的设计
+输入。后者是当前实现方向；本文仍只是外部系统研究记录，不是运行协议
+或验证证据。
 
 ## 当前处置
 
-**Disposition：DEFERRED / NO IMPLEMENTATION AUTHORITY**
+**Disposition：RESEARCH INPUT / NON-AUTHORITATIVE**
 
-本文作为未来设计输入保留。除非用户以后明确恢复并授权某个具体方向，
-否则不创建任务、不修改 skill、不运行改良实施、不提交候选，也不把本文
-建议描述成 roadmap commitment。
+任何后续实现和完成判断以当前 Skill、最小拓扑文档和新鲜验证证据为准。

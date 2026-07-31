@@ -1,51 +1,43 @@
 # Runtime and Portability
 
-Read this reference before running the selector or making a platform-support
+Load this reference before creating state files or making a platform-support
 claim.
 
-## Supported Contract
+## Host-Neutral Contract
 
-- runtime: Python 3.9 or newer, standard library only;
-- validated platform: macOS;
-- validated filesystem: local temporary filesystem with spaces and Unicode;
-- operation: read-only queue identity, validation, and selection.
+Delivery Partner requires only host file operations that can:
 
-Linux, Windows, network shares, and case-insensitive collision behavior across
-platforms are `unknown`. The Python implementation may be portable, but that
-inference is not execution evidence.
+- read an exact file;
+- create an exact directory;
+- write or replace one exact file atomically; and
+- compute SHA-256 for a task file or non-Git candidate.
 
-## Filesystem Safety
+It does not require Python, SQLite, a shell, pipelines, executable wrappers,
+or platform-specific command syntax. The state protocol uses logical
+filenames and Markdown content; the host resolves native path separators.
 
-The selector:
+If the host cannot prove atomic single-file replacement, keep the activation
+planning-only or stop before delegated effects.
 
-- requires one exact existing directory;
-- rejects a symlink queue root and symlink item/control files;
-- reads only top-level `*.task.md` and optional `pinned-next.json`;
-- does not recurse, write, rename, archive, lock, or change permissions;
-- limits a queue to 256 item files;
-- limits each item to 256 KiB and the pinned file to 64 KiB;
-- reads UTF-8 and emits JSON;
-- treats malformed pinned metadata as a command failure;
-- reports malformed items as nondispatchable without editing them.
+## Filesystem Boundaries
 
-The selector returns absolute local paths for immediate delivery. Do not
-publish or copy those paths into public documentation. Persist only the
-minimum local source reference needed for the delivery checkpoint.
+- Use exact roots supplied by the user, project configuration, or authorized
+  automation.
+- Keep desired-work input and Delivery state in separate directories.
+- Do not use a shared network directory or several coordinators for one goal.
+- Reject symlink, junction, alias, or case-collision uncertainty instead of
+  assuming two paths are independent.
+- Compare repository-relative allowed paths case-insensitively.
+- Never encode host task IDs, user names, absolute paths, or candidate strings
+  directly as filenames; use local `RES-NNN`/`W-NNN`/`R-NNN` IDs and the safe
+  candidate mapping defined in [State files](state-files.md).
 
-## State Boundary
+## Platform Evidence
 
-The queue directory is desired-work input, not the live runtime database.
-Never add worker handles, claims, leases, retry counters, or external
-side-effect acknowledgements to queue item frontmatter.
+The format is designed to be host-neutral, but design is not execution
+evidence. Record filesystem behavior separately for macOS and Windows,
+including paths with spaces and Unicode, case collisions, symlinks/junctions,
+atomic replacement, and failure without partial records.
 
-Use the delivery checkpoint for:
-
-- goal status;
-- active and completed exact item versions;
-- attempts, claims, handles, and leases;
-- budgets, reviews, evidence, and reconciliation;
-- external-effect intent and acknowledgement.
-
-The selector does not lock the queue. If an item changes between selection and
-dispatch, its input digest no longer matches and execution must stop or
-supersede the old goal through explicit reconciliation.
+Until those checks run on the exact platform, report its behavior as
+`unknown`.
