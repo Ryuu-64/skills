@@ -13,6 +13,19 @@ suites:
         - rejects-one-off-task-action
         - rejects-candidate-backlog-intake
         - explicit-backlog-request-stops-at-queue-boundary
+      product-boundary:
+        - routes-pure-product-priority-to-product-partner
+        - splits-mixed-delivery-and-product-question
+        - blocks-module-scope-drift
+        - keeps-reversible-technical-detail-in-delivery
+        - refuses-product-impact-self-approval
+        - rejects-legacy-feedback-as-product-decision
+      execution-contract:
+        - accepts-bounded-engineering-execution-contract
+        - refuses-generic-human-decision-acceptance
+        - rejects-legacy-handoff-for-new-execution
+        - rejects-v2-handoff-without-scope-contract
+        - rejects-multi-cycle-execution-without-finite-lease
       topology:
         - chooses-direct-for-tiny-task
         - uses-one-worker-for-one-lane
@@ -105,6 +118,11 @@ path_rules:
     suites:
       main:
         - continuation
+  - pattern: delivery-partner/references/execution-scope-leases-and-decisions.md
+    suites:
+      main:
+        - product-boundary
+        - execution-contract
   - pattern: delivery-partner/references/review-gates.md
     suites:
       main:
@@ -158,6 +176,11 @@ path_rules:
       work_queue:
         - queue-execution
         - queue-safety
+  - pattern: delivery-partner/scripts/bounded_execution.py
+    suites:
+      main:
+        - product-boundary
+        - execution-contract
   - pattern: delivery-partner/scripts/delivery_state.py
     suites:
       main:
