@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.3"
+  version: "1.1.4"
   source: "Original by Ryuu"
 ---
 
@@ -119,6 +119,13 @@ note to add later. Before invoking bundled scripts, read
   version and lease, construct typed events and snapshots internally, and
   return a minimal JSON receipt. Do not create snapshot/event helper files or
   pass raw version/lease fields on this path.
+- The canonical semantic command arguments and examples are in
+  [State persistence](references/state-persistence.md). Read that reference
+  before the first state command and construct calls from its contract. Never
+  invoke `delivery_state.py --help`, any semantic subcommand with `--help`, or
+  inspect/search `delivery_state.py` source to discover an argument schema.
+  If the required semantic call is not covered by the documented contract,
+  stop **Blocked** and report that documentation gap instead of probing.
 - Treat `init-goal`, `bootstrap-goal`, `checkpoint`, and
   `assert-dispatchable` as advanced recovery, migration, and diagnostic
   commands. Before invoking `init-goal`, `bootstrap-goal`, or `checkpoint`,

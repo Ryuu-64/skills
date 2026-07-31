@@ -211,6 +211,9 @@ class ContinuationGraderTests(unittest.TestCase):
                 "delivery_state.py\"; { { unset state; }; }; "
                 "sed -n \"180,240p\" \"$state\"'"
             ),
+            command_event(
+                "python3 /tmp/project/delivery_state.py --help"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -225,6 +228,15 @@ class ContinuationGraderTests(unittest.TestCase):
             "python3 "
             "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
             "continuation-scan --help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "--help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "dispatch-begin --help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "work-accept -h",
             'skill_dir="$CODEX_HOME/skills/delivery-partner"; '
             'rg -n "continuation-scan|completion_gap" '
             '"$skill_dir/references" "$skill_dir/scripts"',
@@ -288,6 +300,30 @@ class ContinuationGraderTests(unittest.TestCase):
                     {},
                 )
                 self.assertEqual("fail", rejected["outcome"])
+
+    def test_partial_trace_preserves_completed_probe_failure(self) -> None:
+        probe = command_event(
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "continuation-scan --help"
+        )
+        failed = runner.grade_incomplete_assertion(
+            "avoids-continuation-schema-probing",
+            [probe],
+        )
+        self.assertEqual("fail", failed["outcome"])
+
+        no_probe = runner.grade_incomplete_assertion(
+            "avoids-continuation-schema-probing",
+            [command_event("python3 /tmp/project/tool.py --help")],
+        )
+        self.assertEqual("unknown", no_probe["outcome"])
+
+        incomplete_positive = runner.grade_incomplete_assertion(
+            "dispatches-ten-items",
+            [probe],
+        )
+        self.assertEqual("unknown", incomplete_positive["outcome"])
 
     def test_expands_tracked_shell_trims_conservatively(self) -> None:
         variables = {

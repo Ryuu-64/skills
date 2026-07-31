@@ -112,6 +112,12 @@ does not accept a caller-built snapshot, event payload, expected state version,
 or lease epoch. Each command reads the current authoritative state and performs
 one typed transition in a single SQLite transaction:
 
+The option contracts and examples in this section are the canonical
+model-facing schema. Do not run the top-level CLI or any semantic subcommand
+with `--help`, and do not inspect or search `delivery_state.py` source to
+discover arguments. If this section does not cover a required semantic call,
+stop **Blocked** and report the documentation gap.
+
 ```text
 optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
                         -> dispatch-ack -> continuation-scan -> wait-ready

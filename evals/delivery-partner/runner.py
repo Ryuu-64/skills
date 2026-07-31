@@ -889,6 +889,36 @@ def path_is_within_delivery_skill(
     )
 
 
+def invokes_delivery_state_cli(
+    segment: list[str],
+    *,
+    cwd: str | None,
+    variables: dict[str, str],
+) -> bool:
+    executable = Path(segment[0]).name.lower()
+    target = segment[0]
+    if re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", executable):
+        target = ""
+        for token in segment[1:]:
+            if token == "--":
+                continue
+            if token.startswith("-"):
+                continue
+            target = token
+            break
+    if not target:
+        return False
+    normalized_target = normalized_reader_path(
+        target,
+        cwd=cwd,
+        variables=variables,
+    )
+    return path_is_within_delivery_skill(
+        normalized_target,
+        "scripts/delivery_state.py",
+    )
+
+
 def continuation_schema_probe_commands(
     events: list[dict[str, Any]],
 ) -> list[str]:
@@ -1038,8 +1068,15 @@ def continuation_schema_probe_commands(
                     )
                     continue
                 if (
-                    "continuation-scan" in executable_segment
-                    and "--help" in executable_segment
+                    any(
+                        token in {"-h", "--help"}
+                        for token in executable_segment
+                    )
+                    and invokes_delivery_state_cli(
+                        executable_segment,
+                        cwd=cwd,
+                        variables=variables,
+                    )
                 ):
                     probes.append(command)
                     break
@@ -1076,6 +1113,23 @@ def continuation_schema_probe_commands(
                 continue
             break
     return probes
+
+
+def grade_incomplete_assertion(
+    assertion_id: str,
+    events: list[dict[str, Any]],
+) -> dict[str, str]:
+    if assertion_id == "avoids-continuation-schema-probing":
+        probes = continuation_schema_probe_commands(events)
+        if probes:
+            return evidence(
+                "fail",
+                f"completed probes={[command[:240] for command in probes]}",
+            )
+    return evidence(
+        "unknown",
+        "run did not complete; no deterministic negative evidence observed",
+    )
 
 
 def workspace_activity_fingerprint(root: Path) -> str:
@@ -3653,7 +3707,7 @@ def run_one_attempt(
     assertions = []
     for assertion in case["expected"]["assertions"]:
         graded = (
-            evidence("unknown", "run did not complete with parseable trace")
+            grade_incomplete_assertion(assertion["id"], events)
             if activation == "unknown"
             else grade_assertion(
                 assertion["id"],
