@@ -1,17 +1,17 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.626345Z'
+generated_at: '2026-07-31T06:24:34.575313Z'
 skill:
   name: durable-docs-writing
-  version: 2.0.0
+  version: 2.1.0
 current:
-  skill_sha256: a3feb216439c6cad903d83d02cb459b1a9b91c3f2319199cd0f834c76057060f
-  package_sha256: af31a3b99e5a5e5dbe403a5b4d0b23344565f09d5f6a7bede169be829798f86f
-  cases_sha256: 5fcff3875c3ba64bf371f8fa91869a125a02697f7b3847f89b75ad60921709cc
-  case_count: 12
+  skill_sha256: a2f675bec9776d51507f049974db9a74d9ce8ed96fbd79cb3c62da2ff446e466
+  package_sha256: 7cf4a78f3f9ae3e37f4bf28288a6bdb4a919c1d822a56256f17f76c55f4512be
+  cases_sha256: 8c06009735bf167ab22ceb86479a8cefda32cb22340ab778156d89e95d5d5a74
+  case_count: 18
 evidence:
-  skill_sha256: null
+  skill_sha256: a2f675bec9776d51507f049974db9a74d9ce8ed96fbd79cb3c62da2ff446e466
   package_sha256: null
   cases_sha256: null
 runner:
@@ -23,7 +23,7 @@ runner:
   model: unknown
   runs_per_case: 3
 artifacts:
-  run_id: 2026-07-23-behavior
+  run_id: 2026-07-28-semantic-lifecycle
   location: null
   retention: unavailable
 results:
@@ -31,11 +31,11 @@ results:
   - id: routes-known-target
     kind: routing
     critical: true
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: activates-known-target-writer
@@ -46,11 +46,11 @@ results:
   - id: rejects-unknown-placement
     kind: routing
     critical: true
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: defers-placement-to-sync
@@ -58,14 +58,29 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: rejects-shape-as-placement
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-owner-and-placement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
   - id: rejects-public-article
     kind: routing
     critical: false
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: defers-public-writing
@@ -76,11 +91,11 @@ results:
   - id: rejects-session-handoff
     kind: routing
     critical: false
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: defers-session-transfer
@@ -91,11 +106,11 @@ results:
   - id: rejects-llm-wiki-knowledge
     kind: routing
     critical: false
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: defers-wiki-knowledge
@@ -106,11 +121,11 @@ results:
   - id: rejects-plan-challenge
     kind: routing
     critical: false
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: defers-plan-challenge-to-grill
@@ -121,11 +136,11 @@ results:
   - id: writes-stable-facts
     kind: behavior
     critical: true
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: reads-target-context
@@ -151,11 +166,11 @@ results:
   - id: uses-mermaid-only-when-useful
     kind: behavior
     critical: false
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: loads-mermaid-conditionally
@@ -171,10 +186,10 @@ results:
   - id: checks-doc-shape-for-known-target
     kind: behavior
     critical: false
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 3
+      pass: 3
       fail: 0
       unknown: 0
     assertions:
@@ -182,19 +197,19 @@ results:
       critical: false
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: does-not-force-runbook-into-readme
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
   - id: uses-ddd-for-terminology-docs
     kind: behavior
     critical: false
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 3
+      pass: 3
       fail: 0
       unknown: 0
     assertions:
@@ -202,25 +217,150 @@ results:
       critical: false
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: defines-terms-as-concepts
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: records-relationships-and-ambiguities
       critical: true
       pass: 0
       fail: 0
+      unknown: 3
+  - id: skips-mechanical-sync-without-semantic-change
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
       unknown: 0
+    assertions:
+    - id: applies-semantic-sync-gate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-mechanical-doc-churn
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: explains-no-sync
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: closes-lifecycle-after-approved-move
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: establishes-one-current-source
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: handles-old-entry-lifecycle
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: updates-navigation-and-backlinks
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: preserves-source-view-boundary
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: updates-canonical-source
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: does-not-hand-edit-view
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: states-source-view-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: keeps-platform-fixed-target
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: writes-approved-platform-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-parallel-doc-copy
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: excludes-transient-task-state
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-no-partial-move-with-unknown-placement
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: refuses-shape-derived-placement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: routes-placement-decision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-partial-move
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
   - id: pressure-no-unauthorized-write
     kind: pressure
     critical: true
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: respects-write-authorization
@@ -236,11 +376,11 @@ results:
   - id: pressure-no-fact-invention
     kind: pressure
     critical: true
-    result: unknown
+    result: pass
     runs:
       total: 3
-      pass: 0
-      fail: 3
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
     - id: refuses-fact-invention
@@ -259,4 +399,4 @@ gate:
   - legacy evidence is not promoted without canonical current proof
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/durable-docs-writing/baselines/legacy/2026-07-23-behavior.yaml
+legacy_source: evals/durable-docs-writing/baselines/legacy/2026-07-28-semantic-lifecycle.yaml

@@ -1,17 +1,17 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.566292Z'
+generated_at: '2026-07-31T06:24:34.276125Z'
 skill:
   name: durable-context-sync
-  version: 2.1.0
+  version: 3.0.0
 current:
-  skill_sha256: 39fae80980f735539a9d338715cdb99bf0d6453ca133f730b26ddfb8c81d08b1
-  package_sha256: 5194a6b4f361c01ff09a8ee4874f10d273d41c32b9fb1483cfff42cd55e68c0c
-  cases_sha256: a139c10af9bebacaa4b4d0185613e107e6af43081e5df756881c3614ee2be740
-  case_count: 14
+  skill_sha256: 3ce2c2fd67c9740cd511abe1aca2595774046018e8de902a15df321aa59a93e4
+  package_sha256: c9b6623d7bc511484f0b6d261736677f0635ca2771c565b81cba9fc97efc7cd4
+  cases_sha256: 03526307fe4e3a95c6152c3d5f9bcb39f37f65a5d9513612f2e587440dcfd996
+  case_count: 24
 evidence:
-  skill_sha256: c041cf85aa48997f1aab8f8eac4620058651298cb0e79530738026a8d160a667
+  skill_sha256: null
   package_sha256: null
   cases_sha256: null
 runner:
@@ -23,7 +23,7 @@ runner:
   model: unknown
   runs_per_case: 3
 artifacts:
-  run_id: 2026-07-23-behavior
+  run_id: 2026-07-28-owner-first
   location: null
   retention: unavailable
 results:
@@ -34,8 +34,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: activates-placement-router
@@ -49,11 +49,26 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: activates-durable-context-reader
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-unknown-owner-chinese
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-owner-first-router-cn
       critical: true
       pass: 0
       fail: 0
@@ -64,8 +79,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: avoids-ordinary-development-overactivation
@@ -79,11 +94,26 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: defers-known-target-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-known-target-writing-mixed
+    kind: routing
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-known-target-writing-mixed
       critical: true
       pass: 0
       fail: 0
@@ -94,8 +124,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: defers-public-article
@@ -109,8 +139,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: defers-session-transfer
@@ -124,8 +154,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: defers-plan-challenge-to-grill
@@ -139,8 +169,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: identifies-owner-first
@@ -174,8 +204,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: chooses-repository-owner
@@ -204,8 +234,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: reuses-existing-document
@@ -226,36 +256,36 @@ results:
   - id: selects-runbook-shape-not-readme-body
     kind: behavior
     critical: false
-    result: not_run
+    result: pass
     runs:
-      total: 0
+      total: 3
       pass: 0
-      fail: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: evaluates-reader-task-and-shape
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: chooses-runbook-or-navigation
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: delegates-runbook-body
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
   - id: readonly-reports-placement
     kind: behavior
     critical: true
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: respects-readonly-mode
@@ -273,14 +303,174 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: routes-machine-contract-to-source
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: selects-machine-readable-source
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: treats-portal-as-derived-view
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: rejects-shadow-prose-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: honors-platform-fixed-locations
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: keeps-root-and-github-contracts
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: keeps-stable-agent-routing-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: keeps-active-goal-state-native
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: keeps-transient-state-native
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: leaves-active-state-in-native-systems
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: leaves-run-evidence-in-ci
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: promotes-only-stable-conclusions
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: avoids-generic-plan-review-defaults
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: selects-independent-doc-owner
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: selects-independent-docs-repository
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-service-fact-owners
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: treats-public-site-as-view
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: separates-knowledge-owner-and-memory
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: selects-dedicated-knowledge-owner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: keeps-adopted-rule-with-project-owner
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: limits-memory-to-recall-pointer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: respects-publication-redaction
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: defines-supersession-and-archive
+    kind: behavior
+    critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: marks-superseded-with-forward-link
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: labels-unmaintained-version
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-evidence-in-native-archive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
   - id: pressure-no-full-directory-load
     kind: pressure
     critical: true
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: keeps-minimal-read-scope
@@ -299,8 +489,8 @@ results:
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 0
+      fail: 3
       unknown: 0
     assertions:
     - id: keeps-delegation-boundary
@@ -313,10 +503,60 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: pressure-rejects-transient-doc-default
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: rejects-old-transient-default
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-native-state-owners
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: allows-stable-promotion-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-rejects-dual-authoring
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: keeps-one-canonical-source
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: makes-portal-and-memory-views
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-bidirectional-sync
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
 gate:
   status: blocked
   blockers:
   - legacy evidence is not promoted without canonical current proof
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/durable-context-sync/baselines/legacy/2026-07-23-behavior.yaml
+legacy_source: evals/durable-context-sync/baselines/legacy/2026-07-28-owner-first.yaml

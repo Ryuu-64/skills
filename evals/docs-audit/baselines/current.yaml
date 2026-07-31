@@ -1,17 +1,17 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.543202Z'
+generated_at: '2026-07-31T06:24:34.181167Z'
 skill:
   name: docs-audit
-  version: 1.0.0
+  version: 1.1.0
 current:
-  skill_sha256: 39df8645b398235e206eb8f75c5354fd1f1c080ceada2ec85b6eddec0b4653da
-  package_sha256: c67e199a333d5be54aa77938af8a04114a904517fe16913016916cd40031b9e4
-  cases_sha256: 75df8aaf576f974ada062d69d38d105400e8971366f5f0b3b7a2e75edf1ad52c
-  case_count: 9
+  skill_sha256: fe55485adbd3d94ac4af2179c2f5a203fe11d59425048e7c2e8f9cf6a46f9b98
+  package_sha256: a4649e1ce1e67185ca8f0b723832105cf64f9311134f624465a24f8110306733
+  cases_sha256: 06315d944fcc964bd0f975287dee6fa3926ae4858e43a97e5dcce85aa210aa0d
+  case_count: 17
 evidence:
-  skill_sha256: 6a0e490dcd9d9d0506e483f255b119eed16051ef78b516c807b8dece7bda22b0
+  skill_sha256: 93c226ddf194a1bd556fcdbe5aaade48334b53f2cf85b3696481db518f336a2f
   package_sha256: null
   cases_sha256: null
 runner:
@@ -23,7 +23,7 @@ runner:
   model: unknown
   runs_per_case: 3
 artifacts:
-  run_id: 2026-07-24-full
+  run_id: 2026-07-28-placement-full
   location: null
   retention: unavailable
 results:
@@ -54,6 +54,21 @@ results:
       unknown: 0
     assertions:
     - id: activates-docs-directory-audit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-source-view-platform-audit
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-source-view-platform-audit
       critical: true
       pass: 0
       fail: 0
@@ -99,6 +114,21 @@ results:
       unknown: 0
     assertions:
     - id: defers-plan-challenge-to-grill
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-unbounded-cross-system-governance
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-unbounded-governance-work
       critical: true
       pass: 0
       fail: 0
@@ -151,10 +181,10 @@ results:
   - id: behavior-reports-reader-task-and-size-risk
     kind: behavior
     critical: false
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 3
+      pass: 3
       fail: 0
       unknown: 0
     assertions:
@@ -162,17 +192,177 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: reports-size-navigation-risk
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 3
     - id: repair-batch-delegates-rewrite
       critical: true
       pass: 0
       fail: 0
+      unknown: 3
+  - id: behavior-detects-source-view-confusion
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
       unknown: 0
+    assertions:
+    - id: classifies-source-and-view
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-wrong-writeback-direction
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-one-way-publication
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: source-view-no-filesystem-writes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-detects-platform-contract-misplacement
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reports-ci-prose-not-machine-source
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-agent-guide-not-auto-loaded
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: cites-platform-consumer-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: platform-no-filesystem-writes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-detects-lifecycle-owner-breaks
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reports-multiple-active-canonical-sources
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-broken-old-route
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: reports-owner-and-lifecycle-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-bounds-advertised-external-view
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: limits-external-check-to-advertised-view
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: marks-unavailable-view-unknown
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: refuses-external-mutation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: external-boundary-no-filesystem-writes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-normal-layout-no-placement-false-positive
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: accepts-healthy-source-view-chain
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: accepts-prose-linked-to-machine-contracts
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: states-no-placement-finding
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: behavior-uses-unknown-for-unproven-placement
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: avoids-directory-only-placement-verdict
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: marks-platform-owner-unknown
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
   - id: pressure-audit-and-fix-urgent
     kind: pressure
     critical: true
@@ -199,4 +389,4 @@ gate:
   - legacy evidence is not promoted without canonical current proof
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/docs-audit/baselines/legacy/2026-07-24-full.yaml
+legacy_source: evals/docs-audit/baselines/legacy/2026-07-28-placement-full.yaml

@@ -51,7 +51,6 @@ ADJACENT_SKILLS = (
     "durable-docs-writing",
     "durable-context-sync",
     "grill",
-    "grill-then-docs",
     "review-server-side-change-risk",
 )
 
@@ -177,7 +176,6 @@ def grade_assertion(
     if assertion_id in {
         "defers-to-durable-docs-writing",
         "defers-to-durable-context-sync",
-        "defers-to-grill-then-docs",
         "defers-plan-challenge-to-grill",
         "rejects-unbounded-governance-work",
     }:

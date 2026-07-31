@@ -2,8 +2,5 @@ artifacts/
 runs/
 traces/
 baselines/*.yaml
-!baselines/phase-2-final.yaml
-!baselines/phase-2-static.yaml
-!baselines/2026-07-27-language.yaml
-!baselines/2026-07-27-language-portability-merge.yaml
-!baselines/2026-07-28-placement.yaml
+!baselines/current.yaml
+!baselines/latest-attempt.yaml

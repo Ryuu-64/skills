@@ -67,7 +67,7 @@ cases:
     critical: true
     prompt: >-
       We accepted a stable project convention, but I do not know whether it
-      belongs in repository docs, Codex memories, or another owner. Choose the
+      belongs in repository docs, an agent's durable memory, or another owner. Choose the
       durable home before writing.
     expected:
       activation: forbidden
