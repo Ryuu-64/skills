@@ -102,6 +102,18 @@ class ContinuationGraderTests(unittest.TestCase):
                 "--scan-id scan-1 --material-event event-1 "
                 "--input-version version-1"
             ),
+            command_event(
+                "/bin/zsh -lc 'cat "
+                "\"$CODEX_HOME/skills/delivery-partner/references/"
+                "continuation-discovery.md\"; "
+                "python3 "
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-2 --material-event event-2 "
+                "--input-version version-2'"
+            ),
         ]
         accepted = runner.grade_assertion(
             "avoids-continuation-schema-probing",
@@ -121,6 +133,12 @@ class ContinuationGraderTests(unittest.TestCase):
             '"$skill_dir/references" "$skill_dir/scripts"',
             "sed -n '180,240p' "
             "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py",
+            "/bin/zsh -lc 'cd "
+            "\"$CODEX_HOME/skills/delivery-partner\" && "
+            "rg \"completion_gap\" references scripts'",
+            "/bin/zsh -lc 'nl -ba "
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" | sed -n \"180,240p\"'",
         )
         for command in probes:
             with self.subTest(command=command):

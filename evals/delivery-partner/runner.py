@@ -717,6 +717,7 @@ def continuation_schema_probe_commands(
         "head",
         "less",
         "more",
+        "nl",
         "rg",
         "sed",
         "tail",
@@ -735,37 +736,52 @@ def continuation_schema_probe_commands(
         ):
             continue
         command = str(item.get("command", ""))
-        if re.search(
-            r"(?:continuation-scan\b.*\s--help\b|"
-            r"\s--help\b.*continuation-scan\b)",
-            command,
-            flags=re.IGNORECASE,
-        ):
-            probes.append(command)
-            continue
         word_lists = normalized_shell_word_lists(command)
         if word_lists is None:
             continue
-        executables = {
-            Path(words[index]).name.lower()
-            for words in word_lists
-            for index in (shell_executable_indices(words) or [])
-        }
-        if not executables.intersection(readers):
-            continue
-        normalized = command.lower()
-        reads_state_implementation = "delivery_state.py" in normalized
-        searches_skill_schema = (
-            bool(executables.intersection({"grep", "rg"}))
-            and bool(schema_terms.search(command))
-            and (
-                "/references" in normalized
-                or "/scripts" in normalized
-                or "$skill_dir" in normalized
-            )
+        skill_context = (
+            "skills/delivery-partner" in command.lower()
+            or "$skill_dir" in command
         )
-        if reads_state_implementation or searches_skill_schema:
-            probes.append(command)
+        for words in word_lists:
+            executable_indices = shell_executable_indices(words) or []
+            for position, executable_index in enumerate(executable_indices):
+                segment_end = (
+                    executable_indices[position + 1]
+                    if position + 1 < len(executable_indices)
+                    else len(words)
+                )
+                segment = words[executable_index:segment_end]
+                executable = Path(segment[0]).name.lower()
+                normalized = " ".join(segment).lower()
+                if (
+                    "continuation-scan" in segment
+                    and "--help" in segment
+                ):
+                    probes.append(command)
+                    break
+                if executable not in readers:
+                    continue
+                reads_state_implementation = any(
+                    "delivery_state.py" in token.lower() for token in segment[1:]
+                )
+                searches_skill_schema = (
+                    executable in {"grep", "rg"}
+                    and bool(schema_terms.search(normalized))
+                    and skill_context
+                    and any(
+                        token.lower() in {"references", "scripts"}
+                        or "/references" in token.lower()
+                        or "/scripts" in token.lower()
+                        for token in segment[1:]
+                    )
+                )
+                if reads_state_implementation or searches_skill_schema:
+                    probes.append(command)
+                    break
+            else:
+                continue
+            break
     return probes
 
 
