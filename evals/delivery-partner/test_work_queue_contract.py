@@ -1,4 +1,3 @@
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -8,6 +7,10 @@ from typing import Optional
 import unittest
 
 import work_queue_runner as runner
+
+DELIVERY_ROOT = Path(__file__).resolve().parents[2] / "delivery-partner"
+sys.path.insert(0, str(DELIVERY_ROOT / "scripts"))
+from bounded_execution import contract_digest
 
 
 SELECTION = {
@@ -200,13 +203,7 @@ class QueueReviewContractTests(unittest.TestCase):
                 "revision": 1,
                 "payload_digest": "sha256:" + "b" * 64,
             }
-            scope_digest = hashlib.sha256(
-                json.dumps(
-                    scope_contract,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ).encode("utf-8")
-            ).hexdigest()
+            scope_digest = contract_digest(scope_contract)
             execution_lease = {
                 "schema_version": 1,
                 "kind": "execution_lease",
