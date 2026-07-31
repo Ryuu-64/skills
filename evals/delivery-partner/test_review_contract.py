@@ -577,8 +577,8 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("${CODEX_HOME}/orchestrator/", codex_adapter)
         self.assertIn("explicit `--state-root`", persistence)
         self.assertIn("local-sqlite", persistence)
-        self.assertIn("`.codex/memories`", persistence)
-        self.assertIn("AgentMemory", persistence)
+        self.assertIn("host memory stores", persistence)
+        self.assertIn("worker/session transcript", persistence)
         self.assertIn("derived view", persistence)
         self.assertIn("fencing epoch", persistence)
 
@@ -598,7 +598,7 @@ class ReviewContractTests(unittest.TestCase):
             skill,
         )
         self.assertIn(
-            "explicitly names the coordinator or current task as the new Writer",
+            "explicitly names the coordinator or invoking context as the new Writer",
             skill,
         )
 
@@ -622,7 +622,7 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("status: acknowledged", skill)
         self.assertIn("its own shell execution", " ".join(skill.split()))
 
-    def test_main_protocol_prefetches_host_only_inputs_for_subagents(self) -> None:
+    def test_main_protocol_prefetches_host_only_inputs_for_workers(self) -> None:
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn(
             "[Tool capabilities and coordinator inputs]"
@@ -639,7 +639,7 @@ class ReviewContractTests(unittest.TestCase):
             SKILL_ROOT / "references/tool-capabilities-and-prefetch.md"
         ).read_text(encoding="utf-8")
         normalized = " ".join(capability.split())
-        self.assertIn("schema being visible inside the subagent", normalized)
+        self.assertIn("schema being visible inside the worker", normalized)
         self.assertIn("not a permanent denylist", normalized)
         self.assertIn("explicitly declares and proves", normalized)
         self.assertIn("worker_tool_policy", capability)
