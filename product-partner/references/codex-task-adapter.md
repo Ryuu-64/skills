@@ -12,8 +12,14 @@ a second product or delivery owner.
 - Send the immutable `accepted_requirement_handoff` without rewriting it.
 - Record message delivery as **sent**, not **acknowledged**.
 - Accept acknowledgement only when the exact receiving task returns a
-  `handoff_receipt` bound to requirement ID, revision, payload digest, and
-  receiver identity.
+  `handoff_receipt` bound to requirement ID, revision, payload digest, scope
+  identity and contract digest, and receiver identity.
+- For Delivery-to-Product impact, preserve the immutable
+  `execution_impact_feedback` payload exactly. Accept transport acknowledgement
+  only when an `execution_impact_receipt` binds the same feedback ID,
+  feedback revision, payload digest, and exact Product receiver.
+- A transport receipt proves delivery only. It does not accept an option,
+  create a Product revision, or authorize Delivery to resume affected work.
 
 ## Authorization and Failure
 
@@ -23,9 +29,13 @@ a second product or delivery owner.
 - Do not create subagents, coding workers, review workers, or execution tasks
   from Product authority.
 - If Codex task capabilities are unavailable or the destination is ambiguous,
-  return the host-neutral package and report `Delivery handoff: pending`.
+  return the host-neutral package and report the corresponding handoff or
+  execution impact as `pending`.
 - If the user authorized delivery but not creation, stop when no exact
   receiving task can be resolved.
+- Do not create a new user-visible task merely to deliver execution impact.
+  When no exact authorized Product receiver exists, return the immutable packet
+  with the exact `$product-partner` route and no fabricated receipt.
 
 ## Evidence Boundary
 

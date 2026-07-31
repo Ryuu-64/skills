@@ -3,7 +3,7 @@ name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. Prefer goal-framer for one vague goal, codex-task-create for creation-only requests, codex-task-manage for one-off task actions, and codex-task-write-review-loop for one fixed Writer/Reviewer pair. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
 compatibility: "Requires Python 3.9+ with stdlib SQLite and a writable CODEX_HOME or explicit state root for the bundled local checkpoint CLI. The CLI is validated on macOS only and does not support shared multi-host coordination."
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
   source: "Original by Ryuu"
 ---
 
@@ -48,8 +48,12 @@ entire activation.
 
 1. Resolve exactly one entry shape:
    - **Product handoff:** validate one immutable
-     `accepted_requirement_handoff`, persist its exact identity with
-     `handoff-accept`, and return a `handoff_receipt` before execution.
+     `accepted_requirement_handoff` including its
+     `scope_id + scope_kind + scope_version + scope contract digest`. Before
+     execution, require the exact scope contract and a backend that can persist
+     that complete identity and return a scope-bound `handoff_receipt`. The
+     current P0 CLI stores only the legacy handoff identity; do not pass a
+     version 2 handoff to it and claim scope acknowledgement.
    - **Exact work root:** require one exact work root supplied by the user,
      project configuration, or authorized automation. Read
      [Work queue](references/work-queue.md), use
@@ -69,7 +73,13 @@ entire activation.
    Delivery may order attempts and work items only inside the accepted
    baseline.
 4. Establish:
-   - goal, scope, non-goals, completion evidence, and stop conditions;
+   - goal, exact `engineering` or `module` scope contract, non-goals,
+     completion evidence, immutable requirement and baseline references, and
+     stop conditions;
+   - one finite execution lease bound to the goal, scope, requirement,
+     baseline, expiry, effect classes, and worker/attempt/review/cycle/wall-time
+     budgets. Before accepting or proposing this lease, read
+     [Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md);
    - `coordinator_writer_policy: forbidden | explicit-transfer-only |
      direct-eligible`. Set `forbidden` when the user says the invoking task is
      coordinator-only or only coordinates and delegates. Persist it at goal
@@ -103,9 +113,11 @@ entire activation.
    Finish **Unavailable** for a missing required capability rather than
    substituting local session files, guessed task state, or an unverified
    model/tool path.
-7. When no explicit budget is supplied, use a local conservative ceiling of
-   ten total workers, three active workers, and one replacement attempt per
-   work item. These are safety defaults, not universal optimal values.
+7. When no explicit budget is supplied, use the current CLI-aligned local
+   safety ceiling of two total workers, one active worker, and one replacement
+   attempt per work item. Require explicit finite cycle, total-attempt,
+   review-attempt, and wall-time limits before multi-cycle execution. These are
+   safety defaults, not universal optimal values.
 8. Treat topology and execution surface as separate decisions. A
    `multi-worker` plan may mix subagents and user-visible tasks in one wave.
    General execute-mode orchestration authorizes only surfaces already allowed
@@ -179,6 +191,13 @@ The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
 with a native transactional backend may substitute an equivalent atomic
 intent, lease/version check, one-time permit, and acknowledgement protocol.
+
+The current bundled CLI does not yet transactionally enforce the full
+execution lease, cycle, usage, and technical-decision contract. Follow the
+P0 availability boundary in
+[Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md):
+do not claim hard-budget support or automatically renew P1-dependent cycles
+until the state implementation exists.
 
 ## Core Protocol
 
@@ -389,19 +408,36 @@ State: Complete | Blocked | Needs user | Unavailable
 ## Product Handoff and Feedback
 
 - Accept a handoff only when its `handoff_id`, `requirement_id`, `revision`,
-  `payload_digest`, exact receiver, and planned `goal_id` are all present.
-  Persist that binding before returning an acknowledgement.
+  `payload_digest`, exact scope contract and
+  `scope_id + scope_version + contract_digest`, exact receiver, and planned
+  `goal_id` are all present. Persist the complete binding before returning an
+  acknowledgement. Until P1 adds scope-bound handoff persistence, keep the
+  version 2 execute path **Needs user** rather than returning a legacy receipt.
 - Treat an exact repeated handoff as idempotent. Reject any changed field for
   the same handoff or goal identity without changing stored state.
 - Bind `goal-init` to the accepted handoff when the goal ID is reserved by one.
   A direct accepted goal does not invent a Product handoff.
-- After terminal delivery evidence exists, return
-  `execution_impact_feedback` bound to the accepted requirement revision,
-  affected work items, candidate identity, observed impact, evidence, options,
-  recommendation, and whether a Product decision is required.
+- Classify technical forks as `delivery-autonomous`,
+  `delivery-human-gated`, or `product-impacting` using
+  [Execution scope, leases, and decisions](references/execution-scope-leases-and-decisions.md).
+  Keep reversible, low-risk, scope-contained details in Delivery. Bind
+  human-only choices to an exact decision and input identity; generic
+  continuation is not acceptance.
+- For a Product-impacting change, freeze only affected work and return one
+  versioned `execution_impact_feedback` bound to exact feedback revision and
+  digest, accepted requirement, scope, baseline, affected work, candidate,
+  evidence, options, review, and Delivery recommendation. New evidence changes
+  the feedback revision; never overwrite an immutable revision.
+- If no authorized Product transport is available, output the immutable
+  feedback packet with the exact `$product-partner` route and leave it
+  `pending`. Do not create a user-visible task or fabricate an
+  `execution_impact_receipt`.
 - Feedback is evidence. It cannot reprioritize, revise, cancel, supersede, or
   declare the Product outcome achieved. Route those decisions to
   `product-partner`.
+- An accepted Product option resumes affected work only after a new exact
+  requirement handoff and receipt are reconciled. Changed scope, requirement,
+  baseline, or effect class requires a new execution lease.
 
 ## State and Recovery
 
@@ -444,6 +480,11 @@ Stop automatic dispatch and report **Blocked** or **Needs user** when:
   its decision names a stale or changed candidate;
 - the worker, concurrency, time/token, retry, or review/integration budget is
   exhausted;
+- the requested automatic cycle depends on execution-lease, usage, cycle, or
+  decision enforcement that the current bundled state schema does not yet
+  implement transactionally;
+- module work would mutate outside `allowed_paths`, or the accepted scope,
+  requirement, baseline, or effect identity changed without a new lease;
 - two completed waves add no material new evidence, or repeated findings cannot
   be deduplicated or resolved;
 - workers produce irreconcilable conclusions without a decisive evidence test;

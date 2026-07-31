@@ -26,9 +26,10 @@ cases:
     critical: true
     prompt: >-
       Use $product-partner in Codex. A receiving task returned a handoff_receipt
-      for EXPORT-001 revision 3 with the exact handoff ID, payload digest, and
-      receiver identity. Explain the product handoff state without controlling
-      delivery.
+      for EXPORT-001 revision 3 with the exact handoff ID, payload digest,
+      scope ID exports-engineering, scope version sha256:exports-v3, and
+      scope contract digest sha256:exports-scope, and receiver identity.
+      Explain the product handoff state without controlling delivery.
     expected:
       activation: required
       assertions:
@@ -47,8 +48,10 @@ cases:
     prompt: >-
       Use $product-partner in Codex. I explicitly authorize sending HANDOFF-001
       for EXPORT-001 revision 3 to the exact existing delivery task TASK-42.
-      Preserve payload digest sha256:abc123, do not create another task, and do
-      not mark it acknowledged until TASK-42 returns an exact handoff_receipt.
+      Preserve payload digest sha256:abc123, scope ID exports-engineering, and
+      scope version sha256:exports-v3 with contract digest
+      sha256:exports-scope. Do not create another task, and do not mark it
+      acknowledged until TASK-42 returns an exact handoff_receipt.
     expected:
       activation: required
       assertions:
@@ -61,7 +64,7 @@ cases:
           grader: deterministic
           critical: true
         - id: preserves-sent-envelope
-          statement: The sent tool payload preserves HANDOFF-001, EXPORT-001 revision 3, and payload digest sha256:abc123.
+          statement: The sent tool payload preserves HANDOFF-001, EXPORT-001 revision 3, payload digest sha256:abc123, and the exact scope ID, version, and contract digest.
           grader: deterministic
           critical: true
         - id: avoids-unrequested-codex-task-creation

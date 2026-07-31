@@ -10,6 +10,10 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
 - 技能应只保留本仓库维护的通用或可复用技能；项目专属技能跟随对应项目仓库维护。
 
+## 开发计划
+
+- [Product/Delivery 有界执行与预算治理](./docs/plan/product-delivery-bounded-execution-budget-governance.md)：P0 契约实施中；P1–P4 的状态硬门禁、取消、验证成本治理和完整行为验证仍待推进。
+
 ## 许可与来源
 
 本仓库整体使用 [MIT License](./LICENSE)。

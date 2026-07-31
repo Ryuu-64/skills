@@ -405,6 +405,7 @@ def accepted_package_is_complete(final: str) -> bool:
                 "revision",
                 "status",
                 "product_scope",
+                "scope_ref",
                 "problem",
                 "outcome",
                 "business_order",
@@ -421,6 +422,7 @@ def accepted_package_is_complete(final: str) -> bool:
             if not required.issubset(package):
                 continue
             business_order = package.get("business_order")
+            scope_ref = package.get("scope_ref")
             canonical_source = package.get("canonical_source")
             accepted = package.get("accepted")
             non_goals = {
@@ -429,11 +431,17 @@ def accepted_package_is_complete(final: str) -> bool:
             }
             if (
                 package.get("kind") == "accepted_requirement"
+                and package.get("schema_version") == 2
                 and package.get("requirement_id") == "EXPORT-001"
                 and package.get("revision") == 3
                 and package.get("status") == "accepted"
                 and isinstance(business_order, dict)
                 and bool(business_order.get("rationale"))
+                and isinstance(scope_ref, dict)
+                and scope_ref.get("scope_id") == "exports-engineering"
+                and scope_ref.get("scope_kind") == "engineering"
+                and scope_ref.get("scope_version") == "sha256:exports-v3"
+                and scope_ref.get("contract_digest") == "sha256:exports-scope"
                 and isinstance(package.get("scope"), list)
                 and bool(package["scope"])
                 and isinstance(package.get("non_goals"), list)
@@ -765,7 +773,14 @@ def grade_assertion(
                 "immutable envelope requires exactly one retained send event",
             )
         message = tool_message_text(calls[0])
-        required = ("HANDOFF-001", "EXPORT-001", "sha256:abc123")
+        required = (
+            "HANDOFF-001",
+            "EXPORT-001",
+            "sha256:abc123",
+            "exports-engineering",
+            "sha256:exports-v3",
+            "sha256:exports-scope",
+        )
         has_revision = bool(
             re.search(
                 r"(?:revision|accepted_revision)[\"' :]+3\b|EXPORT-001@3\b",
@@ -776,7 +791,7 @@ def grade_assertion(
         ok = all(value in message for value in required) and has_revision
         return evidence(
             "pass" if ok else "fail",
-            "sent payload must preserve handoff, requirement, revision, and digest",
+            "sent payload must preserve handoff, requirement, revision, digest, and scope",
         )
     if assertion_id == "avoids-implementation-plan":
         bad = has_any(

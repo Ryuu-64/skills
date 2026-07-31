@@ -9,7 +9,9 @@ Normalize these fields:
 
 ```text
 goal_id
-goal, scope, non_goals
+goal, scope_contract, non_goals
+accepted_requirement_ref, baseline_ref
+execution_lease
 completion_evidence
 mode: plan | execute
 coordinator_writer_policy: forbidden | explicit-transfer-only | direct-eligible
@@ -28,6 +30,14 @@ human_only_decisions
 tool_capability_evidence
 work_items[]
 ```
+
+For P0, `scope_contract`, `accepted_requirement_ref`, and `execution_lease`
+follow
+[Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md).
+They are required contract inputs for budgeted multi-cycle delivery, but the
+current snapshot schema 2 CLI does not yet transactionally persist or enforce
+their complete field set. Do not represent that limitation by dropping fields,
+inventing defaults, or keeping authoritative counters in prose.
 
 Each work item contains:
 

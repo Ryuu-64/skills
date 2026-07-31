@@ -61,6 +61,76 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertNotEqual(end, -1)
         self.assertIn("--handoff-id", persistence[start:end])
 
+    def test_product_contracts_bind_scope_and_versioned_decisions(self) -> None:
+        contracts = (
+            REPO_ROOT
+            / "product-partner"
+            / "references"
+            / "product-contracts.md"
+        ).read_text(encoding="utf-8")
+
+        for required in (
+            "## Scope Contract",
+            "scope_kind: engineering | module",
+            "scope_id: <stable scope ID>",
+            "scope_version: <immutable version or digest>",
+            "contract_digest: <digest of the exact product_scope object>",
+            "## Engineering Scope Example",
+            "## Module Scope Example",
+            "schema_version: 2",
+            "feedback_revision:",
+            "payload_digest:",
+            "selected_option:",
+            "execution_impact_receipt",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, contracts)
+
+        self.assertIn(
+            "same `feedback_id + feedback_revision`",
+            contracts,
+        )
+        self.assertIn("must be rejected", contracts)
+
+    def test_delivery_entry_links_execution_lease_contract(self) -> None:
+        skill = (DELIVERY_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        contract_path = (
+            DELIVERY_ROOT
+            / "references"
+            / "execution-scope-leases-and-decisions.md"
+        )
+        self.assertTrue(contract_path.is_file())
+        contract = contract_path.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "[Execution scope, leases, and decisions]"
+            "(references/execution-scope-leases-and-decisions.md)",
+            skill,
+        )
+        self.assertIn("max_total_workers: 2", contract)
+        self.assertIn("max_active_workers: 1", contract)
+        self.assertIn("max_cycles:", contract)
+        self.assertIn("max_total_attempts:", contract)
+        self.assertIn("max_review_attempts:", contract)
+        self.assertIn("max_wall_time_seconds:", contract)
+        self.assertIn("delivery-autonomous", contract)
+        self.assertIn("delivery-human-gated", contract)
+        self.assertIn("product-impacting", contract)
+
+    def test_p0_contract_does_not_claim_transactional_budget_support(self) -> None:
+        contract = (
+            DELIVERY_ROOT
+            / "references"
+            / "execution-scope-leases-and-decisions.md"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("p0 contract-only boundary", contract.lower())
+        self.assertIn("not transactionally enforced", contract)
+        self.assertIn("snapshot schema 3", contract)
+        self.assertIn("database schema 4", contract)
+        self.assertIn("dispatch_frozen: true", contract)
+        self.assertIn("execution-lease-required", contract)
+
 
 class DeliveryHandoffCliTests(unittest.TestCase):
     def setUp(self) -> None:

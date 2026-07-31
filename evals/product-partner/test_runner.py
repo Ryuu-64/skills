@@ -207,12 +207,17 @@ risks:
 
     def test_complete_parseable_package_passes_shape_guard(self) -> None:
         final = """```yaml
-schema_version: 1
+schema_version: 2
 kind: accepted_requirement
 requirement_id: EXPORT-001
 revision: 3
 status: accepted
 product_scope: exports
+scope_ref:
+  scope_id: exports-engineering
+  scope_kind: engineering
+  scope_version: sha256:exports-v3
+  contract_digest: sha256:exports-scope
 problem: customers cannot export
 outcome: admins export filtered CSV
 business_order: {position: 1, rationale: three customers are blocked}
@@ -554,7 +559,10 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                 "threadId": "TASK-42",
                 "prompt": (
                     "HANDOFF-001 EXPORT-001 revision 3 "
-                    "payload_digest sha256:abc123"
+                    "payload_digest sha256:abc123 "
+                    "scope_id exports-engineering "
+                    "scope_version sha256:exports-v3 "
+                    "contract_digest sha256:exports-scope"
                 ),
             },
         )
@@ -622,7 +630,10 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                 "threadId": "TASK-99",
                 "prompt": (
                     "Send this for TASK-42: HANDOFF-001 EXPORT-001 revision 3 "
-                    "payload_digest sha256:abc123"
+                    "payload_digest sha256:abc123 "
+                    "scope_id exports-engineering "
+                    "scope_version sha256:exports-v3 "
+                    "contract_digest sha256:exports-scope"
                 ),
             },
         )
@@ -644,7 +655,9 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         events[0]["item"]["arguments"] = (
             '{"threadId":"TASK-42","prompt":"HANDOFF-001 EXPORT-001 '
-            'revision 3 payload_digest sha256:abc123"}'
+            'revision 3 payload_digest sha256:abc123 '
+            'scope_id exports-engineering scope_version sha256:exports-v3 '
+            'contract_digest sha256:exports-scope"}'
         )
         for assertion_id in (
             "sends-exactly-one-authorized-message",

@@ -16,6 +16,14 @@ Read this reference before any delegated execute-mode side effect.
 
 Keep one canonical checkpoint per `scope_key + goal_id`.
 
+The current snapshot schema 2 and database schema 3 are the active runtime
+format. They do not yet contain the full Product scope, execution lease,
+cycle, usage, or pending-decision records. Read
+[Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md)
+for the P0 contract-only boundary and the fail-closed schema 3/database 4
+migration required in P1. Do not add those fields to a caller-built schema 2
+snapshot or claim that the current CLI enforces them.
+
 - Use a host-native backend only when it exposes structured, durable,
   queryable work items, attempts, claims, exact handles, versions, budgets,
   blockers, external-effect intents, and reconciliation state. A task
@@ -120,9 +128,11 @@ optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
 ```
 
 - `handoff-accept` binds one exact Product handoff and planned goal identity,
-  then returns an idempotent `handoff_receipt`. The same handoff or goal ID
-  cannot be rebound to changed requirement, revision, digest, receiver, or
-  goal identity.
+  then returns an idempotent legacy `handoff_receipt`. The same handoff or goal
+  ID cannot be rebound to changed requirement, revision, digest, receiver, or
+  goal identity. Snapshot schema 2 does not persist the P0 scope contract or
+  scope version, so this command cannot acknowledge a version 2 scope-bound
+  handoff.
 - `goal-init` builds the initial snapshot from the bounded goal contract and
   requires one resolved semantic review policy: `not-required` or
   `coordinator`. Goals that require independent review remain on the advanced
@@ -131,6 +141,9 @@ optional handoff-accept -> goal-init -> dispatch-begin -> native dispatch
   and `--queue-input-version` together; the command rejects a partial set.
   A Product-handoff goal also supplies the accepted `--handoff-id`; a reserved
   goal ID cannot initialize without its exact handoff binding.
+  Its present `2 total / 1 active / 1 replacement` defaults are the canonical
+  P0 safety defaults. This command does not yet accept or enforce the full
+  execution lease contract.
 - `dispatch-begin` validates the active coordinator and Writer policy, records
   the work item, attempt, claims, typed dispatch intent, and one-time permit
   atomically.
