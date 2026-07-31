@@ -95,9 +95,11 @@ path.
 
 ## Fresh Initialization and Controlled Bootstrap
 
-Use `init-goal` only when the goal has not yet produced any coordinator-owned
-native side effect. Its initial snapshot must name `local-sqlite` and start
-with `dispatch_frozen: false`. It rejects a reconstructed bootstrap snapshot.
+Use semantic `goal-init` for every fresh active goal. It constructs active
+authority from the exact Product scope, accepted requirement, and execution
+lease. Raw `init-goal` cannot create active authority: it accepts only a
+reconstructed, fail-closed recovery snapshot with `dispatch_frozen: true`,
+incomplete history, and pending reconciliation.
 
 Use `bootstrap-goal` when the goal is already in flight but no canonical
 checkpoint exists. First freeze all new native side effects. Reconstruct only
@@ -278,15 +280,18 @@ python3 scripts/delivery_state.py \
 
 The raw `init-goal`, `bootstrap-goal`, and `checkpoint` commands remain for
 migration, controlled bootstrap, reconciliation, and diagnostics. They are
-not the default LLM interface. For schema 3 bounded goals, raw checkpoint
-cannot change scope, lease, work, attempt, effect, budget, cycle, usage, or
-decision state. `assert-dispatchable` rejects bounded goals; only semantic
-`dispatch-begin` may reserve budget and issue a permit.
+not the default LLM interface. Raw `init-goal` and `bootstrap-goal` accept only
+frozen reconstructed state; neither can synthesize an active execution lease.
+For schema 3 bounded goals, raw checkpoint cannot change goal status,
+topology, reconciliation, scope, lease, work, attempt, effect, budget, cycle,
+usage, or decision state. `assert-dispatchable` rejects bounded goals; only
+semantic `dispatch-begin` may reserve budget and issue a permit.
 `--state-root` is a global option: when supplied, place it immediately after
 `delivery_state.py` and before the subcommand.
 
-1. Establish the goal with `init-goal` or the controlled `bootstrap-goal`
-   path. Both create state version `1` and lease epoch `1`.
+1. Establish fresh active authority with semantic `goal-init`. Use raw
+   `init-goal` or `bootstrap-goal` only for a frozen recovery snapshot. All
+   three create state version `1` and lease epoch `1`.
 2. Reconstruct only evidence-backed legacy state and keep
    `dispatch_frozen: true` with explicit reconciliation.
 3. Do not add an execution lease or reset a bounded counter through raw

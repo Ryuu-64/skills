@@ -526,12 +526,18 @@ def _known_usage_total(value: dict[str, object], field: str) -> tuple[int, bool]
 
 
 def _open_reservations(value: dict[str, object], field: str) -> int:
+    settled_attempt_ids = {
+        str(record.get("attempt_id"))
+        for record in value.get("usage_records", [])
+        if isinstance(record, dict) and record.get("attempt_id")
+    }
     return sum(
         int(reservation.get(field, 0))
         for cycle in value.get("cycles", [])
         if isinstance(cycle, dict) and cycle.get("status") == "open"
         for reservation in cycle.get("reservations", [])
         if isinstance(reservation, dict)
+        and reservation.get("attempt_id") not in settled_attempt_ids
     )
 
 
@@ -539,15 +545,11 @@ def _decision_blocks(
     value: dict[str, object],
     *,
     work_item_id: str,
-    effect_class: str,
 ) -> bool:
     return any(
         isinstance(decision, dict)
         and decision.get("status") == "pending"
-        and (
-            work_item_id in decision.get("affected_work_item_ids", [])
-            or effect_class == decision.get("authorized_effect")
-        )
+        and work_item_id in decision.get("affected_work_item_ids", [])
         for decision in value.get("pending_decisions", [])
     )
 
@@ -578,8 +580,6 @@ def assert_dispatch_budget(
     effect_class: str,
     request_reservation: int,
     token_reservation: Optional[int],
-    requested_model: str,
-    requested_reasoning_effort: str,
 ) -> None:
     validate_bounded_snapshot(value)
     wrapper, contract = _runtime(value)
@@ -605,7 +605,6 @@ def assert_dispatch_budget(
     if _decision_blocks(
         value,
         work_item_id=work_item_id,
-        effect_class=effect_class,
     ):
         raise BoundedExecutionError(
             "DECISION_REQUIRED",
@@ -746,6 +745,8 @@ def record_dispatch_reservation(
     effect_class: str,
     request_reservation: int,
     token_reservation: Optional[int],
+    requested_model: str,
+    requested_reasoning_effort: str,
 ) -> None:
     cycles = value["cycles"]
     cycle = next(

@@ -199,19 +199,69 @@ class StateCliTests(unittest.TestCase):
         handoff_id: str | None = None,
         expected_exit: int = 0,
     ) -> dict[str, object]:
+        template = json.loads(self.snapshot_path.read_text(encoding="utf-8"))
+        scope_contract = dict(template["scope_contract"])
+        scope_contract["engineering_root"] = scope_key
+        requirement_ref = dict(template["accepted_requirement_ref"])
+        execution_lease = dict(template["execution_lease"]["contract"])
+        execution_lease["goal_id"] = goal_id
+        execution_lease["scope_ref"] = {
+            "scope_id": scope_contract["scope_id"],
+            "scope_version": scope_contract["scope_version"],
+            "contract_digest": contract_digest(scope_contract),
+        }
+        execution_lease["requirement_ref"] = requirement_ref
+        scope_path = self.write_snapshot(
+            scope_contract,
+            f"{goal_id}-scope.json",
+        )
+        lease_path = self.write_snapshot(
+            execution_lease,
+            f"{goal_id}-lease.json",
+        )
+        goal_contract = template["goal_contract"]
+        topology = template["topology"]
         arguments = [
-            "init-goal",
+            "goal-init",
             "--scope-key",
             scope_key,
             "--goal-id",
             goal_id,
             "--coordinator-id",
             coordinator_id,
+            "--objective",
+            str(goal_contract["objective"]),
+            "--scope",
+            str(goal_contract["scope"][0]),
+            "--completion-evidence",
+            str(goal_contract["completion_evidence"][0]),
+            "--stop-condition",
+            str(goal_contract["stop_conditions"][0]),
+            "--scope-contract",
+            str(scope_path),
+            "--requirement-id",
+            str(requirement_ref["requirement_id"]),
+            "--requirement-revision",
+            str(requirement_ref["revision"]),
+            "--requirement-payload-digest",
+            str(requirement_ref["payload_digest"]),
+            "--execution-lease",
+            str(lease_path),
+            "--writer-policy",
+            str(template["coordinator_writer_policy"]),
+            "--review-policy",
+            "not-required",
+            "--topology",
+            str(topology["kind"]),
+            "--max-total-workers",
+            str(topology["max_total_workers"]),
+            "--max-active-workers",
+            str(topology["max_active_workers"]),
             "--lease-seconds",
             "300",
-            "--snapshot",
-            str(self.snapshot_path),
         ]
+        for non_goal in goal_contract["non_goals"]:
+            arguments.extend(("--non-goal", str(non_goal)))
         if handoff_id is not None:
             arguments.extend(("--handoff-id", handoff_id))
         return self.run_cli(*arguments, expected_exit=expected_exit)
@@ -256,7 +306,7 @@ class StateCliTests(unittest.TestCase):
     def test_init_show_and_list_are_restart_safe(self) -> None:
         created = self.init_goal()
         self.assertEqual(created["state_version"], 1)
-        self.assertEqual(created["lease_epoch"], 1)
+        self.assertEqual(created["action"], "goal-init")
 
         shown = self.run_cli(
             "show",
@@ -305,7 +355,7 @@ class StateCliTests(unittest.TestCase):
             str(legacy_path),
             expected_exit=2,
         )
-        self.assertEqual(rejected["error"], "INVALID_INITIAL_STATE")
+        self.assertEqual(rejected["error"], "INVALID_BOOTSTRAP")
 
     def test_handoff_cannot_retroactively_bind_existing_goal(self) -> None:
         self.init_goal()
@@ -382,7 +432,7 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(wrong["error"], "HANDOFF_REQUIRED")
         self.assertEqual(created["goal_id"], "GOAL-1")
 
-    def test_checkpoint_appends_event_and_rejects_stale_version(self) -> None:
+    def test_checkpoint_cannot_mutate_bounded_runtime_or_append_event(self) -> None:
         self.init_goal()
         updated_snapshot = snapshot(goal_status="blocked")
         updated_path = Path(self.temp_dir.name) / "updated.json"
@@ -393,7 +443,7 @@ class StateCliTests(unittest.TestCase):
             encoding="utf-8",
         )
 
-        updated = self.run_cli(
+        rejected = self.run_cli(
             "checkpoint",
             "--scope-key",
             "repo:ilease",
@@ -411,30 +461,9 @@ class StateCliTests(unittest.TestCase):
             str(event_path),
             "--snapshot",
             str(updated_path),
+            expected_exit=6,
         )
-        self.assertEqual(updated["state_version"], 2)
-
-        conflict = self.run_cli(
-            "checkpoint",
-            "--scope-key",
-            "repo:ilease",
-            "--goal-id",
-            "GOAL-1",
-            "--coordinator-id",
-            "coord-a",
-            "--lease-epoch",
-            "1",
-            "--expected-version",
-            "1",
-            "--event-type",
-            "stale-write",
-            "--event",
-            str(event_path),
-            "--snapshot",
-            str(updated_path),
-            expected_exit=3,
-        )
-        self.assertEqual(conflict["error"], "VERSION_CONFLICT")
+        self.assertEqual(rejected["error"], "RAW_CHECKPOINT_FORBIDDEN")
 
         shown = self.run_cli(
             "show",
@@ -443,8 +472,9 @@ class StateCliTests(unittest.TestCase):
             "--goal-id",
             "GOAL-1",
         )
-        self.assertEqual(shown["state_version"], 2)
-        self.assertEqual(shown["events"][-1]["event_type"], "blocked")
+        self.assertEqual(shown["state_version"], 1)
+        self.assertEqual(shown["snapshot"]["goal_status"], "running")
+        self.assertEqual(len(shown["events"]), 1)
 
     def test_checkpoint_requires_event_before_state_transition(self) -> None:
         self.init_goal()
@@ -830,6 +860,81 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(permit_table, ("dispatch_permits",))
         self.assertEqual(handoff_table, ("delivery_handoffs",))
 
+    def test_existing_v2_and_v3_databases_upgrade_to_v4(self) -> None:
+        original_root = self.state_root
+        try:
+            for version in (2, 3):
+                with self.subTest(version=version):
+                    self.state_root = original_root / f"v{version}"
+                    self.init_goal(
+                        scope_key=f"repo:v{version}",
+                        goal_id=f"GOAL-V{version}",
+                    )
+                    database = self.state_root / "state.sqlite3"
+                    connection = sqlite3.connect(str(database))
+                    if version == 2:
+                        connection.executescript(
+                            """
+                            ALTER TABLE delivery_handoffs
+                                RENAME TO delivery_handoffs_v4;
+                            CREATE TABLE delivery_handoffs (
+                                scope_key TEXT NOT NULL,
+                                handoff_id TEXT NOT NULL,
+                                state_version INTEGER NOT NULL,
+                                requirement_id TEXT NOT NULL,
+                                revision INTEGER NOT NULL,
+                                payload_digest TEXT NOT NULL,
+                                goal_id TEXT NOT NULL,
+                                receiver_id TEXT NOT NULL,
+                                receipt_id TEXT NOT NULL,
+                                received_at TEXT NOT NULL,
+                                PRIMARY KEY (scope_key, handoff_id),
+                                UNIQUE (scope_key, goal_id)
+                            );
+                            DROP TABLE delivery_handoffs_v4;
+                            """
+                        )
+                    connection.execute(
+                        "UPDATE metadata SET value = ? "
+                        "WHERE key = 'schema_version'",
+                        (str(version),),
+                    )
+                    connection.commit()
+                    connection.close()
+
+                    shown = self.run_cli(
+                        "show",
+                        "--scope-key",
+                        f"repo:v{version}",
+                        "--goal-id",
+                        f"GOAL-V{version}",
+                    )
+                    self.assertEqual(shown["snapshot"]["schema_version"], 3)
+                    connection = sqlite3.connect(str(database))
+                    migrated_version = connection.execute(
+                        "SELECT value FROM metadata "
+                        "WHERE key = 'schema_version'"
+                    ).fetchone()[0]
+                    columns = {
+                        row[1]
+                        for row in connection.execute(
+                            "PRAGMA table_info(delivery_handoffs)"
+                        )
+                    }
+                    connection.close()
+                    self.assertEqual(migrated_version, "4")
+                    self.assertTrue(
+                        {
+                            "feedback_id",
+                            "feedback_revision",
+                            "feedback_payload_digest",
+                            "selected_option",
+                            "scope_contract_digest",
+                        }.issubset(columns)
+                    )
+        finally:
+            self.state_root = original_root
+
     def test_bootstrap_goal_records_reconstructed_frozen_state(self) -> None:
         path = self.write_snapshot(bootstrap_snapshot(), "bootstrap.json")
         created = self.run_cli(
@@ -896,9 +1001,9 @@ class StateCliTests(unittest.TestCase):
         )
         self.assertEqual(result["error"], "INVALID_BOOTSTRAP")
 
-    def test_init_goal_rejects_reconstructed_bootstrap_snapshot(self) -> None:
-        path = self.write_snapshot(bootstrap_snapshot(), "wrong-init.json")
-        result = self.run_cli(
+    def test_init_goal_only_accepts_frozen_recovery_snapshot(self) -> None:
+        active_path = self.write_snapshot(snapshot(), "active-raw-init.json")
+        active = self.run_cli(
             "init-goal",
             "--scope-key",
             "repo:legacy",
@@ -907,46 +1012,33 @@ class StateCliTests(unittest.TestCase):
             "--coordinator-id",
             "coord-recovery",
             "--snapshot",
-            str(path),
-            expected_exit=2,
+            str(active_path),
+            expected_exit=6,
         )
-        self.assertEqual(result["error"], "INVALID_INITIAL_STATE")
+        self.assertEqual(active["error"], "SEMANTIC_GOAL_INIT_REQUIRED")
 
-    def test_dispatch_guard_issues_one_permit_for_recorded_intent(self) -> None:
-        with_intent = snapshot(
-            external_effects=[
-                {
-                    "effect_id": "EFFECT-1",
-                    "status": "intent",
-                    "attempt_id": "ATTEMPT-1",
-                }
-            ]
+        recovery_path = self.write_snapshot(
+            bootstrap_snapshot(),
+            "frozen-recovery.json",
         )
-        self.snapshot_path.write_text(json.dumps(with_intent), encoding="utf-8")
+        recovered = self.run_cli(
+            "init-goal",
+            "--scope-key",
+            "repo:legacy",
+            "--goal-id",
+            "GOAL-LEGACY",
+            "--coordinator-id",
+            "coord-recovery",
+            "--snapshot",
+            str(recovery_path),
+        )
+        self.assertTrue(recovered["dispatch_frozen"])
+        self.assertFalse(recovered["history_complete"])
+
+    def test_raw_dispatch_guard_rejects_bounded_goal_without_permit(self) -> None:
         self.init_goal()
 
-        permit = self.run_cli(
-            "assert-dispatchable",
-            "--scope-key",
-            "repo:ilease",
-            "--goal-id",
-            "GOAL-1",
-            "--coordinator-id",
-            "coord-a",
-            "--lease-epoch",
-            "1",
-            "--expected-version",
-            "1",
-            "--effect-id",
-            "EFFECT-1",
-        )
-        self.assertTrue(permit["dispatchable"])
-        self.assertEqual(permit["state_version"], 1)
-        self.assertEqual(permit["lease_epoch"], 1)
-        self.assertEqual(permit["effect_id"], "EFFECT-1")
-        self.assertTrue(permit["permit_id"])
-
-        repeated = self.run_cli(
+        rejected = self.run_cli(
             "assert-dispatchable",
             "--scope-key",
             "repo:ilease",
@@ -962,7 +1054,7 @@ class StateCliTests(unittest.TestCase):
             "EFFECT-1",
             expected_exit=6,
         )
-        self.assertEqual(repeated["error"], "PERMIT_ALREADY_ISSUED")
+        self.assertEqual(rejected["error"], "RAW_DISPATCH_UNSUPPORTED")
 
         shown = self.run_cli(
             "show",
@@ -971,92 +1063,70 @@ class StateCliTests(unittest.TestCase):
             "--goal-id",
             "GOAL-1",
         )
-        self.assertEqual(len(shown["dispatch_permits"]), 1)
-        self.assertEqual(shown["dispatch_permits"][0]["effect_id"], "EFFECT-1")
+        self.assertEqual(shown["dispatch_permits"], [])
 
-    def test_dispatch_guard_fails_closed_for_unready_state(self) -> None:
-        cases = [
-            (
-                snapshot(external_effects=[]),
-                "EFFECT-MISSING",
-                "EFFECT_INTENT_NOT_FOUND",
-            ),
-            (
-                snapshot(
-                    external_effects=[
-                        {"effect_id": "EFFECT-1", "status": "intent"}
-                    ],
-                    pending_reconciliation=[{"reconciliation_id": "RECON-1"}],
-                ),
-                "EFFECT-1",
-                "RECONCILIATION_REQUIRED",
-            ),
-            (
-                snapshot(
-                    goal_status="blocked",
-                    external_effects=[
-                        {"effect_id": "EFFECT-1", "status": "intent"}
-                    ],
-                ),
-                "EFFECT-1",
-                "GOAL_NOT_RUNNING",
-            ),
-            (
-                snapshot(
-                    external_effects=[
-                        {"effect_id": "EFFECT-1", "status": "intent"},
-                        {"effect_id": "EFFECT-1", "status": "acknowledged"},
-                    ],
-                ),
-                "EFFECT-1",
-                "EFFECT_INTENT_NOT_FOUND",
-            ),
-            (
-                bootstrap_snapshot(
-                    external_effects=[
-                        {"effect_id": "EFFECT-1", "status": "intent"}
-                    ],
-                ),
-                "EFFECT-1",
-                "DISPATCH_FROZEN",
-            ),
-        ]
-        for index, (value, effect_id, expected_error) in enumerate(cases):
-            with self.subTest(expected_error=expected_error):
-                scope = f"repo:guard-{index}"
-                goal = f"GOAL-{index}"
-                self.snapshot_path.write_text(json.dumps(value), encoding="utf-8")
-                if expected_error == "DISPATCH_FROZEN":
-                    self.run_cli(
-                        "bootstrap-goal",
-                        "--scope-key",
-                        scope,
-                        "--goal-id",
-                        goal,
-                        "--coordinator-id",
-                        "coord-a",
-                        "--snapshot",
-                        str(self.snapshot_path),
-                    )
-                else:
-                    self.init_goal(scope_key=scope, goal_id=goal)
-                result = self.run_cli(
-                    "assert-dispatchable",
-                    "--scope-key",
-                    scope,
-                    "--goal-id",
-                    goal,
-                    "--coordinator-id",
-                    "coord-a",
-                    "--lease-epoch",
-                    "1",
-                    "--expected-version",
-                    "1",
-                    "--effect-id",
-                    effect_id,
-                    expected_exit=6,
-                )
-                self.assertEqual(result["error"], expected_error)
+    def test_raw_dispatch_guard_fails_closed_for_active_and_recovery_state(
+        self,
+    ) -> None:
+        self.init_goal()
+        active = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:ilease",
+            "--goal-id",
+            "GOAL-1",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--effect-id",
+            "EFFECT-1",
+            expected_exit=6,
+        )
+        self.assertEqual(active["error"], "RAW_DISPATCH_UNSUPPORTED")
+
+        recovery_path = self.write_snapshot(
+            bootstrap_snapshot(),
+            "raw-guard-recovery.json",
+        )
+        self.run_cli(
+            "bootstrap-goal",
+            "--scope-key",
+            "repo:recovery",
+            "--goal-id",
+            "GOAL-RECOVERY",
+            "--coordinator-id",
+            "coord-a",
+            "--snapshot",
+            str(recovery_path),
+        )
+        recovery = self.run_cli(
+            "assert-dispatchable",
+            "--scope-key",
+            "repo:recovery",
+            "--goal-id",
+            "GOAL-RECOVERY",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            "1",
+            "--effect-id",
+            "EFFECT-1",
+            expected_exit=6,
+        )
+        self.assertEqual(recovery["error"], "DISPATCH_FROZEN")
+        shown = self.run_cli(
+            "show",
+            "--scope-key",
+            "repo:recovery",
+            "--goal-id",
+            "GOAL-RECOVERY",
+        )
+        self.assertEqual(shown["dispatch_permits"], [])
 
     def test_dispatch_guard_rejects_stale_version_and_fenced_coordinator(
         self,

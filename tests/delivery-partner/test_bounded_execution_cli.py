@@ -149,12 +149,14 @@ class BoundedExecutionCliTests(unittest.TestCase):
         worker: int | None = None,
         role: str = "writer",
         effect_class: str = "dispatch",
+        request_reservation: int = 1,
+        token_reservation: int | None = None,
         expected_exit: int = 0,
     ) -> dict[str, object]:
         cycle_number = cycle if cycle is not None else number
         work_number = work if work is not None else number
         worker_number = worker if worker is not None else number
-        return self.run_cli(
+        arguments = [
             "dispatch-begin",
             "--scope-key",
             "repo:budget",
@@ -184,8 +186,12 @@ class BoundedExecutionCliTests(unittest.TestCase):
             role,
             "--claim",
             f"src/{work_number}",
-            expected_exit=expected_exit,
-        )
+            "--request-reservation",
+            str(request_reservation),
+        ]
+        if token_reservation is not None:
+            arguments.extend(("--token-reservation", str(token_reservation)))
+        return self.run_cli(*arguments, expected_exit=expected_exit)
 
     def acknowledge(self, number: int) -> dict[str, object]:
         return self.run_cli(
@@ -420,6 +426,44 @@ class BoundedExecutionCliTests(unittest.TestCase):
         rejected = self.dispatch(3, expected_exit=6)
         self.assertEqual(rejected["error"], "GOAL_NOT_RUNNING")
 
+        reopened = dict(shown["snapshot"])
+        reopened["goal_status"] = "running"
+        reopened["topology"] = dict(reopened["topology"])
+        reopened["topology"]["dispatch_frozen"] = False
+        reopened["pending_reconciliation"] = []
+        snapshot_path = self.root / "raw-reopen.json"
+        event_path = self.root / "raw-reopen-event.json"
+        snapshot_path.write_text(json.dumps(reopened), encoding="utf-8")
+        event_path.write_text(
+            json.dumps({"reason": "continue"}),
+            encoding="utf-8",
+        )
+        bypass = self.run_cli(
+            "checkpoint",
+            "--scope-key",
+            "repo:budget",
+            "--goal-id",
+            "GOAL-BUDGET",
+            "--coordinator-id",
+            "coord-a",
+            "--lease-epoch",
+            "1",
+            "--expected-version",
+            str(shown["state_version"]),
+            "--event-type",
+            "raw-reopen",
+            "--event",
+            str(event_path),
+            "--snapshot",
+            str(snapshot_path),
+            expected_exit=6,
+        )
+        self.assertEqual(bypass["error"], "RAW_CHECKPOINT_FORBIDDEN")
+        after = self.show()
+        self.assertEqual(after["state_version"], shown["state_version"])
+        self.assertEqual(after["snapshot"]["goal_status"], "blocked")
+        self.assertEqual(after["dispatch_permits"], shown["dispatch_permits"])
+
     def test_pending_decision_blocks_only_affected_work_without_budget_use(
         self,
     ) -> None:
@@ -445,19 +489,26 @@ class BoundedExecutionCliTests(unittest.TestCase):
             "--affected-work-item",
             "work-1",
             "--authorized-effect",
-            "destructive",
+            "dispatch",
             "--option",
             "approve",
             "--option",
             "reject",
         )
         self.assertEqual(opened["next_action"], "ask-user")
-        blocked = self.dispatch(1, effect_class="destructive", expected_exit=6)
+        blocked = self.dispatch(1, effect_class="dispatch", expected_exit=6)
         self.assertEqual(blocked["error"], "DECISION_REQUIRED")
         shown = self.show()
         self.assertEqual(shown["snapshot"]["attempts"], [])
         self.assertEqual(shown["snapshot"]["cycles"], [])
         self.assertEqual(shown["dispatch_permits"], [])
+
+        independent = self.dispatch(2, cycle=1, effect_class="dispatch")
+        self.assertEqual(independent["action"], "dispatch-begin")
+        shown = self.show()
+        self.assertEqual(len(shown["snapshot"]["attempts"]), 1)
+        self.assertEqual(shown["snapshot"]["attempts"][0]["work_item_id"], "work-2")
+        self.assertEqual(len(shown["dispatch_permits"]), 1)
 
         generic = self.run_cli(
             "decision-resolve",
@@ -684,6 +735,51 @@ class BoundedExecutionCliTests(unittest.TestCase):
             len(shown["snapshot"]["cycles"][0]["reservations"]),
             1,
         )
+
+    def test_known_usage_settles_open_request_and_token_reservations(
+        self,
+    ) -> None:
+        self.budget["max_active_workers"] = 2
+        self.budget["max_requests"] = 2
+        self.budget["max_total_tokens"] = 200
+        self.initialize()
+        self.dispatch(1, token_reservation=100)
+        self.acknowledge(1)
+        usage_path = self.root / "known-usage.json"
+        usage_path.write_text(
+            json.dumps(
+                {
+                    "run_id": "run-1",
+                    "request_id": "request-1",
+                    "effective_model": "host-default",
+                    "effective_reasoning_effort": "host-default",
+                    "input_tokens": 20,
+                    "cached_tokens": 0,
+                    "output_tokens": 10,
+                    "reasoning_tokens": 10,
+                    "total_tokens": 40,
+                    "reported_cost_amount": "unknown",
+                    "reported_cost_currency": "unknown",
+                    "cost_source": "unknown",
+                    "wall_time_seconds": 1,
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.handback(1, usage_path=usage_path)
+
+        second = self.dispatch(
+            2,
+            cycle=1,
+            request_reservation=1,
+            token_reservation=160,
+        )
+
+        self.assertEqual(second["action"], "dispatch-begin")
+        shown = self.show()["snapshot"]
+        self.assertEqual(len(shown["cycles"][0]["reservations"]), 2)
+        self.assertEqual(shown["usage_records"][0]["request_count"], 1)
+        self.assertEqual(shown["usage_records"][0]["total_tokens"], 40)
 
 
 if __name__ == "__main__":

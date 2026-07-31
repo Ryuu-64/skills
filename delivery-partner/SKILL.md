@@ -171,7 +171,9 @@ note to add later. Before invoking bundled scripts, read
   path. When using `--snapshot -`, pipe exactly one JSON object in the same
   shell command. Never invoke a bare `--snapshot -`; empty stdin is an input
   error and must not be used as a preflight probe. Raw checkpoint cannot
-  mutate bounded runtime fields, and raw dispatch rejects schema 3 goals.
+  mutate bounded runtime fields. Raw initialization accepts only frozen
+  reconstructed recovery state; fresh active authority must use semantic
+  `goal-init`. Raw dispatch rejects schema 3 goals.
 - Invoke each evidence-bearing semantic or advanced state command as its own
   shell execution. Pass the same resolved absolute `--state-root` explicitly
   so trace evidence binds to the inspected SQLite store. Name the literal

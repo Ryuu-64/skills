@@ -2093,13 +2093,22 @@ def semantic_goal_complete(
 
 def init_goal(store: StateStore, args: argparse.Namespace) -> dict[str, object]:
     value = read_json(args.snapshot, snapshot=True)
-    validate_fresh_initial_state(value)
-    return create_goal(
+    if value.get("execution_lease") is not None:
+        raise StateError(
+            "SEMANTIC_GOAL_INIT_REQUIRED",
+            "active execution authority must be created by goal-init",
+            6,
+        )
+    bootstrap = validate_bootstrap_state(value)
+    result = create_goal(
         store,
         args,
-        event_type="goal_initialized",
+        event_type="state_recovered",
         value=value,
     )
+    result["dispatch_frozen"] = True
+    result["history_complete"] = bootstrap["history_complete"]
+    return result
 
 
 def bootstrap_goal(
@@ -2268,6 +2277,8 @@ def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]
             )
         current = validate_snapshot(json.loads(goal["snapshot_json"]))
         protected_runtime_fields = (
+            "goal_status",
+            "topology",
             "scope_contract",
             "accepted_requirement_ref",
             "execution_lease",
@@ -2281,6 +2292,7 @@ def checkpoint(store: StateStore, args: argparse.Namespace) -> dict[str, object]
             "usage_records",
             "pending_decisions",
             "cancellation_intents",
+            "pending_reconciliation",
         )
         if current.get("execution_lease") is not None and any(
             current.get(key) != value.get(key)
