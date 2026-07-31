@@ -11,10 +11,10 @@ schema 3 and database schema 4. Initialization, dispatch reservation and
 permit issuance, usage recording, cycle close, decision transitions, and
 execution-lease revocation are atomic SQLite transitions.
 
-This proves one local coordinator ledger only. It does not provide distributed
-consensus, multi-host coordination, a global account budget, host-enforced
-model limits, or correctness of an untested host adapter. Missing host usage
-remains `unknown`; request/token-capped continuation then fails closed.
+This proves one local coordinator ledger only. It does not provide a global
+account budget, host-enforced model limits, or correctness of an untested host
+adapter. Missing host usage remains `unknown`; request/token-capped
+continuation then fails closed.
 
 ## Scope Identity
 

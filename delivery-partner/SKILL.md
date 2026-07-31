@@ -1,7 +1,7 @@
 ---
 name: delivery-partner
 description: "Use when the user wants an ongoing delivery counterpart to accept an exact Product Partner handoff, advance work from one explicitly resolved work root, or coordinate one already accepted goal through implementation, review, verification, recovery, and completion. Own delivery ordering only inside the accepted product baseline; route product truth, business priority, scope acceptance, and requirement revisions to product-partner. The core contract is host-neutral; load a host adapter only for concrete worker/session transport. 中文触发：接收已确认需求并持续交付、从明确工作目录推进、协调实现审查验证与反馈。"
-compatibility: "Requires Python 3.9+ with stdlib SQLite and one explicit writable state root for the bundled local checkpoint CLI. The core contract is host-neutral. Bundled scripts are validated on macOS only and do not support shared multi-host coordination."
+compatibility: "Requires Python 3.9+ with stdlib SQLite and one explicit writable state root for the bundled local checkpoint CLI. The core contract is host-neutral. Bundled scripts are validated on macOS only; Windows runtime behavior remains unverified."
 metadata:
   version: "1.3.1"
   source: "Original by Ryuu"
@@ -28,8 +28,8 @@ becomes the authority for Delivery state.
 - Route a request whose only outcome is a goal contract to `goal-framer`.
 - Creation-only, one-off worker/session lifecycle, and a fixed
   Writer/Reviewer pair belong to host capabilities, not this state machine.
-- Delivery is not a general distributed scheduler, merge queue, product
-  tracker, shared multi-host persistence service, or durable knowledge base.
+- Delivery is not a general scheduler, merge queue, product tracker, or
+  durable knowledge base.
 - Peer-to-peer worker messages do not own state. The coordinator owns fan-out,
   handback acceptance, review state, fan-in, and the completion decision.
 
@@ -135,9 +135,8 @@ blockers, effect intents, acknowledgements, and reconciliation.
 - If no qualifying backend is available, or initialization, bootstrap,
   reconciliation, lease, budget, or permit validation fails, do not select
   queue work and do not dispatch.
-- The bundled SQLite path is local restart recovery, not shared multi-host
-  consensus. Other hosts, platforms, and multi-host behavior stay `unknown`
-  unless separately verified; never promote single-host/macOS evidence.
+- The bundled SQLite path provides local restart recovery. Runtime behavior on
+  untested platforms stays `unknown`; never promote macOS evidence.
 
 The common semantic CLI, raw recovery path, schemas, receipts, exit codes, and
 resume procedure are defined only in
@@ -159,7 +158,7 @@ below remains mandatory when its condition applies:
 | Any delegated execute-mode side effect, checkpoint operation, resume, or reconciliation | [State persistence](references/state-persistence.md) |
 | Selecting, dispatching, accepting, invalidating, or repeating qualitative review | [Review gates](references/review-gates.md) |
 | Recomputing remaining work, deciding whether to wait, or proving completion | [Continuation discovery](references/continuation-discovery.md) |
-| Making or evaluating platform, runtime, filesystem, or multi-host claims | [Runtime and portability](references/runtime-and-portability.md) |
+| Making or evaluating platform, runtime, or filesystem claims | [Runtime and portability](references/runtime-and-portability.md) |
 | Running on Codex or mapping core surfaces to Codex tasks, subagents, App tools, or defaults | [Codex host adapter](references/codex-host-adapter.md) |
 
 ## Stop and Escalate

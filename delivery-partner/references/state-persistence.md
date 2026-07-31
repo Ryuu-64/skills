@@ -29,9 +29,6 @@ with `execution-lease-required`; migration never infers missing authority.
   transcript or UI history does not qualify.
 - Use `local-sqlite` by default for one user and one local coordinator when no
   qualifying native backend exists.
-- Require a shared transactional service or tracker-backed implementation for
-  team or multi-host coordination. The bundled CLI does not implement this
-  backend.
 - Use `none` only for direct or single-session work that cannot outlive the
   current context and has no unresolved external side effect.
 
@@ -451,5 +448,4 @@ accepted. Unknown versions fail closed.
 7. Record the next exact effect intent and obtain a fresh one-time dispatch
    permit before dispatching the next bounded wave.
 
-SQLite provides durable local restart recovery, not distributed consensus.
-Never mount one SQLite file as a shared multi-host coordinator backend.
+SQLite provides durable local restart recovery.

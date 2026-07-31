@@ -185,7 +185,7 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
         self.assertIn("enforced local boundary", contract.lower())
         self.assertIn("atomic SQLite transitions", contract)
         self.assertIn(
-            "does not provide distributed consensus",
+            "one local coordinator ledger only",
             " ".join(contract.lower().split()),
         )
         self.assertIn("snapshot schema 3", contract)

@@ -10,9 +10,9 @@ claim.
 - validated filesystem: local temporary filesystem with spaces and Unicode;
 - operation: read-only queue identity, validation, and selection.
 
-Linux, Windows, network shares, case-insensitive collision behavior across
-platforms, and shared multi-host queue coordination are `unknown`. The Python
-implementation may be portable, but that inference is not execution evidence.
+Linux, Windows, network shares, and case-insensitive collision behavior across
+platforms are `unknown`. The Python implementation may be portable, but that
+inference is not execution evidence.
 
 ## Filesystem Safety
 

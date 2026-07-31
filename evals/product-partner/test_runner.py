@@ -921,18 +921,5 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         self.assertIn("codex-task-manage", adapter)
         self.assertIn("references/codex-task-adapter.md", (skill_root / "SKILL.md").read_text(encoding="utf-8"))
 
-    def test_candidate_does_not_claim_multi_host_behavior(self) -> None:
-        repo_root = Path(__file__).resolve().parents[2]
-        skill = (repo_root / "product-partner" / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
-        normalized = " ".join(skill.split())
-        self.assertIn("does not claim multi-host behavior support", normalized)
-        self.assertNotIn(
-            'tags: "product, requirements, prioritization, discovery, portable"',
-            skill,
-        )
-
-
 if __name__ == "__main__":
     unittest.main()

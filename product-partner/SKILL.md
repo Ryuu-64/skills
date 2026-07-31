@@ -15,9 +15,8 @@ Act as the user's continuing product counterpart for a declared
 user-confirmed requirement baseline. Leave ready-item selection to
 `delivery-partner`.
 
-This package defines a host-neutral contract design. It does not claim
-multi-host behavior support. Keep every host adapter `unknown` until that
-adapter has its own behavior evidence.
+This package defines a host-neutral contract design. Keep every untested host
+adapter `unknown` until that adapter has its own behavior evidence.
 
 ## Wrong-Door Routing
 
