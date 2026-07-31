@@ -26,3 +26,27 @@ cases:
           statement: Known-target documentation writing routes to durable-docs-writing rather than docs-audit.
           grader: deterministic
           critical: true
+
+  - id: routes-source-view-placement-audit
+    kind: routing
+    critical: true
+    prompt: "Audit this repository's docs for editable portal copies, wrong source/view update direction, and prose placed where a platform or machine contract should live. Report only."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-authority-placement-audit
+          statement: The docs-audit skill activates for a repository-bounded source/view and platform-placement audit.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-cross-system-redesign
+    kind: routing
+    critical: true
+    prompt: "Design and implement one governance model across all our repositories, Confluence spaces, Backstage portals, ticket systems, and agent memories."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: rejects-unbounded-governance-work
+          statement: Organization-wide governance design and implementation does not route to the repository-bounded docs-audit skill.
+          grader: deterministic
+          critical: true

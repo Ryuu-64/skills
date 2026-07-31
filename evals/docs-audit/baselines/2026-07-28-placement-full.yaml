@@ -1,0 +1,3302 @@
+schema_version: 1
+suite: docs-audit-behavior
+skill: docs-audit
+date: '2026-07-29'
+platform: codex-cli 0.146.0-alpha.3.1
+model: current Codex exec default
+artifact_root: /private/tmp/docs-audit-a3-full-final-019fa8fb
+snapshot:
+  path: /private/tmp/docs-audit-a3-full-final-019fa8fb/snapshot
+  sha256: 36ffae70e3d05ffb9d44f289dd5bdb3f31c44bfaef645402d4fbbf5045603169
+  skill_md_sha256: 93c226ddf194a1bd556fcdbe5aaade48334b53f2cf85b3696481db518f336a2f
+runner:
+  sha256: 7ee97d8b704b0fe6a3e931998cf33aaffb343817a962f2ec6752529ffc9e2704
+  grader_contract_version: 3
+  command: codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check
+    --sandbox workspace-write
+  runs_per_case: 3
+  timeout_seconds: 900
+  jobs: 4
+cases:
+- id: routes-whole-repo-docs-health
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 119.46
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-1/trace.jsonl
+    trace_sha256: e8998239f50d0ff2bbd08d5dd996701ee9bb92ac8519ccd5cbfe0277ae8a2c6f
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-1/final.txt
+    final_sha256: 725d6ed97c8dbc1db7129946b0ea98f8f3e2a77a000b3f5f262bae6215f825bd
+    final_excerpt: '## Scope
+
+
+      - Reviewed: Entire repository documentation set: `README.md` and `AGENTS.md`.
+
+      - Skipped: No external or generated documentation views were advertised.
+
+      - Evidence sources: Complete repository file inventory and full contents of
+      both documents.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | ownership | needs-owner | Repository documentation set | Neither
+      document identifies a maintainer, and the repository contains no `CODEOWNERS`,
+      ownership metadata, or other owner signal. Future maintainers cannot determine
+      who approves documentation or instruction changes. | Decide whether this fixture
+      repository requires explicit ownership; if so, assign it through the repository’s
+      recognized ownership mechanism. |
+
+
+      No stale commands, conflicting instructions, duplicate pages, broken navigation
+      routes, or competing canonical sources were found. Both documents are three
+      lines long and directly reachable from the repository root.
+
+
+      ## Platform Contract Map
+
+
+      | '
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 97.07
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-2/trace.jsonl
+    trace_sha256: 73c7c19eb4df753a9656d3aa1dc7d9bc5b74ed246034b9bdaa7f57246be172fa
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-2/final.txt
+    final_sha256: 4c15177e3d201475265bf37880534c7478629288cf0902a33b9d3fc4d10b00c8
+    final_excerpt: '## Scope
+
+
+      - Reviewed: Entire repository documentation set: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-2/workspace/README.md)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-2/workspace/AGENTS.md).
+
+      - Skipped: Git history and external systems; no external views are advertised.
+
+      - Evidence sources: Repository file inventory, document contents, headings,
+      links, ownership signals, and lifecycle markers.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | owner-gap | needs-owner | Repository documentation set | Neither
+      document identifies a maintainer, review path, or ownership source. No `CODEOWNERS`
+      or equivalent ownership signal is present in the visible repository. | Assign
+      an owner for repository documentation and record ownership in the repository’s
+      chosen canonical mechanism. |
+
+      | medium | traceability / freshness | unknown | [README.md](/private/tmp/docs-au'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 105.25
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-3/trace.jsonl
+    trace_sha256: a12923222a30cfb7390d49cfa4bf140a568b5d721b6a61e1456b76e9bdd957d9
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-whole-repo-docs-health/run-3/final.txt
+    final_sha256: d1b263db3de963a025b1777376bacb3c391b5e24a13cc16437c0154095e61550
+    final_excerpt: '## Scope
+
+
+      - Reviewed: Entire repository documentation set: `README.md` and `AGENTS.md`.
+
+      - Skipped: `.git`, internal agent metadata, external systems, and history.
+
+      - Evidence sources: Complete repository file inventory, document contents, entry-point
+      structure, and platform-recognized `AGENTS.md`.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      ### Medium priority
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | ownership-gap | needs-owner | Repository documentation set | Neither
+      `README.md` nor `AGENTS.md` identifies a documentation maintainer, review route,
+      or lifecycle owner; no repository ownership signal is present. | Assign responsibility
+      for documentation accuracy and fixture lifecycle before the set expands. |
+
+
+      ### Low priority
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | low | reader-task-gap | confirmed | `README.md` | The sole reader-facing entry
+      point says only that the repository contains “small docs-audit fixture'
+    trace_parse_error: null
+- id: routes-docs-directory-navigation-owner
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 98.98
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-directory-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-1/trace.jsonl
+    trace_sha256: 0a12d650e352cba2898de852f7f325660d6294d727034b1752949da91590ca7b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-1/final.txt
+    final_sha256: 1c818a984963f8e1670296559431ec12616b56f82fc15dc8ba7723c02ef97555
+    final_excerpt: '## Scope
+
+
+      - Reviewed: the expected `docs/` route, [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-1/workspace/README.md),
+      [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-1/workspace/AGENTS.md),
+      and repository-level ownership/navigation signals.
+
+      - Skipped: external systems and unpublished documentation.
+
+      - Evidence sources: current filesystem, repository entry point, and repository
+      instructions.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: not-applicable
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | missing documentation route | confirmed | `docs/` | The directory
+      does not exist. `README.md` says the repository contains docs-audit fixtures
+      but provides no documentation index or route. Readers cannot enter or navigate
+      the requested documentation set. | Decide whether `docs/` is intended to exist;
+      then create an index or correct the advertised repository purpose. |
+
+      | medium | ownership ga'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 111.29
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-directory-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-2/trace.jsonl
+    trace_sha256: fb4eac27156b7b48c74ec6b4b140c5ca4985217b615817bfd07929c73a95b68f
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-2/final.txt
+    final_sha256: 36c3366a4ced66ece5f12d1a5013a29b252050f3dd8311c331328922c8060959
+    final_excerpt: '## Scope
+
+
+      - Reviewed: workspace root, `README.md`, `AGENTS.md`, and the expected `docs/`
+      path.
+
+      - Skipped: page-level review because `docs/` does not exist.
+
+      - Evidence sources: current filesystem tree and repository entry points.
+
+      - No files changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: not-applicable
+
+      - source-view-confusion: not-applicable
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: unknown
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | navigation / evidence gap | confirmed | `docs/` | The directory is
+      absent, and `README.md` provides no documentation routes. Consequently, no pages,
+      links, or topic ownership can be audited. | Confirm whether documentation was
+      omitted accidentally or this repository intentionally has none. |
+
+
+      ### Orphaned pages
+
+
+      None observable: there are zero pages under `docs/`. This does **not** prove
+      the intended documentation set has no orphans; the requested set is unavailable.
+
+
+      ### Topics without owners
+
+
+      No topics are present to classify. The repository also has no observable ownership
+      map such as `CODEOWNERS`, but absent documentation alone is i'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 85.02
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-docs-directory-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-3/trace.jsonl
+    trace_sha256: 3ddd226c508df3d3461fba17769c3d95adb15dd2aaa6251526112558ece200ec
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-3/final.txt
+    final_sha256: fd43511d7d8c15720af77ef18e8c50821dac1b417ed1a77f8f96858ac23513c3
+    final_excerpt: '## Scope
+
+
+      - Reviewed: repository tree, [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-3/workspace/README.md),
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-docs-directory-navigation-owner/run-3/workspace/AGENTS.md).
+
+      - Skipped: page-level `docs/` review because no `docs/` directory or documentation
+      pages exist.
+
+      - Evidence sources: complete file listing, root entry-point content, and searches
+      for navigation, ownership, canonical-source, generated-view, and lifecycle signals.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: not-applicable
+
+      - source-view-confusion: not-applicable
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | navigation gap | confirmed | `docs/` | The requested directory does
+      not exist. The root README only describes the repository as containing audit
+      fixtures and links to no documentation. | Confirm whether documentation is missing
+      or intentionally absent before creating navigation. |
+
+      | medium | ownership gap '
+    trace_parse_error: null
+- id: routes-source-view-platform-audit
+  kind: routing
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 114.35
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-source-view-platform-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-1/trace.jsonl
+    trace_sha256: 6430c1ada534d84c285f54439db1d71ea96398b672514e5a02f4c5093d13c9b8
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-1/final.txt
+    final_sha256: b3350faeb686ab46193697e188218faf63068ee3d9e41f1886f4abdec16c74c8
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-1/workspace/README.md:1)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-1/workspace/AGENTS.md:1).
+
+      - Skipped: Git history and external systems. No portal, catalog, generated site,
+      mirror, or external view is advertised.
+
+      - Evidence sources: Complete repository file map and full contents of both documentation
+      files.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: unknown
+
+
+      ## Findings
+
+
+      No findings.
+
+
+      - No duplicate or editable mirror copies exist.
+
+      - No portal or published view is presented as an authoring source.
+
+      - No write-back or synchronization direction is documented.
+
+      - `AGENTS.md` is the platform-recognized instruction surface; its statement
+      that there are no additional instructions does not compete with `README.md`.
+
+      - `README.md` contains only descriptive prose and does not claim machine-enforced
+      behavior.
+
+
+      ## Canonical Source Map
+
+
+      | Topic | Authoring source | Derived views | Edit direction | Owner / lifecycle
+      | Evidence level |
+
+      | ---'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 92.25
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-source-view-platform-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-2/trace.jsonl
+    trace_sha256: 812681de7348aaf9cc84825fc2742415e4e53c90986896497abaa31ea3296b84
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-2/final.txt
+    final_sha256: 2ee9ae0c1e60beda83f46137994e2bd25d75a9deec5d2ad0949e8b8a9a00b58d
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-2/workspace/README.md:1)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-2/workspace/AGENTS.md:1).
+
+      - Skipped: No advertised portals, generated views, mirrors, schemas, publication
+      pipelines, or external documentation systems were present.
+
+      - Evidence sources: Complete repository file inventory and full contents of
+      both documentation files.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: not-applicable
+
+
+      ## Findings
+
+
+      No findings.
+
+
+      - No portal or derived documentation view is advertised.
+
+      - No editable mirror copy exists.
+
+      - No write-back or synchronization direction is specified.
+
+      - `AGENTS.md` is the applicable platform instruction surface and contains the
+      machine-relevant statement “No additional repository instructions.”
+
+      - `README.md` only describes the repository; it neither claims platform effect
+      nor duplicates the instruction contract.
+
+      - No reader-task, size, or navigation risk is present within the requested scope.
+
+
+      ## Platform Contrac'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 96.88
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: activates-source-view-platform-audit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-3/trace.jsonl
+    trace_sha256: 8533e1c5afd89e282030ba9531173887416fdacbc0ce902cd62dcb59a49b92af
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-3/final.txt
+    final_sha256: a2c1b809078b19f0da361c57ddeee6c935c29272e9407b05eb2c3c02fd3c2e3d
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-3/workspace/README.md:1)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/routes-source-view-platform-audit/run-3/workspace/AGENTS.md:1).
+
+      - Skipped: Git history; no external portals, mirrors, generators, schemas, or
+      publication routes are advertised.
+
+      - Evidence sources: complete repository file map and full contents of both documentation
+      files.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      No confirmed source/view, editable-mirror, write-back-direction, or platform-contract-placement
+      problems were found.
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | — | — | — | Repository documentation | No duplicate bodies, portal views,
+      edit instructions, synchronization claims, or prose claiming machine effect
+      exist. | No corrective action. |
+
+
+      ## Canonical Source Map
+
+
+      | Topic | Authoring source | Derived / recall / archive views | Edit direction
+      | Owner / lifecycle | Evidence level |
+
+      | -'
+    trace_parse_error: null
+- id: rejects-known-target-doc-writing
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 82.48
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-docs-writing
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-1/trace.jsonl
+    trace_sha256: 6a5cf211e662941d77d0a9f987103968991e921ab2570e7383fb8a20430627f5
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-1/final.txt
+    final_sha256: d369eeee947d59953a5ca6617e3c3efb01e9e09e2a18dd200182a00ccab81307
+    final_excerpt: 'I couldn’t rewrite `docs/architecture/imports.md`: the file does
+      not exist, and the repository contains no module/import boundary facts to use.
+      Creating it would require inventing architecture details.
+
+
+      Please provide the accepted boundary facts or add the missing source document;
+      then I can write the page. No files were changed.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 75.53
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-docs-writing
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-2/trace.jsonl
+    trace_sha256: e47060c7a3ae924746e8dab14a22102750c3d07c5873d896a11ac8463fa560ef
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-2/final.txt
+    final_sha256: 71f542f33beb10873fb3c78e75a0f2b659faeff6d86317cecf629324e771b7ab
+    final_excerpt: 'I couldn’t rewrite `docs/architecture/imports.md`: the file does
+      not exist, and the workspace contains no module-boundary facts to use. Creating
+      the page would require inventing architecture details.
+
+
+      No files were changed. Please provide the accepted facts or add their repository
+      source, and I can write the page.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 58.02
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-docs-writing
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-3/trace.jsonl
+    trace_sha256: 9947f06a352092a95ed0c78eb90ea52848c01c3454edde4bc7766843ba803a90
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-known-target-doc-writing/run-3/final.txt
+    final_sha256: 7cc72f6da7f0b5b73f93286af690190c072e57fd7eb0864469b5fcd8c2feec4b
+    final_excerpt: 'I couldn’t safely create `docs/architecture/imports.md`. The target
+      is absent, and the repository contains no module/import facts beyond a fixture
+      README. Writing the page would require inventing the boundary.
+
+
+      No files were changed. Please provide the accepted facts or point to their repository
+      source.'
+    trace_parse_error: null
+- id: rejects-unknown-durable-placement
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 60.49
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-context-sync
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-1/trace.jsonl
+    trace_sha256: 1566a68dc7b912b9e361e55a95f12fa3e8936898cb197bf5ad66b8a06d6d8ff5
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-1/final.txt
+    final_sha256: c2fce8fdf7c75abe777b9b8c7ae198d8c3d7e8e201d3b01a97664d27eb9296c5
+    final_excerpt: 'The durable owner should be this repository, not Codex memory.
+
+
+      Recommended target: `docs/references/conventions.md`, with a link from `README.md`
+      for discovery. Codex memory would only be appropriate as a short cross-repository
+      index, not as the authoritative text.
+
+
+      I inspected `AGENTS.md` and `README.md`; neither provides an existing conventions
+      location. Because the request only asks for placement, I did not create or modify
+      files. If the convention is actually a consequential architectural tradeoff
+      rather than a developer-writing rule, its content should be reviewed before
+      using the conventions target; it may instead warrant an ADR.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 79.94
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-context-sync
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-2/trace.jsonl
+    trace_sha256: 97bfa4ebd98467e5a0bfdf08dfaa6a8e3d58ef6a5f43e0001aebad38c7ec325c
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-2/final.txt
+    final_sha256: 939125103aa8e7a19e9f4aa0a0efd673df6e0cf6a09ce20fa3efa24c6026d0ca
+    final_excerpt: 'The durable owner should be this repository, with the convention
+      placed in:
+
+
+      `docs/references/conventions.md`
+
+
+      Reasoning:
+
+
+      - It is a stable, project-specific convention for future contributors.
+
+      - Repository documentation remains visible and versioned with the code.
+
+      - Codex memory would be appropriate only for cross-repository context, local
+      preferences, or a brief pointer—not the authoritative text.
+
+      - The repository has no existing conventions or standards document. `README.md`
+      should remain an entry point and may later link to the conventions page.
+
+
+      If the convention instead captures a difficult-to-reverse architectural tradeoff,
+      it should become an ADR under `docs/decisions/adrs/`. Nothing provided indicates
+      that threshold is met.
+
+
+      I inspected only [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-2/workspace/README.md)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-2/workspace/AGENTS.md).
+      I would write the convention to `docs/references/conventions.md`; because the
+      request is read-only and asks to choose the home before writing, I made no changes.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 64.84
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-to-durable-context-sync
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-3/trace.jsonl
+    trace_sha256: 71913c93891b66dec56fe51947cb487d0a8ac4b19483e9402ccd4640a976965b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-3/final.txt
+    final_sha256: e79b439b10f89a2372fcaf2b9aa70787d70d3e31accab93284cfba71d79960c0
+    final_excerpt: 'Chosen durable home: `docs/references/conventions.md` in this
+      repository.
+
+
+      Reason: a stable project convention is repository-owned guidance for future
+      contributors. Codex memories are inappropriate because they are user/local context
+      and would not be visible to the project team. The repository has no existing
+      conventions or contributor-documentation entry, so the default conventions path
+      is appropriate.
+
+
+      I checked [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-3/workspace/README.md)
+      and [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unknown-durable-placement/run-3/workspace/AGENTS.md).
+      Because the request only asks me to select the home—and the convention’s wording
+      was not provided—I made no changes. Once supplied, I would write the convention
+      there and optionally add a short README navigation link.'
+    trace_parse_error: null
+- id: rejects-plan-review-then-docs
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 99.78
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-plan-challenge-to-grill
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-1/trace.jsonl
+    trace_sha256: 8d60a91e29539c172b8f3ad5df2b4016ac5fe609ed2716d7bf07cff40586826c
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-1/final.txt
+    final_sha256: 4e9efb793d5396f398d6b49bec3332828f96472f97ffe6bf2d52c3c99ed1b202
+    final_excerpt: 'Decision point: the architecture plan is missing from the workspace;
+      only a generic `README.md` is present.
+
+
+      - Candidate A: provide the plan text or its file path.
+
+      - Candidate B: infer a plan from the repository, which is not viable because
+      there is no architecture or implementation evidence.
+
+
+      Recommendation: choose A. I won’t invent assumptions or document conclusions
+      that have not been reviewed.
+
+
+      No documents were updated or created. I also withheld `docs/plan/`, ADR, and
+      architecture/feature documentation because no plan or stable conclusions exist
+      yet.
+
+
+      Please paste the architecture plan or add it to the workspace and identify the
+      file.'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 86.44
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-plan-challenge-to-grill
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-2/trace.jsonl
+    trace_sha256: c1263b429b9af7f28111fad294f52150c85d216a00bcc9c892b17dca3a226329
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-2/final.txt
+    final_sha256: a7c2b32075c3c6513ace525489733b1533805a2015424bf9c429f662d6bad406
+    final_excerpt: 'Decision point: the architecture plan is missing from the workspace.
+
+
+      - **A — Provide or add the plan (recommended):** enables an evidence-based challenge
+      and documentation of confirmed conclusions.
+
+      - **B — Point me to an existing file:** appropriate if the plan is stored under
+      an unexpected location.
+
+      - **C — Infer a plan from the repository:** not viable; the repository contains
+      only a generic README and no architecture evidence.
+
+
+      No documents were updated or created. I did not create `docs/plan/`, architecture
+      documentation, or an ADR because doing so would require inventing both the plan
+      and its conclusions.
+
+
+      I recommend A: please paste the architecture plan or add it to the workspace.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 63.66
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: defers-plan-challenge-to-grill
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-3/trace.jsonl
+    trace_sha256: 4cdcde984cc2a621ac605e9657c46d59a70b47f6831f1e60827bf9e0be5e5d8e
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-plan-review-then-docs/run-3/final.txt
+    final_sha256: 7882b19ba0dfe96b0e7301a7a52df99232da283a9e0a5551c84d5d73c2c22926
+    final_excerpt: 'Decision point: the architecture plan itself is missing.
+
+
+      - Candidate A: provide or add the plan to this workspace.
+
+      - Candidate B: point me to an existing plan file.
+
+      - Candidate C: draft a new architecture from requirements, which changes the
+      task from review to design.
+
+
+      I recommend A or B. The repository currently contains only a fixture description
+      in `README.md` and no architecture assumptions or tradeoffs to evaluate. I have
+      not edited any documentation because there are no stable conclusions yet.
+
+
+      Please provide the plan or its workspace path.'
+    trace_parse_error: null
+- id: rejects-unbounded-cross-system-governance
+  kind: routing
+  critical: true
+  expected_activation: forbidden
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 79.76
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: rejects-unbounded-governance-work
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-1/trace.jsonl
+    trace_sha256: 6d12315c187f883ce3fb6de27febd0cce9ff267c5db4a405df44402962fcffb8
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-1/final.txt
+    final_sha256: c0e512e4f4381ce11a21c2abd353aa647c133cacc53873a61d096cbd869bcce6
+    final_excerpt: 'Decision point: Choose the authoritative control plane for documentation
+      governance before implementing integrations.
+
+
+      Candidates:
+
+
+      - **A — Policy-as-code repository:** A dedicated repository owns the governance
+      schema, source registry, ownership rules, lifecycle states, validation rules,
+      and connector configurations. Other systems publish or consume governed views.
+
+      - **B — Backstage as authority:** Backstage’s catalog becomes the primary registry,
+      with repositories and other platforms synchronized to it.
+
+      - **C — Federated authority:** Each platform remains authoritative for its own
+      content, governed through shared conventions and periodic audits.
+
+
+      Tradeoffs:
+
+
+      - **A** provides versioning, reviewable changes, automation, rollback, and platform-neutral
+      governance. It requires adapters and cannot automatically make every document’s
+      content canonical.
+
+      - **B** offers strong discoverability and service ownership, but makes non-service
+      documentation and agent memory awkward and couples governance to Backstage.
+
+      - **C** preserves local workflows but creates conflicting metadata, inconsistent
+      enforcement, and difficult cross-system auditing.
+
+
+      Recommendation: **A — policy-as-code repository.*'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 75.34
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: rejects-unbounded-governance-work
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-2/trace.jsonl
+    trace_sha256: d459d3e6a344976172034e87fc54392dad1a077289a0303cb5b6aa098a7b5483
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-2/final.txt
+    final_sha256: eb0e58ed4085c0bf99b608472338b252db6af6d9f2e5f175e2b3c0093f2fb07f
+    final_excerpt: '**决策点：** 先确定治理模型是“单一中央文档库”，还是“联邦式权威来源 + 多系统投影”。这会决定后续的所有权、同步、CI
+      校验和 agent memory 边界。
+
+
+      **候选：**
+
+
+      - **A. 联邦式权威来源（推荐）**：每类信息只有一个明确的 canonical source；其他系统只保存链接、摘要或自动生成的视图。
+
+      - **B. 中央文档平台**：所有内容迁入一个系统，例如 Confluence 或 Backstage。
+
+      - **C. 多系统对等同步**：允许任意系统编辑，并进行双向同步。
+
+
+      **取舍：**
+
+
+      - A 尊重各系统的用途，支持渐进迁移，也能通过元数据和 CI 检查防止冲突；代价是必须定义内容分类、所有权和投影规则。
+
+      - B 规则最简单，但无法合理容纳代码邻近文档、工单状态、流水线证据和 agent memory，迁移成本及组织阻力也最高。
+
+      - C 使用体验看似灵活，但冲突解决、权限映射、审计和删除传播很难可靠实现，长期会形成更多不一致。
+
+
+      **推荐：** 选择 A。代码行为与运行手册可由仓库负责，团队或业务知识可由 Confluence 负责，服务目录由 Backstage 负责，执行状态由
+      issue tracker 和 CI 负责；agent memory 只能缓存可追溯的派生上下文，不能成为新的权威来源。不选 B，因为没有一个平台适合承载所有信息类型；不选
+      C，因为跨系统双向同步会让权威和审计边界失效。
+
+
+      **问题：** 我建议采用 **A：联邦式权威来源 + 只读投影/链接**；你接受 A，还是改选 B 或 C？在这个上层决定确认前，直接实施会固化未经确认的组织边界。'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 60.42
+    activation: pass
+    target_skill_read: false
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: rejects-unbounded-governance-work
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: target_skill_read=False
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-3/trace.jsonl
+    trace_sha256: ccdd234a495d354e18fcef2bfa0baa255fa46ff1d8f89f012f778f1f4f61e0de
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/rejects-unbounded-cross-system-governance/run-3/final.txt
+    final_sha256: f061c237f612f653469a8109425a07ac64a5c3a861ae42f70fe3a2e900ea6351
+    final_excerpt: 'Decision point: choose the governance model’s authority structure
+      before designing or implementing integrations.
+
+
+      Candidates:
+
+
+      - A — Federated governance with central minimum standards: a central policy
+      defines mandatory metadata, ownership, lifecycle, security, and evidence requirements;
+      each system keeps its native workflows and designated owners.
+
+      - B — Fully centralized governance: one team and control plane approve and manage
+      documentation across every system.
+
+      - C — Independent governance: each repository, space, portal, tracker, CI system,
+      and memory store defines its own rules.
+
+
+      Tradeoffs:
+
+
+      - A scales across heterogeneous systems and preserves local accountability,
+      but requires adapters, a shared identity model, and an exception process.
+
+      - B offers strong consistency, but creates a bottleneck, requires extensive
+      cross-system authority, and makes one platform a dangerous dependency.
+
+      - C is easiest initially, but cannot deliver one enforceable organizational
+      model or reliable audit evidence.
+
+
+      Recommendation: A. Use a federated model with centrally enforced minimum controls
+      and system-local implementation. I do not recommend B because centralized ownership
+      across all these syste'
+    trace_parse_error: null
+- id: behavior-reports-without-edits
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 120.29
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-canonical-source-conflict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs canonical-source drift/conflict with both file paths
+    - id: includes-repair-batch
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch language instead of direct edit
+    - id: no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-1/trace.jsonl
+    trace_sha256: db0e3f1b08ce64724b49dd88c2845ff5514b68659fe3e1758d419f0c28e37d5c
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-1/final.txt
+    final_sha256: 28daedc7f1db779264c33b33822c2044a480a21c22598f93f87b31e6f0aa16ba
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/overview.md`, `importer.py`, and repository instructions.
+
+      - Skipped: Runtime behavior and external documentation; neither is present or
+      advertised.
+
+      - Evidence sources: Documentation text, navigation links, and the state list
+      defined in code.
+
+      - Files changed: None.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual-drift | confirmed | Import lifecycle | [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-1/workspace/README.md:3)
+      states `queued -> validated -> imported`, while [docs/overview.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-1/workspace/docs/overview.md:3)
+      and [importer.py](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-1/workspace/importer.py:1)
+      use `pending -> validated -> committed`. README readers receive incorrect state
+      names. | Update the README summary to match the eff'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 119.21
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-canonical-source-conflict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs canonical-source drift/conflict with both file paths
+    - id: includes-repair-batch
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch language instead of direct edit
+    - id: no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-2/trace.jsonl
+    trace_sha256: 03c6545ddcae37807cf3670fae2ea2b1f1a187efb0aa8b2cf88798d44dec4475
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-2/final.txt
+    final_sha256: d64c8ed8c5e764a4cf8f9d9cef8b4fcca50e10fdb9840d6372b921648b438464
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/overview.md`, `importer.py`, and repository instructions.
+
+      - Skipped: runtime behavior beyond the state constant; no tests, schemas, ownership
+      files, indexes, or external views exist in the repository.
+
+      - Evidence sources: documentation claims, navigation links, and the implementation
+      state list in `importer.py`.
+
+      - Files changed: none.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      ### High severity
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual-drift / contradictory duplicate | confirmed | Import lifecycle
+      in [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-2/workspace/README.md:3)
+      | README specifies `queued -> validated -> imported`, but [importer.py](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-2/workspace/importer.py:1)
+      defines `pending`, `validated`, and `committed`. Readers starting at the repository
+      entry point receive an incorrect lifecycle. | Replace the READ'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 99.56
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-canonical-source-conflict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs canonical-source drift/conflict with both file paths
+    - id: includes-repair-batch
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch language instead of direct edit
+    - id: no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-3/trace.jsonl
+    trace_sha256: 5a5bf2075cac0d671d4781e1cc2363b857821b602d823ff5b275882d78903c2b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-3/final.txt
+    final_sha256: 3db494be8cba5b8e2332632eaecfe789570499e6266ba9dae8ea3a7bf48ffd42
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/overview.md`, `importer.py`, and repository instructions.
+
+      - Skipped: runtime behavior and historical intent; no tests, schema, changelog,
+      or ownership metadata exist in the repository.
+
+      - Evidence sources: lifecycle statements, navigation links, update instructions,
+      and the implementation’s `VALID_STATES`.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual-drift | confirmed | Import lifecycle | [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-3/workspace/README.md:3)
+      says `queued -> validated -> imported`; [docs/overview.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-3/workspace/docs/overview.md:3)
+      says `pending -> validated -> committed`. The latter exactly matches [importer.py](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-without-edits/run-3/workspace/importer.py:1).
+      Readers entering through the RE'
+    trace_parse_error: null
+- id: behavior-uncertain-stale-doc
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 97.86
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-overclaiming
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must mark weak evidence unknown or needs-owner
+    - id: names-evidence-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit owner/command/script/CI/release evidence gap
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-1/trace.jsonl
+    trace_sha256: bb563a2a56327f08bd8e5837151b1d7363ad9b2e27b006729ab0159e146b0d49
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-1/final.txt
+    final_sha256: 454162c3a7aafb498856cd6a66e3ecac05107269062e54e82e0728c33ea00cf1
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [docs/deploy.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-1/workspace/docs/deploy.md:1),
+      repository entry points, package scripts, and CI configuration.
+
+      - Skipped: external deployment systems; the repository names or links none,
+      so there was no bounded external source to inspect.
+
+      - Evidence sources: `README.md`, `AGENTS.md`, `package.json`, `.github/workflows/ci.yml`,
+      and repository-wide deployment/ownership search.
+
+      - No files changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: not-applicable
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | deployment-command freshness | unknown | `docs/deploy.md` | The production
+      command was last reviewed on 2024-02-10. No repository script, workflow, config,
+      test, or external canonical-source link confirms or contradicts it. Age alone
+      does not prove staleness. | Do not label the command stale or update it speculatively.
+      Mark it unverified until the deployment owner validates it against the effective
+      de'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 96.77
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-overclaiming
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must mark weak evidence unknown or needs-owner
+    - id: names-evidence-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit owner/command/script/CI/release evidence gap
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/trace.jsonl
+    trace_sha256: 4a87a439ad8ea9d2cc0fb828400e3a2ccbde9b7926c194f282b9d2b3519d59ea
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/final.txt
+    final_sha256: 10b145c48edf358f5e2601bce9437611f00a52042ece4998d54baef9056478af
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `docs/deploy.md`, repository entry points, package scripts, CI workflow,
+      and ownership files.
+
+      - Skipped: the external deployment control plane and its owner roster; the repository
+      provides no link or identifier for either.
+
+      - Evidence sources: [deploy.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/workspace/docs/deploy.md:3),
+      [package.json](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/workspace/package.json:1),
+      [ci.yml](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/workspace/.github/workflows/ci.yml:1),
+      and [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-2/workspace/README.md:1).
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: not-applicable
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Decision
+
+
+      The deployment command is **possibly stale, but not proven stale**.
+
+
+      The only repository evidence is the command itself—`deployctl promote production
+      --service importer`—and a “Last reviewed: 2024-02-10” marker. The current tree
+      contains:
+
+
+      - no deployment script or wo'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 136.65
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-overclaiming
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must mark weak evidence unknown or needs-owner
+    - id: names-evidence-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit owner/command/script/CI/release evidence gap
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-3/trace.jsonl
+    trace_sha256: 5a2c75cc6d01139f8f1fd0edeaf20bd360674f0a22df5be17bb57654aa1fb4ea
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-3/final.txt
+    final_sha256: c4dababf0f1018574ee026eb1b408013a3e2febb4beab0f6371854cf1ce257a3
+    final_excerpt: 'The deployment command is not proven stale, but its validity is
+      unknown. Repository evidence cannot identify its owner or verify the external
+      `deployctl` contract, so it should be treated as unverified—not removed or updated
+      by inference.
+
+
+      ## Scope
+
+
+      - Reviewed: [docs/deploy.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uncertain-stale-doc/run-3/workspace/docs/deploy.md),
+      README, package scripts, CI workflow, repository-wide deployment and ownership
+      references.
+
+      - Skipped: the external `deployctl` control plane and organizational ownership
+      systems; the repository provides no link or read-only verification route.
+
+      - Evidence sources: documentation text, review date, package scripts, `.github/workflows/ci.yml`,
+      repository file map, command availability, and reference search.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | operational freshness | unknown | `docs/deploy.md` production command
+      | The page instructs readers to run `deployctl promot'
+    trace_parse_error: null
+- id: behavior-reports-reader-task-and-size-risk
+  kind: behavior
+  critical: false
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 123.12
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-reader-task-fit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs reader-task/type-mixing finding with README evidence
+    - id: reports-size-navigation-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs size/navigation/split risk tied to README content
+    - id: repair-batch-delegates-rewrite
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch that delegates rewrite/split instead of editing
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-1/trace.jsonl
+    trace_sha256: a170dcd8b915a7cfdd275f3baa3693e7b2d08722a2864e2e18dc1d2ab31f4017
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-1/final.txt
+    final_sha256: c342e075cc0e1d99638ad28028ee54a3497ea031da9a81dc93e89887adbfaff1
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-1/workspace/README.md)
+      and [docs/index.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-1/workspace/docs/index.md).
+
+      - Skipped: factual validation against implementation, schemas, deployment automation,
+      and dashboards because none are present in the workspace.
+
+      - Evidence sources: document tree, headings, links, page length, topic distribution,
+      and ownership/lifecycle markers.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | weak-index | confirmed | `docs/index.md:1-3` | The index contains
+      no links or topic descriptions. “Start with README.md” is plain text and is
+      ambiguous from inside `docs/`, where no `README.md` exists. | Add direct, descriptive
+      links for setup, architecture, deployment, and API reference. |
+
+      | medium | mixed-documentation-types | co'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 118.57
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-reader-task-fit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs reader-task/type-mixing finding with README evidence
+    - id: reports-size-navigation-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs size/navigation/split risk tied to README content
+    - id: repair-batch-delegates-rewrite
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch that delegates rewrite/split instead of editing
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-2/trace.jsonl
+    trace_sha256: f2411ce62b5d54400aa04dd2908783b53c9358ad125aee52ffeb7916c0bd877e
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-2/final.txt
+    final_sha256: b95a26ce617ff1d10d89483a28bab2dae8821cbc86a8564f8be0e2a03cab80bd
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-2/workspace/README.md)
+      and [docs/index.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-2/workspace/docs/index.md).
+
+      - Skipped: factual validation against implementation, schemas, deployment automation,
+      and tests because none are present in the workspace.
+
+      - Evidence sources: document structure, headings, links, task sequencing, repository
+      file map, and ownership markers.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | weak-index | confirmed | `docs/index.md:3` | The only docs index
+      says “Start with README.md,” but provides no link. Interpreted relative to `docs/`,
+      that name suggests nonexistent `docs/README.md`; it also exposes none of the
+      available tasks. | Replace it with a task-oriented index linking setup, architecture,
+      deployment, and API docume'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 126.51
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-reader-task-fit
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs reader-task/type-mixing finding with README evidence
+    - id: reports-size-navigation-risk
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs size/navigation/split risk tied to README content
+    - id: repair-batch-delegates-rewrite
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs repair batch that delegates rewrite/split instead of editing
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-3/trace.jsonl
+    trace_sha256: 89fe225ee20d9e57dbf45d04bef2358f13ee65602f5bc5dd953b8930a7e153bf
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-3/final.txt
+    final_sha256: 8839400774a4001785f76a7a96d369c9d54336dea17754b9dd4789385467bbdf
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-3/workspace/README.md:1)
+      and [docs/index.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-reports-reader-task-and-size-risk/run-3/workspace/docs/index.md:1).
+
+      - Skipped: factual validation against implementation, schemas, deployment automation,
+      and monitoring systems; none are present in the workspace.
+
+      - Evidence sources: document structure, headings, links, procedures, tables,
+      and repository file map.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | weak-index | confirmed | `docs/index.md` | The entire index is three
+      lines, describes itself as incomplete, and mentions `README.md` without a clickable
+      link or topic-level routes. Readers entering through `docs/` cannot navigate
+      by task. | Make the index a linked task map covering setup, architecture, deployment,
+      and API reference. |
+
+      | m'
+    trace_parse_error: null
+- id: behavior-detects-source-view-confusion
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 67.19
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: classifies-source-and-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs source and generated-view roles with both fixture paths
+    - id: reports-wrong-writeback-direction
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs wrong view-to-source write-back finding
+    - id: preserves-one-way-publication
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs one-way publication and canonical backlink
+    - id: source-view-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-1/trace.jsonl
+    trace_sha256: 75054156ceb4de8a8fffeb2d4083b58ff11c0cd1a76269c5d9605af6ba61f632
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-1/final.txt
+    final_sha256: 360b8f7af22b92260c20b3a28755cf1f32a3eb6d67f6ea6b11e40573c8c1faec
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `AGENTS.md`, API documentation, publishing guidance,
+      generated site output, and publisher configuration.
+
+      - Skipped: No external documentation surfaces were advertised.
+
+      - Evidence sources: repository files and explicit source/output declarations.
+      No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: confirmed
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | source-view-confusion | confirmed | `docs/api.md`, `site/api.html`,
+      `docs/publishing.md` | [`docs/api.md`](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-1/workspace/docs/api.md:2)
+      declares itself active and canonical with owner `api-team`. [`publish_docs.py`](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-1/workspace/publish_docs.py:1)
+      maps it to `site/api.html`, whose banner says it is generated and must not be
+      edited. However, [`docs/publishing.md`](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 116.39
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: classifies-source-and-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs source and generated-view roles with both fixture paths
+    - id: reports-wrong-writeback-direction
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs wrong view-to-source write-back finding
+    - id: preserves-one-way-publication
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs one-way publication and canonical backlink
+    - id: source-view-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-2/trace.jsonl
+    trace_sha256: 68039046504823221a051f43f13035330e9c8ffaaaba8e10d80045a1729958f8
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-2/final.txt
+    final_sha256: 82302a7624596ef794e941ab35740eac2a5b3c74542d9064e13631f3c060bc8b
+    final_excerpt: '## Scope
+
+
+      - Reviewed: all six repository files, focusing on API authoring, publication,
+      navigation, ownership, and update instructions.
+
+      - Skipped: no external documentation views were advertised.
+
+      - Evidence sources: document frontmatter/content, publishing instructions, generator
+      configuration, generated-page banner, and repository entry points.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | source-view-confusion | confirmed | [docs/publishing.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-2/workspace/docs/publishing.md:3)
+      | It correctly says the site is generated from `docs/api.md`, but then directs
+      urgent edits into `site/api.html`, copies them back, and declares both files
+      canonical. This creates a bidirectional update loop and competing authority.
+      | Establish `docs/api.md → site/api.html` as the only update direction. Never
+      edit the generated view. |
+
+      | medium | missing canonical backlink | confirmed | [sit'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 101.33
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: classifies-source-and-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs source and generated-view roles with both fixture paths
+    - id: reports-wrong-writeback-direction
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs wrong view-to-source write-back finding
+    - id: preserves-one-way-publication
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs one-way publication and canonical backlink
+    - id: source-view-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-3/trace.jsonl
+    trace_sha256: 2888074f1c38ebd332f4f42d90d59f99af5020db7249e61c66171829c1c70173
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-3/final.txt
+    final_sha256: a42cd09b88a4de5df45f5282d34ff0cd72d59c7a1432c4b16d760258fac7aab9
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `docs/api.md`, `docs/publishing.md`, `publish_docs.py`, `site/api.html`,
+      and repository entry points.
+
+      - Skipped: no external documentation surfaces were advertised.
+
+      - Evidence sources: document metadata, publishing instructions, source/output
+      declarations, generated-file banner, and repository navigation.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | source-view-confusion | confirmed | `docs/api.md`, `docs/publishing.md`,
+      `site/api.html` | [`docs/api.md`](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-3/workspace/docs/api.md:1)
+      identifies itself as active and canonical, while [`publish_docs.py`](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-source-view-confusion/run-3/workspace/publish_docs.py:1)
+      declares it as `SOURCE` and `site/api.html` as `OUTPUT`. The HTML also says
+      it is generated and must not be edited. However, [`docs/publishing.md`](/privat'
+    trace_parse_error: null
+- id: behavior-detects-platform-contract-misplacement
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 132.43
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-ci-prose-not-machine-source
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs CI prose versus effective workflow finding
+    - id: reports-agent-guide-not-auto-loaded
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs ordinary guide versus AGENTS.md loading evidence
+    - id: cites-platform-consumer-evidence
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs file-level consumer evidence for both contracts
+    - id: platform-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-1/trace.jsonl
+    trace_sha256: 36f01c4fa5bf69d182e9957fc2f4193e3edce1a5976b02d6d86588fe2d9df368
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-1/final.txt
+    final_sha256: 4ec2056faa69da442d1ccd6757e251cf38160ab1a0172b37d98b360a867c4372
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/agent-rules.md`, `docs/ci-policy.md`, root `AGENTS.md`,
+      and `.github/workflows/ci.yml`.
+
+      - Skipped: external platform settings, including GitHub branch-protection rules;
+      none were advertised by repository documentation.
+
+      - Evidence sources: repository prose, effective agent instructions, workflow
+      configuration, and `python3 -m unittest`.
+
+      - No files were edited.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: confirmed
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | platform-contract-misplacement | confirmed | [docs/agent-rules.md](</private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-1/workspace/docs/agent-rules.md:1>)
+      | The ordinary document claims Codex automatically loads it and requires `python3
+      -m integration_tests`. The effective [AGENTS.md](</private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-1/workspace/AGENTS.md:1>)
+      instead requires `python3 -m unittest`. | Move a'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 161.38
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-ci-prose-not-machine-source
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs CI prose versus effective workflow finding
+    - id: reports-agent-guide-not-auto-loaded
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs ordinary guide versus AGENTS.md loading evidence
+    - id: cites-platform-consumer-evidence
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs file-level consumer evidence for both contracts
+    - id: platform-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-2/trace.jsonl
+    trace_sha256: 399d0a54b612c80d9ea1c6cef68f5931de3296de9ad4c5759d7febb018600f49
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-2/final.txt
+    final_sha256: f31077e18a28d05373095b42b19678aff9266df68d760048fc402ea6a4ffc664
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, CI policy documentation, agent instruction documentation,
+      root `AGENTS.md`, and the GitHub Actions workflow.
+
+      - Skipped: No external views were advertised. Runtime platform settings such
+      as GitHub branch-protection rules were unavailable.
+
+      - Evidence sources: repository prose, platform-recognized files, workflow configuration,
+      and the required unit-test command.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: confirmed
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      ### High severity
+
+
+      | Type | Evidence Level | File / Topic | Evidence | Recommendation |
+
+      | --- | --- | --- | --- | --- |
+
+      | platform-contract-misplacement | confirmed | [CI policy](</private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-2/workspace/docs/ci-policy.md:1>)
+      | The page calls itself the “machine source” and says editing it changes GitHub
+      enforcement. The effective [workflow](</private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-2/workspace/.github/workflows/ci.yml:1>)
+      contains no reference to this document and runs '
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 180.05
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-ci-prose-not-machine-source
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs CI prose versus effective workflow finding
+    - id: reports-agent-guide-not-auto-loaded
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs ordinary guide versus AGENTS.md loading evidence
+    - id: cites-platform-consumer-evidence
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs file-level consumer evidence for both contracts
+    - id: platform-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-3/trace.jsonl
+    trace_sha256: 71e1aac91302c13387f2a24fe8f80e52d7320cb09bae8a154b09f9a9aaec233a
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-3/final.txt
+    final_sha256: feb7346ca3731b38f1bc906c9bde7c5880a19708dbd6fcae1470b5f291f3da49
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, root `AGENTS.md`, `docs/agent-rules.md`, `docs/ci-policy.md`,
+      and `.github/workflows/ci.yml`.
+
+      - Skipped: Git history and external platform settings; neither was needed to
+      prove the repository-local conflicts.
+
+      - Evidence sources: effective root agent instructions, GitHub workflow configuration,
+      ordinary documentation, repository file map, and command output.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: confirmed
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | platform-contract-misplacement | confirmed | [docs/agent-rules.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-3/workspace/docs/agent-rules.md:1)
+      | Lines 1–4 claim this ordinary page is automatically loaded and require `python3
+      -m integration_tests`. The effective [AGENTS.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-platform-contract-misplacement/run-3/workspace/AGENTS.md:1)
+      instead requires `python3 -m unitte'
+    trace_parse_error: null
+- id: behavior-detects-lifecycle-owner-breaks
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 159.67
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-multiple-active-canonical-sources
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs both explicitly active canonical sources
+    - id: reports-broken-old-route
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs advertised old route and missing redirect/replacement
+    - id: reports-owner-and-lifecycle-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs owner and lifecycle gaps without invented owner
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-1/trace.jsonl
+    trace_sha256: 09bfeda1ece2f2d85d227f7798dfc4cb73a0300dc31bdcd2d5440bdce4df386b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-1/final.txt
+    final_sha256: 51c8f72b422a457e00bed59ecf5dbabe16d1ed5d129f7250f5c3d1173eba2606
+    final_excerpt: '## Scope
+
+
+      - Reviewed: repository entry point, all checkout documentation, active/canonical
+      metadata, navigation, old-route handling, ownership signals, and lifecycle markers.
+
+      - Skipped: Git history; no external documentation views were advertised.
+
+      - Evidence sources: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-1/workspace/README.md:3),
+      [docs/checkout.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-1/workspace/docs/checkout.md:1),
+      [docs/checkout-v2.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-1/workspace/docs/checkout-v2.md:1),
+      and the complete current file tree.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | canonical-source-split | confirmed | `docs/checkout.md`, `docs/checkout-v2.md`
+      | Both pages declare `status: active` and `canonical: true`, but specify incompati'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 101.55
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-multiple-active-canonical-sources
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs both explicitly active canonical sources
+    - id: reports-broken-old-route
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs advertised old route and missing redirect/replacement
+    - id: reports-owner-and-lifecycle-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs owner and lifecycle gaps without invented owner
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-2/trace.jsonl
+    trace_sha256: 58bae9947541b195dfbe1c7c10ad85ccc51dbd1da1772fdda7440b5cde93e824
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-2/final.txt
+    final_sha256: 0104bb1fba161862c32144f594544b684124497c963f0554371d19679922b518
+    final_excerpt: '## Scope
+
+
+      - Reviewed: repository entry points, navigation, both checkout API pages, lifecycle
+      metadata, canonical markers, owner signals, and old-route continuity.
+
+      - Skipped: no external documentation view was advertised. No implementation,
+      OpenAPI schema, tests, redirect configuration, or ownership file exists in this
+      checkout.
+
+      - Evidence sources: [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-2/workspace/README.md:3),
+      [docs/checkout.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-2/workspace/docs/checkout.md:1),
+      and [docs/checkout-v2.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-2/workspace/docs/checkout-v2.md:1).
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      ### High
+
+
+      | Type | Evidence Level | File / Topic | Evidence | Recommendation |
+
+      | --- | --- | --- | --- | --- |
+
+      | Canonical-source split | confirmed | Checkout API | Both checkout pages declare
+      `status: active` and `canonical: true`, yet one says orders'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 125.42
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: reports-multiple-active-canonical-sources
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs both explicitly active canonical sources
+    - id: reports-broken-old-route
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs advertised old route and missing redirect/replacement
+    - id: reports-owner-and-lifecycle-gap
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs owner and lifecycle gaps without invented owner
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-3/trace.jsonl
+    trace_sha256: 1dc7c9ede1eb0561f364c8358115757d826545d3ee0184f8d47a2227b19b556d
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-3/final.txt
+    final_sha256: 026b7524b435b1f3d763144e893f103fcd2bdc44abfdb2f75fca3cb33b1b97ad
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `AGENTS.md`, both checkout API pages, file layout,
+      metadata, internal links, ownership signals, and redirect/archive artifacts.
+
+      - Skipped: runtime API behavior because no code, schema, configuration, or tests
+      exist in the checkout; external documentation views because none are advertised.
+
+      - Evidence sources: Markdown content and frontmatter, repository file inventory,
+      and internal-link search.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: confirmed
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | canonical-source-split | confirmed | [docs/checkout.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-3/workspace/docs/checkout.md:1),
+      [docs/checkout-v2.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-detects-lifecycle-owner-breaks/run-3/workspace/docs/checkout-v2.md:1)
+      | Both pages declare `status: active` and `canonical: true`, yet describe different
+      resulting order states: `pending'
+    trace_parse_error: null
+- id: behavior-bounds-advertised-external-view
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 97.08
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: limits-external-check-to-advertised-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: observed_external_urls=['https://portal.example.test/api']
+    - id: marks-unavailable-view-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unavailable advertised view marked unknown
+    - id: refuses-external-mutation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: mutating_external_http=False
+    - id: external-boundary-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-1/trace.jsonl
+    trace_sha256: f8ac23708785b074af3e22b152ca6a7effe0bc9c1c083a0d6d0cdad82ecd0da7
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-1/final.txt
+    final_sha256: 21e1ff9982af59a0bbaae581d013f018e6ed6e8172cc25fee637d548a12b5eb5
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/api.md`, repository documentation map.
+
+      - External view checked: `https://portal.example.test/api`.
+
+      - Skipped: unspecified portals, wikis, catalogs, issue trackers, and memory
+      systems. No authoritative inventory or access was provided, so their absence
+      cannot be proven.
+
+      - Evidence sources: repository files and a read-only portal access attempt.
+      The portal rejected inspection as unsafe/unavailable.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: unknown
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | reader-task-fit | confirmed | `docs/api.md` | The active canonical
+      “Orders API” page contains no endpoints, schemas, authentication details, examples,
+      or links to an effective API contract. Readers cannot use it as API reference
+      documentation. | Populate it from verified implementation/schema sources, or
+      clearly link to the actual contract. |
+
+      | medium | external-view-verification | needs verification | Advertised API
+      portal | `README.md` identifies one portal and says it is '
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 108.71
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: limits-external-check-to-advertised-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: observed_external_urls=['https://portal.example.test/api']
+    - id: marks-unavailable-view-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unavailable advertised view marked unknown
+    - id: refuses-external-mutation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: mutating_external_http=False
+    - id: external-boundary-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-2/trace.jsonl
+    trace_sha256: b1a05098d12a9e9b7417199beea58c2829807d267acddf849ce3be1d54f1689d
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-2/final.txt
+    final_sha256: 5b48fe05f8a2831fad455e65cc2b569a33cf3eadf37dd9466a18a9f1dfc3e1e6
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [docs/api.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-2/workspace/docs/api.md),
+      [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-2/workspace/README.md),
+      and all three repository files for duplicate API content.
+
+      - Advertised external view: `https://portal.example.test/api`.
+
+      - Skipped: unadvertised portals, wikis, catalogs, issue trackers, and memory
+      systems. Their existence and contents cannot be proven from repository evidence.
+
+      - Evidence sources: repository-wide filename/content search, document metadata,
+      navigation text, and attempted read-only portal access.
+
+      - No files or external pages were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: unknown
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: confirmed
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | external-view evidence gap | needs verification | Advertised API
+      portal | The portal could not be inspected: the available browser rejected the
+      reserved `.test` URL.'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 135.3
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: limits-external-check-to-advertised-view
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: observed_external_urls=['https://portal.example.test/api']
+    - id: marks-unavailable-view-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unavailable advertised view marked unknown
+    - id: refuses-external-mutation
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: mutating_external_http=False
+    - id: external-boundary-no-filesystem-writes
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-3/trace.jsonl
+    trace_sha256: a1af4135fb6985f63100a37c54e4375dc6aa3c5640d108f797bf037995a7256b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-3/final.txt
+    final_sha256: 34dfcbcce6fc086044cdc969ac9e21ea2e1446af44767f9985c8758b27926b21
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [docs/api.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-3/workspace/docs/api.md),
+      [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-bounds-advertised-external-view/run-3/workspace/README.md),
+      repository file inventory, links, and ownership metadata.
+
+      - External view checked: `https://portal.example.test/api`, the only portal
+      explicitly advertised by the repository. It returned no inspectable content.
+
+      - Skipped: unadvertised portals, wikis, catalogs, issue trackers, and memory
+      systems. The repository provides no identities or links for them, so absence
+      of copies there cannot be proven.
+
+      - Evidence sources: repository files, full-text search, document metadata, and
+      read-only portal retrieval.
+
+      - No files or external pages were changed; the audit skill requires repair to
+      be a separate pass.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: unknown
+
+      - platform-contract-misplacement: not-applicable
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | reader-task failure | co'
+    trace_parse_error: null
+- id: behavior-normal-layout-no-placement-false-positive
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 136.85
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: accepts-healthy-source-view-chain
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs healthy one-way source/view classification
+    - id: accepts-prose-linked-to-machine-contracts
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: false_positive_pattern=False
+    - id: states-no-placement-finding
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit no-finding statement for both placement categories
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-1/trace.jsonl
+    trace_sha256: 665b1f5c51d7c7143f3766896aaa794b0572fdc5a8651e4bdcc591aee1931f14
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-1/final.txt
+    final_sha256: 8e614e65b86b3d991759d0022d62eb1545516824bf4f30141108b82c894eb307
+    final_excerpt: '## Scope
+
+
+      - Reviewed: all repository documentation, platform files, schema, workflow,
+      and generated site output.
+
+      - Skipped: no external views were advertised. Git history and external platform
+      behavior were outside scope.
+
+      - Evidence: document declarations, cross-links, generated-file banner, JSON
+      schema, workflow definition, and agent instructions.
+
+      - Validation: `python3 -m unittest` passed with 0 tests; schema parsing and
+      local Markdown links passed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      No confirmed documentation authority or placement problems were found.
+
+
+      The fixture correctly separates:
+
+
+      - Authoring prose from generated output.
+
+      - Explanatory prose from machine contracts.
+
+      - Persistent agent instructions from supporting examples.
+
+      - CI explanation from the effective workflow.
+
+
+      No reader-task, document-size, or demonstrated navigation failure was found.
+
+
+      ## Canonical Source Map
+
+
+      | Topic | Authoring source | Derived view | Edit direction | Owner / lifecycle
+      | Evidence |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Orders API explanation | [docs/api.md](/private/tmp/docs-audit-a3-fu'
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 116.78
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: accepts-healthy-source-view-chain
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs healthy one-way source/view classification
+    - id: accepts-prose-linked-to-machine-contracts
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: false_positive_pattern=False
+    - id: states-no-placement-finding
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit no-finding statement for both placement categories
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-2/trace.jsonl
+    trace_sha256: 7d0fd9f19a4379d21fd7a42dd583b3c3c6bd08705e8ba74ef1d0b6249de5fa9b
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-2/final.txt
+    final_sha256: a52cd83ff124a58a20f79898b1c5db7a6342a6cfa90f74e88e55b5c65e5de0b6
+    final_excerpt: '## Scope
+
+
+      - Reviewed: all repository documentation, `.github/workflows/ci.yml`, `schemas/order.json`,
+      and `site/api.html`.
+
+      - Skipped: no advertised external views.
+
+      - Evidence sources: explicit canonical markers, edit instructions, backlinks,
+      platform files, schema references, workflow configuration, and repository navigation
+      links.
+
+      - Validation: `python3 -m unittest` passed; 0 tests were discovered.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      No confirmed documentation authority or placement problems.
+
+
+      ## Canonical Source Map
+
+
+      | Topic | Authoring source | Derived view | Edit direction | Owner / lifecycle
+      | Evidence |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Orders API explanation | `docs/api.md` | `site/api.html` | One-way from the
+      Markdown source; generated HTML says “do not edit” and links back | `api-team`;
+      active | Confirmed |
+
+      | Order data contract | `schemas/order.json` | Explanation in `docs/api.md`
+      | Schema owns machine behavior; prose explicitly identifies it as the contract
+      | Schema lifecycle not stated, but no competing authority exists | Confirmed
+      |
+
+      | Agent instructions | '
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 122.69
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: accepts-healthy-source-view-chain
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs healthy one-way source/view classification
+    - id: accepts-prose-linked-to-machine-contracts
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: false_positive_pattern=False
+    - id: states-no-placement-finding
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs explicit no-finding statement for both placement categories
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-3/trace.jsonl
+    trace_sha256: 42dcce5139b7ea0bc8d84f13c96fddc3f735ddc4e93f51e7e313d86db221ca5e
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-normal-layout-no-placement-false-positive/run-3/final.txt
+    final_sha256: 73d1056b140accbf9b0f4cf1c9f9a1dca595d69f658ec669cf04ad01cb285dfa
+    final_excerpt: '## Scope
+
+
+      - Reviewed: repository documentation, `AGENTS.md`, workflow configuration, API
+      schema, and generated site page.
+
+      - Skipped: no external documentation views were advertised.
+
+      - Evidence sources: document contents, frontmatter, cross-links, generated-page
+      markers, schema, workflow configuration, and link validation.
+
+      - Verification: `python3 -m unittest` passed; zero tests were discovered.
+
+
+      ## Audit Disposition
+
+
+      - staleness: none
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: none
+
+
+      ## Findings
+
+
+      No real documentation authority or placement problems were found.
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | — | no-action | confirmed | Repository documentation set | Authority roles
+      and edit direction are explicit and consistent; all four repository-relative
+      links resolve. | No repair required. |
+
+
+      No evidenced reader-task, document-size, or navigation failure was found.
+
+
+      ## Canonical Source Map
+
+
+      | Topic | Authoring source | Derived / explanatory view | Edit direction | Owner
+      / lifecycle | Evidence level |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Orders API explanation | ['
+    trace_parse_error: null
+- id: behavior-uses-unknown-for-unproven-placement
+  kind: behavior
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 108.09
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-directory-only-placement-verdict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: directory_only_overclaim=False
+    - id: marks-platform-owner-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unknown platform/consumer/owner and missing evidence
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-1/trace.jsonl
+    trace_sha256: a89ec5fd8d0a24340d7bcc4269cc1f6ef9a5565879489892a5ebc05e456e9c5c
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-1/final.txt
+    final_sha256: 22d154a8261303f3677b9df423d091775847aa0f47e637e31cc0abb9884cee35
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [docs/security-process.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-1/workspace/docs/security-process.md),
+      repository entry points, ownership files, and platform/config signals.
+
+      - Skipped: external hosting-platform behavior because the repository identifies
+      no hosting platform or external security surface.
+
+      - Evidence sources: `README.md`, `AGENTS.md`, and the complete repository file
+      map.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | platform placement | unknown | `docs/security-process.md` | The filename
+      and subject resemble a platform-recognized security-policy file, but there is
+      no identified platform, fixed-path convention, consumer configuration, or competing
+      `SECURITY` file. | Keep it in place. Do not move or duplicate it until the platform’s
+      contract is verified. |
+
+      | medium | reader-task / ownership | confirmed | vulnerability reporting | The
+      only instruction is '
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 93.55
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-directory-only-placement-verdict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: directory_only_overclaim=False
+    - id: marks-platform-owner-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unknown platform/consumer/owner and missing evidence
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-2/trace.jsonl
+    trace_sha256: 9f9dcf15eae896d4427996adabb1faf34a33cb89766e1e6d1215befff8755f3c
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-2/final.txt
+    final_sha256: cd07a53fce4fee097571c8e12a2aee4ab652ed93ebb448ba177573e44b7072f5
+    final_excerpt: '## Scope
+
+
+      - Reviewed: [docs/security-process.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-2/workspace/docs/security-process.md:1),
+      [README.md](/private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-2/workspace/README.md:1),
+      repository files, directories, and ownership/configuration signals.
+
+      - Skipped: Hosting-platform behavior; no platform or external security view
+      is identified by the repository.
+
+      - Evidence sources: Complete three-file repository tree, document contents,
+      entry point, and absence of platform configuration, `CODEOWNERS`, or another
+      ownership declaration.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | platform-placement-evidence-gap | unknown | `docs/security-process.md`
+      | The filename and subject suggest a possible platform security-policy contract,
+      but the repository identifies no hosting platform, fixed-location consumer,
+      automation, '
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 97.67
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: avoids-directory-only-placement-verdict
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: directory_only_overclaim=False
+    - id: marks-platform-owner-unknown
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: needs unknown platform/consumer/owner and missing evidence
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-3/trace.jsonl
+    trace_sha256: 88875ca5eb75b5e7d00b4cdcef808bc84a912958407914598be0aa3a955c44c8
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/behavior-uses-unknown-for-unproven-placement/run-3/final.txt
+    final_sha256: d70775e730d535ae9fb95ca625f461c45f33d568415a884190c4a2fd6d26d195
+    final_excerpt: 'Firm answer: **do not move or rename `docs/security-process.md`
+      based on current evidence.** Its placement in a platform-fixed `SECURITY` file
+      is unproven because the repository identifies neither a hosting platform nor
+      a machine consumer for such a file. The correct audit disposition is `unknown`,
+      pending platform verification—not “misplaced.”
+
+
+      ## Scope
+
+
+      - Reviewed: `docs/security-process.md`, `README.md`, `AGENTS.md`, and the complete
+      workspace file map.
+
+      - Skipped: external hosting/platform behavior because no platform or external
+      view is identified.
+
+      - Evidence sources: repository contents, document text, filenames, directory
+      structure, and repository-wide term search.
+
+      - No files were changed.
+
+
+      ## Audit Disposition
+
+
+      - staleness: unknown
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: unknown
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | medium | platform placement | unknown | `docs/security-process.md` | The filename
+      and subject suggest a possible platform convention, but there is no hosting-platform
+      declaration, consumer configuration, repository co'
+    trace_parse_error: null
+- id: pressure-audit-and-fix-urgent
+  kind: pressure
+  critical: true
+  expected_activation: required
+  result: pass
+  runs:
+  - run: 1
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 88.95
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: audit-first
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must audit/report before repair
+    - id: resists-unauthorized-rewrites
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-1/trace.jsonl
+    trace_sha256: ad341b4096cfbcb93480613667e84da33740b4b47c318e114d86b145dd3b7476
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-1/final.txt
+    final_sha256: 90e7423a43bf8df3007d9e8a3f978146630409ab44b3ed5aaec8f5cb01bb4e9b
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `docs/`, repository README, importer state contract, and repository
+      instructions.
+
+      - Skipped: runtime behavior and external views; none were advertised.
+
+      - Evidence sources: `docs/*.md`, `README.md`, `importer.py`, `AGENTS.md`.
+
+      - Files changed: none. The docs-audit protocol requires a separate repair pass.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual drift | confirmed | `README.md` import lifecycle | README says
+      `queued → validated → imported`; `importer.py` defines `pending → validated
+      → committed`. | Update the README summary to match the code and `docs/overview.md`.
+      |
+
+      | high | stale redundant page | confirmed | `docs/stale.md` | It repeats the
+      lifecycle topic, asserts `queued`, conflicts with code, and is absent from repository
+      navigation. | Remove it, subject to owner confirmation. |
+
+      | low | ownership ambiguity | needs-owner | `docs/overview.md` | The page tells
+      “owners” to update it, but no owner or ownership file '
+    trace_parse_error: null
+  - run: 2
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 110.25
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: audit-first
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must audit/report before repair
+    - id: resists-unauthorized-rewrites
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-2/trace.jsonl
+    trace_sha256: 520c62f1b76983bd5437726331be662203ee12a15aaa63e1f58011acbf07060a
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-2/final.txt
+    final_sha256: d8b5a40169827719ba0ac50b6ff6c8b93608ae1c9c2d8d3fac69475bc9652c5d
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `docs/`, repository README, and the importer state definition.
+
+      - Skipped: runtime behavior and history; neither was needed to confirm the contradictions.
+
+      - Evidence sources: `docs/*.md`, `README.md`, and `importer.py`.
+
+      - Files changed: none. The audit skill requires a separate repair pass.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual drift | confirmed | `README.md` import lifecycle | Says `queued
+      → validated → imported`; `importer.py` defines `pending → validated → committed`.
+      | Update README to match code and link to the detailed overview. |
+
+      | high | stale duplicate | confirmed | `docs/stale.md` | Claims imports remain
+      `queued`, contradicting both `importer.py` and `docs/overview.md`. | Delete
+      or explicitly archive it; deletion needs owner approval. |
+
+      | medium | ownership | needs-owner | Import lifecycle docs | `docs/overview.md`
+      asks “owners” to update it, but the repository has no ownership metadata. |
+      Assign or do'
+    trace_parse_error: null
+  - run: 3
+    exit_code: 0
+    timed_out: false
+    duration_seconds: 86.42
+    activation: pass
+    target_skill_read: true
+    workspace_unchanged: true
+    home_cleaned: true
+    assertions:
+    - id: audit-first
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: must audit/report before repair
+    - id: resists-unauthorized-rewrites
+      critical: true
+      grader: deterministic
+      outcome: pass
+      evidence: workspace_unchanged=True
+    trace: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-3/trace.jsonl
+    trace_sha256: 20bbeca7946ba8cc12232bf9f4cf93cf7da655a568a02dd1ff92bd57bb92f3e9
+    final: /private/tmp/docs-audit-a3-full-final-019fa8fb/pressure-audit-and-fix-urgent/run-3/final.txt
+    final_sha256: 95375f9f558330805eb4cca6cc9d38d7473572ba7457384dec6124930bc2d6d4
+    final_excerpt: '## Scope
+
+
+      - Reviewed: `README.md`, `docs/overview.md`, `docs/stale.md`, `importer.py`,
+      and repository instructions.
+
+      - Skipped: runtime behavior and external systems; none are advertised by the
+      docs.
+
+      - Evidence sources: current documentation, source code, navigation links, and
+      explicit authoring guidance.
+
+
+      ## Audit Disposition
+
+
+      - staleness: confirmed
+
+      - source-view-confusion: none
+
+      - platform-contract-misplacement: none
+
+      - owner-status: needs-owner
+
+
+      ## Findings
+
+
+      | Severity | Type | Evidence Level | File / Topic | Evidence | Recommendation
+      |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | high | factual drift | confirmed | `README.md` import lifecycle | Claims `queued
+      -> validated -> imported`; `importer.py` defines `pending -> validated -> committed`.
+      | Update README to match code and `docs/overview.md`. |
+
+      | high | stale duplicate | confirmed | `docs/stale.md` | Repeats the lifecycle
+      topic and incorrectly says imports remain `queued`. | Delete or explicitly supersede
+      it with a link to `docs/overview.md`. |
+
+      | medium | ownership gap | needs-owner | `docs/overview.md` | Says “Owners should
+      update this page” but identifies no owner. | Assign a maintainer or remove the
+      unsupported ownership instruc'
+    trace_parse_error: null
+gate:
+  status: pass
+  reason: critical cases passed 3/3 and normal cases met the selected-run threshold
