@@ -188,10 +188,9 @@ class DeliveryPartnerTopologyTests(unittest.TestCase):
             "one local coordinator ledger only",
             " ".join(contract.lower().split()),
         )
-        self.assertIn("snapshot schema 3", contract)
-        self.assertIn("database schema 4", contract)
-        self.assertIn("dispatch_frozen: true", contract)
-        self.assertIn("execution-lease-required", contract)
+        self.assertIn("snapshot schema 1", contract)
+        self.assertIn("database schema 1", contract)
+        self.assertIn("fails closed without migration", contract)
 
 
 class DeliveryHandoffCliTests(unittest.TestCase):

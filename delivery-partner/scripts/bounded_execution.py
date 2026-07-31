@@ -331,41 +331,6 @@ def new_execution_runtime(
     }
 
 
-def legacy_bounded_fields() -> dict[str, object]:
-    return {
-        "scope_contract": None,
-        "accepted_requirement_ref": None,
-        "execution_lease": None,
-        "cycles": [],
-        "usage_records": [],
-        "pending_decisions": [],
-        "cancellation_intents": [],
-    }
-
-
-def migrate_legacy_snapshot(value: dict[str, object]) -> dict[str, object]:
-    migrated = deepcopy(value)
-    migrated["schema_version"] = 3
-    for key, item in legacy_bounded_fields().items():
-        migrated.setdefault(key, item)
-    topology = migrated.get("topology")
-    if isinstance(topology, dict):
-        topology["dispatch_frozen"] = True
-    pending = migrated.get("pending_reconciliation")
-    if isinstance(pending, list) and not any(
-        isinstance(item, dict)
-        and item.get("reason") == "execution-lease-required"
-        for item in pending
-    ):
-        pending.append(
-            {
-                "reconciliation_id": "migration:execution-lease-required",
-                "reason": "execution-lease-required",
-            }
-        )
-    return migrated
-
-
 def validate_bounded_snapshot(value: dict[str, object]) -> None:
     scope_contract = value.get("scope_contract")
     requirement_ref = value.get("accepted_requirement_ref")

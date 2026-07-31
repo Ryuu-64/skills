@@ -53,7 +53,7 @@ def initial_snapshot(
             }
         )
     return {
-        "schema_version": 3,
+        "schema_version": 1,
         "goal_status": "running",
         "goal_contract": goal_contract,
         "topology": {

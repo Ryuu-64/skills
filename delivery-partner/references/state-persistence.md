@@ -16,12 +16,14 @@ Read this reference before any delegated execute-mode side effect.
 
 Keep one canonical checkpoint per `scope_key + goal_id`.
 
-Snapshot schema 3 and database schema 4 are the active runtime format. They
-persist the exact Product scope, accepted requirement, execution lease,
+Snapshot schema 1 and database schema 1 are the only supported runtime format.
+They persist the exact Product scope, accepted requirement, execution lease,
 cycles, usage, and decisions used by the bundled local budget controller. Read
 [Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md)
-for the enforced identity and budget rules. Older snapshots migrate frozen
-with `execution-lease-required`; migration never infers missing authority.
+for the enforced identity and budget rules. Any other version is rejected;
+the CLI does not migrate older snapshots or databases. SQLite metadata also
+binds the exact format identity `delivery-state-v1`; a database missing that
+identity is rejected rather than repaired.
 
 - Use a host-native backend only when it exposes structured, durable,
   queryable work items, attempts, claims, exact handles, versions, budgets,
@@ -59,11 +61,9 @@ scope_contract, accepted_requirement_ref, execution_lease
 cycles, usage_records, pending_decisions, cancellation_intents
 ```
 
-Both Writer-policy fields are required in every new snapshot. Never omit
-`coordinator_writer_policy` and rely on a default. A database upgrade may add a
-missing legacy value only as `forbidden`, the fail-closed choice; it must not
-infer that an old coordinator is eligible for direct or transferable Writer
-ownership.
+Both Writer-policy fields are required in every snapshot. Never omit
+`coordinator_writer_policy` or rely on a default. Missing current-format
+fields make the snapshot invalid.
 
 For `local-sqlite`, include:
 
@@ -312,12 +312,11 @@ python3 scripts/delivery_state.py \
 ## Advanced Raw Write Protocol
 
 The raw `init-goal`, `bootstrap-goal`, and `checkpoint` commands remain for
-migration, controlled bootstrap, reconciliation, and diagnostics. They are
-not the default LLM interface. Raw `init-goal` accepts only lease-less frozen
-recovery state. `bootstrap-goal` may preserve evidence-backed bounded state,
-but it also requires frozen reconstructed state and cannot synthesize new
-authority.
-For schema 3 bounded goals, raw checkpoint cannot change goal status,
+controlled bootstrap, reconciliation, and diagnostics. They are not the
+default LLM interface. Raw `init-goal` accepts only lease-less frozen recovery
+state. `bootstrap-goal` may preserve evidence-backed bounded state, but it
+also requires frozen reconstructed state and cannot synthesize new authority.
+For schema 1 bounded goals, raw checkpoint cannot change goal status,
 topology, reconciliation, scope, lease, work, attempt, effect, budget, cycle,
 usage, or decision state. `assert-dispatchable` rejects bounded goals; only
 semantic `dispatch-begin` may reserve budget and issue a permit.
@@ -327,7 +326,7 @@ semantic `dispatch-begin` may reserve budget and issue a permit.
 1. Establish fresh active authority with semantic `goal-init`. Use raw
    `init-goal` or `bootstrap-goal` only for a frozen recovery snapshot. All
    three create state version `1` and lease epoch `1`.
-2. Reconstruct only evidence-backed legacy state and keep
+2. Reconstruct only evidence-backed current state and keep
    `dispatch_frozen: true` with explicit reconciliation.
 3. Bind `snapshot.goal_contract.goal_id` exactly to CLI `--goal-id`; an
    identity mismatch must create no goal, event, or coordinator lease.
@@ -414,8 +413,8 @@ receive a second permit. `show` exposes permit history for recovery. A permit
 is narrow evidence that the state gate passed; it is not an acknowledgement
 from the native system and cannot prove whether the following call occurred.
 
-`assert-dispatchable` remains only as a fail-closed compatibility/diagnostic
-entry point and rejects schema 3 bounded goals. It cannot bypass
+`assert-dispatchable` remains only as a fail-closed diagnostic entry point and
+rejects schema 1 bounded goals. It cannot bypass
 `dispatch-begin`.
 
 Call the native tool immediately after receiving the permit. If execution
@@ -423,9 +422,8 @@ stops before an acknowledgement checkpoint, the next coordinator must
 reconcile the permitted intent and must not simply request another permit or
 repeat the side effect.
 
-The active ledger is database schema 4. Older databases migrate in place;
-legacy snapshots remain frozen until exact scope and execution authority are
-accepted. Unknown versions fail closed.
+The active ledger is database schema 1. Every other database or snapshot
+version fails closed without migration.
 
 ## Resume Protocol
 

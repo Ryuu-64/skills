@@ -41,7 +41,7 @@ APIs.
 
 `scope_contract`, `accepted_requirement_ref`, and `execution_lease` follow
 [Execution scope, leases, and decisions](execution-scope-leases-and-decisions.md).
-Snapshot schema 3 persists their complete identity together with cycles,
+Snapshot schema 1 persists their complete identity together with cycles,
 usage, pending decisions, and cancellation intents. The semantic CLI derives
 budget gates from that authoritative state; do not drop fields, invent
 defaults, or keep authoritative counters in prose.

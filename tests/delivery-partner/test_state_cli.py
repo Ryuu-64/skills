@@ -77,7 +77,7 @@ def snapshot(**overrides: object) -> dict[str, object]:
         "status": "active",
     }
     value: dict[str, object] = {
-        "schema_version": 3,
+        "schema_version": 1,
         "goal_status": "running",
         "goal_contract": {
             "goal_id": "GOAL-1",
@@ -353,6 +353,7 @@ class StateCliTests(unittest.TestCase):
             "GOAL-1",
         )
         self.assertEqual(shown["snapshot"]["goal_status"], "running")
+        self.assertEqual(shown["snapshot"]["schema_version"], 1)
         self.assertEqual(shown["lease"]["coordinator_id"], "coord-a")
 
         listed = self.run_cli("list-goals", "--scope-key", "repo:ilease")
@@ -360,12 +361,21 @@ class StateCliTests(unittest.TestCase):
 
         database = self.state_root / "state.sqlite3"
         self.assertTrue(database.is_file())
+        connection = sqlite3.connect(str(database))
+        database_schema = connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_version'"
+        ).fetchone()[0]
+        database_schema_id = connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_id'"
+        ).fetchone()[0]
+        connection.close()
+        self.assertEqual(database_schema, "1")
+        self.assertEqual(database_schema_id, "delivery-state-v1")
         if os.name == "posix":
             self.assertEqual(database.stat().st_mode & 0o777, 0o600)
 
-    def test_schema_one_snapshot_cannot_reopen_as_dispatchable_state(self) -> None:
-        legacy = snapshot()
-        legacy["schema_version"] = 1
+    def test_incomplete_snapshot_cannot_reopen_as_dispatchable_state(self) -> None:
+        incomplete = snapshot()
         for key in (
             "completion_gaps",
             "continuation_scan",
@@ -377,8 +387,11 @@ class StateCliTests(unittest.TestCase):
             "pending_decisions",
             "cancellation_intents",
         ):
-            legacy.pop(key)
-        legacy_path = self.write_snapshot(legacy, "legacy-snapshot.json")
+            incomplete.pop(key)
+        incomplete_path = self.write_snapshot(
+            incomplete,
+            "incomplete-snapshot.json",
+        )
 
         rejected = self.run_cli(
             "init-goal",
@@ -389,10 +402,10 @@ class StateCliTests(unittest.TestCase):
             "--coordinator-id",
             "coord-a",
             "--snapshot",
-            str(legacy_path),
+            str(incomplete_path),
             expected_exit=2,
         )
-        self.assertEqual(rejected["error"], "INVALID_BOOTSTRAP")
+        self.assertEqual(rejected["error"], "INVALID_SNAPSHOT")
 
     def test_handoff_cannot_retroactively_bind_existing_goal(self) -> None:
         self.init_goal()
@@ -622,24 +635,28 @@ class StateCliTests(unittest.TestCase):
         self.assertEqual(blocked["error"], "LEASE_HELD")
 
     def test_unknown_schema_and_sensitive_fields_fail_closed(self) -> None:
-        invalid_path = Path(self.temp_dir.name) / "invalid.json"
-        invalid_path.write_text(
-            json.dumps(snapshot(schema_version=4)),
-            encoding="utf-8",
-        )
-        invalid = self.run_cli(
-            "init-goal",
-            "--scope-key",
-            "repo:ilease",
-            "--goal-id",
-            "GOAL-1",
-            "--coordinator-id",
-            "coord-a",
-            "--snapshot",
-            str(invalid_path),
-            expected_exit=2,
-        )
-        self.assertEqual(invalid["error"], "INVALID_SNAPSHOT")
+        for version in (2, 3, 4):
+            with self.subTest(version=version):
+                invalid_path = (
+                    Path(self.temp_dir.name) / f"invalid-v{version}.json"
+                )
+                invalid_path.write_text(
+                    json.dumps(snapshot(schema_version=version)),
+                    encoding="utf-8",
+                )
+                invalid = self.run_cli(
+                    "init-goal",
+                    "--scope-key",
+                    "repo:ilease",
+                    "--goal-id",
+                    f"GOAL-V{version}",
+                    "--coordinator-id",
+                    "coord-a",
+                    "--snapshot",
+                    str(invalid_path),
+                    expected_exit=2,
+                )
+                self.assertEqual(invalid["error"], "INVALID_SNAPSHOT")
 
         sensitive_path = Path(self.temp_dir.name) / "sensitive.json"
         sensitive_path.write_text(
@@ -818,91 +835,44 @@ class StateCliTests(unittest.TestCase):
         connection.close()
         self.assertEqual(tables, {"metadata"})
 
-    def test_existing_v1_database_upgrades_before_normal_work(self) -> None:
-        self.init_goal()
-        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
-        stored = json.loads(
-            connection.execute("SELECT snapshot_json FROM goals").fetchone()[0]
-        )
-        stored["schema_version"] = 1
-        stored.pop("coordinator_writer_policy")
-        stored.pop("scope_deviations")
-        stored.pop("completion_gaps")
-        stored.pop("continuation_scan")
-        for key in (
-            "scope_contract",
-            "accepted_requirement_ref",
-            "execution_lease",
-            "cycles",
-            "usage_records",
-            "pending_decisions",
-            "cancellation_intents",
-        ):
-            stored.pop(key)
+    def test_database_v1_without_format_identity_is_not_repaired(self) -> None:
+        self.state_root.mkdir(parents=True)
+        database = self.state_root / "state.sqlite3"
+        connection = sqlite3.connect(database)
         connection.execute(
-            "UPDATE goals SET snapshot_json = ?",
-            (json.dumps(stored),),
+            "CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
         )
         connection.execute(
-            "UPDATE metadata SET value = '1' WHERE key = 'schema_version'"
+            "INSERT INTO metadata(key, value) VALUES('schema_version', '1')"
         )
-        connection.execute("DROP TABLE dispatch_permits")
         connection.commit()
         connection.close()
 
-        shown = self.run_cli(
-            "show",
+        result = self.run_cli(
+            "list-goals",
             "--scope-key",
             "repo:ilease",
-            "--goal-id",
-            "GOAL-1",
+            expected_exit=2,
         )
-        self.assertEqual(shown["state_version"], 1)
-        self.assertEqual(shown["events"][0]["event_type"], "goal_initialized")
-        self.assertEqual(
-            shown["snapshot"]["coordinator_writer_policy"],
-            "forbidden",
-        )
-        self.assertEqual(shown["snapshot"]["scope_deviations"], [])
-        self.assertEqual(shown["snapshot"]["schema_version"], 3)
-        self.assertEqual(shown["snapshot"]["completion_gaps"], [])
-        self.assertIsNone(shown["snapshot"]["continuation_scan"])
-        self.assertTrue(shown["snapshot"]["topology"]["dispatch_frozen"])
-        self.assertIsNone(shown["snapshot"]["execution_lease"])
-        self.assertEqual(
-            shown["snapshot"]["pending_reconciliation"][0]["reason"],
-            "execution-lease-required",
-        )
+        self.assertEqual(result["error"], "DATABASE_SCHEMA_UNSUPPORTED")
 
-        connection = sqlite3.connect(str(self.state_root / "state.sqlite3"))
-        persisted = json.loads(
-            connection.execute("SELECT snapshot_json FROM goals").fetchone()[0]
-        )
-        version = connection.execute(
-            "SELECT value FROM metadata WHERE key = 'schema_version'"
-        ).fetchone()[0]
-        permit_table = connection.execute(
-            """
-            SELECT name FROM sqlite_master
-            WHERE type = 'table' AND name = 'dispatch_permits'
-            """
-        ).fetchone()
-        handoff_table = connection.execute(
-            """
-            SELECT name FROM sqlite_master
-            WHERE type = 'table' AND name = 'delivery_handoffs'
-            """
-        ).fetchone()
+        connection = sqlite3.connect(database)
+        tables = {
+            row[0]
+            for row in connection.execute(
+                """
+                SELECT name FROM sqlite_master
+                WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+                """
+            )
+        }
         connection.close()
-        self.assertEqual(persisted, shown["snapshot"])
-        self.assertEqual(version, "4")
-        self.assertEqual(permit_table, ("dispatch_permits",))
-        self.assertEqual(handoff_table, ("delivery_handoffs",))
+        self.assertEqual(tables, {"metadata"})
 
-    def test_existing_v2_and_v3_databases_upgrade_to_v4(self) -> None:
+    def test_noncurrent_database_versions_fail_without_migration(self) -> None:
         original_root = self.state_root
         try:
-            for version in (2, 3):
+            for version in (2, 3, 4):
                 with self.subTest(version=version):
                     self.state_root = original_root / f"v{version}"
                     self.init_goal(
@@ -911,46 +881,6 @@ class StateCliTests(unittest.TestCase):
                     )
                     database = self.state_root / "state.sqlite3"
                     connection = sqlite3.connect(str(database))
-                    connection.executescript(
-                        """
-                        ALTER TABLE delivery_handoffs
-                            RENAME TO delivery_handoffs_v4;
-                        CREATE TABLE delivery_handoffs (
-                            scope_key TEXT NOT NULL,
-                            handoff_id TEXT NOT NULL,
-                            state_version INTEGER NOT NULL,
-                            requirement_id TEXT NOT NULL,
-                            revision INTEGER NOT NULL,
-                            payload_digest TEXT NOT NULL,
-                            goal_id TEXT NOT NULL,
-                            receiver_id TEXT NOT NULL,
-                            receipt_id TEXT NOT NULL,
-                            received_at TEXT NOT NULL,
-                            PRIMARY KEY (scope_key, handoff_id),
-                            UNIQUE (scope_key, goal_id)
-                        );
-                        DROP TABLE delivery_handoffs_v4;
-                        """
-                    )
-                    connection.execute(
-                        """
-                        INSERT INTO delivery_handoffs(
-                            scope_key, handoff_id, state_version,
-                            requirement_id, revision, payload_digest,
-                            goal_id, receiver_id, receipt_id, received_at
-                        ) VALUES(?, ?, 1, ?, 1, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            f"repo:v{version}",
-                            f"HANDOFF-V{version}",
-                            f"REQ-V{version}",
-                            f"sha256:v{version}",
-                            f"RESERVED-V{version}",
-                            "delivery-old",
-                            f"RECEIPT-V{version}",
-                            "2026-07-31T00:00:00Z",
-                        ),
-                    )
                     connection.execute(
                         "UPDATE metadata SET value = ? "
                         "WHERE key = 'schema_version'",
@@ -959,55 +889,75 @@ class StateCliTests(unittest.TestCase):
                     connection.commit()
                     connection.close()
 
-                    shown = self.run_cli(
-                        "show",
+                    rejected = self.run_cli(
+                        "list-goals",
                         "--scope-key",
                         f"repo:v{version}",
-                        "--goal-id",
-                        f"GOAL-V{version}",
+                        expected_exit=2,
                     )
-                    self.assertEqual(shown["snapshot"]["schema_version"], 3)
+                    self.assertEqual(
+                        rejected["error"],
+                        "DATABASE_SCHEMA_UNSUPPORTED",
+                    )
                     connection = sqlite3.connect(str(database))
-                    migrated_version = connection.execute(
+                    retained_version = connection.execute(
                         "SELECT value FROM metadata "
                         "WHERE key = 'schema_version'"
                     ).fetchone()[0]
-                    columns = {
-                        row[1]
-                        for row in connection.execute(
-                            "PRAGMA table_info(delivery_handoffs)"
-                        )
-                    }
-                    preserved = connection.execute(
-                        """
-                        SELECT requirement_id, goal_id, receiver_id,
-                               feedback_id, scope_contract_digest
-                        FROM delivery_handoffs
-                        WHERE scope_key = ? AND handoff_id = ?
-                        """,
-                        (f"repo:v{version}", f"HANDOFF-V{version}"),
-                    ).fetchone()
                     connection.close()
-                    self.assertEqual(migrated_version, "4")
-                    self.assertTrue(
-                        {
-                            "feedback_id",
-                            "feedback_revision",
-                            "feedback_payload_digest",
-                            "selected_option",
-                            "scope_contract_digest",
-                        }.issubset(columns)
+                    self.assertEqual(retained_version, str(version))
+        finally:
+            self.state_root = original_root
+
+    def test_stored_noncurrent_or_incomplete_snapshot_is_not_repaired(
+        self,
+    ) -> None:
+        original_root = self.state_root
+        try:
+            for defect in ("version", "missing-field"):
+                with self.subTest(defect=defect):
+                    self.state_root = original_root / defect
+                    self.init_goal(
+                        scope_key=f"repo:{defect}",
+                        goal_id=f"GOAL-{defect}",
+                    )
+                    database = self.state_root / "state.sqlite3"
+                    connection = sqlite3.connect(str(database))
+                    stored = json.loads(
+                        connection.execute(
+                            "SELECT snapshot_json FROM goals"
+                        ).fetchone()[0]
+                    )
+                    if defect == "version":
+                        stored["schema_version"] = 2
+                    else:
+                        stored.pop("coordinator_writer_policy")
+                    serialized = json.dumps(stored)
+                    connection.execute(
+                        "UPDATE goals SET snapshot_json = ?",
+                        (serialized,),
+                    )
+                    connection.commit()
+                    connection.close()
+
+                    rejected = self.run_cli(
+                        "show",
+                        "--scope-key",
+                        f"repo:{defect}",
+                        "--goal-id",
+                        f"GOAL-{defect}",
+                        expected_exit=2,
                     )
                     self.assertEqual(
-                        preserved,
-                        (
-                            f"REQ-V{version}",
-                            f"RESERVED-V{version}",
-                            "delivery-old",
-                            None,
-                            None,
-                        ),
+                        rejected["error"],
+                        "DATABASE_SCHEMA_UNSUPPORTED",
                     )
+                    connection = sqlite3.connect(str(database))
+                    retained = connection.execute(
+                        "SELECT snapshot_json FROM goals"
+                    ).fetchone()[0]
+                    connection.close()
+                    self.assertEqual(retained, serialized)
         finally:
             self.state_root = original_root
 

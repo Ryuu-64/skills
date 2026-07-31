@@ -22,7 +22,6 @@ from bounded_execution import (
     assert_dispatch_budget,
     close_cycle,
     contract_digest,
-    migrate_legacy_snapshot,
     open_decision,
     record_dispatch_reservation,
     record_usage,
@@ -46,9 +45,9 @@ from orchestration_core import (
 )
 
 
-DATABASE_SCHEMA_VERSION = 4
-DATABASE_SCHEMA_UPGRADE_FROM = {1, 2, 3}
-SNAPSHOT_SCHEMA_VERSION = 3
+DATABASE_SCHEMA_VERSION = 1
+DATABASE_SCHEMA_ID = "delivery-state-v1"
+SNAPSHOT_SCHEMA_VERSION = 1
 MAX_JSON_BYTES = 2 * 1024 * 1024
 SNAPSHOT_KEYS = {
     "schema_version",
@@ -75,19 +74,6 @@ SNAPSHOT_KEYS = {
     "usage_records",
     "pending_decisions",
     "cancellation_intents",
-}
-SNAPSHOT_V2_KEYS = SNAPSHOT_KEYS - {
-    "scope_contract",
-    "accepted_requirement_ref",
-    "execution_lease",
-    "cycles",
-    "usage_records",
-    "pending_decisions",
-    "cancellation_intents",
-}
-SNAPSHOT_V1_KEYS = SNAPSHOT_V2_KEYS - {
-    "completion_gaps",
-    "continuation_scan",
 }
 SNAPSHOT_REQUIRED_TYPES = {
     "goal_status": str,
@@ -209,23 +195,6 @@ def reject_sensitive_fields(value: object, path: str = "$") -> None:
             reject_sensitive_fields(item, f"{path}[{index}]")
 
 
-def migrate_snapshot(value: object) -> object:
-    if not isinstance(value, dict):
-        return value
-    version = value.get("schema_version")
-    if version == SNAPSHOT_SCHEMA_VERSION:
-        return value
-    migrated = dict(value)
-    if version == 1 and set(value) == SNAPSHOT_V1_KEYS:
-        migrated["schema_version"] = 2
-        migrated["completion_gaps"] = []
-        migrated["continuation_scan"] = None
-        version = 2
-    if version == 2 and set(migrated) == SNAPSHOT_V2_KEYS:
-        return migrate_legacy_snapshot(migrated)
-    return value
-
-
 def validate_completion_gap(value: object) -> dict[str, object]:
     if not isinstance(value, dict) or set(value) != COMPLETION_GAP_KEYS:
         raise StateError(
@@ -288,7 +257,6 @@ def validate_completion_gap(value: object) -> dict[str, object]:
 
 
 def validate_snapshot(value: object) -> dict[str, object]:
-    value = migrate_snapshot(value)
     if not isinstance(value, dict):
         raise StateError("INVALID_SNAPSHOT", "snapshot must be a JSON object")
     actual_keys = set(value)
@@ -508,18 +476,20 @@ class StateStore:
         )
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
-        self._check_existing_schema()
+        existing_schema = self._check_existing_schema()
         self.connection.execute("PRAGMA journal_mode = DELETE")
         self.connection.execute("PRAGMA synchronous = FULL")
         self.connection.execute("PRAGMA busy_timeout = 10000")
-        self._initialize_schema()
-        self._migrate_legacy_snapshots()
+        if not existing_schema:
+            self._initialize_schema()
+        else:
+            self._validate_stored_snapshots()
         harden_file(self.database_path)
 
     def close(self) -> None:
         self.connection.close()
 
-    def _check_existing_schema(self) -> None:
+    def _check_existing_schema(self) -> bool:
         tables = {
             row["name"]
             for row in self.connection.execute(
@@ -530,7 +500,7 @@ class StateStore:
             ).fetchall()
         }
         if not tables:
-            return
+            return False
         if "metadata" not in tables:
             raise StateError(
                 "DATABASE_SCHEMA_UNSUPPORTED",
@@ -540,127 +510,105 @@ class StateStore:
             "SELECT value FROM metadata WHERE key = 'schema_version'"
         ).fetchone()
         version = row["value"] if row is not None else "missing"
-        supported = {
-            str(DATABASE_SCHEMA_VERSION),
-            *(str(item) for item in DATABASE_SCHEMA_UPGRADE_FROM),
-        }
-        if version not in supported:
+        if version != str(DATABASE_SCHEMA_VERSION):
             raise StateError(
                 "DATABASE_SCHEMA_UNSUPPORTED",
                 f"database schema {version} is not supported",
             )
+        row = self.connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_id'"
+        ).fetchone()
+        schema_id = row["value"] if row is not None else "missing"
+        if schema_id != DATABASE_SCHEMA_ID:
+            raise StateError(
+                "DATABASE_SCHEMA_UNSUPPORTED",
+                f"database schema identity {schema_id} is not supported",
+            )
+        return True
 
     def _initialize_schema(self) -> None:
-        self.connection.executescript(
-            f"""
-            BEGIN IMMEDIATE;
-            CREATE TABLE IF NOT EXISTS metadata (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS goals (
-                scope_key TEXT NOT NULL,
-                goal_id TEXT NOT NULL,
-                state_version INTEGER NOT NULL,
-                snapshot_json TEXT NOT NULL,
-                created_at REAL NOT NULL,
-                updated_at REAL NOT NULL,
-                PRIMARY KEY (scope_key, goal_id)
-            );
-            CREATE TABLE IF NOT EXISTS events (
-                event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                scope_key TEXT NOT NULL,
-                goal_id TEXT NOT NULL,
-                state_version INTEGER NOT NULL,
-                event_type TEXT NOT NULL,
-                payload_json TEXT NOT NULL,
-                coordinator_id TEXT NOT NULL,
-                lease_epoch INTEGER NOT NULL,
-                recorded_at REAL NOT NULL,
-                FOREIGN KEY (scope_key, goal_id)
-                    REFERENCES goals(scope_key, goal_id)
-            );
-            CREATE TABLE IF NOT EXISTS leases (
-                scope_key TEXT NOT NULL,
-                goal_id TEXT NOT NULL,
-                coordinator_id TEXT NOT NULL,
-                lease_epoch INTEGER NOT NULL,
-                expires_at REAL NOT NULL,
-                updated_at REAL NOT NULL,
-                PRIMARY KEY (scope_key, goal_id),
-                FOREIGN KEY (scope_key, goal_id)
-                    REFERENCES goals(scope_key, goal_id)
-            );
-            CREATE TABLE IF NOT EXISTS dispatch_permits (
-                permit_id TEXT PRIMARY KEY,
-                scope_key TEXT NOT NULL,
-                goal_id TEXT NOT NULL,
-                state_version INTEGER NOT NULL,
-                coordinator_id TEXT NOT NULL,
-                lease_epoch INTEGER NOT NULL,
-                effect_id TEXT NOT NULL,
-                issued_at REAL NOT NULL,
-                UNIQUE(
-                    scope_key, goal_id, state_version, lease_epoch, effect_id
-                ),
-                FOREIGN KEY (scope_key, goal_id)
-                    REFERENCES goals(scope_key, goal_id)
-            );
-            CREATE TABLE IF NOT EXISTS delivery_handoffs (
-                scope_key TEXT NOT NULL,
-                handoff_id TEXT NOT NULL,
-                state_version INTEGER NOT NULL,
-                requirement_id TEXT NOT NULL,
-                revision INTEGER NOT NULL,
-                payload_digest TEXT NOT NULL,
-                goal_id TEXT NOT NULL,
-                receiver_id TEXT NOT NULL,
-                receipt_id TEXT NOT NULL,
-                received_at TEXT NOT NULL,
-                feedback_id TEXT,
-                feedback_revision INTEGER,
-                feedback_payload_digest TEXT,
-                selected_option TEXT,
-                scope_contract_digest TEXT,
-                PRIMARY KEY (scope_key, handoff_id),
-                UNIQUE (scope_key, goal_id)
-            );
-            COMMIT;
-            """
-        )
-        self.begin()
         try:
-            handoff_columns = {
-                row["name"]
-                for row in self.connection.execute(
-                    "PRAGMA table_info(delivery_handoffs)"
-                ).fetchall()
-            }
-            for name, declaration in (
-                ("feedback_id", "TEXT"),
-                ("feedback_revision", "INTEGER"),
-                ("feedback_payload_digest", "TEXT"),
-                ("selected_option", "TEXT"),
-                ("scope_contract_digest", "TEXT"),
-            ):
-                if name not in handoff_columns:
-                    self.connection.execute(
-                        f"ALTER TABLE delivery_handoffs "
-                        f"ADD COLUMN {name} {declaration}"
-                    )
-            self.connection.execute(
+            self.connection.executescript(
                 """
+                BEGIN IMMEDIATE;
+                CREATE TABLE metadata (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+                CREATE TABLE goals (
+                    scope_key TEXT NOT NULL,
+                    goal_id TEXT NOT NULL,
+                    state_version INTEGER NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (scope_key, goal_id)
+                );
+                CREATE TABLE events (
+                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    scope_key TEXT NOT NULL,
+                    goal_id TEXT NOT NULL,
+                    state_version INTEGER NOT NULL,
+                    event_type TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    coordinator_id TEXT NOT NULL,
+                    lease_epoch INTEGER NOT NULL,
+                    recorded_at REAL NOT NULL,
+                    FOREIGN KEY (scope_key, goal_id)
+                        REFERENCES goals(scope_key, goal_id)
+                );
+                CREATE TABLE leases (
+                    scope_key TEXT NOT NULL,
+                    goal_id TEXT NOT NULL,
+                    coordinator_id TEXT NOT NULL,
+                    lease_epoch INTEGER NOT NULL,
+                    expires_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    PRIMARY KEY (scope_key, goal_id),
+                    FOREIGN KEY (scope_key, goal_id)
+                        REFERENCES goals(scope_key, goal_id)
+                );
+                CREATE TABLE dispatch_permits (
+                    permit_id TEXT PRIMARY KEY,
+                    scope_key TEXT NOT NULL,
+                    goal_id TEXT NOT NULL,
+                    state_version INTEGER NOT NULL,
+                    coordinator_id TEXT NOT NULL,
+                    lease_epoch INTEGER NOT NULL,
+                    effect_id TEXT NOT NULL,
+                    issued_at REAL NOT NULL,
+                    UNIQUE(
+                        scope_key, goal_id, state_version, lease_epoch, effect_id
+                    ),
+                    FOREIGN KEY (scope_key, goal_id)
+                        REFERENCES goals(scope_key, goal_id)
+                );
+                CREATE TABLE delivery_handoffs (
+                    scope_key TEXT NOT NULL,
+                    handoff_id TEXT NOT NULL,
+                    state_version INTEGER NOT NULL,
+                    requirement_id TEXT NOT NULL,
+                    revision INTEGER NOT NULL,
+                    payload_digest TEXT NOT NULL,
+                    goal_id TEXT NOT NULL,
+                    receiver_id TEXT NOT NULL,
+                    receipt_id TEXT NOT NULL,
+                    received_at TEXT NOT NULL,
+                    feedback_id TEXT,
+                    feedback_revision INTEGER,
+                    feedback_payload_digest TEXT,
+                    selected_option TEXT,
+                    scope_contract_digest TEXT,
+                    PRIMARY KEY (scope_key, handoff_id),
+                    UNIQUE (scope_key, goal_id)
+                );
                 INSERT INTO metadata(key, value)
-                VALUES('schema_version', ?)
-                ON CONFLICT(key) DO UPDATE SET value = excluded.value
-                WHERE metadata.value IN (?, '3', '2', '1')
-                """,
-                (
-                    str(DATABASE_SCHEMA_VERSION),
-                    str(DATABASE_SCHEMA_VERSION),
-                ),
+                VALUES('schema_version', '1');
+                INSERT INTO metadata(key, value)
+                VALUES('schema_id', 'delivery-state-v1');
+                COMMIT;
+                """
             )
-            self.commit()
         except Exception:
             self.rollback()
             raise
@@ -670,70 +618,42 @@ class StateStore:
         if row is None or row["value"] != str(DATABASE_SCHEMA_VERSION):
             raise StateError(
                 "DATABASE_SCHEMA_UNSUPPORTED",
-                "database schema migration did not reach the current version",
+                "database schema does not match the current version",
+            )
+        row = self.connection.execute(
+            "SELECT value FROM metadata WHERE key = 'schema_id'"
+        ).fetchone()
+        if row is None or row["value"] != DATABASE_SCHEMA_ID:
+            raise StateError(
+                "DATABASE_SCHEMA_UNSUPPORTED",
+                "database schema identity does not match the current format",
             )
 
-    def _migrate_legacy_snapshots(self) -> None:
-        """Upgrade stored snapshots to the current fail-closed schema."""
-        self.begin()
-        try:
-            rows = self.connection.execute(
-                """
-                SELECT scope_key, goal_id, snapshot_json
-                FROM goals
-                ORDER BY scope_key, goal_id
-                """
-            ).fetchall()
-            updates: list[tuple[str, str, str]] = []
-            for row in rows:
-                try:
-                    value = json.loads(row["snapshot_json"])
-                except json.JSONDecodeError as error:
-                    raise StateError(
-                        "DATABASE_SCHEMA_UNSUPPORTED",
-                        f"stored snapshot is invalid JSON: {error}",
-                    ) from error
-                if not isinstance(value, dict):
-                    raise StateError(
-                        "DATABASE_SCHEMA_UNSUPPORTED",
-                        "stored snapshot is not a JSON object",
-                    )
-                changed = False
-                if "coordinator_writer_policy" not in value:
-                    value["coordinator_writer_policy"] = "forbidden"
-                    changed = True
-                if "scope_deviations" not in value:
-                    value["scope_deviations"] = []
-                    changed = True
-                try:
-                    migrated = validate_snapshot(value)
-                except StateError as error:
-                    raise StateError(
-                        "DATABASE_SCHEMA_UNSUPPORTED",
-                        f"stored snapshot cannot be migrated: {error.message}",
-                    ) from error
-                if migrated != value:
-                    value = migrated
-                    changed = True
-                if changed:
-                    updates.append(
-                        (
-                            canonical_json(value),
-                            row["scope_key"],
-                            row["goal_id"],
-                        )
-                    )
-            self.connection.executemany(
-                """
-                UPDATE goals SET snapshot_json = ?
-                WHERE scope_key = ? AND goal_id = ?
-                """,
-                updates,
-            )
-            self.commit()
-        except Exception:
-            self.rollback()
-            raise
+    def _validate_stored_snapshots(self) -> None:
+        rows = self.connection.execute(
+            """
+            SELECT scope_key, goal_id, snapshot_json
+            FROM goals
+            ORDER BY scope_key, goal_id
+            """
+        ).fetchall()
+        for row in rows:
+            try:
+                value = json.loads(row["snapshot_json"])
+            except json.JSONDecodeError as error:
+                raise StateError(
+                    "DATABASE_SCHEMA_UNSUPPORTED",
+                    "stored snapshot is invalid JSON for "
+                    f"{row['scope_key']}:{row['goal_id']}",
+                ) from error
+            try:
+                validate_snapshot(value)
+            except StateError as error:
+                raise StateError(
+                    "DATABASE_SCHEMA_UNSUPPORTED",
+                    "stored snapshot is not current schema 1 for "
+                    f"{row['scope_key']}:{row['goal_id']}: {error.message}",
+                ) from error
 
     def begin(self) -> None:
         self.connection.execute("BEGIN IMMEDIATE")

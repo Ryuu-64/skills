@@ -7,7 +7,7 @@ decision.
 ## Enforced Local Boundary
 
 The bundled host-neutral state CLI implements this contract with snapshot
-schema 3 and database schema 4. Initialization, dispatch reservation and
+schema 1 and database schema 1. Initialization, dispatch reservation and
 permit issuance, usage recording, cycle close, decision transitions, and
 execution-lease revocation are atomic SQLite transitions.
 
@@ -208,11 +208,11 @@ requirement, baseline, or effect-class change requires a new execution lease.
 No owner rewrites another owner's evidence. Cross-capability transfer uses
 immutable payloads and exact receipts, not a conversation summary.
 
-## State and Migration Contract
+## State Contract
 
-The active formats are **snapshot schema 3** and **database schema 4**.
+The only supported formats are **snapshot schema 1** and **database schema 1**.
 
-Snapshot schema 3 adds at least:
+Snapshot schema 1 requires:
 
 ```text
 scope_contract
@@ -224,18 +224,14 @@ pending_decisions
 cancellation_intents
 ```
 
-Migration rules:
-
-- A legacy goal without an exact scope contract and execution lease cannot be
-  made dispatchable by inference.
-- Import its known state, set `topology.dispatch_frozen: true`, and add one
-  `pending_reconciliation` item with reason
-  `execution-lease-required`.
-- Preserve existing attempts, claims, effects, reviews, and candidate
-  identities; do not silently reset budgets or approvals.
+- A reconstructed goal without an exact scope contract and execution lease
+  cannot be made dispatchable by inference.
+- Preserve evidence-backed attempts, claims, effects, reviews, and candidate
+  identities in a complete schema-1 frozen recovery snapshot; do not silently
+  reset budgets or approvals.
 - Require explicit scope and lease acceptance before any new dispatch.
-- Unknown future database or snapshot versions fail closed.
+- Every other database or snapshot version fails closed without migration.
 - Initialization, permit reservation, usage update, cycle close, decision
   transitions, and revocation use atomic SQLite operations. Raw checkpoint
-  remains an advanced migration/recovery surface and cannot create missing
+  remains an advanced recovery surface and cannot create missing
   execution authority by inference.

@@ -115,6 +115,5 @@ continuation_scan
   stale
 ```
 
-Schema-version-one snapshots migrate by adding an empty gap list and a null
-scan. Migration does not satisfy the wait or completion gate; a fresh scan is
-still required.
+Schema-1 snapshots require the complete gap list and continuation scan fields.
+Missing fields or any other snapshot version are rejected without migration.
