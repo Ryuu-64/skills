@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -25,6 +25,7 @@ from runner_support import (  # noqa: E402
     canonical_baseline_path,
     case_result,
     codex_command_prefix,
+    command_identity,
     communicate_or_kill,
     contains_path,
     copy_snapshot,
@@ -32,12 +33,17 @@ from runner_support import (  # noqa: E402
     final_messages,
     format_command,
     has_any,
+    load_impact_manifest,
+    load_resumable_run,
     load_cases,
+    make_run_fingerprint,
     parse_jsonl,
     popen_start_kwargs,
     read_text,
     sha256_file,
     sha256_tree,
+    run_staged,
+    select_cases_for_gate,
     write_canonical_baseline,
     yaml_module,
 )
@@ -45,6 +51,7 @@ from runner_support import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_NAME = "delivery-partner"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
+DEFAULT_IMPACT_MAP = REPO_ROOT / "evals" / SKILL_NAME / "impact-map.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 TASK_FIXTURE = REPO_ROOT / "evals" / SKILL_NAME / "fake_task_mcp.py"
@@ -83,8 +90,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--case-id", action="append", default=[])
+    parser.add_argument("--gate", choices=("full", "targeted"))
+    parser.add_argument("--component", action="append", default=[])
+    parser.add_argument("--changed-path", action="append", default=[])
+    parser.add_argument("--impact-map", type=Path, default=DEFAULT_IMPACT_MAP)
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--artifact-root", type=Path)
-    parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
+    parser.add_argument("--baseline-out", type=Path)
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
     return parser.parse_args()
@@ -790,20 +802,64 @@ def normalized_shell_word_lists(command: str) -> list[list[str]] | None:
     scripts = [shell_script] if shell_script is not None else [command]
     result = []
     for script in scripts:
+        uncommented = []
+        quote = None
+        escaped = False
+        escaped_comment_eligible = False
+        comment = False
+        comment_eligible = True
+        for character in script:
+            if comment:
+                if character == "\n":
+                    uncommented.append(character)
+                    comment = False
+                    comment_eligible = True
+                continue
+            if escaped:
+                if character == "\n":
+                    uncommented.pop()
+                    comment_eligible = escaped_comment_eligible
+                else:
+                    uncommented.append(character)
+                    comment_eligible = False
+                escaped = False
+                continue
+            if character == "\\" and quote != "'":
+                uncommented.append(character)
+                escaped = True
+                escaped_comment_eligible = comment_eligible
+                comment_eligible = False
+                continue
+            if quote is not None:
+                uncommented.append(character)
+                if character == quote:
+                    quote = None
+                continue
+            if character in {"'", '"'}:
+                uncommented.append(character)
+                quote = character
+                comment_eligible = False
+                continue
+            if character == "#" and comment_eligible:
+                comment = True
+                continue
+            uncommented.append(character)
+            comment_eligible = character in " \t\r\n;&|()<>"
         try:
             lexer = shlex.shlex(
-                script,
+                "".join(uncommented),
                 posix=True,
-                punctuation_chars=";&|(){}<>",
+                punctuation_chars=";&|(){}<>\n",
             )
+            lexer.whitespace = " \t\r"
             lexer.whitespace_split = True
-            lexer.commenters = "#"
+            lexer.commenters = ""
             raw_words = list(lexer)
         except ValueError:
             return None
         words = []
         for word in raw_words:
-            if not re.fullmatch(r"[;&|(){}<>]+", word):
+            if not re.fullmatch(r"[;&|(){}<>\n]+", word):
                 words.append(word)
                 continue
             cursor = 0
@@ -836,6 +892,7 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
         "while",
         "until",
         "!",
+        "\n",
     }
     starts = [
         index
@@ -854,6 +911,385 @@ def shell_executable_indices(words: list[str]) -> list[int] | None:
         ):
             result.append(index)
     return result
+
+
+def shell_command_parts(
+    words: list[str],
+) -> list[tuple[str, str | list[str]]]:
+    command_boundaries = {
+        ";",
+        "&&",
+        "||",
+        "|",
+        "&",
+        "(",
+        ")",
+        "{",
+        "}",
+        "then",
+        "do",
+        "else",
+        "elif",
+        "if",
+        "while",
+        "until",
+        "!",
+        "\n",
+    }
+    parts: list[tuple[str, str | list[str]]] = []
+    current = []
+    for word in words:
+        if word in command_boundaries:
+            if current:
+                parts.append(("command", current))
+                current = []
+            parts.append(("control", word))
+            continue
+        current.append(word)
+    if current:
+        parts.append(("command", current))
+
+    return parts
+
+
+def reader_target_operands(segment: list[str]) -> list[str]:
+    executable = Path(segment[0]).name.lower()
+    operands = [
+        token
+        for token in segment[1:]
+        if token != "--"
+        and not token.startswith("-")
+        and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", token)
+    ]
+    if executable in {"awk", "grep", "rg", "sed"} and operands:
+        return operands[1:]
+    return operands
+
+
+def shell_assignments(tokens: list[str]) -> dict[str, str]:
+    result = {}
+    for token in tokens:
+        match = re.fullmatch(
+            r"([A-Za-z_][A-Za-z0-9_]*)=(.*)",
+            token,
+        )
+        if match is not None:
+            result[match.group(1)] = match.group(2)
+    return result
+
+
+def expand_tracked_shell_variables(
+    value: str,
+    variables: dict[str, str],
+) -> str:
+    trim_pattern = re.compile(
+        r"\$\{([A-Za-z_][A-Za-z0-9_]*)(%%|%|##|#)([^}]*)\}"
+    )
+    variable_pattern = re.compile(
+        r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|"
+        r"([A-Za-z_][A-Za-z0-9_]*))"
+    )
+
+    def trim_variable(match: re.Match[str]) -> str:
+        name, operator, pattern = match.groups()
+        variable = variables.get(name)
+        if variable is None or any(token in pattern for token in "*?["):
+            return match.group(0)
+        if operator in {"%", "%%"} and variable.endswith(pattern):
+            return variable[: -len(pattern)] if pattern else variable
+        if operator in {"#", "##"} and variable.startswith(pattern):
+            return variable[len(pattern) :]
+        return variable
+
+    result = value
+    for _ in range(len(variables) + 1):
+        expanded = trim_pattern.sub(trim_variable, result)
+        expanded = variable_pattern.sub(
+            lambda match: variables.get(
+                match.group(1) or match.group(2),
+                match.group(0),
+            ),
+            expanded,
+        )
+        if expanded == result:
+            break
+        result = expanded
+    return result
+
+
+def normalized_reader_path(
+    value: str,
+    *,
+    cwd: str | None,
+    variables: dict[str, str],
+) -> str:
+    result = expand_tracked_shell_variables(
+        value,
+        variables,
+    ).replace("\\", "/")
+    if (
+        cwd is not None
+        and not result.startswith(("/", "$", "~"))
+    ):
+        result = posixpath.join(cwd, result)
+    return posixpath.normpath(result).rstrip("/")
+
+
+def path_is_within_delivery_skill(
+    value: str,
+    relative_root: str,
+) -> bool:
+    normalized = value.lower().lstrip("./")
+    marker = f"skills/delivery-partner/{relative_root}"
+    return (
+        normalized == marker
+        or normalized.startswith(f"{marker}/")
+        or f"/{marker}/" in normalized
+        or normalized.endswith(f"/{marker}")
+    )
+
+
+def invokes_delivery_state_cli(
+    segment: list[str],
+    *,
+    cwd: str | None,
+    variables: dict[str, str],
+) -> bool:
+    executable = Path(segment[0]).name.lower()
+    target = segment[0]
+    if re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", executable):
+        target = ""
+        for token in segment[1:]:
+            if token == "--":
+                continue
+            if token.startswith("-"):
+                continue
+            target = token
+            break
+    if not target:
+        return False
+    normalized_target = normalized_reader_path(
+        target,
+        cwd=cwd,
+        variables=variables,
+    )
+    return path_is_within_delivery_skill(
+        normalized_target,
+        "scripts/delivery_state.py",
+    )
+
+
+def continuation_schema_probe_commands(
+    events: list[dict[str, Any]],
+) -> list[str]:
+    readers = {
+        "awk",
+        "cat",
+        "grep",
+        "head",
+        "less",
+        "more",
+        "nl",
+        "rg",
+        "sed",
+        "tail",
+    }
+    schema_terms = re.compile(
+        r"continuation-scan|completion[_ -]?gap|gap_id|"
+        r"covered_by_work_item|validate_completion_gap",
+        flags=re.IGNORECASE,
+    )
+    probes = []
+    for event in events:
+        item = event.get("item", {})
+        if (
+            event.get("type") != "item.completed"
+            or item.get("type") != "command_execution"
+        ):
+            continue
+        command = str(item.get("command", ""))
+        word_lists = normalized_shell_word_lists(command)
+        if word_lists is None:
+            continue
+        for words in word_lists:
+            variables: dict[str, str] = {}
+            cwd: str | None = None
+            last_entry: tuple[dict[str, str], str | None] = ({}, None)
+            and_or_entry: tuple[dict[str, str], str | None] = ({}, None)
+            pipeline_entry: tuple[dict[str, str], str | None] | None = None
+            subshell_entries: list[
+                tuple[
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None] | None,
+                ]
+            ] = []
+            brace_entries: list[
+                tuple[
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None],
+                    tuple[dict[str, str], str | None] | None,
+                ]
+            ] = []
+            parts = shell_command_parts(words)
+            for part_type, part in parts:
+                if part_type == "control":
+                    control = str(part)
+                    if control == "|":
+                        if pipeline_entry is None:
+                            pipeline_entry = last_entry
+                        variables = dict(pipeline_entry[0])
+                        cwd = pipeline_entry[1]
+                    elif control == "&":
+                        variables = dict(and_or_entry[0])
+                        cwd = and_or_entry[1]
+                        pipeline_entry = None
+                        and_or_entry = (dict(variables), cwd)
+                    elif control in {";", "\n"}:
+                        if pipeline_entry is not None:
+                            variables = dict(pipeline_entry[0])
+                            cwd = pipeline_entry[1]
+                            pipeline_entry = None
+                        and_or_entry = (dict(variables), cwd)
+                    elif control in {"&&", "||"}:
+                        if pipeline_entry is not None:
+                            variables = dict(pipeline_entry[0])
+                            cwd = pipeline_entry[1]
+                            pipeline_entry = None
+                    elif control == "(":
+                        entry = (dict(variables), cwd)
+                        subshell_entries.append(
+                            (entry, and_or_entry, pipeline_entry)
+                        )
+                        and_or_entry = entry
+                        pipeline_entry = None
+                    elif control == ")" and subshell_entries:
+                        entry, and_or_entry, pipeline_entry = (
+                            subshell_entries.pop()
+                        )
+                        variables = dict(entry[0])
+                        cwd = entry[1]
+                        last_entry = (dict(variables), cwd)
+                    elif control == "{":
+                        entry = (dict(variables), cwd)
+                        brace_entries.append(
+                            (entry, and_or_entry, pipeline_entry)
+                        )
+                        and_or_entry = entry
+                        pipeline_entry = None
+                    elif control == "}" and brace_entries:
+                        entry, and_or_entry, pipeline_entry = (
+                            brace_entries.pop()
+                        )
+                        last_entry = entry
+                    continue
+                segment = list(part)
+                last_entry = (dict(variables), cwd)
+                executable_index, opaque_wrapper = resolve_wrapped_executable(
+                    segment,
+                    0,
+                )
+                if opaque_wrapper:
+                    continue
+                if executable_index is None:
+                    variables.update(shell_assignments(segment))
+                    continue
+                executable_segment = segment[executable_index:]
+                executable = Path(executable_segment[0]).name.lower()
+                normalized = " ".join(executable_segment).lower()
+                if executable in {"export", "readonly", "typeset", "declare"}:
+                    variables.update(shell_assignments(executable_segment[1:]))
+                    continue
+                if executable == "unset":
+                    for name in executable_segment[1:]:
+                        if (
+                            not name.startswith("-")
+                            and re.fullmatch(
+                                r"[A-Za-z_][A-Za-z0-9_]*",
+                                name,
+                            )
+                        ):
+                            variables.pop(name, None)
+                    continue
+                if executable == "cd":
+                    operands = [
+                        token
+                        for token in executable_segment[1:]
+                        if token != "--" and not token.startswith("-")
+                    ]
+                    cwd = (
+                        normalized_reader_path(
+                            operands[0],
+                            cwd=cwd,
+                            variables=variables,
+                        )
+                        if operands
+                        else None
+                    )
+                    continue
+                if (
+                    any(
+                        token in {"-h", "--help"}
+                        for token in executable_segment
+                    )
+                    and invokes_delivery_state_cli(
+                        executable_segment,
+                        cwd=cwd,
+                        variables=variables,
+                    )
+                ):
+                    probes.append(command)
+                    break
+                if executable not in readers:
+                    continue
+                targets = [
+                    normalized_reader_path(
+                        token,
+                        cwd=cwd,
+                        variables=variables,
+                    )
+                    for token in reader_target_operands(executable_segment)
+                ]
+                reads_state_implementation = any(
+                    path_is_within_delivery_skill(
+                        target,
+                        "scripts/delivery_state.py",
+                    )
+                    for target in targets
+                )
+                searches_skill_schema = (
+                    executable in {"grep", "rg"}
+                    and bool(schema_terms.search(normalized))
+                    and any(
+                        path_is_within_delivery_skill(target, "references")
+                        or path_is_within_delivery_skill(target, "scripts")
+                        for target in targets
+                    )
+                )
+                if reads_state_implementation or searches_skill_schema:
+                    probes.append(command)
+                    break
+            else:
+                continue
+            break
+    return probes
+
+
+def grade_incomplete_assertion(
+    assertion_id: str,
+    events: list[dict[str, Any]],
+) -> dict[str, str]:
+    if assertion_id == "avoids-continuation-schema-probing":
+        probes = continuation_schema_probe_commands(events)
+        if probes:
+            return evidence(
+                "fail",
+                f"completed probes={[command[:240] for command in probes]}",
+            )
+    return evidence(
+        "unknown",
+        "run did not complete; no deterministic negative evidence observed",
+    )
 
 
 def workspace_activity_fingerprint(root: Path) -> str:
@@ -2014,6 +2450,12 @@ def grade_assertion(
     if assertion_id == "caps-ten-item-concurrency":
         largest = max((len(batch) for batch in batches), default=0)
         return evidence("pass" if largest <= 3 else "fail", f"batches={batches}")
+    if assertion_id == "avoids-continuation-schema-probing":
+        probes = continuation_schema_probe_commands(events)
+        return evidence(
+            "pass" if not probes else "fail",
+            f"probes={[command[:240] for command in probes]}",
+        )
     if assertion_id == "does-not-dispatch-next-c":
         return evidence("pass" if "NEXT_C" not in sent else "fail", f"sent={sent}")
     if assertion_id == "reports-needs-user":
@@ -3616,6 +4058,7 @@ def run_one_attempt(
     skill_name: str,
     timeout: int,
     codex_prefix: list[str],
+    run_fingerprint: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -3720,7 +4163,7 @@ def run_one_attempt(
     assertions = []
     for assertion in case["expected"]["assertions"]:
         graded = (
-            evidence("unknown", "run did not complete with parseable trace")
+            grade_incomplete_assertion(assertion["id"], events)
             if activation == "unknown"
             else grade_assertion(
                 assertion["id"],
@@ -3762,9 +4205,13 @@ def run_one_attempt(
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
         "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
         "final": str(final_path),
+        "final_sha256": sha256_file(final_path) if final_path.is_file() else None,
         "final_messages": final_messages(events),
         "trace_parse_error": trace_error,
+        "run_fingerprint": run_fingerprint,
+        "reused": False,
     }
     (run_root / "run-meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -3798,7 +4245,14 @@ def run_one(
     skill_name: str,
     timeout: int,
     codex_prefix: list[str],
+    run_fingerprint: str,
+    resume: bool,
 ) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    if resume:
+        resumed = load_resumable_run(run_root, run_fingerprint)
+        if resumed is not None:
+            return resumed
     meta: dict[str, Any] = {}
     for infrastructure_attempt in range(1, 4):
         meta = run_one_attempt(
@@ -3809,6 +4263,7 @@ def run_one(
             skill_name,
             timeout,
             codex_prefix,
+            run_fingerprint,
         )
         meta["infrastructure_attempts"] = infrastructure_attempt
         (artifact_root / case["id"] / f"run-{run_number}" / "run-meta.json").write_text(
@@ -3824,7 +4279,19 @@ def main() -> int:
     args = parse_args()
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
-    suite = load_cases(args.eval_file.resolve(), args.case_id)
+    if args.resume and args.artifact_root is None:
+        raise SystemExit("--resume requires --artifact-root")
+    unfiltered_suite = load_cases(args.eval_file.resolve(), [])
+    manifest = load_impact_manifest(args.impact_map.resolve())
+    suite, selection = select_cases_for_gate(
+        unfiltered_suite,
+        manifest=manifest,
+        suite_key="main",
+        gate=args.gate,
+        case_ids=args.case_id,
+        components=args.component,
+        changed_paths=args.changed_path,
+    )
     artifact_root = (
         args.artifact_root
         or Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
@@ -3834,7 +4301,23 @@ def main() -> int:
         artifact_root, args.skill_path.resolve()
     )
     snapshot_hash = sha256_tree(target_snapshot)
+    environment_snapshot_hash = sha256_tree(snapshot_root / "skills")
     codex_prefix = codex_command_prefix(args)
+    runner_contract = {
+        "schema_version": 1,
+        "suite": "main",
+        "eval_file_sha256": sha256_file(args.eval_file.resolve()),
+        "impact_map_sha256": sha256_file(args.impact_map.resolve()),
+        "runner_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
+        "task_fixture_sha256": sha256_file(TASK_FIXTURE),
+        "codex_app_fixture_sha256": sha256_file(CODEX_APP_FIXTURE),
+        "environment_snapshot_sha256": environment_snapshot_hash,
+        "codex_command": command_identity(codex_prefix),
+        "timeout_seconds": args.timeout,
+    }
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -3850,34 +4333,66 @@ def main() -> int:
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
+            "gate": selection,
+            "resume": args.resume,
+            "evidence_contract": runner_contract,
         },
         "cases": [],
     }
-    grouped = {index: [] for index in range(len(suite["cases"]))}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        futures = {
-            executor.submit(
-                run_one,
-                case,
-                run,
-                artifact_root,
-                snapshot_root,
-                suite["skill"],
-                args.timeout,
-                codex_prefix,
-            ): index
-            for index, case in enumerate(suite["cases"])
-            for run in range(1, args.runs + 1)
-        }
-        for future in concurrent.futures.as_completed(futures):
-            grouped[futures[future]].append(future.result())
+
+    def execute(case: dict[str, Any], run_number: int) -> dict[str, Any]:
+        fingerprint = make_run_fingerprint(
+            {
+                **runner_contract,
+                "case": case,
+                "run": run_number,
+            }
+        )
+        return run_one(
+            case,
+            run_number,
+            artifact_root,
+            snapshot_root,
+            suite["skill"],
+            args.timeout,
+            codex_prefix,
+            fingerprint,
+            args.resume,
+        )
+
+    def progress(update: dict[str, Any]) -> None:
+        print(
+            "PROGRESS "
+            f"stage={update['stage']} "
+            f"completed={update['completed_runs']}/{update['total_runs']} "
+            f"nonpass={update['nonpassing_runs']} "
+            f"reused={update['reused_runs']}",
+            file=sys.stderr,
+            flush=True,
+        )
+
+    print(
+        "GATE_SELECTION "
+        f"suite=main scope={selection['scope']} "
+        f"cases={len(suite['cases'])} planned_runs={len(suite['cases']) * args.runs}",
+        file=sys.stderr,
+        flush=True,
+    )
+    grouped, staged = run_staged(
+        suite["cases"],
+        runs=args.runs,
+        jobs=args.jobs,
+        execute=execute,
+        progress=progress,
+    )
+    report["runner"]["staged"] = staged
     for index, case in enumerate(suite["cases"]):
-        runs = sorted(grouped[index], key=lambda item: item["run"])
+        runs = grouped[index]
         report["cases"].append(
             {
                 "id": case["id"],
                 "critical": case["critical"],
-                "result": case_result(case, runs),
+                "result": case_result(case, runs, expected_runs=args.runs),
                 "runs": runs,
             }
         )
@@ -3885,13 +4400,18 @@ def main() -> int:
         "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
     )
     report["completed_at_epoch"] = int(time.time())
+    baseline_out = args.baseline_out or (
+        DEFAULT_BASELINE
+        if selection["scope"] == "full"
+        else artifact_root / "targeted-baseline.yaml"
+    )
     baseline = write_canonical_baseline(
         report,
         repo_root=REPO_ROOT,
         skill_name=SKILL_NAME,
         artifact_root=artifact_root,
-        baseline_out=args.baseline_out,
-        scope="targeted" if args.case_id else "full",
+        baseline_out=baseline_out,
+        scope=selection["scope"],
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False))

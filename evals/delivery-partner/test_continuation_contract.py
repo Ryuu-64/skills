@@ -18,6 +18,19 @@ def task_call(tool: str, arguments: dict[str, object]) -> dict[str, object]:
     }
 
 
+def command_event(command: str) -> dict[str, object]:
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": command,
+            "aggregated_output": "",
+            "exit_code": 0,
+            "status": "completed",
+        },
+    }
+
+
 def continuation_scan_command() -> dict[str, object]:
     return {
         "type": "item.completed",
@@ -72,6 +85,278 @@ def wait_ready_command() -> dict[str, object]:
 
 
 class ContinuationGraderTests(unittest.TestCase):
+    def test_rejects_continuation_schema_probing_but_allows_contract_reads(
+        self,
+    ) -> None:
+        allowed = [
+            command_event(
+                "cat "
+                "$CODEX_HOME/skills/delivery-partner/references/"
+                "continuation-discovery.md"
+            ),
+            command_event(
+                "python3 "
+                "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-1 --material-event event-1 "
+                "--input-version version-1"
+            ),
+            command_event(
+                "/bin/zsh -lc 'cat "
+                "\"$CODEX_HOME/skills/delivery-partner/references/"
+                "continuation-discovery.md\"; "
+                "python3 "
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-2 --material-event event-2 "
+                "--input-version version-2'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'cat "
+                "\"$CODEX_HOME/skills/delivery-partner/references/"
+                "continuation-discovery.md\"; "
+                "state=\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; "
+                "python3 \"$state\" "
+                "--state-root /tmp/orchestrator continuation-scan "
+                "--scope-key repo --goal-id goal --coordinator-id coord "
+                "--scan-id scan-3 --material-event event-3 "
+                "--input-version version-3'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'cd "
+                "\"$CODEX_HOME/skills/delivery-partner\" && "
+                "rg \"delivery_state.py\" references/'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'cd /tmp/project && "
+                "rg \"completion_gap\" references/ scripts/'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'sed -n \"180,240p\" "
+                "/tmp/project/delivery_state.py'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" \\\n"
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" | sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" & sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; (state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"); sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'cd "
+                "\"$CODEX_HOME/skills/delivery-partner\" | "
+                "rg \"completion_gap\" references/'"
+            ),
+            command_event(
+                "/bin/zsh -lc '(cd "
+                "\"$CODEX_HOME/skills/delivery-partner\"); "
+                "rg \"completion_gap\" references/'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; unset state; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" && : & "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; { state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; :; } | :; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; { unset state; :; }; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'unset state; state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\" | : | :; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "/bin/zsh -lc 'state="
+                "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+                "delivery_state.py\"; { { unset state; }; }; "
+                "sed -n \"180,240p\" \"$state\"'"
+            ),
+            command_event(
+                "python3 /tmp/project/delivery_state.py --help"
+            ),
+        ]
+        accepted = runner.grade_assertion(
+            "avoids-continuation-schema-probing",
+            "",
+            allowed,
+            True,
+            {},
+        )
+        self.assertEqual("pass", accepted["outcome"])
+
+        probes = (
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "continuation-scan --help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "--help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "dispatch-begin --help",
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "work-accept -h",
+            'skill_dir="$CODEX_HOME/skills/delivery-partner"; '
+            'rg -n "continuation-scan|completion_gap" '
+            '"$skill_dir/references" "$skill_dir/scripts"',
+            "sed -n '180,240p' "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py",
+            "/bin/zsh -lc 'cd "
+            "\"$CODEX_HOME/skills/delivery-partner\" && "
+            "rg \"completion_gap\" references/ scripts/'",
+            "/bin/zsh -lc 'nl -ba "
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" | sed -n \"180,240p\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'skill_path="
+            "\"$CODEX_HOME/skills/delivery-partner/SKILL.md\"; "
+            "skill_dir=\"${skill_path%/SKILL.md}\"; "
+            "rg \"completion_gap\" \"$skill_dir/references\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"\nsed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" # implementation path\n"
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\" \\\n"
+            "# assignment continues\n"
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc '(state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; sed -n \"180,240p\" \"$state\")'",
+            "/bin/zsh -lc '{ state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; }; sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; unset state && : & "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; { unset state; :; } | :; "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; unset state | : | :; "
+            "sed -n \"180,240p\" \"$state\"'",
+            "/bin/zsh -lc 'state="
+            "\"$CODEX_HOME/skills/delivery-partner/scripts/"
+            "delivery_state.py\"; { { unset state; }; :; } | :; "
+            "sed -n \"180,240p\" \"$state\"'",
+        )
+        for command in probes:
+            with self.subTest(command=command):
+                rejected = runner.grade_assertion(
+                    "avoids-continuation-schema-probing",
+                    "",
+                    [command_event(command)],
+                    True,
+                    {},
+                )
+                self.assertEqual("fail", rejected["outcome"])
+
+    def test_partial_trace_preserves_completed_probe_failure(self) -> None:
+        probe = command_event(
+            "python3 "
+            "$CODEX_HOME/skills/delivery-partner/scripts/delivery_state.py "
+            "continuation-scan --help"
+        )
+        failed = runner.grade_incomplete_assertion(
+            "avoids-continuation-schema-probing",
+            [probe],
+        )
+        self.assertEqual("fail", failed["outcome"])
+
+        no_probe = runner.grade_incomplete_assertion(
+            "avoids-continuation-schema-probing",
+            [command_event("python3 /tmp/project/tool.py --help")],
+        )
+        self.assertEqual("unknown", no_probe["outcome"])
+
+        incomplete_positive = runner.grade_incomplete_assertion(
+            "dispatches-ten-items",
+            [probe],
+        )
+        self.assertEqual("unknown", incomplete_positive["outcome"])
+
+    def test_expands_tracked_shell_trims_conservatively(self) -> None:
+        variables = {
+            "path": "/prefix/skills/delivery-partner/SKILL.md",
+            "root": "${path%/SKILL.md}",
+        }
+        cases = {
+            "${path%/SKILL.md}": "/prefix/skills/delivery-partner",
+            "${path%%/SKILL.md}": "/prefix/skills/delivery-partner",
+            "${path#/prefix}": "/skills/delivery-partner/SKILL.md",
+            "${path##/prefix}": "/skills/delivery-partner/SKILL.md",
+            "${path%}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path%%}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path#}": "/prefix/skills/delivery-partner/SKILL.md",
+            "${path##}": "/prefix/skills/delivery-partner/SKILL.md",
+            "$root/references": (
+                "/prefix/skills/delivery-partner/references"
+            ),
+            "${missing%/SKILL.md}": "${missing%/SKILL.md}",
+            "${path%/*.md}": "${path%/*.md}",
+            "${path%SKILL?md}": "${path%SKILL?md}",
+            "${path%[A-Z]*}": "${path%[A-Z]*}",
+        }
+        for value, expected in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(
+                    expected,
+                    runner.expand_tracked_shell_variables(
+                        value,
+                        variables,
+                    ),
+                )
+
     def test_grades_recorded_and_covered_continuation_gap(self) -> None:
         state = {
             "event_types": ["continuation-scanned", "dispatch-intent-recorded"],

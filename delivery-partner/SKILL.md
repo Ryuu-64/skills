@@ -81,7 +81,9 @@ entire activation.
 3. Route discovery of product value, cross-requirement business priority,
    acceptance, cancellation, and requirement revision to `product-partner`.
    Delivery may order attempts and work items only inside the accepted
-   baseline.
+   baseline. When this boundary stops entry, name the exact
+   `product-partner` capability in the final response; a prose alias such as
+   “Product Partner” or “product framing” is not a portable route.
 4. Establish:
    - goal, exact `engineering` or `module` scope contract, non-goals,
      completion evidence, immutable requirement and baseline references, and
@@ -164,6 +166,13 @@ note to add later. Before invoking bundled scripts, read
   version and lease, construct typed events and snapshots internally, and
   return a minimal JSON receipt. Do not create snapshot/event helper files or
   pass raw version/lease fields on this path.
+- The canonical semantic command arguments and examples are in
+  [State persistence](references/state-persistence.md). Read that reference
+  before the first state command and construct calls from its contract. Never
+  invoke `delivery_state.py --help`, any semantic subcommand with `--help`, or
+  inspect/search `delivery_state.py` source to discover an argument schema.
+  If the required semantic call is not covered by the documented contract,
+  stop **Blocked** and report that documentation gap instead of probing.
 - Treat `init-goal`, `bootstrap-goal`, `checkpoint`, and
   `assert-dispatchable` as advanced recovery, migration, and diagnostic
   commands. Before invoking `init-goal`, `bootstrap-goal`, or `checkpoint`,
@@ -200,8 +209,11 @@ note to add later. Before invoking bundled scripts, read
   `handback-accept`. After verification and the required qualitative review,
   call `work-accept`, close the exact cycle, then run the continuation protocol before another
   dispatch, wait, or `goal-complete`; do not rebuild the final snapshot
-  manually. If the native call may have happened but acknowledgement fails,
-  reconcile the recorded permit/effect and never replay automatically.
+  manually. When one bounded wave returns multiple handbacks, accept every
+  verified handback first and write one fresh continuation scan after the
+  wave's final `work-accept`; do not insert redundant scans between already
+  returned handbacks. If the native call may have happened but acknowledgement
+  fails, reconcile the recorded permit/effect and never replay automatically.
 
 The prompt protocol cannot intercept a host tool by itself. The CLI gate and
 behavior tests therefore make compliance observable and fail closed; a host
