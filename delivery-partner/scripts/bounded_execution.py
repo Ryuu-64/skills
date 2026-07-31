@@ -587,17 +587,6 @@ def assert_dispatch_budget(
             "GOAL_NOT_RUNNING",
             "goal_status must be running before dispatch",
         )
-    topology = value.get("topology")
-    if not isinstance(topology, dict) or topology.get("dispatch_frozen") is not False:
-        raise BoundedExecutionError(
-            "DISPATCH_FROZEN",
-            "dispatch remains frozen until reconciliation is complete",
-        )
-    if value.get("pending_reconciliation"):
-        raise BoundedExecutionError(
-            "RECONCILIATION_REQUIRED",
-            "pending reconciliation must be empty before dispatch",
-        )
     wrapper, contract = _runtime(value)
     if wrapper.get("runtime_status") != "active":
         raise BoundedExecutionError(
@@ -617,6 +606,17 @@ def assert_dispatch_budget(
         raise BoundedExecutionError(
             "EXECUTION_BUDGET_EXHAUSTED",
             "execution lease wall-time budget is exhausted",
+        )
+    topology = value.get("topology")
+    if not isinstance(topology, dict) or topology.get("dispatch_frozen") is not False:
+        raise BoundedExecutionError(
+            "DISPATCH_FROZEN",
+            "dispatch remains frozen until reconciliation is complete",
+        )
+    if value.get("pending_reconciliation"):
+        raise BoundedExecutionError(
+            "RECONCILIATION_REQUIRED",
+            "pending reconciliation must be empty before dispatch",
         )
     if _decision_blocks(
         value,

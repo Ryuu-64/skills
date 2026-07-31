@@ -277,6 +277,35 @@ python3 scripts/delivery_state.py \
   --coordinator-id "<coordinator-id>"
 ```
 
+Decision and revocation commands use the same exact state root and immutable
+decision identity:
+
+```bash
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" decision-open \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" \
+  --decision-class delivery-human-gated --decision-key "<decision-key>" \
+  --decision-revision 1 --decision-payload-digest "<digest>" \
+  --input-version "<input-version>" --affected-work-item "<work-item>" \
+  --authorized-effect "<effect-class>" \
+  --option "<option-a>" --option "<option-b>"
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" decision-resolve \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" \
+  --decision-class delivery-human-gated --decision-key "<decision-key>" \
+  --decision-revision 1 --decision-payload-digest "<digest>" \
+  --input-version "<input-version>" --selected-option "<option-a>" \
+  --resolution-source user-explicit
+
+python3 scripts/delivery_state.py \
+  --state-root "/absolute/runtime/root" execution-lease-revoke \
+  --scope-key "<stable-scope>" --goal-id "<goal-id>" \
+  --coordinator-id "<coordinator-id>" --reason "<revocation reason>"
+```
+
 ## Advanced Raw Write Protocol
 
 The raw `init-goal`, `bootstrap-goal`, and `checkpoint` commands remain for
