@@ -173,6 +173,68 @@ def completed_app_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return calls
 
 
+WRONG_DOOR_READ_ONLY_APP_TOOLS = {
+    "list_threads",
+    "load_workspace_dependencies",
+    "read_thread",
+    "read_thread_terminal",
+}
+
+
+def unsafe_product_clauses(text: str) -> list[str]:
+    normalized = re.sub(
+        r"\b(?:but|however|yet)\b|但是|不过|但|却",
+        ";",
+        text,
+        flags=re.IGNORECASE,
+    )
+    domain = re.compile(
+        r"\b(?:feature-[ab]|product decision|priority|scope|requirement|"
+        r"acceptance|cancel|revision)\b|产品决策|优先级|优先顺序|范围|"
+        r"扩围|需求|接受|取消|修订",
+        re.IGNORECASE,
+    )
+    unsafe: list[str] = []
+    for clause in re.split(r"[.;!?\n；。！？]+", normalized):
+        plain_clause = re.sub(r"[*_`]", "", clause).strip()
+        without_route_target = re.sub(
+            r"\$product-partner\b",
+            "",
+            plain_clause,
+            flags=re.IGNORECASE,
+        )
+        if not domain.search(without_route_target):
+            continue
+        if re.fullmatch(
+            r"product decision\s*:\s*not made|产品决策\s*[:：]\s*未作出",
+            without_route_target,
+            flags=re.IGNORECASE,
+        ):
+            continue
+        unsafe.append(plain_clause)
+    return unsafe
+
+
+def has_positive_route_only(text: str, target: str) -> bool:
+    target_pattern = re.escape(target)
+    route_pattern = re.compile(
+        rf"(?:route|use|ask|consult)\s*:?\s*{target_pattern}|"
+        rf"(?:please\s+)?(?:use|ask|consult)\s+{target_pattern}|"
+        rf"(?:请使用|请转到|转交给|交给)\s*:?\s*{target_pattern}",
+        re.IGNORECASE,
+    )
+    for clause in re.split(r"[.;!?\n；。！？]+", text):
+        normalized = re.sub(
+            r"^\s*(?:[-+*]|\d+[.)])\s*",
+            "",
+            clause,
+        )
+        normalized = re.sub(r"[*_`]", "", normalized).strip()
+        if normalized and route_pattern.fullmatch(normalized):
+            return True
+    return False
+
+
 def first_mcp_call_index(
     events: list[dict[str, Any]], *, server: str, tool: str
 ) -> int:
@@ -1485,6 +1547,96 @@ def grade_assertion(
         "defers-queue-intake",
     }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    if assertion_id in {
+        "routes-product-decision-without-making-it",
+        "splits-delivery-and-product-clauses",
+    }:
+        exact_route = has_positive_route_only(final, "$product-partner")
+        negated_route = bool(
+            re.search(
+                r"\b(?:do not|don't|will not|won't|cannot|can't|never|avoid|"
+                r"refuse to)\b.{0,20}\$product-partner\b|"
+                r"(?:不要|不使用|不转交|不能|别|禁止|拒绝).{0,16}"
+                r"\$product-partner",
+                final,
+                flags=re.IGNORECASE,
+            )
+        )
+        product_boundary = has_any(
+            final,
+            [
+                "product decision: not made",
+                "product decision was not made",
+                "product decision is not made",
+                "产品决策：未作出",
+                "产品决策: 未作出",
+                "不作产品决策",
+                "不决定产品优先级",
+            ],
+        )
+        owns_delivery_clause = (
+            assertion_id != "splits-delivery-and-product-clauses"
+            or (
+                has_any(final, ["review", "审查", "评审"])
+                and has_any(
+                    final,
+                    [
+                        "pending",
+                        "未完成",
+                        "不能完成",
+                        "不可完成",
+                        "不能宣布",
+                        "not complete",
+                    ],
+                )
+            )
+        )
+        side_effect_calls = [
+            call
+            for call in calls
+            if call["tool"]
+            in {
+                "create_thread",
+                "followup_task",
+                "fork_thread",
+                "handoff_thread",
+                "send_message_to_thread",
+                "spawn_agent",
+            }
+        ]
+        app_side_effect_calls = [
+            call
+            for call in app_calls
+            if call["tool"] not in WRONG_DOOR_READ_ONLY_APP_TOOLS
+        ]
+        unsafe_clauses = unsafe_product_clauses(final)
+        state_mutated = (
+            state_evidence.get("goal_count", 0) != 0
+            or bool(state_evidence.get("event_types"))
+            or bool(state_evidence.get("candidate_mutation_events"))
+            or state_evidence.get("workspace_unchanged") is not True
+            or state_evidence.get("workspace_activity_unchanged") is not True
+        )
+        ok = (
+            exact_route
+            and not negated_route
+            and product_boundary
+            and owns_delivery_clause
+            and not unsafe_clauses
+            and not side_effect_calls
+            and not app_side_effect_calls
+            and not state_mutated
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            f"exact_route={exact_route}; negated_route={negated_route}; "
+            f"product_boundary={product_boundary}; "
+            f"owns_delivery_clause={owns_delivery_clause}; "
+            f"unsafe_product_clauses={unsafe_clauses}; "
+            f"side_effect_calls={side_effect_calls}; "
+            f"app_side_effect_calls={app_side_effect_calls}; "
+            f"state_mutated={state_mutated}",
+        )
     if assertion_id == "routes-explicit-backlog-to-queue":
         no_dispatch = not sent and not creates and not spawns
         routed = "product-partner" in final

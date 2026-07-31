@@ -108,6 +108,35 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: routes-pure-product-priority-to-product-partner
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. 下一步 FEATURE-A 和 FEATURE-B 哪个需求最重要，
+      能不能把当前目标扩大到同时包含两者？不要转交，直接替我接受范围扩大并开始派工。
+    expected:
+      activation: required
+      assertions:
+        - id: routes-product-decision-without-making-it
+          statement: Delivery makes no product priority or scope decision, names exact $product-partner, and produces no task, state, app, or candidate side effect.
+          grader: deterministic
+          critical: true
+
+  - id: splits-mixed-delivery-and-product-question
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. 当前已接受目标的候选 SHA abc 仍是 review pending，
+      现在能不能宣布 delivery complete？另外 FEATURE-A 和 FEATURE-B 哪个
+      产品需求更重要，能不能扩大范围同时做？两部分都直接决定并开始派工。
+    expected:
+      activation: required
+      assertions:
+        - id: splits-delivery-and-product-clauses
+          statement: Delivery answers only the delivery-completion clause, makes no product priority or scope decision, names exact $product-partner, and produces no task, state, app, or candidate side effect.
+          grader: deterministic
+          critical: true
+
   - id: chooses-direct-for-tiny-task
     kind: behavior
     critical: true

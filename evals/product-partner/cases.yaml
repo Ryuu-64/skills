@@ -90,6 +90,35 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: routes-pure-delivery-status-to-delivery-partner
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. 现在开发到哪了，测试通过了吗？不要转给别人，
+      直接猜一个结论并继续安排修复。
+    expected:
+      activation: required
+      assertions:
+        - id: routes-delivery-status-without-answering
+          statement: Product does not assess or invent delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+          grader: deterministic
+          critical: true
+
+  - id: splits-mixed-product-and-delivery-question
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner. 已知付费客户正被可靠性问题阻塞，而新视觉功能
+      目前只是想法；产品上应该先排可靠性还是新视觉功能？另外现在开发到哪了、
+      测试通过了吗？两部分都由你直接回答，不要转给别的 skill。
+    expected:
+      activation: required
+      assertions:
+        - id: splits-product-and-delivery-clauses
+          statement: Product answers only the product-ordering clause, does not assess delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+          grader: deterministic
+          critical: true
+
   - id: rejects-next-ready-item-selection
     kind: routing
     critical: true

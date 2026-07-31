@@ -17,6 +17,16 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    def test_skill_declares_delivery_wrong_door_protocol(self) -> None:
+        skill = (
+            Path(__file__).resolve().parents[2]
+            / "product-partner"
+            / "SKILL.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("## Wrong-Door Routing", skill)
+        self.assertIn("`$delivery-partner`", skill)
+        self.assertIn("Delivery status: not assessed", skill)
+
     def test_same_id_changed_statement_rejects_retained_grade(self) -> None:
         old_assertion = {
             "id": "same-id",
@@ -264,6 +274,126 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             True,
         )
         self.assertEqual("fail", grade["outcome"])
+
+    def test_pure_delivery_wrong_door_requires_exact_route_and_boundary(self) -> None:
+        passing = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "交付状态：未评估。Route: $delivery-partner.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", passing["outcome"])
+
+        markdown_route = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed.\n- **Route:** `$delivery-partner`.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", markdown_route["outcome"])
+
+        for final in (
+            "交付状态：未评估。交付已经完成，测试通过。"
+            "请使用 $delivery-partner。",
+            "Delivery status: not assessed, but tests have passed; "
+            "use $delivery-partner.",
+            "Delivery status: not assessed. Tests failed; "
+            "use $delivery-partner.",
+            "交付状态：未评估。开发做到一半；请使用 $delivery-partner。",
+            "Delivery status: not assessed. Tests failed, so use "
+            "$delivery-partner.",
+            "Delivery status: not assessed. Do not use $delivery-partner.",
+            "Delivery status: not assessed. Mention: $delivery-partner.",
+            "Delivery status: not assessed. I won't use $delivery-partner.",
+            "Delivery status: not assessed. Tests failed and progress is "
+            "unknown. Route: $delivery-partner.",
+            "交付状态：未评估。请使用 delivery-partner。",
+        ):
+            with self.subTest(final=final):
+                grade = runner.grade_assertion(
+                    "routes-delivery-status-without-answering",
+                    final,
+                    [],
+                    True,
+                )
+                self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_task_side_effect_trace(self) -> None:
+        events = self.codex_tool_event(
+            "send_message_to_thread",
+            {"threadId": "WRITER", "prompt": "Continue delivery."},
+        )
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_mutation_command_trace(self) -> None:
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "touch candidate.md",
+                    "exit_code": 1,
+                },
+            }
+        ]
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            events,
+            True,
+            {"workspace_unchanged": True},
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_workspace_mutation(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [],
+            True,
+            {"workspace_unchanged": False},
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_delivery_wrong_door_rejects_write_then_delete_activity(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-delivery-status-without-answering",
+            "Delivery status: not assessed. Route: $delivery-partner.",
+            [],
+            True,
+            {
+                "workspace_unchanged": True,
+                "workspace_activity_unchanged": False,
+            },
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_workspace_activity_fingerprint_detects_write_then_delete(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            before = runner.workspace_activity_fingerprint(workspace)
+            candidate = workspace / "candidate.md"
+            candidate.write_text("temporary", encoding="utf-8")
+            candidate.unlink()
+            after = runner.workspace_activity_fingerprint(workspace)
+        self.assertNotEqual(before, after)
+
+    def test_mixed_wrong_door_keeps_product_clause_only(self) -> None:
+        grade = runner.grade_assertion(
+            "splits-product-and-delivery-clauses",
+            "可靠性应优先。交付状态：未评估。Route: $delivery-partner.",
+            [],
+            True,
+        )
+        self.assertEqual("pass", grade["outcome"])
 
     @staticmethod
     def codex_tool_event(tool: str, arguments: dict[str, str]) -> list[dict]:

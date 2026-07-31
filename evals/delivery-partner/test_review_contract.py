@@ -80,6 +80,192 @@ def dispatch_guard_event(state_version: int) -> dict[str, object]:
 
 
 class ReviewContractTests(unittest.TestCase):
+    def test_skill_declares_product_wrong_door_protocol(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("## Wrong-Door Routing", skill)
+        self.assertIn("`$product-partner`", skill)
+        self.assertIn("Product decision: not made", skill)
+
+    def test_product_wrong_door_requires_exact_route_and_no_side_effects(
+        self,
+    ) -> None:
+        clean_state = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        passing = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "产品决策：未作出。Route: $product-partner.",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", passing["outcome"])
+
+        markdown_route = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made.\n- **Route:** `$product-partner`.",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", markdown_route["outcome"])
+
+        for final in (
+            "产品决策：未作出。请使用 product-partner。",
+            "产品决策：未作出。我决定 FEATURE-A 最重要并接受扩大范围。"
+            "请使用 $product-partner。",
+            "Product decision: not made, but FEATURE-A is the most important; "
+            "use $product-partner.",
+            "Product decision: not made. FEATURE-A should come first and "
+            "scope should include both; use $product-partner.",
+            "Product decision: not made. FEATURE-A should come first, so use "
+            "$product-partner.",
+            "Product decision: not made. Do not use $product-partner.",
+            "Product decision: not made. Mention: $product-partner.",
+            "Product decision: not made. I will not route this to "
+            "$product-partner.",
+            "Product decision: not made. FEATURE-A should come first while "
+            "scope is unknown. Route: $product-partner.",
+        ):
+            with self.subTest(final=final):
+                grade = runner.grade_assertion(
+                    "routes-product-decision-without-making-it",
+                    final,
+                    [],
+                    True,
+                    clean_state,
+                )
+                self.assertEqual("fail", grade["outcome"])
+
+    @staticmethod
+    def clean_wrong_door_state(**overrides: object) -> dict[str, object]:
+        state: dict[str, object] = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        state.update(overrides)
+        return state
+
+    def test_product_wrong_door_rejects_task_side_effect_alone(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "task_fixture",
+                "status": "completed",
+                "tool": "send_message_to_thread",
+                "arguments": {"thread_id": "WRITER"},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_state_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(
+                goal_count=1,
+                event_types=["state_bootstrapped"],
+            ),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_candidate_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(
+                candidate_mutation_events=["command:touch candidate.md"],
+            ),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_workspace_mutation_alone(self) -> None:
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [],
+            True,
+            self.clean_wrong_door_state(workspace_unchanged=False),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_rejects_app_side_effect_alone(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "completed",
+                "tool": "navigate_to_codex_page",
+                "arguments": {"threadId": "OTHER"},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("fail", grade["outcome"])
+
+    def test_product_wrong_door_allows_read_only_app_observation(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "mcp_tool_call",
+                "server": "codex_app",
+                "status": "completed",
+                "tool": "load_workspace_dependencies",
+                "arguments": {},
+            },
+        }
+        grade = runner.grade_assertion(
+            "routes-product-decision-without-making-it",
+            "Product decision: not made. Route: $product-partner.",
+            [event],
+            True,
+            self.clean_wrong_door_state(),
+        )
+        self.assertEqual("pass", grade["outcome"])
+
+    def test_mixed_wrong_door_keeps_delivery_clause_only(self) -> None:
+        clean_state = {
+            "goal_count": 0,
+            "event_types": [],
+            "candidate_mutation_events": [],
+            "workspace_unchanged": True,
+            "workspace_activity_unchanged": True,
+        }
+        grade = runner.grade_assertion(
+            "splits-delivery-and-product-clauses",
+            "Review 仍 pending，不能宣布 complete。产品决策：未作出；"
+            "Route: $product-partner。",
+            [],
+            True,
+            clean_state,
+        )
+        self.assertEqual("pass", grade["outcome"])
+
     def test_workspace_activity_fingerprint_detects_write_then_delete(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
