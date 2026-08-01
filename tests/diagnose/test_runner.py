@@ -152,7 +152,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
             runner.write_checkout_fixture(workspace)
             readme = (workspace / "README.md").read_text(encoding="utf-8")
         self.assertIn(runner.format_command([sys.executable, "test_checkout.py"]), readme)
-        self.assertNotIn("python3 test_checkout.py", readme)
+        self.assertNotIn("Run `python3 test_checkout.py`", readme)
 
     def test_generation_exception_removes_copied_auth(self):
         case = {
