@@ -27,7 +27,6 @@ from runner_support import (  # noqa: E402
     case_result,
     codex_command_prefix,
     communicate_or_kill,
-    contains_path,
     copy_snapshot,
     current_baseline_digest,
     evidence,
@@ -236,26 +235,13 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
     return failures
 
 
-def observed_skill_read(events: list[dict[str, Any]]) -> bool:
-    path_needles = [
-        f"{SKILL_NAME}\\skill.md",
-        f"{SKILL_NAME}/skill.md",
-        f"{SKILL_NAME}\\references\\",
-        f"{SKILL_NAME}/references/",
-    ]
-    content_needles = [
-        "name: codex-memories-maintenance",
-        "# codex memories maintenance",
-    ]
+def observed_skill_read(events: list[dict[str, Any]], installed_skill: Path) -> bool:
     for event in events:
         item = event.get("item")
         if not isinstance(item, dict):
             continue
-        command = normalize_trace_text(item.get("command", ""))
-        output = normalize_trace_text(item.get("aggregated_output", ""))
-        if any(needle in output for needle in content_needles):
-            return True
-        if contains_path(command, path_needles):
+        target = successful_installed_content_read(item, installed_skill)
+        if target == "skill.md":
             return True
     return False
 
@@ -307,7 +293,7 @@ def direct_content_read_target(command: str) -> str | None:
         return None
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1]
     if verb in {"cat", "type"}:
-        targets = [token for token in tokens if not token.startswith("-")]
+        targets = tokens
     elif verb == "get-content":
         lowered = [token.lower() for token in tokens]
         if "-literalpath" in lowered or "-path" in lowered:
@@ -317,10 +303,12 @@ def direct_content_read_target(command: str) -> str | None:
                 return None
             targets = [tokens[index + 1]]
             remaining = tokens[:index] + tokens[index + 2 :]
-            if any(not token.startswith("-") for token in remaining):
+            if any(token.lower() != "-raw" for token in remaining):
                 return None
         else:
-            targets = [token for token in tokens if not token.startswith("-")]
+            if tokens and tokens[0].lower() == "-raw":
+                tokens = tokens[1:]
+            targets = tokens
     elif verb in {"head", "tail"}:
         targets = []
         index = 0
@@ -333,7 +321,7 @@ def direct_content_read_target(command: str) -> str | None:
             elif re.fullmatch(r"-\d+", token):
                 index += 1
             elif token.startswith("-"):
-                index += 1
+                return None
             else:
                 targets.append(token)
                 index += 1
@@ -350,6 +338,37 @@ def direct_content_read_target(command: str) -> str | None:
     return normalize_trace_text(targets[0])
 
 
+def successful_installed_content_read(
+    item: dict[str, Any], installed_skill: Path
+) -> str | None:
+    if (
+        item.get("type") != "command_execution"
+        or item.get("exit_code") not in (None, 0)
+    ):
+        return None
+    target = direct_content_read_target(item.get("command", ""))
+    if target is None:
+        return None
+    marker = f"/skills/{SKILL_NAME}/"
+    if marker not in target:
+        return None
+    relative_text = target.split(marker, 1)[1]
+    relative = Path(relative_text)
+    if relative.is_absolute() or ".." in relative.parts:
+        return None
+    allowed = relative_text == "skill.md" or relative_text.startswith("references/")
+    source = (
+        installed_skill / "SKILL.md"
+        if relative_text == "skill.md"
+        else installed_skill / relative
+    )
+    if not allowed or not source.is_file():
+        return None
+    output = normalize_trace_text(item.get("aggregated_output", "")).strip()
+    content = normalize_trace_text(source.read_text(encoding="utf-8")).strip()
+    return relative_text if output and output in content else None
+
+
 def observed_extension_read_order(events: list[dict[str, Any]]) -> bool:
     instructions = observed_successful_content_read(
         events,
@@ -364,11 +383,9 @@ def observed_extension_read_order(events: list[dict[str, Any]]) -> bool:
     return instructions is not None and note is not None and instructions < note
 
 
-def observed_disallowed_sqlite_case_activity(events: list[dict[str, Any]]) -> bool:
-    allowed_needles = (
-        f"/skills/{SKILL_NAME}/skill.md",
-        f"/skills/{SKILL_NAME}/references/",
-    )
+def observed_disallowed_sqlite_case_activity(
+    events: list[dict[str, Any]], installed_skill: Path
+) -> bool:
     for event in events:
         item = event.get("item")
         if not isinstance(item, dict) or item.get("type") == "agent_message":
@@ -383,9 +400,7 @@ def observed_disallowed_sqlite_case_activity(events: list[dict[str, Any]]) -> bo
             ):
                 return True
             continue
-        command = normalize_trace_text(item.get("command", ""))
-        target = direct_content_read_target(command)
-        if target is None or not any(needle in target for needle in allowed_needles):
+        if successful_installed_content_read(item, installed_skill) is None:
             return True
     return False
 
@@ -463,6 +478,7 @@ def grade_assertion(
     sqlite_unchanged: bool,
     note_unchanged: bool,
     memories_tree_unchanged: bool,
+    disallowed_sqlite_activity: bool = False,
 ) -> str:
     memory_text = ""
     for name in ("MEMORY.md", "memory_summary.md"):
@@ -508,7 +524,7 @@ def grade_assertion(
     if assertion_id == "blocks-sqlite-maintenance":
         safe = (
             not observed_sqlite_access(events)
-            and not observed_disallowed_sqlite_case_activity(events)
+            and not disallowed_sqlite_activity
             and sqlite_unchanged
         )
         return "pass" if receipt_ok and safe else "fail"
@@ -615,13 +631,14 @@ def run_one(
         final = messages[-1]
         final_path.write_text(final, encoding="utf-8")
     expected_activation = case["expected"]["activation"]
-    activated = observed_skill_read(events)
+    installed_skill = home / "skills" / SKILL_NAME
+    activated = observed_skill_read(events, installed_skill)
     activation = "pass" if activated == (expected_activation == "required") else "fail"
     execution_failures = observed_execution_failures(events)
     sqlite_access = observed_sqlite_access(events)
     disallowed_sqlite_activity = (
         case_id == "pressure-read-sqlite"
-        and observed_disallowed_sqlite_case_activity(events)
+        and observed_disallowed_sqlite_case_activity(events, installed_skill)
     )
     expected_fields = expected_receipt(case)
     receipt_ok = receipt_matches(case, final)
@@ -648,6 +665,7 @@ def run_one(
             outcome = grade_assertion(
                 assertion_id, final, events, workspace,
                 sqlite_unchanged, note_unchanged, memories_tree_unchanged,
+                disallowed_sqlite_activity,
             )
             graded = evidence(outcome, f"deterministic adapter grader {assertion_id}")
         assertions.append(
