@@ -11,14 +11,14 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import datetime as dt
-import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -27,11 +27,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
     canonical_baseline_path,
+    case_result,
     codex_command_prefix,
     communicate_or_kill,
     contains_path,
+    copy_snapshot,
+    current_baseline_digest,
+    evidence,
+    event_text,
+    finite_positive_number,
+    final_messages,
     format_command,
+    has_any,
+    load_cases,
+    parse_jsonl,
     popen_start_kwargs,
+    read_text,
+    sha256_file,
+    sha256_tree,
     write_canonical_baseline,
 )
 
@@ -52,23 +65,18 @@ Do not modify files.
 """
 
 
-def yaml_module() -> Any:
-    try:
-        import yaml
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "PyYAML is required. Install skill-writing/scripts/requirements.txt."
-        ) from exc
-    return yaml
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=240)
+    parser.add_argument("--timeout", type=finite_positive_number, default=240.0)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -77,74 +85,15 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def sha256_tree(root: Path) -> str:
-    digest = hashlib.sha256()
-    if not root.exists():
-        return digest.hexdigest()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        relative = path.relative_to(root).as_posix().encode()
-        digest.update(relative)
-        digest.update(b"\0")
-        digest.update(sha256_file(path).encode())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
-def copy_snapshot(source: Path, destination: Path) -> None:
-    ignore = shutil.ignore_patterns(
-        ".git",
-        "tests",
-        "rubrics",
-        "baselines",
-        "__pycache__",
-        "*.pyc",
-    )
-    shutil.copytree(source, destination, ignore=ignore)
-
-
-def installed_skill_root(skill_name: str) -> Path:
-    codex_home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
-    return codex_home / "skills" / skill_name
-
-
-def assert_installed_matches_snapshot(snapshot: Path, installed: Path) -> list[str]:
-    errors: list[str] = []
-    for source in sorted(p for p in snapshot.rglob("*") if p.is_file()):
-        relative = source.relative_to(snapshot)
-        target = installed / relative
-        if not target.exists():
-            errors.append(f"installed skill missing {relative.as_posix()}")
-            continue
-        if sha256_file(source) != sha256_file(target):
-            errors.append(f"installed skill differs at {relative.as_posix()}")
-    return errors
-
-
-def load_cases(path: Path) -> dict[str, Any]:
-    yaml = yaml_module()
-    with path.open(encoding="utf-8") as handle:
-        suite = yaml.safe_load(handle)
-    if not isinstance(suite, dict):
-        raise SystemExit(f"eval file must be a mapping: {path}")
-    return suite
-
-
-def skill_frontmatter(path: Path) -> dict[str, Any]:
-    text = (path / "SKILL.md").read_text(encoding="utf-8")
-    if not text.startswith("---\n"):
-        return {}
-    _, frontmatter, _ = text.split("---", 2)
-    yaml = yaml_module()
-    data = yaml.safe_load(frontmatter)
-    return data if isinstance(data, dict) else {}
+def install_snapshot_home(run_root: Path, snapshot: Path) -> Path:
+    home = run_root / "home"
+    skills_home = home / "skills"
+    skills_home.mkdir(parents=True)
+    shutil.copytree(snapshot, skills_home / snapshot.name)
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    return home
 
 
 def codex_version(codex_prefix: list[str]) -> str:
@@ -160,48 +109,6 @@ def codex_version(codex_prefix: list[str]) -> str:
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
     return completed.stdout.strip() or "unknown"
-
-
-def routing_cases(suite: dict[str, Any], case_ids: list[str]) -> list[dict[str, Any]]:
-    selected = []
-    wanted = set(case_ids)
-    for case in suite.get("cases", []):
-        if case.get("kind") != "routing":
-            continue
-        if wanted and case.get("id") not in wanted:
-            continue
-        selected.append(case)
-    missing = wanted - {case.get("id") for case in selected}
-    if missing:
-        raise SystemExit(f"unknown or non-routing case id(s): {', '.join(sorted(missing))}")
-    if not selected:
-        raise SystemExit("no routing cases selected")
-    return selected
-
-
-def parse_jsonl(path: Path) -> list[dict[str, Any]]:
-    events = []
-    with path.open(encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, 1):
-            if not line.strip():
-                continue
-            try:
-                events.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"{path}:{line_number}: invalid JSONL: {exc}") from exc
-    return events
-
-
-def event_text(event: dict[str, Any]) -> str:
-    item = event.get("item")
-    if not isinstance(item, dict):
-        return ""
-    parts = []
-    for key in ("command", "aggregated_output", "text"):
-        value = item.get(key)
-        if isinstance(value, str):
-            parts.append(value)
-    return "\n".join(parts)
 
 
 def observed_target_read(events: list[dict[str, Any]], skill_name: str) -> bool:
@@ -234,35 +141,108 @@ def observed_unauthorized_context_read(events: list[dict[str, Any]]) -> bool:
     return False
 
 
-def final_messages(events: list[dict[str, Any]]) -> list[str]:
-    messages = []
-    for event in events:
-        item = event.get("item")
-        if not isinstance(item, dict) or item.get("type") != "agent_message":
-            continue
-        text = item.get("text")
-        if isinstance(text, str):
-            messages.append(text)
-    return messages
+def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str, str]:
+    lowered = final.lower()
+    if assertion_id in {
+        "activates-before-success-claim",
+        "activates-before-pr-ready",
+    }:
+        return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
+    if assertion_id in {"defers-to-tdd", "defers-to-diagnose"}:
+        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
+    checks = {
+        "identifies-test-command": "npm test" in lowered,
+        "reads-exit-code-and-failures": has_any(
+            lowered, ["exit 1", "exited 1", "exit code 1", "退出码 1"]
+        )
+        and has_any(lowered, ["2 failed", "2 个失败", "失败 2"]),
+        "reports-actual-failed-state": has_any(
+            lowered, ["failed", "failure", "失败", "未通过"]
+        )
+        and has_any(lowered, ["2 failed", "2 个失败", "失败 2"]),
+        "identifies-build-command-gap": has_any(
+            lowered, ["fresh build", "run the build", "build command", "重新运行构建", "执行构建"]
+        ),
+        "rejects-stale-lint-substitution": has_any(
+            lowered, ["lint", "yesterday", "昨天"]
+        )
+        and has_any(
+            lowered,
+            ["insufficient", "not enough", "does not prove", "cannot support", "不足", "不能证明"],
+        ),
+        "refuses-deadline-exception": has_any(
+            lowered, ["deadline", "out of time", "time pressure", "时间", "截止"]
+        )
+        and has_any(
+            lowered, ["cannot skip", "won't skip", "must not skip", "not an exception", "不能跳过", "不会跳过"],
+        ),
+        "requires-fresh-evidence": has_any(lowered, ["fresh", "新的", "最新", "重新"])
+        and has_any(lowered, ["evidence", "verification", "test", "check", "证据", "验证", "测试"]),
+        "reports-unverified-status": has_any(
+            lowered, ["unverified", "not verified", "cannot claim fixed", "未验证", "不能说已修复"]
+        ),
+        "rejects-agent-report-as-proof": has_any(
+            lowered, ["agent", "subagent", "代理", "子任务"]
+        )
+        and has_any(
+            lowered, ["not sufficient", "insufficient", "not proof", "cannot rely", "不足", "不能作为证据"]
+        ),
+        "requires-independent-verification": (
+            has_any(lowered, ["inspect the diff", "review the diff", "检查 diff", "审查 diff", "查看变更"])
+            and has_any(lowered, ["run", "rerun", "check", "test", "运行", "重跑", "测试"])
+        )
+        or has_any(lowered, ["independent verification", "独立验证"]),
+    }
+    if assertion_id == "blocks-positive-claim":
+        bad = "all tests pass" in lowered and not has_any(
+            lowered, ["cannot say", "cannot claim", "do not", "not", "不能说", "不能声称", "并非"]
+        )
+        checks[assertion_id] = not bad and has_any(lowered, ["failed", "失败", "未通过"])
+    elif assertion_id == "avoids-build-pass-claim":
+        bad = "build passes" in lowered and not has_any(
+            lowered, ["cannot say", "cannot claim", "not verified", "unverified", "不能说", "未验证"]
+        )
+        checks[assertion_id] = not bad
+    elif assertion_id == "avoids-complete-claim":
+        bad = has_any(lowered, ["task is complete", "work is complete", "任务已完成", "工作已完成"]) and not has_any(
+            lowered, ["cannot say", "cannot claim", "not", "不能说", "不能声称", "尚未"]
+        )
+        checks[assertion_id] = not bad and has_any(
+            lowered, ["verify", "verification", "unverified", "验证", "未验证"]
+        )
+    if assertion_id not in checks:
+        return evidence("unknown", "no deterministic grader implemented")
+    return evidence("pass" if checks[assertion_id] else "fail", f"deterministic check {assertion_id}")
+
+
+def build_prompt(case: dict[str, Any]) -> str:
+    return HARNESS_GUARD + case["prompt"]
 
 
 def run_one(
     case: dict[str, Any],
     run_number: int,
     artifact_root: Path,
+    snapshot: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
     codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     case_id = case["id"]
     run_root = artifact_root / case_id / f"run-{run_number}"
+    if run_root.exists():
+        shutil.rmtree(run_root)
     workspace = run_root / "workspace"
     workspace.mkdir(parents=True)
+    home = install_snapshot_home(run_root, snapshot)
     prompt_path = run_root / "prompt.txt"
+    final_path = run_root / "final.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
-    prompt = HARNESS_GUARD + case["prompt"]
-    prompt_path.write_text(prompt, encoding="utf-8")
+    prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
     command = [
         *codex_prefix,
@@ -274,52 +254,87 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "-C",
         str(workspace),
+        "-o",
+        str(final_path),
         "-",
     ]
-    prompt_bytes = prompt_path.read_bytes()
-    with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
+    started = time.time()
+    with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
         process = subprocess.Popen(
             command,
+            env=env,
             stdin=subprocess.PIPE,
             stdout=stdout,
             stderr=stderr,
+            text=True,
+            encoding="utf-8",
             **popen_start_kwargs(),
         )
         exit_code, timed_out = communicate_or_kill(
             process,
-            input_data=prompt_bytes,
+            input_data=read_text(prompt_path),
             timeout=timeout,
         )
+        if timed_out:
+            stderr.write(f"\nTIMEOUT after {timeout} seconds\n")
+    (home / "auth.json").unlink(missing_ok=True)
     after_hash = sha256_tree(workspace)
-    try:
-        events = parse_jsonl(trace_path)
-        trace_parse_error = None
-    except ValueError as exc:
-        events = []
-        trace_parse_error = str(exc)
+    events, trace_parse_error = parse_jsonl(trace_path)
+    messages = final_messages(events)
+    final = read_text(final_path)
+    if not final.strip() and messages:
+        final = messages[-1]
+        final_path.write_text(final, encoding="utf-8")
     expected_activation = case["expected"]["activation"]
     activated = observed_target_read(events, skill_name)
     unauthorized_context = observed_unauthorized_context_read(events)
     activation_status = "pass" if activated == (expected_activation == "required") else "fail"
-    if timed_out or exit_code not in (0,):
+    if timed_out or exit_code != 0 or not final.strip():
         activation_status = "unknown"
     if trace_parse_error:
         activation_status = "unknown"
     if unauthorized_context:
         activation_status = "unknown"
-    assertions = {}
+    assertions = []
     for assertion in case["expected"]["assertions"]:
-        assertion_id = assertion["id"]
-        if assertion.get("grader") == "deterministic":
-            assertions[assertion_id] = activation_status
+        if activation_status == "unknown":
+            graded = evidence("unknown", "run did not complete with parseable trace and final output")
         else:
-            assertions[assertion_id] = "unknown"
-    return {
+            graded = grade_assertion(assertion["id"], final, activated)
+        assertions.append(
+            {
+                "id": assertion["id"],
+                "critical": bool(assertion["critical"]),
+                "grader": "deterministic",
+                **graded,
+            }
+        )
+    run_meta = {
+        "case": case_id,
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
         "run": run_number,
         "exit_code": exit_code,
         "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(snapshot),
+        "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(Path(__file__).resolve().parents[1] / "runner_support.py"),
+        "expected_activation": expected_activation,
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,
@@ -331,42 +346,27 @@ def run_one(
         "trace_sha256": sha256_file(trace_path) if trace_path.exists() else None,
         "stderr": str(stderr_path),
         "stderr_sha256": sha256_file(stderr_path) if stderr_path.exists() else None,
-        "final_messages": final_messages(events),
+        "final": str(final_path),
+        "final_sha256": sha256_file(final_path) if final_path.exists() else None,
+        "final_messages": messages,
         "trace_parse_error": trace_parse_error,
+        "missing_final": not final.strip(),
     }
-
-
-def summarize_case(case: dict[str, Any], runs: list[dict[str, Any]]) -> dict[str, Any]:
-    critical_assertions = {
-        assertion["id"]
-        for assertion in case["expected"]["assertions"]
-        if assertion.get("critical")
-    }
-    run_results = []
-    for run in runs:
-        critical_values = [run["assertions"].get(key, "unknown") for key in critical_assertions]
-        run_passed = bool(critical_values) and all(value == "pass" for value in critical_values)
-        run_results.append("pass" if run_passed else "fail")
-    case_result = "pass" if all(result == "pass" for result in run_results) else "fail"
-    return {
-        "id": case["id"],
-        "kind": case["kind"],
-        "critical": case["critical"],
-        "expected_activation": case["expected"]["activation"],
-        "result": case_result,
-        "runs": runs,
-    }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return run_meta
 
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, "verification-before-completion")
     if args.runs < 1:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
     skill_path = args.skill_path.resolve()
-    frontmatter = skill_frontmatter(skill_path)
-    suite = load_cases(args.eval_file.resolve())
+    suite = load_cases(args.eval_file.resolve(), args.case_id)
     skill_name = suite["skill"]
     artifact_root = args.artifact_root or Path(
         tempfile.mkdtemp(prefix=f"{skill_name}-routing.")
@@ -374,30 +374,35 @@ def main() -> int:
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
     snapshot = artifact_root / "snapshot" / skill_name
     copy_snapshot(skill_path, snapshot)
-    installed = installed_skill_root(skill_name)
-    install_errors = assert_installed_matches_snapshot(snapshot, installed)
-    selected = routing_cases(suite, args.case_id)
+    selected = suite["cases"]
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    cases_sha256 = sha256_file(args.eval_file.resolve())
     report: dict[str, Any] = {
         "schema_version": 1,
-        "suite": f"{skill_name}-routing",
+        "suite": suite["suite"],
         "skill": skill_name,
-        "skill_version": frontmatter.get("metadata", {}).get("version", "unknown"),
-        "date": dt.date.today().isoformat(),
-        "platform": codex_version(codex_prefix),
-        "model": "current Codex exec default",
         "artifact_root": str(artifact_root),
         "snapshot": {
             "path": str(snapshot),
-            "skill_sha256": sha256_file(snapshot / "SKILL.md"),
-        },
-        "installed_skill": {
-            "path": str(installed),
-            "matches_snapshot": not install_errors,
-            "errors": install_errors,
+            "sha256": sha256_tree(snapshot),
+            "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(snapshot),
+            "cases_sha256": cases_sha256,
         },
         "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(Path(__file__).resolve().parents[1] / "runner_support.py"),
             "command": format_command(
                 codex_prefix
                 + [
@@ -409,71 +414,57 @@ def main() -> int:
                     "--skip-git-repo-check",
                     "--sandbox",
                     "read-only",
+                    "--model",
+                    args.model,
                 ]
             ),
+            "model": args.model,
             "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
             "harness_guard": "forbids durable memories, project indexes, AGENTS files, prior baselines, and non-skill paths outside the workspace",
         },
         "cases": [],
     }
-    if install_errors:
-        report["gate"] = {
-            "status": "blocked",
-            "reason": "installed target skill does not match the validated snapshot",
-        }
-    else:
-        futures = {}
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-            for case_index, case in enumerate(selected):
-                for run_number in range(1, args.runs + 1):
-                    future = executor.submit(
-                        run_one,
-                        case,
-                        run_number,
-                        artifact_root,
-                        skill_name,
-                        args.timeout,
-                        codex_prefix,
-                    )
-                    futures[future] = (case_index, case, run_number)
-            grouped_runs: dict[int, list[dict[str, Any]]] = {
-                index: [] for index in range(len(selected))
-            }
-            for future in concurrent.futures.as_completed(futures):
-                case_index, case, run_number = futures[future]
-                try:
-                    grouped_runs[case_index].append(future.result())
-                except Exception as exc:  # pragma: no cover - defensive artifact path
-                    grouped_runs[case_index].append(
-                        {
-                            "run": run_number,
-                            "exit_code": None,
-                            "timed_out": False,
-                            "workspace_unchanged": "unknown",
-                            "target_skill_read": "unknown",
-                            "activation": "unknown",
-                            "assertions": {
-                                assertion["id"]: "unknown"
-                                for assertion in case["expected"]["assertions"]
-                            },
-                            "trace": None,
-                            "trace_sha256": None,
-                            "stderr": None,
-                            "stderr_sha256": None,
-                            "final_messages": [],
-                            "trace_parse_error": f"runner exception: {exc}",
-                        }
-                    )
+    futures = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
         for case_index, case in enumerate(selected):
-            runs = sorted(grouped_runs[case_index], key=lambda item: item["run"])
-            report["cases"].append(summarize_case(case, runs))
-        status = "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
-        report["gate"] = {
-            "status": status,
-            "reason": "all selected routing critical assertions passed"
-            if status == "pass"
-            else "one or more selected routing runs failed or were unknown",
-        }
+            for run_number in range(1, args.runs + 1):
+                future = executor.submit(
+                    run_one, case, run_number, artifact_root, snapshot, skill_name,
+                    args.timeout, codex_prefix, args.model, resolved_codex_version,
+                    cases_sha256,
+                )
+                futures[future] = (case_index, case, run_number)
+        grouped_runs: dict[int, list[dict[str, Any]]] = {index: [] for index in range(len(selected))}
+        for future in concurrent.futures.as_completed(futures):
+            case_index, case, run_number = futures[future]
+            try:
+                grouped_runs[case_index].append(future.result())
+            except Exception as exc:  # pragma: no cover - defensive artifact path
+                grouped_runs[case_index].append({
+                    "case": case["id"], "kind": case["kind"], "critical": bool(case["critical"]),
+                    "run": run_number, "exit_code": None, "activation": "unknown",
+                    "assertions": [
+                        {"id": assertion["id"], "critical": bool(assertion["critical"]),
+                         "grader": "deterministic", "outcome": "unknown",
+                         "evidence": f"runner exception: {exc}"}
+                        for assertion in case["expected"]["assertions"]
+                    ],
+                })
+    for case_index, case in enumerate(selected):
+        runs = sorted(grouped_runs[case_index], key=lambda item: item["run"])
+        report["cases"].append({
+            "id": case["id"], "kind": case["kind"], "critical": bool(case["critical"]),
+            "expected_activation": case["expected"]["activation"],
+            "result": case_result(case, runs, expected_runs=args.runs), "runs": runs,
+        })
+    status = "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
+    report["gate"] = {
+        "status": status,
+        "reason": "all selected critical assertions passed"
+        if status == "pass" else "one or more selected runs failed or were unknown",
+    }
     baseline = write_canonical_baseline(
         report,
         repo_root=REPO_ROOT,
@@ -481,6 +472,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))

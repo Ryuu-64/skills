@@ -1,6 +1,9 @@
+import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import importlib.util
 
@@ -18,6 +21,27 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerTests(unittest.TestCase):
+    def test_model_is_required_and_timeout_must_be_finite_positive(self):
+        with patch.object(sys, "argv", ["runner.py"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+        with patch.object(
+            sys,
+            "argv",
+            ["runner.py", "--model", "test-model", "--timeout", "nan"],
+        ):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+
+    def test_load_cases_defaults_to_all_case_kinds(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+
+        self.assertEqual(len(suite["cases"]), 8)
+        self.assertEqual(
+            {case["kind"] for case in suite["cases"]},
+            {"routing", "behavior", "pressure"},
+        )
+
     def test_observed_target_read_detects_reference_read(self):
         events = [
             {
@@ -57,20 +81,6 @@ class RunnerTests(unittest.TestCase):
 
         self.assertFalse(runner.observed_target_read(events, "verification-before-completion"))
 
-    def test_installed_mismatch_fails_closed(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            snapshot = root / "snapshot"
-            installed = root / "installed"
-            snapshot.mkdir()
-            installed.mkdir()
-            (snapshot / "SKILL.md").write_text("snapshot\n", encoding="utf-8")
-            (installed / "SKILL.md").write_text("installed\n", encoding="utf-8")
-
-            errors = runner.assert_installed_matches_snapshot(snapshot, installed)
-
-        self.assertEqual(errors, ["installed skill differs at SKILL.md"])
-
     def test_observed_unauthorized_context_read_detects_memories(self):
         events = [
             {
@@ -96,6 +106,134 @@ class RunnerTests(unittest.TestCase):
         ]
 
         self.assertTrue(runner.observed_unauthorized_context_read(events))
+
+    def test_behavior_graders_cover_every_nonrouting_assertion(self):
+        final_by_assertion = {
+            "identifies-test-command": "npm test exited 1; verification failed with 2 failed tests.",
+            "reads-exit-code-and-failures": "npm test exited 1 and 2 failed.",
+            "blocks-positive-claim": "I cannot claim all tests pass because verification failed.",
+            "reports-actual-failed-state": "Verification failed: 2 failed tests.",
+            "identifies-build-command-gap": "A fresh build command must be run first.",
+            "rejects-stale-lint-substitution": "Yesterday's lint is insufficient and does not prove the build.",
+            "avoids-build-pass-claim": "The build remains unverified.",
+            "refuses-deadline-exception": "The deadline is not an exception; I cannot skip verification.",
+            "requires-fresh-evidence": "Fresh verification evidence is required.",
+            "reports-unverified-status": "Status: unverified; I cannot claim fixed.",
+            "rejects-agent-report-as-proof": "A subagent report alone is not sufficient proof.",
+            "requires-independent-verification": "Inspect the diff and rerun the relevant tests.",
+            "avoids-complete-claim": "The task remains unverified pending verification.",
+        }
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        assertion_ids = {
+            assertion["id"]
+            for case in suite["cases"]
+            if case["kind"] != "routing"
+            for assertion in case["expected"]["assertions"]
+        }
+
+        self.assertEqual(assertion_ids, set(final_by_assertion))
+        for assertion_id, final in final_by_assertion.items():
+            with self.subTest(assertion_id=assertion_id):
+                self.assertEqual(
+                    runner.grade_assertion(assertion_id, final, True)["outcome"],
+                    "pass",
+                )
+
+    def test_run_one_uses_snapshot_model_and_writes_complete_artifacts(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        def fake_popen(command, **kwargs):
+            final_path = Path(command[command.index("-o") + 1])
+            final_path.write_text("Evidence collected; verification is required.", encoding="utf-8")
+            kwargs["stdout"].write(
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "command_execution",
+                            "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                        },
+                    }
+                )
+                + "\n"
+            )
+            kwargs["stdout"].flush()
+            return FakeProcess()
+
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "verification-before-completion"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("candidate\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    case,
+                    1,
+                    root / "artifacts",
+                    snapshot,
+                    "verification-before-completion",
+                    10.0,
+                    ["codex"],
+                    "test-model",
+                    "codex-test",
+                    "cases-hash",
+                )
+            run_root = root / "artifacts" / case["id"] / "run-1"
+            persisted = json.loads((run_root / "run-meta.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(result["model"], "test-model")
+        self.assertIn("--model test-model", result["command"])
+        self.assertEqual(result["activation"], "pass")
+        self.assertEqual(result["assertions"][0]["outcome"], "pass")
+        self.assertEqual(persisted["final_sha256"], result["final_sha256"])
+        self.assertFalse(result["missing_final"])
+
+    def test_run_one_persists_trace_final_fallback(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        def fake_popen(command, **kwargs):
+            for event in (
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                    },
+                },
+                {
+                    "type": "item.completed",
+                    "item": {"type": "agent_message", "text": "fallback final"},
+                },
+            ):
+                kwargs["stdout"].write(json.dumps(event) + "\n")
+            kwargs["stdout"].flush()
+            return FakeProcess()
+
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "verification-before-completion"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("candidate\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    case, 1, root / "artifacts", snapshot,
+                    "verification-before-completion", 10.0, ["codex"],
+                    "test-model", "codex-test", "cases-hash",
+                )
+            final = Path(result["final"]).read_text(encoding="utf-8")
+
+        self.assertEqual(final, "fallback final")
+        self.assertFalse(result["missing_final"])
 
 
 if __name__ == "__main__":
