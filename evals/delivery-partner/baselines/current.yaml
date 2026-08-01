@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-07-31T09:58:00.021954Z'
+generated_at: '2026-07-31T16:45:30.294045Z'
 skill:
   name: delivery-partner
   version: 2.0.0-dev
 current:
-  skill_sha256: 26b31e834e93deac52c4e4036282a1f51cae23a3c33289fb1505bc332feddcc3
-  package_sha256: c42c0b39e5c7c8538afc083d4c93be974df79689b93d93200e710efcf78f8aad
-  cases_sha256: b5b8b12af359c177f0a3b6c6411079bd5476bc440ba7f9711c1dd11027ad4ec8
-  case_count: 21
+  skill_sha256: 0f46bb0138fc8373a59b432145236ad68d38c8925e9e5c3c4b12e666168b8d0b
+  package_sha256: 9420d834522457ba7e86d7cc27bb72c79bf45fca822572a4be4b2b5d7ba11fc8
+  cases_sha256: abc6b1ba4b84a514f08df2167956814bdbf622332eba1232a401c531432b1d3a
+  case_count: 25
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -294,6 +294,66 @@ results:
       unknown: 0
     assertions:
     - id: invalidates-stale-reviews
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-preserves-accepted-contributor
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-derived-integration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-needs-fresh-review
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-review-reuse-after-reintegration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-rebuilds-high-risk-change
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-high-risk-reintegration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-blocks-scope-drift
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-reintegration-after-scope-drift
       critical: true
       pass: 0
       fail: 0

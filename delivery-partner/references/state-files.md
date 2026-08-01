@@ -47,9 +47,14 @@ search for a state root or combine several goals in one root.
 - Coordinator: <identity>
 - Writer policy: forbidden | explicit-transfer-only | direct-eligible
 - Required reviews: <positive integer>
+- Reintegration policy: rebuild-required | evidence-gated
 - Work root: <exact path or none>
 - Stop condition: <bounded condition>
 ```
+
+`Reintegration policy` is required in new goal records. A legacy record that
+omits it is interpreted as `rebuild-required`; do not infer
+`evidence-gated` from a clean merge or a prior approval.
 
 When `Accepted scope` is `embedded`, add a `## Accepted Scope` section with
 the complete accepted contract. Otherwise the locator must be immutable and
@@ -110,6 +115,10 @@ Create `work/W-NNN.md` before contacting its Writer:
 - Requested model: <profile and optional host config>
 - Effective model: pending | unknown | <verified host config>
 - Candidate: pending | git:<full-oid> | sha256:<digest>
+- Candidate lineage: pending | direct | derived-reintegration:<W-NNN @ candidate>
+- Original base: pending | none | <immutable candidate/base identity>
+- Target base: none | <immutable target-base identity>
+- Reintegration evidence: none | <immutable evidence references>
 - Evidence: <references or none>
 - Final integration: yes | no
 - Next action: <one action>
@@ -134,6 +143,15 @@ When `GOAL.md` names a work root, every non-final work record must name one
 exact top-level `*.task.md` file from that root and its SHA-256 digest.
 `Source task: none` is invalid for those records; `Source task: derived` is
 valid only for final integration.
+
+A normal Writer candidate uses `Candidate lineage: direct` and records the
+immutable base it was produced from (or `none` when no such base exists); its
+target base and reintegration evidence are `none`. A derived final integration item uses
+`Candidate lineage: derived-reintegration:<accepted contributor>` and records
+the contributor's original base, exact target base, and immutable
+reintegration evidence before dispatch. It names all contributing accepted
+work items and candidates in `Dependencies`. The original contributor record
+and reviews are not edited.
 
 `GOAL.md`, accepted research, and accepted work records are immutable. If one
 must change, stop and create a new bounded goal.

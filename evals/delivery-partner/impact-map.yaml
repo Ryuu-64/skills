@@ -5,6 +5,7 @@ suites:
       - accepts-product-handoff
       - current-conversation-writer
       - candidate-change-invalidates-reviews
+      - reintegration-preserves-accepted-contributor
     components:
       routing:
         - accepts-product-handoff
@@ -34,6 +35,11 @@ suites:
         - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
         - rejects-partial-final-integration
+      reintegration:
+        - reintegration-preserves-accepted-contributor
+        - reintegration-needs-fresh-review
+        - reintegration-rebuilds-high-risk-change
+        - reintegration-blocks-scope-drift
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full
@@ -47,6 +53,7 @@ path_rules:
         - parallelism
         - models
         - review
+        - reintegration
   - pattern: delivery-partner/references/state-files.md
     gate: full
   - pattern: delivery-partner/references/work-roots.md
@@ -65,6 +72,11 @@ path_rules:
         - research
         - models
         - review
+        - reintegration
+  - pattern: delivery-partner/evals/smoke.yaml
+    suites:
+      main:
+        - reintegration
   - pattern: evals/delivery-partner/cases.yaml
     gate: full
   - pattern: evals/delivery-partner/impact-map.yaml

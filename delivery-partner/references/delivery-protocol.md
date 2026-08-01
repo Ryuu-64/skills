@@ -68,6 +68,52 @@ work item. After a final item exists, do not add more work to that goal; stop
 and reframe instead. This keeps the final candidate from becoming stale
 without rebuilding a general continuation engine.
 
+## Target-Base Advance and Reintegration
+
+An accepted contributor candidate is immutable even when the intended target
+base advances. Its existing reviews remain evidence about that contributor,
+but never approve a candidate derived from a new target base. Do not amend,
+rebase, manually resolve conflicts in, or reassign the accepted contributor
+to make it current.
+
+The goal's reintegration policy decides the only permitted response:
+
+- `rebuild-required` is the default, including every legacy goal that omits
+  the policy. Stop and create a new bounded goal for a fresh Writer candidate.
+- `evidence-gated` may create one derived final integration item, including
+  for one accepted contributor, only when all of the evidence below is
+  recorded before its Writer is contacted.
+
+The derived integration item has one explicitly assigned integration Writer.
+It depends on the accepted contributor candidate and the exact new target
+base. It may mechanically transplant the already accepted content, but may
+not change that content, resolve a conflict by hand, broaden allowed paths, or
+change the accepted task digest or scope. A conflict, content difference,
+missing proof, or scope drift requires `rebuild-required`; it is not a reason
+to send the original Writer back through the old item.
+
+Before dispatching that integration Writer, record immutable reintegration
+evidence that identifies:
+
+1. the accepted contributor candidate and its original base;
+2. the exact new target base;
+3. the contributor's allowed paths and a risk assessment;
+4. proof that the transplant is conflict-free and preserves the accepted
+   contributor content; and
+5. verification required for the resulting final candidate.
+
+`evidence-gated` never applies to database schema or migration changes,
+authentication or authorization, concurrency or consistency logic,
+financial/ledger/payment behavior, shared runtime configuration, unknown
+dependencies, or any category the goal marks high-risk. These changes require
+a new bounded goal and a full rebuild even if a mechanical transplant appears
+clean.
+
+The derived candidate is a new final candidate. Verify it and obtain the
+goal's full independent review requirement against that exact identity. The
+old contributor reviews may be cited as provenance only; no old approval can
+be copied, relabeled, or counted for the derived candidate.
+
 ## Dispatch Boundary
 
 Persist a research or work assignment before contacting its Researcher or
