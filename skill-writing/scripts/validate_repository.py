@@ -40,6 +40,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "docs-audit",
     "goal-framer",
     "product-partner",
+    "skill-lifecycle-sync",
     "skill-writing",
 )
 COMMANDS = {"fast", "status", "behavior", "promote"}

@@ -133,6 +133,17 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["caveman"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_skill_lifecycle_sync_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "skill-lifecycle-sync", runner="pass\n")
+
+            inventory = behavior_inventory(root, ["skill-lifecycle-sync"])
+
+        self.assertEqual(inventory["present"], ["skill-lifecycle-sync"])
+        self.assertEqual(inventory["contracted"], ["skill-lifecycle-sync"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
