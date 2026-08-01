@@ -121,7 +121,7 @@ class ArticleWritingRunnerTests(unittest.TestCase):
 
     def test_main_wires_current_digest_and_canonical_writer(self):
         def fake_run(_prefix, _snapshot, _artifact, case, run_number, _timeout, _model):
-            return {"case": case["id"], "run": run_number, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mocked"} for row in case["expected"]["assertions"]}}
+            return {"case": case["id"], "run": run_number, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mocked"} for row in case["expected"]["assertions"]]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); artifact = root / "artifacts"; baseline = root / "attempt.yaml"
             argv = ["runner.py", "--model", "m", "--runs", "1", "--jobs", "1", "--case-id", "routes-public-technical-blog", "--artifact-root", str(artifact), "--baseline-out", str(baseline), "--json"]
