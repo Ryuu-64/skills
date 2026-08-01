@@ -45,14 +45,17 @@ def discover_skills(repo_root: Path) -> list[str]:
 
 
 def discover_test_files(repo_root: Path) -> list[Path]:
-    roots = (repo_root / "tests", repo_root / "evals")
-    return sorted(
-        path
-        for root in roots
-        if root.is_dir()
-        for path in root.rglob("test_*.py")
-        if path.is_file()
-    )
+    found = []
+    tests_root = repo_root / "tests"
+    if tests_root.is_dir():
+        found.extend(path for path in tests_root.rglob("test_*.py") if path.is_file())
+
+    evals_root = repo_root / "evals"
+    if evals_root.is_dir():
+        for skill_root in evals_root.iterdir():
+            if skill_root.is_dir():
+                found.extend(path for path in skill_root.glob("test_*.py") if path.is_file())
+    return sorted(found)
 
 
 def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list[str]]:

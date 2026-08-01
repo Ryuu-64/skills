@@ -80,6 +80,11 @@ class RepositoryValidatorTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("pass\n", encoding="utf-8")
             (root / "tests" / "not_a_test.py").write_text("pass\n", encoding="utf-8")
+            artifact_test = (
+                root / "evals" / "demo" / "artifacts" / "test_third_party.py"
+            )
+            artifact_test.parent.mkdir(parents=True)
+            artifact_test.write_text("raise RuntimeError('must not run')\n", encoding="utf-8")
 
             found = [path.relative_to(root).as_posix() for path in discover_test_files(root)]
 

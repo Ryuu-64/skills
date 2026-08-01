@@ -15,7 +15,7 @@
 1. 每个根 skill 都必须有 `evals/<skill>/cases.yaml` 和 `evals/<skill>/baselines/current.yaml`。
 2. 每个 skill 都经过 `validate_skill.py` 的 frontmatter、policy、文件完整性和案例 schema 检查。
 3. 所有 current baseline 都经过 `validate_baselines.py` 的 schema、哈希和 gate 不变量检查。
-4. `tests/` 与兼容期内 `evals/` 下的每个 `test_*.py` 都用当前 Python 解释器独立执行。
+4. `tests/` 下的每个 `test_*.py`，以及兼容期内直接位于 `evals/<skill>/test_*.py` 的确定性测试，都用当前 Python 解释器独立执行。`evals/<skill>/artifacts/` 中的历史快照和第三方测试永不进入发现范围。
 
 默认 gate 不调用模型、不运行 prompt、不产生行为验收。它通过只表示确定性层通过；不能写成 skill 已完成 full behavior validation。
 
