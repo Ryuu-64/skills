@@ -23,7 +23,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 <python> skill-writing/scripts/validate_repository.py --repo-root .
 ```
 
-`<python>` 表示当前环境已经选定的 Python 3 解释器。默认只运行不调用模型的确定性 gate；行为测试必须显式指定 `--behavior <skill-name> --allow-llm`。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+`<python>` 表示当前环境已经选定的 Python 3 解释器。这个入口只运行不调用模型的确定性 gate，并固定报告 `full_validation=false`；行为测试继续由各 skill 的专用 runner 显式运行。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
 
 ## 许可与来源
 

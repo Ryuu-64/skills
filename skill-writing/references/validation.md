@@ -25,7 +25,7 @@ Script/schema、Portability 与行为层级并行。例如跨平台文件同步�
 <python> <skill-writing>/scripts/validate_repository.py --repo-root <repository>
 ```
 
-它统一 coverage、逐 skill lint、current baseline 和 Python 单测，并把 behavior runner 的 standard / legacy / missing 状态单独列出。`fast: pass` 不能替代 routing、behavior 或 pressure evidence。
+它统一 coverage、逐 skill lint、current baseline 和 Python 单测，只盘点 behavior runner 是否存在，不执行任何 behavior/LLM run，并固定报告 `full_validation=false`。`fast: pass` 不能替代 routing、behavior 或 pressure evidence。
 
 ```bash
 python3 <skill-writing>/scripts/validate_skill.py <target-skill> \

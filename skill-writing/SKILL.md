@@ -70,7 +70,7 @@ python3 -m pip install -r <skill-writing>/scripts/requirements.txt
   --repo-root <repository>
 ```
 
-[Repository validator](scripts/validate_repository.py) 是仓库统一入口；它检查 coverage、逐 skill 静态契约、current baseline，并执行 `tests/` 与兼容期 `evals/` 中的 Python 单测。行为运行必须显式指定 `--behavior <skill-name> --allow-llm`，不能混入默认 gate。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
+[Repository validator](scripts/validate_repository.py) 是仓库统一入口；它检查 coverage、逐 skill 静态契约、current baseline，并执行 `tests/` 与兼容期 `evals/` 中的 Python 单测。它不执行 behavior/LLM runner，并固定报告 `full_validation=false`。行为运行仍按目标 skill 的专用 runner 和 Validation reference 单独执行。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
 
 验证任意 skill：
 

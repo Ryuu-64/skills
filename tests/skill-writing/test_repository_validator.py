@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import argparse
 import sys
 import tempfile
 import unittest
@@ -12,7 +11,6 @@ SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from validate_repository import (  # noqa: E402
-    behavior_command,
     behavior_inventory,
     discover_skills,
     discover_test_files,
@@ -31,19 +29,6 @@ def write_skill(root: Path, name: str, *, runner: str | None = None) -> None:
     (eval_root / "baselines" / "current.yaml").write_text("baseline: true\n", encoding="utf-8")
     if runner is not None:
         (eval_root / "runner.py").write_text(runner, encoding="utf-8")
-
-
-def behavior_args(**overrides: object) -> argparse.Namespace:
-    values = {
-        "allow_llm": True,
-        "runs": 3,
-        "jobs": 2,
-        "timeout": 300,
-        "case_id": [],
-        "model": None,
-    }
-    values.update(overrides)
-    return argparse.Namespace(**values)
 
 
 class RepositoryValidatorTests(unittest.TestCase):
@@ -72,39 +57,16 @@ class RepositoryValidatorTests(unittest.TestCase):
             {"coverage.cases_missing", "coverage.baseline_missing"},
         )
 
-    def test_behavior_inventory_separates_standard_legacy_and_missing(self) -> None:
-        standard = "\n".join(
-            f"parser.add_argument({flag!r})"
-            for flag in (
-                "--skill-path",
-                "--eval-file",
-                "--runs",
-                "--timeout",
-                "--artifact-root",
-                "--baseline-out",
-                "--json",
-            )
-        )
+    def test_behavior_inventory_only_reports_presence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            write_skill(root, "standard", runner=standard)
-            write_skill(root, "legacy", runner="parser.add_argument('--runs')\n")
+            write_skill(root, "present", runner="raise SystemExit('do not run')\n")
             write_skill(root, "missing")
 
-            inventory = behavior_inventory(root, ["legacy", "missing", "standard"])
+            inventory = behavior_inventory(root, ["missing", "present"])
 
-        self.assertEqual(inventory["standard"], ["standard"])
-        self.assertEqual(inventory["legacy"], ["legacy"])
+        self.assertEqual(inventory["present"], ["present"])
         self.assertEqual(inventory["missing"], ["missing"])
-
-    def test_behavior_command_requires_explicit_llm_acknowledgement(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(ValueError, "--allow-llm"):
-                behavior_command(
-                    Path(tmp),
-                    "demo",
-                    behavior_args(allow_llm=False),
-                )
 
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -124,11 +86,23 @@ class RepositoryValidatorTests(unittest.TestCase):
             result = run_process(
                 [sys.executable, "-c", "import sys; print('broken'); sys.exit(7)"],
                 Path(tmp),
+                timeout=5,
             )
 
         self.assertEqual(result["status"], "fail")
         self.assertEqual(result["exit_code"], 7)
         self.assertIn("broken", result["stdout"])
+
+    def test_subprocess_timeout_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_process(
+                [sys.executable, "-c", "import time; time.sleep(10)"],
+                Path(tmp),
+                timeout=0.01,
+            )
+
+        self.assertEqual(result["status"], "timeout")
+        self.assertIsNone(result["exit_code"])
 
 
 if __name__ == "__main__":

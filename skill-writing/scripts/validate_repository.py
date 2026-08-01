@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Run the repository's deterministic gate or one explicit behavior runner."""
+"""Run the repository's cross-platform deterministic validation gate."""
 
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import subprocess
 import sys
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -17,37 +14,27 @@ import validate_baselines
 import validate_skill
 
 
-BEHAVIOR_REQUIRED_FLAGS = {
-    "--skill-path",
-    "--eval-file",
-    "--runs",
-    "--timeout",
-    "--artifact-root",
-    "--baseline-out",
-    "--json",
-}
-
-
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
-        "--behavior",
-        metavar="SKILL",
-        help="run one explicit model-backed behavior adapter instead of the fast gate",
+        "--unit-timeout",
+        type=positive_number,
+        default=300.0,
+        help="hard timeout in seconds for each deterministic test file",
     )
-    parser.add_argument(
-        "--allow-llm",
-        action="store_true",
-        help="required acknowledgement for a model-backed behavior run",
-    )
-    parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--case-id", action="append", default=[])
-    parser.add_argument("--model")
     return parser.parse_args(argv)
+
+
+def positive_number(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a number") from exc
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return number
 
 
 def discover_skills(repo_root: Path) -> list[str]:
@@ -67,35 +54,14 @@ def discover_test_files(repo_root: Path) -> list[Path]:
     )
 
 
-def runner_flags(path: Path) -> set[str]:
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-        tree = ast.parse(text, filename=str(path))
-    except (OSError, SyntaxError):
-        return set()
-    found = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-            continue
-        if node.func.attr != "add_argument":
-            continue
-        for argument in node.args:
-            if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
-                if argument.value.startswith("--"):
-                    found.add(argument.value)
-    return found
-
-
 def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list[str]]:
-    inventory = {"standard": [], "legacy": [], "missing": []}
+    inventory = {"present": [], "missing": []}
     for skill in skills:
         runner = repo_root / "evals" / skill / "runner.py"
-        if not runner.is_file():
-            inventory["missing"].append(skill)
-        elif BEHAVIOR_REQUIRED_FLAGS.issubset(runner_flags(runner)):
-            inventory["standard"].append(skill)
+        if runner.is_file():
+            inventory["present"].append(skill)
         else:
-            inventory["legacy"].append(skill)
+            inventory["missing"].append(skill)
     return inventory
 
 
@@ -192,11 +158,21 @@ def baseline_check(repo_root: Path, skills: Sequence[str]) -> dict[str, Any]:
     }
 
 
-def output_tail(value: str, limit: int = 8000) -> str:
-    return value if len(value) <= limit else value[-limit:]
+def output_tail(value: str | bytes, limit: int = 8000) -> str:
+    text = (
+        value.decode("utf-8", errors="replace")
+        if isinstance(value, bytes)
+        else value
+    )
+    return text if len(text) <= limit else text[-limit:]
 
 
-def run_process(command: Sequence[str], cwd: Path) -> dict[str, Any]:
+def run_process(
+    command: Sequence[str],
+    cwd: Path,
+    *,
+    timeout: float,
+) -> dict[str, Any]:
     try:
         result = subprocess.run(
             list(command),
@@ -204,7 +180,16 @@ def run_process(command: Sequence[str], cwd: Path) -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
+            timeout=timeout,
         )
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "status": "timeout",
+            "command": list(command),
+            "exit_code": None,
+            "stdout": output_tail(exc.stdout or ""),
+            "stderr": output_tail(exc.stderr or ""),
+        }
     except OSError as exc:
         return {
             "status": "tool_error",
@@ -222,10 +207,14 @@ def run_process(command: Sequence[str], cwd: Path) -> dict[str, Any]:
     }
 
 
-def unit_checks(repo_root: Path) -> list[dict[str, Any]]:
+def unit_checks(repo_root: Path, *, timeout: float) -> list[dict[str, Any]]:
     checks = []
     for path in discover_test_files(repo_root):
-        process = run_process([sys.executable, str(path)], repo_root)
+        process = run_process(
+            [sys.executable, str(path)],
+            repo_root,
+            timeout=timeout,
+        )
         checks.append(
             {
                 "id": f"unit:{path.relative_to(repo_root).as_posix()}",
@@ -235,8 +224,14 @@ def unit_checks(repo_root: Path) -> list[dict[str, Any]]:
                 if process["status"] == "pass"
                 else [
                     {
-                        "code": "unit.failed",
-                        "message": process["stderr"] or process["stdout"],
+                        "code": "unit.timeout"
+                        if process["status"] == "timeout"
+                        else "unit.failed",
+                        "message": (
+                            f"test file exceeded {timeout:g} seconds"
+                            if process["status"] == "timeout"
+                            else process["stderr"] or process["stdout"]
+                        ),
                     }
                 ],
                 "warnings": [],
@@ -245,13 +240,13 @@ def unit_checks(repo_root: Path) -> list[dict[str, Any]]:
     return checks
 
 
-def fast_report(repo_root: Path) -> dict[str, Any]:
+def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     skills = discover_skills(repo_root)
     inventory = behavior_inventory(repo_root, skills)
     checks = [structure_check(repo_root, skills)]
     checks.extend(skill_checks(repo_root, skills))
     checks.append(baseline_check(repo_root, skills))
-    checks.extend(unit_checks(repo_root))
+    checks.extend(unit_checks(repo_root, timeout=unit_timeout))
     failures = [check for check in checks if check["status"] != "pass"]
     warning_count = sum(len(check.get("warnings", [])) for check in checks)
     return {
@@ -264,113 +259,20 @@ def fast_report(repo_root: Path) -> dict[str, Any]:
             "checks": len(checks),
             "failures": len(failures),
             "warnings": warning_count,
-            "behavior_standard": len(inventory["standard"]),
-            "behavior_legacy": len(inventory["legacy"]),
+            "behavior_runner_present": len(inventory["present"]),
             "behavior_missing": len(inventory["missing"]),
         },
         "checks": checks,
         "behavior": {
-            "status": "available"
-            if not inventory["legacy"] and not inventory["missing"]
-            else "partial",
+            "status": "not_run",
             **inventory,
-            "note": "Behavior/LLM runs are not part of the fast gate.",
+            "note": "Behavior/LLM runners are inventoried only and never executed here.",
         },
+        "validation_scope": "deterministic",
+        "full_validation": False,
         "next_action": "fix failed deterministic checks"
         if failures
         else "run only the risk-required behavior cases explicitly",
-    }
-
-
-def behavior_command(
-    repo_root: Path,
-    skill: str,
-    args: argparse.Namespace,
-) -> tuple[list[str], Path]:
-    if not args.allow_llm:
-        raise ValueError("behavior runs require explicit --allow-llm acknowledgement")
-    if args.runs < 1 or args.jobs < 1 or args.timeout < 1:
-        raise ValueError("--runs, --jobs, and --timeout must be positive integers")
-
-    skill_path = repo_root / skill
-    cases = repo_root / "evals" / skill / "cases.yaml"
-    runner = repo_root / "evals" / skill / "runner.py"
-    if skill not in discover_skills(repo_root):
-        raise ValueError(f"unknown skill: {skill}")
-    if not cases.is_file():
-        raise ValueError(f"missing behavior cases: {cases}")
-    flags = runner_flags(runner)
-    if not runner.is_file():
-        raise ValueError(f"behavior runner unavailable for {skill}")
-    missing = sorted(BEHAVIOR_REQUIRED_FLAGS - flags)
-    if missing:
-        raise ValueError(
-            f"behavior runner for {skill} uses a legacy interface; missing {', '.join(missing)}"
-        )
-    if args.model and "--model" not in flags:
-        raise ValueError(f"behavior runner for {skill} does not accept --model")
-    if args.case_id and "--case-id" not in flags:
-        raise ValueError(f"behavior runner for {skill} does not accept targeted --case-id runs")
-
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_id = f"unified-{timestamp}-{uuid.uuid4().hex[:8]}"
-    artifact_root = repo_root / "evals" / skill / "artifacts" / run_id
-    baseline_out = repo_root / "evals" / skill / "baselines" / "latest-attempt.yaml"
-    command = [
-        sys.executable,
-        str(runner),
-        "--skill-path",
-        str(skill_path),
-        "--eval-file",
-        str(cases),
-        "--runs",
-        str(args.runs),
-        "--timeout",
-        str(args.timeout),
-        "--artifact-root",
-        str(artifact_root),
-        "--baseline-out",
-        str(baseline_out),
-        "--json",
-    ]
-    if "--jobs" in flags:
-        command.extend(["--jobs", str(args.jobs)])
-    for case_id in args.case_id:
-        command.extend(["--case-id", case_id])
-    if args.model:
-        command.extend(["--model", args.model])
-    return command, artifact_root
-
-
-def behavior_report(repo_root: Path, args: argparse.Namespace) -> dict[str, Any]:
-    try:
-        command, artifact_root = behavior_command(repo_root, args.behavior, args)
-    except ValueError as exc:
-        return {
-            "schema_version": 1,
-            "status": "fail",
-            "mode": "behavior",
-            "skill": args.behavior,
-            "errors": [{"code": "behavior.unavailable", "message": str(exc)}],
-            "next_action": "satisfy the explicit behavior-run contract",
-        }
-    process = run_process(command, repo_root)
-    return {
-        "schema_version": 1,
-        "status": process["status"],
-        "mode": "behavior",
-        "skill": args.behavior,
-        "artifact_root": str(artifact_root.relative_to(repo_root)),
-        "command": process["command"],
-        "exit_code": process["exit_code"],
-        "stdout": process["stdout"],
-        "stderr": process["stderr"],
-        "errors": []
-        if process["status"] == "pass"
-        else [{"code": "behavior.failed", "message": process["stderr"] or process["stdout"]}],
-        "next_action": "review the candidate baseline and artifacts"
-        if process["status"] == "pass"
-        else "preserve the failing trace and fix the smallest protocol gap",
     }
 
 
@@ -379,35 +281,31 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     print(f"{report['status'].upper()}: {report['mode']}")
-    if report["mode"] == "fast":
-        summary = report["summary"]
-        print(
-            f"{summary['skills']} skills, {summary['checks']} checks, "
-            f"{summary['failures']} failures, {summary['warnings']} warnings"
-        )
-        behavior = report["behavior"]
-        print(
-            "behavior adapters: "
-            f"{len(behavior['standard'])} standard, "
-            f"{len(behavior['legacy'])} legacy, "
-            f"{len(behavior['missing'])} missing (not run)"
-        )
-        for check in report["checks"]:
-            if check["status"] != "pass":
-                print(f"{check['status'].upper()} {check['id']}")
-                for finding in check.get("errors", []):
-                    print(f"  [{finding['code']}] {finding.get('message', finding.get('target', ''))}")
-    else:
-        print(f"skill: {report.get('skill')}")
-        for finding in report.get("errors", []):
-            print(f"  [{finding['code']}] {finding['message']}")
+    summary = report["summary"]
+    print(
+        f"{summary['skills']} skills, {summary['checks']} checks, "
+        f"{summary['failures']} failures, {summary['warnings']} warnings"
+    )
+    behavior = report["behavior"]
+    print(
+        "behavior runners: "
+        f"{len(behavior['present'])} present, "
+        f"{len(behavior['missing'])} missing (not run)"
+    )
+    print("full validation: false")
+    for check in report["checks"]:
+        if check["status"] != "pass":
+            print(f"{check['status'].upper()} {check['id']}")
+            for finding in check.get("errors", []):
+                detail = finding.get("message", finding.get("target", ""))
+                print(f"  [{finding['code']}] {detail}")
     print(f"next: {report['next_action']}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     repo_root = args.repo_root.resolve()
-    report = behavior_report(repo_root, args) if args.behavior else fast_report(repo_root)
+    report = fast_report(repo_root, unit_timeout=args.unit_timeout)
     emit(report, args.json)
     return 0 if report["status"] == "pass" else 1
 
