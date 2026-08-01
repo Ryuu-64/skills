@@ -348,6 +348,7 @@ class RunnerTests(unittest.TestCase):
                     "item": {
                         "type": "command_execution",
                         "command": "cat /tmp/home/skills/codex-memories-maintenance/SKILL.md",
+                        "aggregated_output": "candidate\n",
                         "exit_code": 0,
                     },
                 },
