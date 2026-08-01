@@ -102,6 +102,82 @@ class RunnerContractTests(unittest.TestCase):
         )
         self.assertEqual(len(report["snapshot"]["package_sha256"]), 64)
 
+    def test_main_custom_basename_reports_only_target_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            custom_target = root / "renamed-candidate"
+            custom_target.mkdir()
+            (custom_target / "SKILL.md").write_text(
+                "target candidate\n",
+                encoding="utf-8",
+            )
+            adjacent = root / "adjacent-skill"
+            adjacent.mkdir()
+            (adjacent / "SKILL.md").write_text(
+                "adjacent context\n",
+                encoding="utf-8",
+            )
+            artifact_root = root / "fresh-run"
+            with patch.object(
+                sys,
+                "argv",
+                [
+                    "runner.py",
+                    "--model",
+                    "test-model",
+                    "--skill-path",
+                    str(custom_target),
+                    "--artifact-root",
+                    str(artifact_root),
+                    "--json",
+                ],
+            ), patch.object(
+                runner,
+                "current_baseline_digest",
+                return_value="pre-run-current",
+            ), patch.object(
+                runner,
+                "load_cases",
+                return_value={
+                    "suite": "fixture",
+                    "skill": runner.SKILL_NAME,
+                    "cases": [],
+                },
+            ), patch.object(
+                runner,
+                "codex_command_prefix",
+                return_value=["codex"],
+            ), patch.object(
+                runner,
+                "codex_version",
+                return_value="codex-test",
+            ), patch.object(
+                runner,
+                "adjacent_skill_source",
+                return_value=adjacent,
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "pass"}},
+            ) as write_attempt:
+                result = runner.main()
+
+            report = write_attempt.call_args.args[0]
+            target_snapshot = (
+                artifact_root / "snapshot" / "skills" / runner.SKILL_NAME
+            )
+            snapshot_root = artifact_root / "snapshot"
+            self.assertEqual(result, 0)
+            self.assertEqual(report["snapshot"]["path"], str(target_snapshot))
+            self.assertEqual(
+                report["snapshot"]["sha256"],
+                runner.sha256_tree(target_snapshot),
+            )
+            self.assertNotEqual(
+                report["snapshot"]["sha256"],
+                runner.sha256_tree(snapshot_root),
+            )
+
     def test_run_records_explicit_model_and_evidence_identity(self) -> None:
         case = {
             "id": "fixture-case",
@@ -142,6 +218,72 @@ class RunnerContractTests(unittest.TestCase):
         self.assertEqual(result["command"], runner.format_command(command))
         self.assertEqual(len(result["prompt_sha256"]), 64)
         self.assertEqual(len(result["snapshot_sha256"]), 64)
+
+    def test_custom_basename_and_adjacent_skills_keep_target_identity(self) -> None:
+        case = {
+            "id": "fixture-case",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "Dry-run the sync.",
+            "expected": {"activation": "required", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            custom_target = root / "renamed-candidate"
+            custom_target.mkdir()
+            (custom_target / "SKILL.md").write_text(
+                "target candidate\n",
+                encoding="utf-8",
+            )
+            adjacent = root / "adjacent-skill"
+            adjacent.mkdir()
+            (adjacent / "SKILL.md").write_text(
+                "adjacent context\n",
+                encoding="utf-8",
+            )
+            with patch.object(
+                runner,
+                "adjacent_skill_source",
+                return_value=adjacent,
+            ):
+                snapshot_root, target_snapshot = runner.prepare_snapshots(
+                    root / "artifacts",
+                    custom_target,
+                )
+
+            self.assertEqual(target_snapshot.name, runner.SKILL_NAME)
+            target_hash = runner.sha256_tree(target_snapshot)
+            (snapshot_root / "skills" / runner.ADJACENT_SKILLS[0] / "extra.txt").write_text(
+                "changed adjacent context\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(runner.sha256_tree(target_snapshot), target_hash)
+
+            with patch.object(runner.subprocess, "Popen") as popen, patch.object(
+                runner,
+                "communicate_or_kill",
+                return_value=(0, False),
+            ):
+                result = runner.run_one(
+                    case,
+                    1,
+                    root / "run-artifacts",
+                    snapshot_root,
+                    runner.SKILL_NAME,
+                    30.0,
+                    ["codex"],
+                    "test-model",
+                    "codex-test",
+                    "cases-hash",
+                )
+
+        command = popen.call_args.args[0]
+        self.assertEqual(command[command.index("--model") + 1], "test-model")
+        self.assertEqual(result["snapshot_sha256"], target_hash)
+        self.assertEqual(
+            result["skill_md_sha256"],
+            runner.sha256_file(target_snapshot / "SKILL.md"),
+        )
 
 
 if __name__ == "__main__":

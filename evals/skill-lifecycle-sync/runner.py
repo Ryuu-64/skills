@@ -188,7 +188,7 @@ def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Pa
     if snapshot_root.exists():
         shutil.rmtree(snapshot_root)
     skills_snapshot.mkdir(parents=True)
-    target_snapshot = skills_snapshot / target_skill.name
+    target_snapshot = skills_snapshot / SKILL_NAME
     copy_snapshot(target_skill, target_snapshot)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
@@ -408,8 +408,8 @@ def main() -> int:
         "skill": skill_name,
         "artifact_root": str(artifact_root),
         "snapshot": {
-            "path": str(snapshot_root),
-            "sha256": sha256_tree(snapshot_root),
+            "path": str(target_snapshot),
+            "sha256": sha256_tree(target_snapshot),
             "target_path": str(target_snapshot),
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
             "package_sha256": sha256_package(target_snapshot),
