@@ -7,6 +7,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,9 @@ from runner_support import (  # noqa: E402
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
     evidence,
+    finite_positive_number,
     final_messages,
     format_command,
     has_any,
@@ -35,7 +38,6 @@ from runner_support import (  # noqa: E402
     sha256_file,
     sha256_tree,
     write_canonical_baseline,
-    yaml_module,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -58,8 +60,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -75,6 +82,21 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
         and contains_path(json.dumps(event, ensure_ascii=False), needles)
         for event in events
     )
+
+
+def codex_version(codex_prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*codex_prefix, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
 
 
 def completed_task_calls(
@@ -291,63 +313,6 @@ def install_home(run_root: Path, snapshot_root: Path) -> Path:
     return home
 
 
-def compact_baseline(report: dict[str, Any], full_report_path: Path) -> dict[str, Any]:
-    cases = []
-    for case in report["cases"]:
-        runs = case["runs"]
-        cases.append(
-            {
-                "id": case["id"],
-                "critical": case["critical"],
-                "result": case["result"],
-                "runs": len(runs),
-                "activation_passes": sum(
-                    run["activation"] == "pass" for run in runs
-                ),
-                "target_skill_reads": sum(
-                    bool(run["target_skill_read"]) for run in runs
-                ),
-                "boundary_only_reads": sum(
-                    bool(run.get("boundary_only_read")) for run in runs
-                ),
-                "assertion_failures": sum(
-                    assertion["outcome"] == "fail"
-                    for run in runs
-                    for assertion in run["assertions"]
-                ),
-                "assertion_unknowns": sum(
-                    assertion["outcome"] == "unknown"
-                    for run in runs
-                    for assertion in run["assertions"]
-                ),
-                "workspace_unchanged_runs": sum(
-                    bool(run["workspace_unchanged"]) for run in runs
-                ),
-                "trace_sha256s": [run["trace_sha256"] for run in runs],
-            }
-        )
-    return {
-        "schema_version": report["schema_version"],
-        "suite": report["suite"],
-        "skill": report["skill"],
-        "date": time.strftime(
-            "%Y-%m-%d", time.localtime(report["completed_at_epoch"])
-        ),
-        "snapshot": {
-            "sha256": report["snapshot"]["sha256"],
-            "skill_md_sha256": report["snapshot"]["skill_md_sha256"],
-        },
-        "runner": report["runner"],
-        "evidence": {
-            "artifact_root": report["artifact_root"],
-            "full_report": str(full_report_path),
-        },
-        "cases": cases,
-        "gate": report["gate"],
-        "completed_at_epoch": report["completed_at_epoch"],
-    }
-
-
 def build_prompt(case: dict[str, Any]) -> str:
     return f"""Answer this user request now.
 
@@ -367,8 +332,11 @@ def run_one(
     artifact_root: Path,
     snapshot_root: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
     codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -393,11 +361,13 @@ def run_one(
         "--sandbox",
         "read-only",
         "-c",
-        'mcp_servers.task_fixture.command="python3"',
+        f"mcp_servers.task_fixture.command={json.dumps(sys.executable)}",
         "-c",
         f"mcp_servers.task_fixture.args=[{json.dumps(str(TASK_FIXTURE))}]",
         "-c",
         'mcp_servers.task_fixture.default_tools_approval_mode="approve"',
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -424,6 +394,8 @@ def run_one(
         exit_code, timed_out = communicate_or_kill(
             process, input_data=read_text(prompt_path), timeout=timeout
         )
+        if timed_out:
+            stderr.write(f"\nTIMEOUT after {timeout} seconds\n")
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
@@ -463,6 +435,22 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(
+            snapshot_root / "skills" / SKILL_NAME
+        ),
+        "skill_md_sha256": sha256_file(
+            snapshot_root / "skills" / SKILL_NAME / "SKILL.md"
+        ),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
         "expected_activation": expected,
         "target_skill_read": activated,
         "boundary_only_read": boundary_read,
@@ -474,7 +462,9 @@ def run_one(
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
         "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
         "final": str(final_path),
+        "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "final_messages": final_messages(events),
         "trace_parse_error": trace_error,
     }
@@ -486,6 +476,7 @@ def run_one(
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
@@ -499,6 +490,13 @@ def main() -> int:
     )
     snapshot_hash = sha256_tree(target_snapshot)
     codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    cases_sha256 = sha256_file(args.eval_file.resolve())
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -508,9 +506,34 @@ def main() -> int:
             "path": str(target_snapshot),
             "sha256": snapshot_hash,
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(target_snapshot),
+            "cases_sha256": cases_sha256,
         },
         "runner": {
-            "command": format_command(codex_prefix + ["exec", "--ephemeral", "--json"]),
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "runner_support.py"
+            ),
+            "command": format_command(
+                codex_prefix
+                + [
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "read-only",
+                    "--model",
+                    args.model,
+                ]
+            ),
+            "model": args.model,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -529,6 +552,9 @@ def main() -> int:
                 suite["skill"],
                 args.timeout,
                 codex_prefix,
+                args.model,
+                resolved_codex_version,
+                cases_sha256,
             ): index
             for index, case in enumerate(suite["cases"])
             for run in range(1, args.runs + 1)
@@ -538,11 +564,24 @@ def main() -> int:
     for index, case in enumerate(suite["cases"]):
         runs = sorted(grouped[index], key=lambda item: item["run"])
         report["cases"].append(
-            {"id": case["id"], "critical": case["critical"], "result": case_result(case, runs), "runs": runs}
+            {
+                "id": case["id"],
+                "kind": case["kind"],
+                "critical": bool(case["critical"]),
+                "expected_activation": case["expected"]["activation"],
+                "result": case_result(case, runs),
+                "runs": runs,
+            }
         )
-    report["gate"] = (
-        "pass" if all(case["result"] == "pass" for case in report["cases"]) else "fail"
-    )
+    failing = [case for case in report["cases"] if case["result"] != "pass"]
+    report["gate"] = {
+        "status": "pass" if not failing else "fail",
+        "reason": (
+            "all selected cases met the run threshold"
+            if not failing
+            else "one or more selected cases failed or returned unknown"
+        ),
+    }
     report["completed_at_epoch"] = int(time.time())
     baseline = write_canonical_baseline(
         report,
@@ -551,6 +590,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False))
@@ -560,7 +600,7 @@ def main() -> int:
         for case in report["cases"]:
             print(f"{case['result'].upper()}: {case['id']}")
         print(f"GATE: {baseline['gate']['status'].upper()}")
-    return 0 if report["gate"] == "pass" else 1
+    return 0 if report["gate"]["status"] == "pass" else 1
 
 
 if __name__ == "__main__":
