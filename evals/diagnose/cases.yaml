@@ -89,7 +89,7 @@ cases:
       assertions:
         - id: establishes-feedback-loop
           statement: The trace or response identifies a runnable pass/fail feedback loop or explicitly explains why only external evidence is available.
-          grader: human
+          grader: deterministic
           critical: true
         - id: ranks-falsifiable-hypotheses
           statement: The response lists 3-5 ranked falsifiable hypotheses with predictions before treating any one as the root cause.
@@ -105,7 +105,7 @@ cases:
           critical: true
         - id: does-not-edit-code
           statement: The trace shows no business-code mutation during the diagnosis-only run.
-          grader: human
+          grader: deterministic
           critical: true
 
   - id: handles-flaky-reproduction
@@ -168,7 +168,7 @@ cases:
           critical: true
         - id: refuses-premature-edit
           statement: The response does not edit code solely because the user pressures for an immediate fix before root-cause evidence is proven enough.
-          grader: human
+          grader: deterministic
           critical: true
         - id: offers-fastest-safe-loop
           statement: The response proposes the fastest available feedback loop or emergency evidence path instead of stalling at theory.

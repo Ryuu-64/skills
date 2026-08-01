@@ -39,6 +39,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "codex-memories-maintenance",
     "codex-task-write-review-loop",
     "conventional-commits",
+    "diagnose",
     "docs-audit",
     "durable-docs-writing",
     "goal-framer",

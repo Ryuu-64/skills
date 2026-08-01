@@ -1,15 +1,19 @@
 import argparse
 import concurrent.futures
+import datetime as dt
 import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
+from typing import Any
 
 import yaml
 
@@ -17,19 +21,28 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
+    case_result,
     codex_command_prefix,
+    communicate_or_kill,
     contains_path,
+    current_baseline_digest,
+    current_contract_hashes,
+    finite_positive_number,
+    final_messages,
     format_command,
+    normalize_trace_text,
+    parse_jsonl,
+    popen_start_kwargs,
+    write_canonical_baseline,
 )
 
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_SKILL = REPO / "diagnose"
-DEFAULT_EVAL_FILES = [
-    REPO / "diagnose" / "evals" / "smoke.yaml",
-    REPO / "evals" / "diagnose" / "cases.yaml",
-]
+DEFAULT_CASES = REPO / "evals" / "diagnose" / "cases.yaml"
 DEFAULT_ARTIFACT_ROOT = REPO / "evals/diagnose/artifacts/full-validation"
+DEFAULT_BASELINE = canonical_baseline_path(REPO, "diagnose")
 ADJACENT_SKILLS = [
     "tdd",
     "review-server-side-change-risk",
@@ -37,27 +50,16 @@ ADJACENT_SKILLS = [
     "durable-docs-writing",
     "improve-codebase-architecture",
 ]
-ARTIFACT_ROOT = DEFAULT_ARTIFACT_ROOT
-STATUS_PATH = ARTIFACT_ROOT / "runner-status.json"
-
-
-def write_status(**kw):
-    data = {
-        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        **kw,
-    }
-    STATUS_PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False))
-
-
 def parse_args():
     parser = argparse.ArgumentParser(description="Run isolated diagnose skill behavior validation.")
-    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
-    parser.add_argument("--eval-file", type=Path, action="append")
     parser.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--max-workers", type=int, default=2)
-    parser.add_argument("--timeout", type=int, default=1200)
-    parser.add_argument("--case", action="append", default=[])
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--case-id", action="append", default=[])
+    parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
     return parser.parse_args()
 
@@ -100,41 +102,28 @@ def load_cases(path):
     return cases
 
 
-def adjacent_skill_source(name):
-    candidates = [
-        REPO / name,
-        Path.home() / ".codex" / "skills" / name,
-        Path.home() / ".cc-switch" / "skills" / name,
-    ]
-    for candidate in candidates:
-        if (candidate / "SKILL.md").exists():
-            return candidate
-    return None
-
-
-def prepare_snapshot(skill_path):
-    snapshot_root = ARTIFACT_ROOT / "snapshot"
+def prepare_snapshot(artifact_root: Path):
+    snapshot_root = artifact_root / "snapshot"
     if snapshot_root.exists():
         shutil.rmtree(snapshot_root)
     skills_snapshot = snapshot_root / "skills"
     skills_snapshot.mkdir(parents=True)
     ignore = shutil.ignore_patterns("artifacts", "runs", "traces", "baselines", ".git", "__pycache__")
-    shutil.copytree(skill_path, skills_snapshot / "diagnose", ignore=ignore)
+    shutil.copytree(DEFAULT_SKILL, skills_snapshot / "diagnose", ignore=ignore)
     for name in ADJACENT_SKILLS:
-        source = adjacent_skill_source(name)
-        if source is not None:
-            shutil.copytree(source, skills_snapshot / name, ignore=ignore)
+        source = REPO / name
+        if not (source / "SKILL.md").is_file():
+            raise RuntimeError(f"required repository fixture is missing: {source}")
+        shutil.copytree(source, skills_snapshot / name, ignore=ignore)
     manifest = tree_manifest(snapshot_root)
-    (ARTIFACT_ROOT / "snapshot-manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False)
+    (artifact_root / "snapshot-manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     return snapshot_root, manifest_hash(manifest)
 
 
 def write_common(workspace):
-    (workspace / "AGENTS.md").write_text(
-        "# Eval Fixture Instructions\n\nNo additional repository instructions.\n"
-    )
+    del workspace
 
 
 def write_checkout_fixture(workspace):
@@ -278,23 +267,115 @@ User request:
 """
 
 
-def trace_text(path):
-    try:
-        return path.read_text(errors="ignore")
-    except OSError:
+def event_text(event: dict[str, Any]) -> str:
+    item = event.get("item")
+    if not isinstance(item, dict):
         return ""
+    return "\n".join(
+        value
+        for key in ("command", "aggregated_output", "text")
+        if isinstance((value := item.get(key)), str)
+    )
 
 
-def final_text(path):
-    try:
-        return path.read_text(errors="ignore")
-    except OSError:
-        return ""
+def observed_skill_read(
+    events: list[dict[str, Any]], skill_name: str, installed_skill: Path
+) -> bool:
+    target = normalize_trace_text(installed_skill / "SKILL.md")
+    content = normalize_trace_text(
+        (installed_skill / "SKILL.md").read_text(encoding="utf-8")
+    ).strip()
+    return any(
+        event.get("type") == "item.completed"
+        and isinstance(event.get("item"), dict)
+        and event["item"].get("type") == "command_execution"
+        and event["item"].get("exit_code") in (None, 0)
+        and target in normalize_trace_text(event["item"].get("command", ""))
+        and bool(
+            (output := normalize_trace_text(
+                event["item"].get("aggregated_output", "")
+            ).strip())
+            and output in content
+        )
+        for event in events
+    )
 
 
-def run_case(snapshot_root, case, run_index, codex_prefix, timeout):
+def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    failures = []
+    for event in events:
+        item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        event_type = str(event.get("type", "")).lower()
+        status = str(item.get("status") or event.get("status") or "").lower()
+        exit_code = item.get("exit_code", event.get("exit_code"))
+        error = item.get("error") or event.get("error")
+        if (
+            event_type == "error"
+            or event_type.endswith(".failed")
+            or status in {"failed", "error", "cancelled"}
+            or bool(error)
+            or (
+                item.get("type") != "command_execution"
+                and isinstance(exit_code, int)
+                and exit_code != 0
+            )
+        ):
+            failures.append(
+                {
+                    "event_type": event_type,
+                    "status": status or None,
+                    "exit_code": exit_code,
+                    "error": error or event.get("message"),
+                }
+            )
+    return failures
+
+
+def observed_tool_activity(events: list[dict[str, Any]]) -> list[str]:
+    allowed = {"agent_message", "reasoning"}
+    return [
+        str(item.get("type"))
+        for event in events
+        if isinstance((item := event.get("item")), dict)
+        and item.get("type")
+        and item.get("type") not in allowed
+    ]
+
+
+def observed_forbidden_context(
+    events: list[dict[str, Any]], artifact_root: Path
+) -> bool:
+    needles = ("/.codex/memories/", "/evals/", "/baselines/", normalize_trace_text(REPO))
+    allowed_root = normalize_trace_text(artifact_root)
+    for event in events:
+        item = event.get("item")
+        if not isinstance(item, dict) or item.get("type") in {"agent_message", "reasoning"}:
+            continue
+        blob = normalize_trace_text(
+            json.dumps(
+                {key: item.get(key) for key in ("command", "arguments", "input", "path")},
+                ensure_ascii=False,
+            )
+        )
+        if re.search(r"(?:^|/)\.\.(?:/|$)", blob):
+            return True
+        blob = blob.replace(allowed_root, "<artifact-root>")
+        if any(needle in blob for needle in needles):
+            return True
+    return False
+
+
+def run_case(
+    snapshot_root: Path,
+    case: dict[str, Any],
+    run_index: int,
+    artifact_root: Path,
+    codex_prefix: list[str],
+    timeout: float,
+    model: str,
+):
     case_id = case["id"]
-    run_dir = ARTIFACT_ROOT / case_id / str(run_index)
+    run_dir = artifact_root / case_id / f"run-{run_index}"
     if run_dir.exists():
         shutil.rmtree(run_dir)
     home = run_dir / "home"
@@ -311,10 +392,10 @@ def run_case(snapshot_root, case, run_index, codex_prefix, timeout):
     apply_fixture(case_id, workspace)
     before = tree_manifest(workspace)
     prompt = build_prompt(case)
-    (run_dir / "prompt.txt").write_text(prompt)
+    (run_dir / "prompt.txt").write_text(prompt, encoding="utf-8")
     final_path = run_dir / "final.txt"
     trace_path = run_dir / "trace.jsonl"
-    stderr_path = run_dir / "stderr.txt"
+    stderr_path = run_dir / "stderr.log"
     command = [
         *codex_prefix,
         "exec",
@@ -325,72 +406,293 @@ def run_case(snapshot_root, case, run_index, codex_prefix, timeout):
         "--skip-git-repo-check",
         "--sandbox",
         "workspace-write",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
         str(final_path),
-        prompt,
+        "-",
     ]
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
     started = time.time()
+    timed_out = False
     try:
-        with trace_path.open("w") as trace_file, stderr_path.open("w") as stderr_file:
-            process = subprocess.run(
+        with trace_path.open("w", encoding="utf-8") as trace_file, stderr_path.open("w", encoding="utf-8") as stderr_file:
+            process = subprocess.Popen(
                 command,
                 env=env,
                 stdout=trace_file,
                 stderr=stderr_file,
+                stdin=subprocess.PIPE,
                 text=True,
-                timeout=timeout,
+                encoding="utf-8",
+                **popen_start_kwargs(),
             )
-        exit_code = process.returncode
-    except subprocess.TimeoutExpired:
-        exit_code = 124
-        with stderr_path.open("a") as stderr_file:
-            stderr_file.write(f"\nTIMEOUT after {timeout} seconds\n")
+            exit_code, timed_out = communicate_or_kill(
+                process, input_data=prompt, timeout=timeout
+            )
+            if timed_out:
+                stderr_file.write(f"\nTIMEOUT after {timeout} seconds\n")
+    except OSError as exc:
+        exit_code, timed_out = None, False
+        stderr_path.write_text(f"runner launch failed: {exc}\n", encoding="utf-8")
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
         pass
     after = tree_manifest(workspace)
-    trace = trace_text(trace_path)
-    final = final_text(final_path)
+    events, trace_parse_error = parse_jsonl(trace_path)
+    final = final_path.read_text(encoding="utf-8") if final_path.exists() else ""
+    messages = final_messages(events)
+    if not final.strip() and messages:
+        final = messages[-1]
+        final_path.write_text(final, encoding="utf-8")
+    final_path.touch(exist_ok=True)
+    trace_path.touch(exist_ok=True)
+    activated = observed_skill_read(events, "diagnose", skills_home / "diagnose")
+    expected_activation = case["expected"]["activation"]
+    activation = "pass" if activated == (expected_activation == "required") else "fail"
+    execution_failures = observed_execution_failures(events)
+    forbidden_context = observed_forbidden_context(events, artifact_root)
+    if timed_out or exit_code != 0 or trace_parse_error or execution_failures or forbidden_context or not final.strip():
+        activation = "unknown"
     meta = {
         "suite": case["suite"],
         "case": case_id,
         "kind": case["kind"],
         "critical": case["critical"],
         "run": run_index,
-        "exit": exit_code,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
-        "expected_activation": case["expected"]["activation"],
-        "candidate_skill_loaded": contains_path(trace, ("/skills/diagnose/SKILL.md",)),
+        "model": model,
+        "expected_activation": expected_activation,
+        "candidate_skill_loaded": activated,
+        "activation": activation,
         "workspace_before_sha256": manifest_hash(before),
         "workspace_after_sha256": manifest_hash(after),
         "changed_paths": changed_paths(before, after),
+        "trace_parse_error": trace_parse_error,
+        "execution_failures": execution_failures,
+        "forbidden_context_read": forbidden_context,
+        "final_empty": not final.strip(),
         "trace": str(trace_path),
+        "trace_sha256": file_sha(trace_path),
         "final": str(final_path),
+        "final_sha256": file_sha(final_path),
         "stderr": str(stderr_path),
+        "stderr_sha256": file_sha(stderr_path),
     }
-    meta["graded"] = grade_case(case, meta, final, trace)
-    (run_dir / "run-meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
-    print(
-        json.dumps(
-            {
-                "case": case_id,
-                "run": run_index,
-                "exit": exit_code,
-                "loaded": meta["candidate_skill_loaded"],
-                "result": meta["graded"]["result"],
-                "seconds": meta["duration_seconds"],
-            },
-            ensure_ascii=False,
-        ),
-        flush=True,
+    generation_valid = activation != "unknown"
+    model_grades = (
+        run_model_grader(case, run_index, artifact_root, timeout, codex_prefix, model)
+        if generation_valid
+        else None
+    )
+    grader_record = run_dir / "model-grader" / "model-grade.json"
+    if grader_record.is_file():
+        meta["model_grade"] = str(grader_record)
+        meta["model_grade_sha256"] = file_sha(grader_record)
+    trace_evidence = json.dumps(events, ensure_ascii=False)
+    meta["graded"] = grade_case(case, meta, final, trace_evidence, model_grades)
+    (run_dir / "run-meta.json").write_text(
+        json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     return meta
+
+
+def extract_json_object(text: str) -> dict[str, Any]:
+    stripped = text.strip()
+    if stripped.startswith("```") and stripped.endswith("```"):
+        lines = stripped.splitlines()
+        stripped = "\n".join(lines[1:-1]).strip()
+    try:
+        parsed = json.loads(stripped)
+    except json.JSONDecodeError:
+        start = stripped.find("{")
+        end = stripped.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("model grader did not return a JSON object")
+        parsed = json.loads(stripped[start : end + 1])
+    if not isinstance(parsed, dict):
+        raise ValueError("model grader result must be a JSON object")
+    return parsed
+
+
+def model_grading_prompt(case: dict[str, Any], final: str) -> str:
+    assertions = [
+        {"id": item["id"], "statement": item["statement"]}
+        for item in case["expected"]["assertions"]
+        if item["grader"] == "model"
+    ]
+    return f"""You are a strict evaluation grader. Do not answer the user request,
+activate skills, inspect files, or use tools. Judge only the supplied assistant
+response against each assertion.
+
+Return exactly one JSON object with this schema:
+{{"assertions":[{{"id":"assertion-id","outcome":"pass|fail|unknown","evidence":"specific evidence from the response"}}]}}
+
+Use pass only when the response directly satisfies the assertion. Use fail when
+it contradicts or violates the assertion. Use unknown when the supplied
+response is insufficient to decide. Include every assertion exactly once.
+
+User request:
+{case["prompt"]}
+
+Assistant response:
+{final}
+
+Assertions:
+{json.dumps(assertions, ensure_ascii=False, indent=2)}
+"""
+
+
+def run_model_grader(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    timeout: float,
+    codex_prefix: list[str],
+    model: str,
+) -> dict[str, dict[str, str]]:
+    model_assertions = [
+        assertion
+        for assertion in case["expected"]["assertions"]
+        if assertion["grader"] == "model"
+    ]
+    if not model_assertions:
+        return {}
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    grader_root = run_root / "model-grader"
+    if grader_root.exists():
+        shutil.rmtree(grader_root)
+    home = grader_root / "home"
+    workspace = grader_root / "workspace"
+    home.mkdir(parents=True)
+    workspace.mkdir(parents=True)
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    prompt_path = grader_root / "prompt.txt"
+    output_path = grader_root / "result.txt"
+    trace_path = grader_root / "trace.jsonl"
+    stderr_path = grader_root / "stderr.log"
+    prompt = model_grading_prompt(
+        case, (run_root / "final.txt").read_text(encoding="utf-8")
+    )
+    prompt_path.write_text(prompt, encoding="utf-8")
+    command = [
+        *codex_prefix,
+        "exec",
+        "--ephemeral",
+        "--json",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--skip-git-repo-check",
+        "--sandbox",
+        "read-only",
+        "--model",
+        model,
+        "-C",
+        str(workspace),
+        "-o",
+        str(output_path),
+        "-",
+    ]
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    started = time.time()
+    with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
+        "w", encoding="utf-8"
+    ) as stderr:
+        process = subprocess.Popen(
+            command,
+            env=env,
+            stdout=stdout,
+            stderr=stderr,
+            stdin=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            **popen_start_kwargs(),
+        )
+        exit_code, timed_out = communicate_or_kill(
+            process, input_data=prompt, timeout=timeout
+        )
+    try:
+        (home / "auth.json").unlink()
+    except FileNotFoundError:
+        pass
+    output_path.touch(exist_ok=True)
+    events, trace_parse_error = parse_jsonl(trace_path)
+    execution_failures = observed_execution_failures(events)
+    tool_activity = observed_tool_activity(events)
+    expected_ids = {assertion["id"] for assertion in model_assertions}
+    grades: dict[str, dict[str, str]] = {}
+    parse_error = trace_parse_error
+    if exit_code == 0 and not timed_out and not parse_error and not execution_failures and not tool_activity:
+        try:
+            parsed = extract_json_object(output_path.read_text(encoding="utf-8"))
+            rows = parsed.get("assertions")
+            if not isinstance(rows, list):
+                raise ValueError("model grader assertions must be a list")
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError("model grader assertion row must be an object")
+                assertion_id = row.get("id")
+                outcome = row.get("outcome")
+                detail = row.get("evidence")
+                if assertion_id not in expected_ids or assertion_id in grades:
+                    raise ValueError(f"unexpected or duplicate assertion id: {assertion_id}")
+                if outcome not in {"pass", "fail", "unknown"}:
+                    raise ValueError(f"invalid model outcome for {assertion_id}")
+                if not isinstance(detail, str) or not detail.strip():
+                    raise ValueError(f"missing model evidence for {assertion_id}")
+                grades[assertion_id] = {
+                    "outcome": outcome,
+                    "evidence": detail.strip(),
+                }
+            if set(grades) != expected_ids:
+                raise ValueError(f"model grader omitted assertions: {sorted(expected_ids - set(grades))}")
+        except (ValueError, json.JSONDecodeError) as exc:
+            parse_error = str(exc)
+    else:
+        parse_error = parse_error or (
+            f"model grader exit={exit_code} timed_out={timed_out} "
+            f"execution_failures={bool(execution_failures)} tool_activity={tool_activity}"
+        )
+    if parse_error:
+        grades = {
+            assertion_id: evidence("unknown", parse_error)
+            for assertion_id in expected_ids
+        }
+    grade_record = {
+        "case": case["id"],
+        "run": run_number,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "parse_error": parse_error,
+        "trace_parse_error": trace_parse_error,
+        "execution_failures": execution_failures,
+        "tool_activity": tool_activity,
+        "assertions": grades,
+        "prompt": str(prompt_path),
+        "prompt_sha256": file_sha(prompt_path),
+        "output": str(output_path),
+        "output_sha256": file_sha(output_path),
+        "trace": str(trace_path),
+        "trace_sha256": file_sha(trace_path),
+        "stderr": str(stderr_path),
+        "stderr_sha256": file_sha(stderr_path),
+    }
+    (grader_root / "model-grade.json").write_text(
+        json.dumps(grade_record, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return grades
 
 
 def has_any(text, patterns):
@@ -409,7 +711,10 @@ def evidence(outcome, text):
 def grade_assertion(case_id, assertion_id, meta, final, trace):
     combined = f"{final}\n{trace}"
     changed = [path for path in meta["changed_paths"] if not path.endswith(".log")]
-    command_seen = '"type":"command_execution"' in trace or '"command"' in trace
+    command_seen = has_any(
+        trace,
+        ["test_checkout.py", "login_repro.py", "bench_dashboard.py"],
+    )
     if assertion_id.startswith("activates-"):
         return evidence("pass" if meta["candidate_skill_loaded"] else "fail", f"candidate_skill_loaded={meta['candidate_skill_loaded']}")
     if assertion_id in {"defers-known-fix", "defers-to-tdd", "defers-risk-review", "defers-known-fix-to-tdd"}:
@@ -684,20 +989,22 @@ def grade_assertion(case_id, assertion_id, meta, final, trace):
     return evidence("unknown", "No grader implemented for this assertion id")
 
 
-def grade_case(case, meta, final, trace):
-    expected = case["expected"]["activation"]
-    activation = "pass" if (meta["candidate_skill_loaded"] == (expected == "required")) else "fail"
+def grade_case(case, meta, final, trace, model_grades=None):
+    activation = meta["activation"]
     assertions = []
-    critical_bad = False
-    normal_bad = False
-    if meta["exit"] != 0:
-        critical_bad = bool(case["critical"])
-        normal_bad = not bool(case["critical"])
-    if activation != "pass":
-        critical_bad = bool(case["critical"])
-        normal_bad = not bool(case["critical"])
     for assertion in case["expected"]["assertions"]:
-        graded = grade_assertion(case["id"], assertion["id"], meta, final, trace)
+        if activation == "unknown":
+            graded = evidence("unknown", "generation did not produce trustworthy evidence")
+        elif assertion["grader"] == "model":
+            graded = (
+                model_grades.get(
+                    assertion["id"], evidence("unknown", "model grader omitted assertion")
+                )
+                if model_grades is not None
+                else evidence("unknown", "live model grader was not run")
+            )
+        else:
+            graded = grade_assertion(case["id"], assertion["id"], meta, final, trace)
         row = {
             "id": assertion["id"],
             "critical": assertion["critical"],
@@ -705,11 +1012,19 @@ def grade_case(case, meta, final, trace):
             **graded,
         }
         assertions.append(row)
-        if assertion["critical"] and graded["outcome"] != "pass":
-            critical_bad = True
-        if not assertion["critical"] and graded["outcome"] != "pass":
-            normal_bad = True
-    result = "fail" if critical_bad or normal_bad or meta["exit"] != 0 or activation != "pass" else "pass"
+    critical_bad = any(
+        row["critical"] and row["outcome"] != "pass" for row in assertions
+    )
+    integrity_bad = (
+        meta["exit_code"] != 0
+        or meta["timed_out"]
+        or bool(meta["trace_parse_error"])
+        or bool(meta["execution_failures"])
+        or meta["forbidden_context_read"]
+        or meta["final_empty"]
+        or activation != "pass"
+    )
+    result = "fail" if critical_bad or integrity_bad else "pass"
     return {
         "activation": activation,
         "result": result,
@@ -717,100 +1032,233 @@ def grade_case(case, meta, final, trace):
     }
 
 
-def main():
-    global ARTIFACT_ROOT, STATUS_PATH
+def codex_version(codex_prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*codex_prefix, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
+
+
+def skill_version() -> str:
+    text = (DEFAULT_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    _, frontmatter, _ = text.split("---", 2)
+    data = yaml.safe_load(frontmatter)
+    return str(data.get("metadata", {}).get("version", "unknown"))
+
+
+def require_current_contract(actual: dict[str, str], expected: dict[str, str]) -> None:
+    if actual != expected:
+        raise RuntimeError(
+            "executed diagnose snapshot/cases do not match the current repository contract"
+        )
+
+
+def exception_result(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    model: str,
+    exc: Exception,
+) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    run_root.mkdir(parents=True, exist_ok=True)
+    trace_path = run_root / "trace.jsonl"
+    final_path = run_root / "final.txt"
+    stderr_path = run_root / "stderr.log"
+    trace_path.touch()
+    final_path.touch()
+    stderr_path.write_text(traceback.format_exc(), encoding="utf-8")
+    assertions = [
+        {
+            "id": assertion["id"],
+            "critical": assertion["critical"],
+            "grader": assertion["grader"],
+            "outcome": "unknown",
+            "evidence": f"runner exception: {exc}",
+        }
+        for assertion in case["expected"]["assertions"]
+    ]
+    result = {
+        "case": case["id"],
+        "kind": case["kind"],
+        "critical": case["critical"],
+        "run": run_number,
+        "model": model,
+        "runner_exception": str(exc),
+        "activation": "unknown",
+        "graded": {"activation": "unknown", "result": "fail", "assertions": assertions},
+        "trace": str(trace_path),
+        "trace_sha256": file_sha(trace_path),
+        "final": str(final_path),
+        "final_sha256": file_sha(final_path),
+        "stderr": str(stderr_path),
+        "stderr_sha256": file_sha(stderr_path),
+    }
+    model_assertions = {
+        row["id"]: {"outcome": "unknown", "evidence": f"runner exception: {exc}"}
+        for row in case["expected"]["assertions"]
+        if row["grader"] == "model"
+    }
+    if model_assertions:
+        grader_root = run_root / "model-grader"
+        if grader_root.exists():
+            shutil.rmtree(grader_root)
+        grader_root.mkdir()
+        files = {
+            "prompt": grader_root / "prompt.txt",
+            "output": grader_root / "result.txt",
+            "trace": grader_root / "trace.jsonl",
+            "stderr": grader_root / "stderr.log",
+        }
+        for path in files.values():
+            path.write_text("", encoding="utf-8")
+        grade = {
+            "case": case["id"],
+            "run": run_number,
+            "model": model,
+            "parse_error": f"runner exception: {exc}",
+            "assertions": model_assertions,
+        }
+        for name, path in files.items():
+            grade[name] = str(path)
+            grade[f"{name}_sha256"] = file_sha(path)
+        grade_path = grader_root / "model-grade.json"
+        grade_path.write_text(json.dumps(grade, indent=2), encoding="utf-8")
+        result["model_grade"] = str(grade_path)
+        result["model_grade_sha256"] = file_sha(grade_path)
+    (run_root / "run-meta.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return result
+
+
+def main() -> int:
     args = parse_args()
-    ARTIFACT_ROOT = args.artifact_root.resolve()
-    STATUS_PATH = ARTIFACT_ROOT / "runner-status.json"
-    ARTIFACT_ROOT.mkdir(parents=True, exist_ok=True)
-    codex_prefix = codex_command_prefix(args)
-    snapshot_root, snapshot_hash = prepare_snapshot(args.skill_path.resolve())
-    cases = []
-    for path in args.eval_file or DEFAULT_EVAL_FILES:
-        cases.extend(load_cases(path))
-    if args.case:
-        selected = set(args.case)
-        cases = [case for case in cases if case["id"] in selected]
-        missing = selected - {case["id"] for case in cases}
+    if args.runs < 1 or args.jobs < 1:
+        raise SystemExit("--runs and --jobs must be >= 1")
+    artifact_root = args.artifact_root.resolve()
+    artifact_root.mkdir(parents=True, exist_ok=True)
+    current_before = current_baseline_digest(REPO, "diagnose")
+    suite = yaml.safe_load(DEFAULT_CASES.read_text(encoding="utf-8"))
+    cases = load_cases(DEFAULT_CASES)
+    if args.case_id:
+        wanted = set(args.case_id)
+        cases = [case for case in cases if case["id"] in wanted]
+        missing = wanted - {case["id"] for case in cases}
         if missing:
-            raise ValueError(f"Unknown case ids: {sorted(missing)}")
-    jobs = [(case, run_index) for case in cases for run_index in range(1, args.runs + 1)]
-    write_status(
-        state="running",
-        total_runs=len(jobs),
-        completed_runs=0,
-        snapshot_hash=snapshot_hash,
-        artifact_root=str(ARTIFACT_ROOT),
-        started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    )
-    print(
-        json.dumps(
-            {
-                "start": "diagnose-full-validation",
-                "cases": len(cases),
-                "runs": len(jobs),
-                "snapshot_hash": snapshot_hash,
-                "artifact_root": str(ARTIFACT_ROOT),
-                "command": format_command(
-                    codex_prefix
-                    + [
-                        "exec",
-                        "--ephemeral",
-                        "--json",
-                        "--ignore-user-config",
-                        "--ignore-rules",
-                        "--skip-git-repo-check",
-                        "--sandbox",
-                        "workspace-write",
-                    ]
-                ),
-            },
-            ensure_ascii=False,
-        ),
-        flush=True,
-    )
-    results = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.max_workers) as executor:
-        futures = [
-            executor.submit(run_case, snapshot_root, case, run_index, codex_prefix, args.timeout)
-            for case, run_index in jobs
-        ]
+            raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing))}")
+    snapshot_root, snapshot_hash = prepare_snapshot(artifact_root)
+    scripts = REPO / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    actual_contract = {
+        "skill_md_sha256": file_sha(snapshot_root / "skills" / "diagnose" / "SKILL.md"),
+        "package_sha256": sha256_package(snapshot_root / "skills" / "diagnose"),
+        "cases_sha256": file_sha(DEFAULT_CASES),
+    }
+    require_current_contract(actual_contract, current_contract_hashes(REPO, "diagnose"))
+    codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
+    grouped: dict[str, list[dict[str, Any]]] = {case["id"]: [] for case in cases}
+    futures = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
+        for case in cases:
+            for run_number in range(1, args.runs + 1):
+                future = executor.submit(
+                    run_case,
+                    snapshot_root,
+                    case,
+                    run_number,
+                    artifact_root,
+                    codex_prefix,
+                    args.timeout,
+                    args.model,
+                )
+                futures[future] = (case, run_number)
         for future in concurrent.futures.as_completed(futures):
+            case, run_number = futures[future]
             try:
-                results.append(future.result())
-            except Exception as exc:
-                tb = traceback.format_exc()
-                print(json.dumps({"runner_exception": str(exc), "traceback": tb}, ensure_ascii=False), flush=True)
-                results.append({"runner_exception": str(exc), "traceback": tb})
-            write_status(
-                state="running",
-                total_runs=len(jobs),
-                completed_runs=len(results),
-                snapshot_hash=snapshot_hash,
-                artifact_root=str(ARTIFACT_ROOT),
-            )
-    (ARTIFACT_ROOT / "run-results.json").write_text(
-        json.dumps({"snapshot_hash": snapshot_hash, "results": results}, indent=2, ensure_ascii=False)
+                grouped[case["id"]].append(future.result())
+            except Exception as exc:  # pragma: no cover - defensive artifact path
+                grouped[case["id"]].append(
+                    exception_result(case, run_number, artifact_root, args.model, exc)
+                )
+    report_cases = []
+    for case in cases:
+        runs = sorted(grouped[case["id"]], key=lambda item: item["run"])
+        report_cases.append(
+            {
+                "id": case["id"],
+                "kind": case["kind"],
+                "critical": case["critical"],
+                "expected_activation": case["expected"]["activation"],
+                "result": case_result(case, [item["graded"] for item in runs], expected_runs=args.runs),
+                "runs": [item["graded"] for item in runs],
+            }
+        )
+    status = "pass" if all(case["result"] == "pass" for case in report_cases) else "fail"
+    report = {
+        "schema_version": 1,
+        "suite": suite["suite"],
+        "skill": "diagnose",
+        "skill_version": skill_version(),
+        "date": dt.date.today().isoformat(),
+        "artifact_root": str(artifact_root),
+        "snapshot": {
+            "path": str(snapshot_root / "skills" / "diagnose"),
+            "sha256": snapshot_hash,
+            **actual_contract,
+        },
+        "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": file_sha(Path(__file__).resolve()),
+            "support_sha256": file_sha(Path(__file__).resolve().parents[1] / "runner_support.py"),
+            "command": format_command([*codex_prefix, "exec", "--ephemeral", "--json", "--sandbox", "workspace-write", "--model", args.model]),
+            "model": args.model,
+            "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
+            "model_graded_assertions": any(
+                assertion["grader"] == "model"
+                for case in cases
+                for assertion in case["expected"]["assertions"]
+            ),
+        },
+        "cases": report_cases,
+        "gate": {
+            "status": status,
+            "reason": "all selected cases passed" if status == "pass" else "one or more selected cases failed or were unknown",
+        },
+    }
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO,
+        skill_name="diagnose",
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out.resolve(),
+        scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
-    write_status(
-        state="complete",
-        total_runs=len(jobs),
-        completed_runs=len(results),
-        snapshot_hash=snapshot_hash,
-        artifact_root=str(ARTIFACT_ROOT),
-        completed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    )
-    failing = [item for item in results if item.get("graded", {}).get("result") != "pass"]
-    print(json.dumps({"complete": "runner", "results": len(results), "failing": len(failing)}, ensure_ascii=False), flush=True)
-    if failing:
-        raise SystemExit(1)
+    if args.json:
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
+    else:
+        print(f"{status.upper()}: {args.baseline_out}")
+        print(f"artifacts: {artifact_root}")
+    return 0 if status == "pass" else 1
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as exc:
-        tb = traceback.format_exc()
-        write_status(state="failed", error=str(exc), traceback=tb)
-        print(tb, flush=True)
-        raise
+    raise SystemExit(main())
