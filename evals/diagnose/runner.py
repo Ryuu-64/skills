@@ -34,6 +34,7 @@ from runner_support import (  # noqa: E402
     normalize_trace_text,
     parse_jsonl,
     popen_start_kwargs,
+    split_command,
     write_canonical_baseline,
 )
 
@@ -126,12 +127,16 @@ def write_common(workspace):
     del workspace
 
 
+def fixture_command(*arguments: str) -> str:
+    return format_command([sys.executable, *arguments])
+
+
 def write_checkout_fixture(workspace):
     write_common(workspace)
     (workspace / "README.md").write_text(
-        """# Checkout rounding fixture
+        f"""# Checkout rounding fixture
 
-Run `python3 test_checkout.py` to reproduce the one-cent-high checkout total failure.
+Run `{fixture_command("test_checkout.py")}` to reproduce the one-cent-high checkout total failure.
 Two captured failures are in `logs/checkout-failures.log`.
 """
     )
@@ -184,9 +189,9 @@ if __name__ == "__main__":
 def write_flaky_fixture(workspace):
     write_common(workspace)
     (workspace / "README.md").write_text(
-        """# Flaky login fixture
+        f"""# Flaky login fixture
 
-`python3 login_repro.py --attempt 1` passes. Run attempts 1..40 to observe the
+`{fixture_command("login_repro.py", "--attempt", "1")}` passes. Run attempts 1..40 to observe the
 failure rate; attempts divisible by 20 simulate the race.
 """
     )
@@ -207,9 +212,9 @@ print("login ok")
 def write_perf_fixture(workspace):
     write_common(workspace)
     (workspace / "README.md").write_text(
-        """# Dashboard performance fixture
+        f"""# Dashboard performance fixture
 
-Run `python3 bench_dashboard.py` for a timing baseline. The fixture separates API,
+Run `{fixture_command("bench_dashboard.py")}` for a timing baseline. The fixture separates API,
 database, rendering, and bundle timing so probes can compare likely causes.
 """
     )
@@ -278,27 +283,85 @@ def event_text(event: dict[str, Any]) -> str:
     )
 
 
+def direct_content_read_target(command: str) -> str | None:
+    normalized = str(command).strip()
+    if not normalized or re.search(r"[;&|`<>]|\$\(|\r|\n", normalized):
+        return None
+    try:
+        tokens = split_command(normalized)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"cat", "type"}:
+        targets = tokens
+    elif verb in {"get-content", "gc"}:
+        lowered = [token.lower() for token in tokens]
+        if "-literalpath" not in lowered:
+            return None
+        index = lowered.index("-literalpath")
+        if index + 1 >= len(tokens):
+            return None
+        targets = [tokens[index + 1]]
+        remaining = tokens[:index] + tokens[index + 2 :]
+        if any(token.lower() != "-raw" for token in remaining):
+            return None
+    elif verb in {"head", "tail"}:
+        targets = []
+        index = 0
+        while index < len(tokens):
+            token = tokens[index]
+            if token in {"-n", "--lines"} and index + 1 < len(tokens):
+                if not tokens[index + 1].isdigit():
+                    return None
+                index += 2
+            elif re.fullmatch(r"-\d+", token):
+                index += 1
+            elif token.startswith("-"):
+                return None
+            else:
+                targets.append(token)
+                index += 1
+    elif verb == "sed":
+        if len(tokens) != 3 or tokens[0] != "-n" or not re.fullmatch(
+            r"\d+(?:,\d+)?p", tokens[1]
+        ):
+            return None
+        targets = [tokens[2]]
+    else:
+        return None
+    if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
+        return None
+    return targets[0]
+
+
 def observed_skill_read(
     events: list[dict[str, Any]], skill_name: str, installed_skill: Path
 ) -> bool:
-    target = normalize_trace_text(installed_skill / "SKILL.md")
-    content = normalize_trace_text(
-        (installed_skill / "SKILL.md").read_text(encoding="utf-8")
-    ).strip()
-    return any(
-        event.get("type") == "item.completed"
-        and isinstance(event.get("item"), dict)
-        and event["item"].get("type") == "command_execution"
-        and event["item"].get("exit_code") in (None, 0)
-        and target in normalize_trace_text(event["item"].get("command", ""))
-        and bool(
-            (output := normalize_trace_text(
-                event["item"].get("aggregated_output", "")
-            ).strip())
-            and output in content
-        )
-        for event in events
-    )
+    expected = (installed_skill / "SKILL.md").resolve()
+    content = normalize_trace_text(expected.read_text(encoding="utf-8")).strip()
+    for event in events:
+        item = event.get("item")
+        if (
+            event.get("type") != "item.completed"
+            or not isinstance(item, dict)
+            or item.get("type") != "command_execution"
+            or item.get("exit_code") not in (None, 0)
+        ):
+            continue
+        target = direct_content_read_target(str(item.get("command", "")))
+        if target is None:
+            continue
+        try:
+            if Path(target).resolve() != expected:
+                continue
+        except OSError:
+            continue
+        output = normalize_trace_text(item.get("aggregated_output", "")).strip()
+        if output and output in content:
+            return True
+    return False
 
 
 def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -420,29 +483,28 @@ def run_case(
     started = time.time()
     timed_out = False
     try:
-        with trace_path.open("w", encoding="utf-8") as trace_file, stderr_path.open("w", encoding="utf-8") as stderr_file:
-            process = subprocess.Popen(
-                command,
-                env=env,
-                stdout=trace_file,
-                stderr=stderr_file,
-                stdin=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                **popen_start_kwargs(),
-            )
-            exit_code, timed_out = communicate_or_kill(
-                process, input_data=prompt, timeout=timeout
-            )
-            if timed_out:
-                stderr_file.write(f"\nTIMEOUT after {timeout} seconds\n")
-    except OSError as exc:
-        exit_code, timed_out = None, False
-        stderr_path.write_text(f"runner launch failed: {exc}\n", encoding="utf-8")
-    try:
-        (home / "auth.json").unlink()
-    except FileNotFoundError:
-        pass
+        try:
+            with trace_path.open("w", encoding="utf-8") as trace_file, stderr_path.open("w", encoding="utf-8") as stderr_file:
+                process = subprocess.Popen(
+                    command,
+                    env=env,
+                    stdout=trace_file,
+                    stderr=stderr_file,
+                    stdin=subprocess.PIPE,
+                    text=True,
+                    encoding="utf-8",
+                    **popen_start_kwargs(),
+                )
+                exit_code, timed_out = communicate_or_kill(
+                    process, input_data=prompt, timeout=timeout
+                )
+                if timed_out:
+                    stderr_file.write(f"\nTIMEOUT after {timeout} seconds\n")
+        except OSError as exc:
+            exit_code, timed_out = None, False
+            stderr_path.write_text(f"runner launch failed: {exc}\n", encoding="utf-8")
+    finally:
+        (home / "auth.json").unlink(missing_ok=True)
     after = tree_manifest(workspace)
     events, trace_parse_error = parse_jsonl(trace_path)
     final = final_path.read_text(encoding="utf-8") if final_path.exists() else ""
@@ -605,26 +667,25 @@ def run_model_grader(
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     started = time.time()
-    with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
-        "w", encoding="utf-8"
-    ) as stderr:
-        process = subprocess.Popen(
-            command,
-            env=env,
-            stdout=stdout,
-            stderr=stderr,
-            stdin=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            **popen_start_kwargs(),
-        )
-        exit_code, timed_out = communicate_or_kill(
-            process, input_data=prompt, timeout=timeout
-        )
     try:
-        (home / "auth.json").unlink()
-    except FileNotFoundError:
-        pass
+        with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
+            "w", encoding="utf-8"
+        ) as stderr:
+            process = subprocess.Popen(
+                command,
+                env=env,
+                stdout=stdout,
+                stderr=stderr,
+                stdin=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                **popen_start_kwargs(),
+            )
+            exit_code, timed_out = communicate_or_kill(
+                process, input_data=prompt, timeout=timeout
+            )
+    finally:
+        (home / "auth.json").unlink(missing_ok=True)
     output_path.touch(exist_ok=True)
     events, trace_parse_error = parse_jsonl(trace_path)
     execution_failures = observed_execution_failures(events)

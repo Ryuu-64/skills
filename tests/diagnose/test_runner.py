@@ -77,6 +77,20 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 {**valid, "item": {**valid["item"], "aggregated_output": ""}},
                 {**valid, "item": {**valid["item"], "aggregated_output": "fake"}},
                 {**valid, "item": {**valid["item"], "exit_code": 1}},
+                {
+                    **valid,
+                    "item": {
+                        **valid["item"],
+                        "command": f"printf '# Diagnose'; # {path}",
+                    },
+                },
+                {
+                    **valid,
+                    "item": {
+                        **valid["item"],
+                        "command": f"echo {path}",
+                    },
+                },
             ):
                 with self.subTest(changed=changed):
                     self.assertFalse(
@@ -132,6 +146,49 @@ class DiagnoseRunnerTests(unittest.TestCase):
         }
         self.assertEqual(runner.observed_execution_failures([event]), [])
 
+    def test_fixture_instructions_use_current_python_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            runner.write_checkout_fixture(workspace)
+            readme = (workspace / "README.md").read_text(encoding="utf-8")
+        self.assertIn(runner.format_command([sys.executable, "test_checkout.py"]), readme)
+        self.assertNotIn("python3 test_checkout.py", readme)
+
+    def test_generation_exception_removes_copied_auth(self):
+        case = {
+            "id": "routes-real-regression",
+            "suite": "diagnose-behavior",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "diagnose it",
+            "expected": {"activation": "required", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "user-home"
+            auth = fake_home / ".codex" / "auth.json"
+            auth.parent.mkdir(parents=True)
+            auth.write_text("secret", encoding="utf-8")
+            snapshot = root / "snapshot" / "skills" / "diagnose"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("# Diagnose\n", encoding="utf-8")
+            artifact = root / "artifacts"
+            with patch.object(runner.Path, "home", return_value=fake_home), patch.object(
+                runner.subprocess, "Popen", side_effect=RuntimeError("boom")
+            ):
+                with self.assertRaises(RuntimeError):
+                    runner.run_case(
+                        root / "snapshot",
+                        case,
+                        1,
+                        artifact,
+                        ["codex"],
+                        10.0,
+                        "test-model",
+                    )
+            copied = artifact / case["id"] / "run-1" / "home" / "auth.json"
+            self.assertFalse(copied.exists())
+
     def test_exception_result_persists_required_model_grade_artifacts(self):
         case = {
             "id": "fixture",
@@ -168,6 +225,99 @@ class DiagnoseRunnerTests(unittest.TestCase):
         for field in ("prompt", "output", "trace", "stderr"):
             self.assertIn(field, grade)
             self.assertIn(f"{field}_sha256", grade)
+
+    def test_model_grader_fails_closed_on_tool_activity_and_bad_trace(self):
+        case = {
+            "id": "fixture",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "diagnose",
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "statement": "checks evidence",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        for trace_text in (
+            json.dumps(
+                {
+                    "type": "item.completed",
+                    "item": {"type": "command_execution", "command": "pwd"},
+                }
+            )
+            + "\n",
+            "not-jsonl\n",
+        ):
+            with self.subTest(trace_text=trace_text), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                run_root = root / "fixture" / "run-1"
+                run_root.mkdir(parents=True)
+                (run_root / "final.txt").write_text("answer", encoding="utf-8")
+
+                def fake_popen(command, **kwargs):
+                    output = Path(command[command.index("-o") + 1])
+                    output.write_text(
+                        json.dumps(
+                            {
+                                "assertions": [
+                                    {
+                                        "id": "model-check",
+                                        "outcome": "pass",
+                                        "evidence": "claimed",
+                                    }
+                                ]
+                            }
+                        ),
+                        encoding="utf-8",
+                    )
+                    kwargs["stdout"].write(trace_text)
+                    kwargs["stdout"].flush()
+                    return FakeProcess()
+
+                with patch.object(
+                    runner.subprocess, "Popen", side_effect=fake_popen
+                ), patch.object(
+                    runner, "communicate_or_kill", return_value=(0, False)
+                ):
+                    grades = runner.run_model_grader(
+                        case, 1, root, 10.0, ["codex"], "test-model"
+                    )
+                grade = json.loads(
+                    (
+                        run_root / "model-grader" / "model-grade.json"
+                    ).read_text(encoding="utf-8")
+                )
+                self.assertEqual(grades["model-check"]["outcome"], "unknown")
+                self.assertIsNotNone(grade["parse_error"])
+
+    def test_grade_case_fails_closed_on_missing_final(self):
+        case = {
+            "id": "fixture",
+            "critical": True,
+            "expected": {"assertions": []},
+        }
+        meta = {
+            "activation": "pass",
+            "exit_code": 0,
+            "timed_out": False,
+            "trace_parse_error": None,
+            "execution_failures": [],
+            "forbidden_context_read": False,
+            "final_empty": True,
+        }
+        self.assertEqual(
+            runner.grade_case(case, meta, "", "")["result"], "fail"
+        )
 
 
 if __name__ == "__main__":
