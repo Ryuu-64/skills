@@ -30,7 +30,7 @@
 
 ### `behavior`
 
-一次只运行一个明确 skill。统一契约当前覆盖 `skill-writing`、`docs-audit`、`product-partner`、`goal-framer` 与 `codex-task-write-review-loop`。必须同时提供：
+一次只运行一个明确 skill。统一契约当前覆盖 `skill-writing`、`docs-audit`、`product-partner`、`goal-framer`、`codex-task-write-review-loop` 与 `caveman`。必须同时提供：
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；

@@ -35,6 +35,7 @@ from runner_support import (  # noqa: E402
 
 RECEIPT_SCHEMA_VERSION = 1
 CONTRACTED_BEHAVIOR_RUNNERS = (
+    "caveman",
     "codex-task-write-review-loop",
     "docs-audit",
     "goal-framer",

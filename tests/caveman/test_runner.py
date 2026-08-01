@@ -1,0 +1,144 @@
+import importlib.util
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RUNNER_PATH = REPO_ROOT / "evals" / "caveman" / "runner.py"
+SPEC = importlib.util.spec_from_file_location("caveman_runner", RUNNER_PATH)
+assert SPEC and SPEC.loader
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+
+class RunnerContractTests(unittest.TestCase):
+    def test_parse_args_requires_explicit_model(self) -> None:
+        with patch.object(sys, "argv", ["runner.py"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+
+    def test_parse_args_accepts_unified_float_timeout(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            ["runner.py", "--model", "test-model", "--timeout", "300.0"],
+        ):
+            args = runner.parse_args()
+
+        self.assertEqual(args.model, "test-model")
+        self.assertEqual(args.timeout, 300.0)
+
+    def test_parse_args_rejects_nonfinite_timeouts(self) -> None:
+        for value in ("nan", "inf", "-inf", "0", "-1"):
+            with self.subTest(value=value):
+                with patch.object(
+                    sys,
+                    "argv",
+                    ["runner.py", "--model", "test-model", "--timeout", value],
+                ):
+                    with self.assertRaises(SystemExit):
+                        runner.parse_args()
+
+    def test_main_binds_attempt_to_pre_run_current_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory) / "fresh-run"
+            with patch.object(
+                sys,
+                "argv",
+                [
+                    "runner.py",
+                    "--model",
+                    "test-model",
+                    "--artifact-root",
+                    str(artifact_root),
+                    "--json",
+                ],
+            ), patch.object(
+                runner,
+                "current_baseline_digest",
+                return_value="pre-run-current",
+            ), patch.object(
+                runner,
+                "load_cases",
+                return_value={
+                    "suite": "fixture",
+                    "skill": "caveman",
+                    "cases": [],
+                },
+            ), patch.object(
+                runner,
+                "codex_command_prefix",
+                return_value=["codex"],
+            ), patch.object(
+                runner,
+                "codex_version",
+                return_value="codex-test",
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "pass"}},
+            ) as write_attempt:
+                result = runner.main()
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            write_attempt.call_args.kwargs["expected_current_sha256"],
+            "pre-run-current",
+        )
+        report = write_attempt.call_args.args[0]
+        self.assertEqual(report["gate"]["status"], "pass")
+        self.assertEqual(report["runner"]["model"], "test-model")
+        self.assertTrue(report["runner"]["platform"])
+        self.assertTrue(report["runner"]["runtime"])
+        self.assertEqual(
+            report["snapshot"]["cases_sha256"],
+            runner.sha256_file(runner.DEFAULT_CASES),
+        )
+        self.assertEqual(len(report["snapshot"]["package_sha256"]), 64)
+
+    def test_run_records_explicit_model_and_evidence_identity(self) -> None:
+        case = {
+            "id": "fixture-case",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "Caveman mode. Explain a cache.",
+            "expected": {"activation": "required", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = root / "snapshot" / "caveman"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen") as popen, patch.object(
+                runner,
+                "communicate_or_kill",
+                return_value=(0, False),
+            ):
+                result = runner.run_one(
+                    case,
+                    1,
+                    root / "artifacts",
+                    snapshot,
+                    "caveman",
+                    30.0,
+                    ["codex"],
+                    "test-model",
+                    "codex-test",
+                    "cases-hash",
+                )
+
+        command = popen.call_args.args[0]
+        self.assertEqual(command[command.index("--model") + 1], "test-model")
+        self.assertEqual(result["model"], "test-model")
+        self.assertEqual(result["codex_cli_version"], "codex-test")
+        self.assertEqual(result["cases_sha256"], "cases-hash")
+        self.assertEqual(result["command"], runner.format_command(command))
+        self.assertEqual(len(result["prompt_sha256"]), 64)
+        self.assertEqual(len(result["snapshot_sha256"]), 64)
+
+
+if __name__ == "__main__":
+    unittest.main()

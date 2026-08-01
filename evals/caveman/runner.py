@@ -7,6 +7,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -26,8 +27,10 @@ from runner_support import (  # noqa: E402
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
     evidence,
     event_text,
+    finite_positive_number,
     final_messages,
     format_command,
     has_any,
@@ -54,8 +57,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -76,6 +84,21 @@ def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
         if contains_path(text, needles):
             return True
     return False
+
+
+def codex_version(codex_prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*codex_prefix, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
 
 
 def compact_enough(text: str, max_words: int) -> bool:
@@ -197,8 +220,11 @@ def run_one(
     artifact_root: Path,
     snapshot: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
     codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -222,6 +248,8 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -286,6 +314,18 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(snapshot),
+        "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
         "expected_activation": expected_activation,
         "target_skill_read": activated,
         "activation": activation,
@@ -311,6 +351,7 @@ def run_one(
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, "caveman")
     if args.runs < 1:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
@@ -324,6 +365,13 @@ def main() -> int:
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    cases_sha256 = sha256_file(args.eval_file.resolve())
     snapshot = artifact_root / "snapshot" / skill_name
     copy_snapshot(skill_path, snapshot)
     snapshot_hash = sha256_tree(snapshot)
@@ -336,8 +384,18 @@ def main() -> int:
             "path": str(snapshot),
             "sha256": snapshot_hash,
             "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(snapshot),
+            "cases_sha256": cases_sha256,
         },
         "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "runner_support.py"
+            ),
             "command": format_command(
                 codex_prefix
                 + [
@@ -349,8 +407,11 @@ def main() -> int:
                     "--skip-git-repo-check",
                     "--sandbox",
                     "read-only",
+                    "--model",
+                    args.model,
                 ]
             ),
+            "model": args.model,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -371,6 +432,9 @@ def main() -> int:
                         skill_name,
                         args.timeout,
                         codex_prefix,
+                        args.model,
+                        resolved_codex_version,
+                        cases_sha256,
                     )
                 ] = (case_index, case)
         grouped: dict[int, list[dict[str, Any]]] = {
@@ -427,6 +491,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))
