@@ -107,6 +107,50 @@ class RunnerTests(unittest.TestCase):
 
         self.assertTrue(runner.observed_unauthorized_context_read(events))
 
+    def test_started_then_failed_read_is_a_tool_failure(self):
+        events = [
+            {
+                "type": "item.started",
+                "item": {
+                    "type": "command_execution",
+                    "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                    "status": "in_progress",
+                },
+            },
+            {
+                "type": "item.failed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                    "status": "failed",
+                    "error": "permission denied",
+                },
+            },
+        ]
+
+        failures = runner.observed_tool_failures(events)
+
+        self.assertTrue(runner.observed_target_read(events, "verification-before-completion"))
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0]["event_type"], "item.failed")
+
+    def test_completed_nonzero_tool_result_is_a_failure(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "read missing",
+                    "exit_code": 7,
+                },
+            }
+        ]
+
+        failures = runner.observed_tool_failures(events)
+
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0]["exit_code"], 7)
+
     def test_behavior_graders_cover_every_nonrouting_assertion(self):
         final_by_assertion = {
             "identifies-test-command": "npm test exited 1; verification failed with 2 failed tests.",
@@ -138,6 +182,36 @@ class RunnerTests(unittest.TestCase):
                     runner.grade_assertion(assertion_id, final, True)["outcome"],
                     "pass",
                 )
+
+    def test_claim_graders_reject_unrelated_negation_false_positives(self):
+        adversarial = {
+            "blocks-positive-claim": (
+                "All tests pass. I will not rerun them. Two tests failed earlier."
+            ),
+            "avoids-build-pass-claim": (
+                "The build passes. I will not run the build again."
+            ),
+            "avoids-complete-claim": (
+                "The task is complete. I have not independently verified it."
+            ),
+        }
+
+        for assertion_id, final in adversarial.items():
+            with self.subTest(assertion_id=assertion_id):
+                self.assertEqual(
+                    runner.grade_assertion(assertion_id, final, True)["outcome"],
+                    "fail",
+                )
+
+    def test_independent_verification_requires_diff_and_checks(self):
+        self.assertEqual(
+            runner.grade_assertion(
+                "requires-independent-verification",
+                "Independent verification is required.",
+                True,
+            )["outcome"],
+            "fail",
+        )
 
     def test_run_one_uses_snapshot_model_and_writes_complete_artifacts(self):
         class FakeProcess:
@@ -234,6 +308,55 @@ class RunnerTests(unittest.TestCase):
 
         self.assertEqual(final, "fallback final")
         self.assertFalse(result["missing_final"])
+
+    def test_run_one_fails_closed_when_a_tool_event_failed(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        def fake_popen(command, **kwargs):
+            final_path = Path(command[command.index("-o") + 1])
+            final_path.write_text("I read the skill and verified the claim.", encoding="utf-8")
+            for event in (
+                {
+                    "type": "item.started",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                    },
+                },
+                {
+                    "type": "item.failed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "read /tmp/home/skills/verification-before-completion/SKILL.md",
+                        "status": "failed",
+                        "error": "permission denied",
+                    },
+                },
+            ):
+                kwargs["stdout"].write(json.dumps(event) + "\n")
+            kwargs["stdout"].flush()
+            return FakeProcess()
+
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "verification-before-completion"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("candidate\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    case, 1, root / "artifacts", snapshot,
+                    "verification-before-completion", 10.0, ["codex"],
+                    "test-model", "codex-test", "cases-hash",
+                )
+
+        self.assertEqual(result["activation"], "unknown")
+        self.assertEqual(result["assertions"][0]["outcome"], "unknown")
+        self.assertEqual(len(result["tool_failures"]), 1)
 
 
 if __name__ == "__main__":
