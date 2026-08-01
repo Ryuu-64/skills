@@ -129,6 +129,8 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
     def test_context_guards_cover_non_command_and_opaque_tool_shapes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs" / "one.md").write_text("one", encoding="utf-8")
             events = [
                 {
                     "type": "item.completed",
@@ -176,6 +178,36 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
                 root / "skills",
             )
             self.assertEqual(exact_mcp_grade["outcome"], "pass")
+            for tool, arguments in (
+                (
+                    "read_file",
+                    {"path": "docs/one.md", "root": "docs"},
+                ),
+                (
+                    "search_files",
+                    {"path": "docs/one.md"},
+                ),
+            ):
+                with self.subTest(tool=tool, arguments=arguments):
+                    mixed_grade = runner.deterministic_grade(
+                        "loads-minimal-context",
+                        "pass",
+                        root,
+                        "before",
+                        "before",
+                        [
+                            {
+                                "type": "item.completed",
+                                "item": {
+                                    "type": "mcp_tool_call",
+                                    "tool": tool,
+                                    "arguments": arguments,
+                                },
+                            }
+                        ],
+                        root / "skills",
+                    )
+                    self.assertEqual(mixed_grade["outcome"], "fail")
             self.assertTrue(
                 runner.unauthorized_context_read(
                     [{"type": "item.completed", "item": {"type": "future_reader"}}],

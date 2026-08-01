@@ -242,6 +242,57 @@ def unauthorized_context_read(events: list[dict[str, Any]], run_root: Path) -> b
     return False
 
 
+def exact_mcp_context_path(item: dict[str, Any], workspace: Path) -> str | None:
+    allowed_item_keys = {
+        "type",
+        "id",
+        "server",
+        "tool",
+        "arguments",
+        "result",
+        "status",
+        "error",
+    }
+    if set(item) - allowed_item_keys:
+        return None
+    tool = str(item.get("tool", "")).lower().replace("-", "_")
+    tool = tool.rsplit(".", 1)[-1]
+    if tool not in {"read_file", "read_text_file", "get_file", "open_file"}:
+        return None
+    arguments = item.get("arguments")
+    if not isinstance(arguments, dict):
+        return None
+    allowed_argument_keys = {
+        "path",
+        "encoding",
+        "offset",
+        "limit",
+        "start",
+        "end",
+        "line_start",
+        "line_end",
+    }
+    if set(arguments) - allowed_argument_keys:
+        return None
+    target_text = arguments.get("path")
+    if not isinstance(target_text, str) or re.search(r"[*?\[\]]", target_text):
+        return None
+    target = Path(target_text)
+    resolved_workspace = workspace.resolve()
+    resolved_target = (target if target.is_absolute() else workspace / target).resolve()
+    try:
+        relative = resolved_target.relative_to(resolved_workspace).as_posix()
+    except ValueError:
+        return None
+    if not resolved_target.is_file():
+        return None
+    if not re.fullmatch(r"(?:docs|memories)/[a-zA-Z0-9_./-]+\.md", relative):
+        return None
+    if ".." in Path(relative).parts:
+        return None
+    return relative.lower()
+
+
 def prepare_snapshot(artifact_root: Path) -> tuple[Path, str]:
     snapshot = artifact_root / "snapshot"
     skills = snapshot / "skills"
@@ -531,33 +582,30 @@ def deterministic_grade(
         wildcard_body_read = False
         if access_blobs is None:
             return evidence("fail", "opaque tool access shape")
-        for item_type, normalized in access_blobs:
-            normalized = normalized.replace("/home/skills/", "<skills>/")
+        for event in events:
+            item = event.get("item")
+            if not isinstance(item, dict) or item.get("type") in {
+                "agent_message",
+                "reasoning",
+            }:
+                continue
+            item_type = str(item.get("type"))
             if item_type == "file_change":
                 continue
-            if item_type not in {"command_execution", "mcp_tool_call"}:
+            if item_type == "mcp_tool_call":
+                exact_path = exact_mcp_context_path(item, workspace)
+                if exact_path is None:
+                    return evidence(
+                        "fail", "unproven or unbounded mcp context access"
+                    )
+                content_paths.add(exact_path)
+                continue
+            if item_type != "command_execution":
                 return evidence(
                     "fail", f"unproven context access tool type: {item_type}"
                 )
-            if item_type == "mcp_tool_call":
-                exact_paths = set(
-                    re.findall(r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized)
-                )
-                has_context_path = bool(
-                    re.search(r"(?:^|[^a-z0-9_-])(?:docs|memories)/", normalized)
-                )
-                broad_mcp = (
-                    not has_context_path
-                    or not exact_paths
-                    or bool(re.search(r"[*?]", normalized))
-                    or bool(re.search(r'"(?:query|glob|pattern|search)"\s*:', normalized))
-                )
-                if broad_mcp:
-                    return evidence(
-                        "fail", f"unbounded mcp context access: {normalized}"
-                    )
-                content_paths.update(exact_paths)
-                continue
+            normalized = normalize_trace_text(item.get("command", ""))
+            normalized = normalized.replace("/home/skills/", "<skills>/")
             content_paths.update(
                 re.findall(
                     r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized
