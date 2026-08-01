@@ -462,6 +462,8 @@ def run_one(
     final = read_text(final_path)
     if not final and messages:
         final = messages[-1]
+        final_path.write_text(final, encoding="utf-8")
+    missing_final = not bool(final.strip())
     activated = observed_target_read(events, skill_name)
     reference_reads = observed_reference_reads(events, skill_name)
     owner_skills = {
@@ -478,7 +480,13 @@ def run_one(
         "pass" if activated == (expected_activation == "required") else "fail"
     )
     forbidden_context = observed_forbidden_context_read(events)
-    if timed_out or exit_code != 0 or parse_error or forbidden_context:
+    if (
+        timed_out
+        or exit_code != 0
+        or parse_error
+        or forbidden_context
+        or missing_final
+    ):
         activation = "unknown"
     if case["kind"] == "routing":
         assertions = []
@@ -618,6 +626,7 @@ def run_one(
         "reference_reads": sorted(reference_reads),
         "owner_skill_reads": owner_reads,
         "forbidden_context_read": forbidden_context,
+        "missing_final": missing_final,
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,

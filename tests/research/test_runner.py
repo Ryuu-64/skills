@@ -113,6 +113,10 @@ class RunnerContractTests(unittest.TestCase):
                 runner,
                 "communicate_or_kill",
                 return_value=(0, False),
+            ), patch.object(
+                runner,
+                "final_messages",
+                return_value=["fallback answer"],
             ):
                 result = runner.run_one(
                     case=case,
@@ -129,6 +133,14 @@ class RunnerContractTests(unittest.TestCase):
                 )
             run_root = root / "artifacts" / case["id"] / "run-1"
             self.assertTrue((run_root / "run-meta.json").is_file())
+            self.assertEqual(
+                (run_root / "final.txt").read_text(encoding="utf-8"),
+                "fallback answer",
+            )
+            self.assertEqual(
+                result["final_sha256"],
+                runner.sha256_file(run_root / "final.txt"),
+            )
 
         command = popen.call_args.args[0]
         self.assertEqual(command[command.index("--model") + 1], "test-model")
@@ -136,6 +148,44 @@ class RunnerContractTests(unittest.TestCase):
         self.assertEqual(result["model"], "test-model")
         self.assertEqual(result["cases_sha256"], "cases-hash")
         self.assertEqual(len(result["prompt_sha256"]), 64)
+
+    def test_run_without_file_or_trace_message_fails_closed(self) -> None:
+        case = {
+            "id": "fixture-routing",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "Research this question.",
+            "expected": {"activation": "required", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = root / "snapshot" / "research"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("target\n", encoding="utf-8")
+            owner_snapshot = root / "snapshot" / "owner-skills"
+            owner_snapshot.mkdir()
+            with patch.object(runner.subprocess, "Popen"), patch.object(
+                runner,
+                "communicate_or_kill",
+                return_value=(0, False),
+            ), patch.object(runner, "final_messages", return_value=[]):
+                result = runner.run_one(
+                    case=case,
+                    run_number=1,
+                    artifact_root=root / "artifacts",
+                    snapshot=snapshot,
+                    owner_snapshot=owner_snapshot,
+                    skill_name="research",
+                    timeout=30.0,
+                    codex_prefix=["codex"],
+                    model="test-model",
+                    codex_cli_version="codex-test",
+                    cases_sha256="cases-hash",
+                )
+
+        self.assertEqual(result["activation"], "unknown")
+        self.assertTrue(result["missing_final"])
+        self.assertIsNone(result["final_sha256"])
 
     def test_grader_uses_same_model_and_timeout(self) -> None:
         assertion = {
