@@ -40,6 +40,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "docs-audit",
     "goal-framer",
     "product-partner",
+    "review-server-side-change-risk",
     "skill-lifecycle-sync",
     "skill-writing",
 )
