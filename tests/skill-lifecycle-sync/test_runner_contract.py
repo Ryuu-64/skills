@@ -165,7 +165,7 @@ class RunnerContractTests(unittest.TestCase):
             report = write_attempt.call_args.args[0]
             target_snapshot = (
                 artifact_root / "snapshot" / "skills" / runner.SKILL_NAME
-            )
+            ).resolve()
             snapshot_root = artifact_root / "snapshot"
             self.assertEqual(result, 0)
             self.assertEqual(report["snapshot"]["path"], str(target_snapshot))
@@ -258,6 +258,7 @@ class RunnerContractTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertEqual(runner.sha256_tree(target_snapshot), target_hash)
+            target_skill_hash = runner.sha256_file(target_snapshot / "SKILL.md")
 
             with patch.object(runner.subprocess, "Popen") as popen, patch.object(
                 runner,
@@ -282,7 +283,7 @@ class RunnerContractTests(unittest.TestCase):
         self.assertEqual(result["snapshot_sha256"], target_hash)
         self.assertEqual(
             result["skill_md_sha256"],
-            runner.sha256_file(target_snapshot / "SKILL.md"),
+            target_skill_hash,
         )
 
 
