@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 RUNNER_PATH = Path(__file__).with_name("runner.py")
@@ -18,6 +20,103 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerRegressionTests(unittest.TestCase):
+    def test_parse_args_requires_explicit_model(self) -> None:
+        with patch.object(sys, "argv", ["runner.py"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+
+    def test_parse_args_accepts_unified_float_timeouts(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py",
+                "--model",
+                "test-model",
+                "--timeout",
+                "900.0",
+            ],
+        ):
+            args = runner.parse_args()
+
+        self.assertEqual(args.model, "test-model")
+        self.assertEqual(args.timeout, 900.0)
+
+    def test_parse_args_rejects_nonfinite_timeouts(self) -> None:
+        for value in ("nan", "inf", "-inf", "0", "-1"):
+            with self.subTest(value=value):
+                with patch.object(
+                    sys,
+                    "argv",
+                    ["runner.py", "--model", "test-model", "--timeout", value],
+                ):
+                    with self.assertRaises(SystemExit):
+                        runner.parse_args()
+
+    def test_regrade_requires_explicit_artifact_root(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            ["runner.py", "--model", "test-model", "--regrade-existing"],
+        ):
+            with self.assertRaisesRegex(
+                SystemExit,
+                "--regrade-existing requires --artifact-root",
+            ):
+                runner.main()
+
+    def test_main_binds_attempt_to_pre_run_current_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory) / "fresh-run"
+            with patch.object(
+                sys,
+                "argv",
+                [
+                    "runner.py",
+                    "--model",
+                    "test-model",
+                    "--artifact-root",
+                    str(artifact_root),
+                    "--json",
+                ],
+            ), patch.object(
+                runner,
+                "current_baseline_digest",
+                return_value="pre-run-current",
+            ), patch.object(
+                runner,
+                "load_cases",
+                return_value={"suite": "fixture", "cases": []},
+            ), patch.object(
+                runner,
+                "codex_command_prefix",
+                return_value=["codex"],
+            ), patch.object(
+                runner,
+                "codex_version",
+                return_value="codex-test",
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "pass"}},
+            ) as write_attempt:
+                result = runner.main()
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            write_attempt.call_args.kwargs["expected_current_sha256"],
+            "pre-run-current",
+        )
+        report = write_attempt.call_args.args[0]
+        self.assertEqual(report["runner"]["model"], "test-model")
+        self.assertTrue(report["runner"]["platform"])
+        self.assertTrue(report["runner"]["runtime"])
+        self.assertEqual(
+            report["snapshot"]["cases_sha256"],
+            runner.sha256_file(runner.DEFAULT_CASES),
+        )
+        self.assertEqual(len(report["snapshot"]["package_sha256"]), 64)
+
     def test_response_only_prompt_preloads_skill_without_platform_command(
         self,
     ) -> None:

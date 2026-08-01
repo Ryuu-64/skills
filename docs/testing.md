@@ -30,7 +30,7 @@
 
 ### `behavior`
 
-一次只运行一个明确 skill。Phase 1 只把 `skill-writing` 与 `docs-audit` 作为统一契约 pilot。必须同时提供：
+一次只运行一个明确 skill。统一契约当前覆盖 `skill-writing`、`docs-audit` 与 `product-partner`。必须同时提供：
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；
@@ -72,4 +72,4 @@ Runner 只能写 `evals/<skill>/baselines/latest-attempt.yaml` 和 `evals/<skill
 
 ## Behavior adapter 边界
 
-共享核心持有参数、超时、snapshot/hash、artifact/attempt、current 防篡改和 receipt 语义。每个 `evals/<skill>/runner.py` adapter 只持有该 skill 的 fixture、Host 调用、activation 观察和专用 grader。Phase 1 不批量迁移其他 runner，也不为缺失 runner 的 skill 补实现。
+共享核心持有参数、超时、snapshot/hash、artifact/attempt、current 防篡改和 receipt 语义。每个 `evals/<skill>/runner.py` adapter 只持有该 skill 的 fixture、Host 调用、activation 观察和专用 grader。其他 runner 仍按阶段逐个迁移，不批量改写，也不为缺失 runner 的 skill 补实现。

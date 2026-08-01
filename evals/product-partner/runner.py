@@ -8,6 +8,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -27,8 +28,10 @@ from runner_support import (  # noqa: E402
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
     evidence,
     event_text,
+    finite_positive_number,
     final_messages,
     format_command,
     has_any,
@@ -50,8 +53,6 @@ SKILL_NAME = "product-partner"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
-DEFAULT_ARTIFACT_ROOT = REPO_ROOT / "evals" / SKILL_NAME / "artifacts" / "current"
-DEFAULT_MODEL = "gpt-5.6-sol"
 TASK_FIXTURE = REPO_ROOT / "evals" / "delivery-partner" / "fake_task_mcp.py"
 CODEX_APP_FIXTURE = (
     REPO_ROOT / "evals" / "delivery-partner" / "fake_codex_app_mcp.py"
@@ -76,10 +77,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--grader-timeout", type=int, default=180)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation and model grading",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -1077,7 +1081,7 @@ def run_model_grader(
     case: dict[str, Any],
     final: str,
     run_root: Path,
-    timeout: int,
+    timeout: float,
     codex_prefix: list[str],
     model: str,
 ) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
@@ -1606,8 +1610,7 @@ def run_one(
     run_number: int,
     artifact_root: Path,
     snapshot_root: Path,
-    timeout: int,
-    grader_timeout: int,
+    timeout: float,
     codex_prefix: list[str],
     model: str,
     codex_cli_version: str,
@@ -1732,7 +1735,7 @@ def run_one(
             case,
             final,
             run_root,
-            grader_timeout,
+            timeout,
             codex_prefix,
             model,
         )
@@ -1815,6 +1818,7 @@ def run_retained_regrade(
     suite: dict[str, Any],
     artifact_root: Path,
     codex_prefix: list[str],
+    current_before: str | None,
 ) -> int:
     if args.case_id:
         raise SystemExit("--regrade-existing requires the full case set")
@@ -1853,6 +1857,8 @@ def run_retained_regrade(
         "runner": {
             "name": "codex-exec-retained-regrade",
             "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
             "source_sha256": sha256_file(Path(__file__).resolve()),
             "support_sha256": sha256_file(
                 Path(__file__).resolve().parents[1] / "runner_support.py"
@@ -1908,6 +1914,7 @@ def run_retained_regrade(
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))
@@ -1919,16 +1926,15 @@ def run_retained_regrade(
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
+    if args.regrade_existing and args.artifact_root is None:
+        raise SystemExit("--regrade-existing requires --artifact-root")
     artifact_root = (
         args.artifact_root
-        or (
-            Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
-            if args.case_id
-            else DEFAULT_ARTIFACT_ROOT
-        )
+        or Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation."))
     ).resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
@@ -1939,11 +1945,17 @@ def main() -> int:
             suite,
             artifact_root,
             codex_prefix,
+            current_before,
         )
     snapshot_root, target_snapshot = prepare_snapshots(
         artifact_root,
         args.skill_path.resolve(),
     )
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1953,10 +1965,14 @@ def main() -> int:
             "path": str(target_snapshot),
             "sha256": sha256_tree(target_snapshot),
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(target_snapshot),
+            "cases_sha256": sha256_file(args.eval_file.resolve()),
         },
         "runner": {
             "name": "codex-exec",
             "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
             "source_sha256": sha256_file(Path(__file__).resolve()),
             "support_sha256": sha256_file(
                 Path(__file__).resolve().parents[1] / "runner_support.py"
@@ -1997,7 +2013,6 @@ def main() -> int:
                     artifact_root,
                     snapshot_root,
                     args.timeout,
-                    args.grader_timeout,
                     codex_prefix,
                     args.model,
                     resolved_codex_version,
@@ -2056,6 +2071,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))

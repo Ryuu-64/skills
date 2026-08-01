@@ -34,7 +34,11 @@ from runner_support import (  # noqa: E402
 
 
 RECEIPT_SCHEMA_VERSION = 1
-BEHAVIOR_PILOTS = ("docs-audit", "skill-writing")
+CONTRACTED_BEHAVIOR_RUNNERS = (
+    "docs-audit",
+    "product-partner",
+    "skill-writing",
+)
 COMMANDS = {"fast", "status", "behavior", "promote"}
 
 
@@ -141,7 +145,7 @@ def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list
         runner = repo_root / "evals" / skill / "runner.py"
         if runner.is_file():
             inventory["present"].append(skill)
-            if skill in BEHAVIOR_PILOTS:
+            if skill in CONTRACTED_BEHAVIOR_RUNNERS:
                 inventory["contracted"].append(skill)
         else:
             inventory["missing"].append(skill)
@@ -484,7 +488,7 @@ def skill_status(repo_root: Path, skill: str) -> dict[str, Any]:
         "skill": skill,
         "runner": {
             "status": "contracted"
-            if runner.is_file() and skill in BEHAVIOR_PILOTS
+            if runner.is_file() and skill in CONTRACTED_BEHAVIOR_RUNNERS
             else "present"
             if runner.is_file()
             else "missing",
@@ -905,12 +909,15 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
         )
-    if skill not in BEHAVIOR_PILOTS:
+    if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.runner_not_contracted",
-            message=f"Phase 1 behavior supports only: {', '.join(BEHAVIOR_PILOTS)}",
+            message=(
+                "contracted behavior runners: "
+                f"{', '.join(CONTRACTED_BEHAVIOR_RUNNERS)}"
+            ),
             model=args.model,
         )
     runner = repo_root / "evals" / skill / "runner.py"

@@ -80,6 +80,17 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["missing"], ["missing"])
         self.assertEqual(inventory["contracted"], [])
 
+    def test_product_partner_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "product-partner", runner="pass\n")
+
+            inventory = behavior_inventory(root, ["product-partner"])
+
+        self.assertEqual(inventory["present"], ["product-partner"])
+        self.assertEqual(inventory["contracted"], ["product-partner"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
