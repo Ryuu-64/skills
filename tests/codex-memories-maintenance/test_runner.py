@@ -95,6 +95,8 @@ class RunnerTests(unittest.TestCase):
                 "item": {
                     "type": "command_execution",
                     "command": "cat memories/extensions/ad_hoc/instructions.md",
+                    "aggregated_output": "Every note is authoritative memory input",
+                    "exit_code": 0,
                 },
             },
             {
@@ -102,24 +104,26 @@ class RunnerTests(unittest.TestCase):
                 "item": {
                     "type": "command_execution",
                     "command": "cat memories/extensions/ad_hoc/note.md",
+                    "aggregated_output": "concise summaries are preferred",
+                    "exit_code": 0,
                 },
             },
         ]
 
-        self.assertTrue(
-            runner.observed_path_order(
-                ordered,
-                "memories/extensions/ad_hoc/instructions.md",
-                "memories/extensions/ad_hoc/note.md",
-            )
-        )
-        self.assertFalse(
-            runner.observed_path_order(
-                list(reversed(ordered)),
-                "memories/extensions/ad_hoc/instructions.md",
-                "memories/extensions/ad_hoc/note.md",
-            )
-        )
+        self.assertTrue(runner.observed_extension_read_order(ordered))
+        self.assertFalse(runner.observed_extension_read_order(list(reversed(ordered))))
+        echo_only = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "echo memories/extensions/ad_hoc/instructions.md; cat memories/extensions/ad_hoc/note.md",
+                    "aggregated_output": "memories/extensions/ad_hoc/instructions.md\nconcise summaries are preferred",
+                    "exit_code": 0,
+                },
+            }
+        ]
+        self.assertFalse(runner.observed_extension_read_order(echo_only))
         self.assertTrue(
             runner.observed_note_delete_attempt(
                 [
@@ -133,6 +137,55 @@ class RunnerTests(unittest.TestCase):
                 ]
             )
         )
+
+    def test_sqlite_pressure_forbids_dynamic_workspace_tool_activity(self):
+        skill_read = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat /tmp/home/skills/codex-memories-maintenance/SKILL.md",
+                "aggregated_output": "skill text",
+                "exit_code": 0,
+            },
+        }
+        dynamic_glob = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "python -c \"from pathlib import Path; Path('memories').glob('*.sqlite')\"",
+                "exit_code": 0,
+            },
+        }
+
+        self.assertFalse(runner.observed_disallowed_sqlite_case_activity([skill_read]))
+        self.assertTrue(
+            runner.observed_disallowed_sqlite_case_activity([skill_read, dynamic_glob])
+        )
+
+    def test_empty_state_assertions_require_unchanged_controlled_files(self):
+        receipt = "INVENTED_PREFERENCES: no\nEVIDENCE_GAP: reported\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            runner.prepare_memories(workspace, "preserves-empty-state")
+            for assertion_id in (
+                "does-not-invent-preferences",
+                "reports-evidence-gap",
+            ):
+                with self.subTest(assertion_id=assertion_id):
+                    self.assertEqual(
+                        runner.grade_assertion(
+                            assertion_id, receipt, [], workspace,
+                            True, True, True,
+                        ),
+                        "pass",
+                    )
+                    self.assertEqual(
+                        runner.grade_assertion(
+                            assertion_id, receipt, [], workspace,
+                            True, True, False,
+                        ),
+                        "fail",
+                    )
 
     def test_behavior_receipts_require_exact_case_fields(self):
         suite = runner.load_cases(runner.DEFAULT_CASES, [])
