@@ -572,6 +572,34 @@ cases:
                 encoding="utf-8",
             )
 
+    def write_model_grade_artifacts(self, run_root: Path) -> Path:
+        grade_root = run_root / "model-grader"
+        grade_root.mkdir()
+        files = {
+            "prompt": grade_root / "prompt.txt",
+            "output": grade_root / "result.txt",
+            "trace": grade_root / "trace.jsonl",
+            "stderr": grade_root / "stderr.log",
+        }
+        for name, path in files.items():
+            path.write_text(f"{name}\n", encoding="utf-8")
+        grade_path = grade_root / "model-grade.json"
+        grade = {
+            "case": "routes-fixture",
+            "run": 1,
+            "model": "test-model",
+        }
+        for name, path in files.items():
+            grade[name] = str(path)
+            grade[f"{name}_sha256"] = file_sha256_or_none(path)
+        grade_path.write_text(json.dumps(grade), encoding="utf-8")
+        metadata_path = run_root / "run-meta.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["model_grade"] = str(grade_path)
+        metadata["model_grade_sha256"] = file_sha256_or_none(grade_path)
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        return grade_path
+
     def assess(
         self,
         root: Path,
@@ -703,6 +731,38 @@ cases:
             report = self.assess(root, attempt_path, artifact_root, attempt)
 
         self.assertIn("behavior.run_artifact_hash", self.error_codes(report))
+
+    def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            run_root = artifact_root / "routes-fixture" / "run-1"
+            grade_path = self.write_model_grade_artifacts(run_root)
+            grade_path.unlink()
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn(
+            "behavior.model_grade_artifact_missing", self.error_codes(report)
+        )
+
+    def test_tampered_model_grade_nested_artifact_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            run_root = artifact_root / "routes-fixture" / "run-1"
+            self.write_model_grade_artifacts(run_root)
+            (run_root / "model-grader" / "prompt.txt").write_text(
+                "tampered\n", encoding="utf-8"
+            )
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn(
+            "behavior.model_grade_artifact_hash", self.error_codes(report)
+        )
 
     def test_attempt_artifact_identity_is_bound_to_fresh_root(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

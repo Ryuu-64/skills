@@ -711,6 +711,89 @@ def artifact_errors(
                             "message": f"{field} hash mismatch: {metadata_path}",
                         }
                     )
+            declared_grade = metadata.get("model_grade")
+            if declared_grade is None:
+                continue
+            grade_root = run_root / "model-grader"
+            grade_path = (grade_root / "model-grade.json").resolve()
+            grade_hash = file_sha256_or_none(grade_path)
+            try:
+                grade_identity_matches = (
+                    isinstance(declared_grade, str)
+                    and Path(declared_grade).resolve() == grade_path
+                )
+            except OSError:
+                grade_identity_matches = False
+            if not grade_identity_matches or grade_hash is None:
+                errors.append(
+                    {
+                        "code": "behavior.model_grade_artifact_missing",
+                        "message": f"missing or misbound model grade: {metadata_path}",
+                    }
+                )
+                continue
+            if metadata.get("model_grade_sha256") != grade_hash:
+                errors.append(
+                    {
+                        "code": "behavior.model_grade_artifact_hash",
+                        "message": f"model grade hash mismatch: {metadata_path}",
+                    }
+                )
+                continue
+            try:
+                grade = json.loads(grade_path.read_text(encoding="utf-8"))
+                if not isinstance(grade, dict):
+                    raise ValueError("model grade must be a JSON object")
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                errors.append(
+                    {
+                        "code": "behavior.model_grade_artifact_malformed",
+                        "message": f"invalid {grade_path}: {exc}",
+                    }
+                )
+                continue
+            if (
+                grade.get("case") != case_id
+                or grade.get("run") != run_number
+                or grade.get("model") != expected_model
+            ):
+                errors.append(
+                    {
+                        "code": "behavior.model_grade_identity",
+                        "message": f"model grade identity mismatch: {grade_path}",
+                    }
+                )
+            for field, filename in (
+                ("prompt", "prompt.txt"),
+                ("output", "result.txt"),
+                ("trace", "trace.jsonl"),
+                ("stderr", "stderr.log"),
+            ):
+                expected_path = (grade_root / filename).resolve()
+                actual_hash = file_sha256_or_none(expected_path)
+                try:
+                    identity_matches = (
+                        isinstance(grade.get(field), str)
+                        and Path(grade[field]).resolve() == expected_path
+                    )
+                except OSError:
+                    identity_matches = False
+                if not identity_matches or actual_hash is None:
+                    errors.append(
+                        {
+                            "code": "behavior.model_grade_artifact_missing",
+                            "message": (
+                                f"missing or misbound model grade {field}: {grade_path}"
+                            ),
+                        }
+                    )
+                elif grade.get(f"{field}_sha256") != actual_hash:
+                    errors.append(
+                        {
+                            "code": "behavior.model_grade_artifact_hash",
+                            "message": f"model grade {field} hash mismatch: {grade_path}",
+                        }
+                    )
     return errors
 
 

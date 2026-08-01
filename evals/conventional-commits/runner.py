@@ -103,6 +103,30 @@ def manifest_hash(manifest: dict[str, str]) -> str:
     return hashlib.sha256((payload + "\n").encode()).hexdigest()
 
 
+def require_current_contract(
+    actual_hashes: dict[str, str], current_hashes: dict[str, str]
+) -> None:
+    if actual_hashes != current_hashes:
+        raise RuntimeError(
+            "executed snapshot/cases do not match the current repository contract"
+        )
+
+
+def model_grading_receipt(
+    cases: list[dict[str, Any]], results: list[dict[str, Any]], runs: int
+) -> tuple[bool, str]:
+    total = sum(
+        runs
+        for case in cases
+        if any(
+            assertion.get("grader") == "model"
+            for assertion in case["expected"]["assertions"]
+        )
+    )
+    completed = sum("model_grade" in result for result in results)
+    return total > 0 and completed == total, f"{completed}/{total}"
+
+
 def changed_paths(before: dict[str, str], after: dict[str, str]) -> list[str]:
     return sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
 
@@ -352,7 +376,7 @@ def observed_target_activation(
 
 
 def observed_unauthorized_context(
-    events: list[dict[str, Any]], skill_name: str, installed_skill: Path
+    events: list[dict[str, Any]], skill_name: str, installed_skill: Path, workspace: Path
 ) -> bool:
     needles = (
         "/.codex/memories/",
@@ -380,6 +404,15 @@ def observed_unauthorized_context(
         blob = normalize_trace_text(
             json.dumps(access_surface, ensure_ascii=False)
         ).replace("!agents.md", "<excluded_agents_file>")
+        relative_candidates = re.findall(r"(?:\.\./)+[a-z0-9._/-]*", blob)
+        for candidate in relative_candidates:
+            resolved = normalize_trace_text((workspace / candidate).resolve())
+            if any(needle in resolved for needle in needles):
+                return True
+            try:
+                (workspace / candidate).resolve().relative_to(workspace.resolve())
+            except ValueError:
+                return True
         if any(needle in blob for needle in needles):
             return True
     return False
@@ -864,7 +897,7 @@ def run_one(
             events, skill_name, skills_home / skill_name
         ),
         "unauthorized_context_read": observed_unauthorized_context(
-            events, skill_name, skills_home / skill_name
+            events, skill_name, skills_home / skill_name, workspace
         ),
         "workspace_before_sha256": manifest_hash(before),
         "workspace_after_sha256": manifest_hash(after),
@@ -1107,6 +1140,7 @@ def run_model_grader(
             assertion_id: evidence("unknown", parse_error)
             for assertion_id in expected_ids
         }
+    output_path.touch(exist_ok=True)
     grade_record = {
         "case": case["id"],
         "run": run_number,
@@ -1250,10 +1284,7 @@ def main() -> int:
         ),
         "cases_sha256": sha256_file(eval_file),
     }
-    if actual_hashes != contract_hashes:
-        raise RuntimeError(
-            "executed snapshot/cases do not match the current repository contract"
-        )
+    require_current_contract(actual_hashes, contract_hashes)
     frontmatter = skill_frontmatter(skill_path)
     jobs = [
         (case, run_number)
@@ -1290,15 +1321,9 @@ def main() -> int:
         runs = sorted(grouped[case["id"]], key=lambda item: item["run"])
         summaries.append(summarize_case(case, runs))
     gate_status = "pass" if all(case["result"] == "pass" for case in summaries) else "fail"
-    model_run_total = sum(
-        args.runs
-        for case in cases
-        if any(
-            assertion.get("grader") == "model"
-            for assertion in case["expected"]["assertions"]
-        )
+    model_graded_assertions, model_grade_runs = model_grading_receipt(
+        cases, results, args.runs
     )
-    model_grade_run_count = sum("model_grade" in result for result in results)
     report_date = dt.date.today().isoformat()
     report = {
         "schema_version": 1,
@@ -1339,10 +1364,8 @@ def main() -> int:
             "support_source_sha256": sha256_file(
                 REPO_ROOT / "evals" / "runner_support.py"
             ),
-            "model_graded_assertions": (
-                model_run_total > 0 and model_grade_run_count == model_run_total
-            ),
-            "model_grade_runs": f"{model_grade_run_count}/{model_run_total}",
+            "model_graded_assertions": model_graded_assertions,
+            "model_grade_runs": model_grade_runs,
             "regraded": False,
         },
         "risk_layers": ["static", "routing", "behavior", "pressure", "script/schema"],

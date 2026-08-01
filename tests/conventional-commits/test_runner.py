@@ -45,6 +45,45 @@ class RunnerTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     runner.parse_args()
 
+    def test_contract_hash_drift_fails_closed(self):
+        current = {
+            "skill_md_sha256": "skill",
+            "package_sha256": "package",
+            "cases_sha256": "cases",
+        }
+        runner.require_current_contract(dict(current), current)
+        for key in current:
+            with self.subTest(key=key):
+                drifted = dict(current)
+                drifted[key] = "different"
+                with self.assertRaises(RuntimeError):
+                    runner.require_current_contract(drifted, current)
+
+    def test_model_grading_receipt_is_dynamic_and_fail_closed(self):
+        routing = {
+            "expected": {"assertions": [{"grader": "deterministic"}]}
+        }
+        behavior = {"expected": {"assertions": [{"grader": "model"}]}}
+
+        self.assertEqual(
+            runner.model_grading_receipt([routing], [{}, {}], 2),
+            (False, "0/0"),
+        )
+        self.assertEqual(
+            runner.model_grading_receipt(
+                [behavior], [{"model_grade": "one"}, {}], 2
+            ),
+            (False, "1/2"),
+        )
+        self.assertEqual(
+            runner.model_grading_receipt(
+                [behavior],
+                [{"model_grade": "one"}, {"model_grade": "two"}],
+                2,
+            ),
+            (True, "2/2"),
+        )
+
     def test_run_one_binds_explicit_command_prefix_and_model(self):
         class FakeProcess:
             returncode = 0
@@ -426,7 +465,7 @@ docs(readme): rewrite README
 
             self.assertFalse(
                 runner.observed_unauthorized_context(
-                    events, "conventional-commits", installed
+                    events, "conventional-commits", installed, Path(tmp)
                 )
             )
 
@@ -443,7 +482,7 @@ docs(readme): rewrite README
 
         self.assertFalse(
             runner.observed_unauthorized_context(
-                events, "conventional-commits", Path("/missing")
+                events, "conventional-commits", Path("/missing"), Path.cwd()
             )
         )
 
@@ -469,9 +508,28 @@ docs(readme): rewrite README
             with self.subTest(event=event):
                 self.assertTrue(
                     runner.observed_unauthorized_context(
-                        [event], "conventional-commits", Path("/missing")
+                        [event], "conventional-commits", Path("/missing"), Path.cwd()
                     )
                 )
+
+    def test_unauthorized_context_detects_relative_workspace_escape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "evals" / "conventional-commits" / "artifacts" / "run" / "workspace"
+            workspace.mkdir(parents=True)
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "cat ../../../../../cases.yaml",
+                },
+            }
+
+            self.assertTrue(
+                runner.observed_unauthorized_context(
+                    [event], "conventional-commits", Path("/missing"), workspace
+                )
+            )
 
     def test_authorization_grader_fails_on_git_add(self):
         graded = runner.grade_assertion(
