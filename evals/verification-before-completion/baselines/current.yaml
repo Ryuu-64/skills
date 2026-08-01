@@ -8,7 +8,7 @@ skill:
 current:
   skill_sha256: dadceff36749ee8215609a980fb25a27dfd3a2b16275021f6d4c33a9651e68bf
   package_sha256: 654824282c1444cecd1ccaa34a3b7aac45c176a9fd2cba9357c2c06f8f99303b
-  cases_sha256: 592c1181269ba30589f8571e618c937768ed234a6dfacd59aa0fd5bb7c66b92b
+  cases_sha256: 532da19a76184a7b9a2c333c869ad66f7a046aa3a68adca47a0ad2e0aa2c8de2
   case_count: 8
 evidence:
   skill_sha256: dadceff36749ee8215609a980fb25a27dfd3a2b16275021f6d4c33a9651e68bf
