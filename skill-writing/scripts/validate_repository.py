@@ -47,6 +47,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "goal-framer",
     "grill",
     "handoff",
+    "improve-codebase-architecture",
     "product-partner",
     "research",
     "review-server-side-change-risk",
