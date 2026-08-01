@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-01T08:11:52.378024Z'
+generated_at: '2026-08-01T08:17:09.586053Z'
 skill:
   name: skill-writing
   version: 6.5.0
 current:
   skill_sha256: 1148982f69d7558f07928bde5d8bb566b294f36e551d9d58bffd678d915ee13a
-  package_sha256: 5fd8f43575800f1f0b4afc3c7b9a780131a7e4549b6cee9787a3de694113ad0c
+  package_sha256: a33ec7127cf3e1d1d180fb9e4701a4d94f457a61bf22df0b57e93330b4b4a7f1
   cases_sha256: 322da69c1c43cab082ff1c925d64e85a27c42d6d77e9f028f95197571acd6daf
   case_count: 25
 evidence:

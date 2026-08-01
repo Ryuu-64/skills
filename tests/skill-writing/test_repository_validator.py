@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import argparse
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +16,8 @@ from validate_repository import (  # noqa: E402
     behavior_inventory,
     discover_skills,
     discover_test_files,
+    fast_report,
+    positive_number,
     run_process,
     structure_check,
 )
@@ -103,6 +107,55 @@ class RepositoryValidatorTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "timeout")
         self.assertIsNone(result["exit_code"])
+
+    def test_timeout_rejects_nonfinite_and_nonpositive_values(self) -> None:
+        for value in ("nan", "inf", "-inf", "0", "-1", "1e9999"):
+            with self.subTest(value=value):
+                with self.assertRaises(argparse.ArgumentTypeError):
+                    positive_number(value)
+
+        self.assertEqual(positive_number("0.25"), 0.25)
+
+    @patch("validate_repository.unit_checks", return_value=[])
+    @patch(
+        "validate_repository.baseline_check",
+        return_value={
+            "id": "current-baselines",
+            "status": "pass",
+            "errors": [],
+            "warnings": [],
+        },
+    )
+    @patch("validate_repository.skill_checks", return_value=[])
+    @patch(
+        "validate_repository.structure_check",
+        return_value={
+            "id": "repository-structure",
+            "status": "pass",
+            "errors": [],
+            "warnings": [],
+        },
+    )
+    @patch(
+        "validate_repository.behavior_inventory",
+        return_value={"present": ["demo"], "missing": []},
+    )
+    @patch("validate_repository.discover_skills", return_value=["demo"])
+    def test_fast_receipt_never_claims_behavior_or_full_validation(
+        self,
+        _discover_skills,
+        _behavior_inventory,
+        _structure_check,
+        _skill_checks,
+        _baseline_check,
+        _unit_checks,
+    ) -> None:
+        report = fast_report(Path("/repo"), unit_timeout=5)
+
+        self.assertEqual(report["mode"], "fast")
+        self.assertEqual(report["validation_scope"], "deterministic")
+        self.assertFalse(report["full_validation"])
+        self.assertEqual(report["behavior"]["status"], "not_run")
 
 
 if __name__ == "__main__":
