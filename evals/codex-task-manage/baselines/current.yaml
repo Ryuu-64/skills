@@ -8,7 +8,7 @@ skill:
 current:
   skill_sha256: b45eca74e3bec9e7112f131c8cd19018bf2577f0b001bec51d148210e96713cd
   package_sha256: b5bae09344fe94a0a59547bc9afde5afd6cd7743a3890979308808eb2e644a62
-  cases_sha256: 8b01447526ad84ef40ece7b375e369b2ebfcf54b1802e142779bc9383abdc743
+  cases_sha256: c4bb45fa85342dbaf58b24838f6795a02e2e89c817c37375e28daa6be5674560
   case_count: 12
 evidence:
   skill_sha256: null

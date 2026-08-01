@@ -311,6 +311,15 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["codex-task-create"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_task_manage_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "codex-task-manage", runner="pass\n")
+            inventory = behavior_inventory(root, ["codex-task-manage"])
+        self.assertEqual(inventory["present"], ["codex-task-manage"])
+        self.assertEqual(inventory["contracted"], ["codex-task-manage"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

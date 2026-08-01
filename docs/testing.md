@@ -30,7 +30,7 @@
 
 ### `behavior`
 
-一次只运行一个明确 skill。统一契约当前覆盖 `article-writing`、`skill-writing`、`docs-audit`、`product-partner`、`goal-framer`、`codex-task-write-review-loop`、`caveman`、`skill-lifecycle-sync`、`review-server-side-change-risk`、`durable-docs-writing`、`durable-context-sync`、`grill`、`research`、`tdd`、`verification-before-completion`、`codex-memories-maintenance`、`conventional-commits`、`diagnose`、`zoom-out`、`handoff`、`improve-codebase-architecture`、`code-naming`、`code-comments`、`codex-finishing-development-branch` 与 `codex-task-create`。必须同时提供：
+一次只运行一个明确 skill。统一契约当前覆盖 `article-writing`、`skill-writing`、`docs-audit`、`product-partner`、`goal-framer`、`codex-task-write-review-loop`、`caveman`、`skill-lifecycle-sync`、`review-server-side-change-risk`、`durable-docs-writing`、`durable-context-sync`、`grill`、`research`、`tdd`、`verification-before-completion`、`codex-memories-maintenance`、`conventional-commits`、`diagnose`、`zoom-out`、`handoff`、`improve-codebase-architecture`、`code-naming`、`code-comments`、`codex-finishing-development-branch`、`codex-task-create` 与 `codex-task-manage`。必须同时提供：
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；
