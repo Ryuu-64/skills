@@ -3,7 +3,7 @@ name: skill-writing
 description: "Use only when the requested outcome is a design or validation judgment about whether a proposed rule or artifact policy belongs in a reusable skill, or about a skill's responsibility, routing, instruction protocol, instruction-language choices, or eval evidence. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility."
 compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.4.0"
+  version: "6.5.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -62,6 +62,15 @@ metadata:
 ```bash
 python3 -m pip install -r <skill-writing>/scripts/requirements.txt
 ```
+
+验证整个仓库的确定性层（不调用模型）：
+
+```text
+<python> <skill-writing>/scripts/validate_repository.py \
+  --repo-root <repository>
+```
+
+[Repository validator](scripts/validate_repository.py) 是仓库统一入口；它检查 coverage、逐 skill 静态契约、current baseline，并执行 `tests/` 与兼容期直接位于 `evals/<skill>/` 的 Python 单测；历史 artifacts 不进入发现范围。它不执行 behavior/LLM runner，并固定报告 `full_validation=false`。行为运行仍按目标 skill 的专用 runner 和 Validation reference 单独执行。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
 
 验证任意 skill：
 

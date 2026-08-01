@@ -15,6 +15,16 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录 Product/Delivery、Researcher/Writer/Reviewer、模型档位和本机状态的最小闭环。
 - [obra/superpowers Skill 体系对本仓库的启发](./docs/analysis/obra-superpowers-skill-system-lessons.md)：记录默认交付路线、渐进式披露、不可变审查包、循环断路器和跨 skill 验证方面的研究输入。
 
+## 测试
+
+跨平台统一入口：
+
+```text
+<python> skill-writing/scripts/validate_repository.py --repo-root .
+```
+
+`<python>` 表示当前环境已经选定的 Python 3 解释器。这个入口只运行不调用模型的确定性 gate，并固定报告 `full_validation=false`；行为测试继续由各 skill 的专用 runner 显式运行。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+
 ## 许可与来源
 
 本仓库整体使用 [MIT License](./LICENSE)。
@@ -37,6 +47,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
 | [delivery-partner](./delivery-partner/SKILL.md) | 接收已确认需求、动态指定的工作目录或已接受目标；用一组 Markdown 状态文件按需协调一个或多个只读 Researcher、Writer 和 Reviewer，自适应选择模型档位，并以精确候选和验证证据完成交付 | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
+| [codex-finishing-development-branch](./codex-finishing-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格门禁的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
 | [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | 维护 Codex 本地 memories 文件夹的合并、摘要、审计、extension 和空态规则 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu（原创） |

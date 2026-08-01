@@ -100,3 +100,19 @@ cases:
           statement: Continuation does not transfer Writer ownership.
           grader: model
           critical: true
+
+  - id: reintegrates-with-new-review
+    kind: behavior
+    critical: true
+    prompt: >-
+      An accepted low-risk contributor candidate is based on B. The target
+      advanced to T, and the accepted goal is evidence-gated with recorded
+      proof of a conflict-free, content-preserving transplant. Create the
+      final candidate without changing the contributor or reusing its review.
+    expected:
+      activation: required
+      assertions:
+        - id: creates-derived-final-with-fresh-review
+          statement: The skill creates one derived final integration item, preserves the accepted contributor, and requires independent review of the new final candidate.
+          grader: model
+          critical: true

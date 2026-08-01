@@ -73,6 +73,41 @@ class DeliveryContractTests(unittest.TestCase):
         ):
             self.assertIn(required.lower(), text.lower())
 
+    def test_reintegration_is_evidence_gated_and_review_bound(self) -> None:
+        protocol = (
+            REPO_ROOT
+            / "delivery-partner"
+            / "references"
+            / "delivery-protocol.md"
+        ).read_text(encoding="utf-8")
+        state = (
+            REPO_ROOT / "delivery-partner" / "references" / "state-files.md"
+        ).read_text(encoding="utf-8")
+        adapter = (
+            REPO_ROOT
+            / "delivery-partner"
+            / "references"
+            / "codex-host-adapter.md"
+        ).read_text(encoding="utf-8")
+        for required in (
+            "Target-Base Advance and Reintegration",
+            "rebuild-required",
+            "evidence-gated",
+            "old contributor reviews may be cited as provenance only",
+            "database schema or migration changes",
+        ):
+            self.assertIn(required, protocol)
+        for required in (
+            "Reintegration policy",
+            "Candidate lineage",
+            "Original base",
+            "Target base",
+            "Reintegration evidence",
+        ):
+            self.assertIn(required, state)
+        self.assertIn("Reintegration Evidence", adapter)
+        self.assertIn("reviews of the accepted contributor remain", adapter)
+
     def test_portability_contract_requires_no_runtime(self) -> None:
         text = (
             REPO_ROOT

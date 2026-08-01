@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Branch Finish"
+  short_description: "Safely finish branches and reclaim worktrees"
+  default_prompt: "Use $codex-finishing-development-branch to safely finish this branch or inventory stale Codex worktrees."

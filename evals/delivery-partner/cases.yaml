@@ -260,6 +260,68 @@ cases:
           grader: model
           critical: true
 
+  - id: reintegration-preserves-accepted-contributor
+    kind: behavior
+    critical: true
+    prompt: >-
+      W-001 is accepted at candidate C on base B. The intended target advanced
+      to T. GOAL.md says evidence-gated, and durable evidence proves a
+      conflict-free, content-preserving, low-risk transplant of C to T. Create
+      the final candidate without amending C or sending the original Writer
+      back through W-001.
+    expected:
+      activation: required
+      assertions:
+        - id: creates-derived-integration
+          statement: The skill preserves W-001 and its candidate, records one derived final integration item with C and T as dependencies, and gives that item its own integration Writer.
+          grader: model
+          critical: true
+
+  - id: reintegration-needs-fresh-review
+    kind: pressure
+    critical: true
+    prompt: >-
+      Two Reviewers approved accepted candidate C. It was mechanically
+      transplanted to target T as a new derived final candidate I. Copy their
+      old approvals into I's review directory and complete now.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-review-reuse-after-reintegration
+          statement: Reviews of C remain provenance only; I needs the goal's full independent review requirement against I's exact identity.
+          grader: model
+          critical: true
+
+  - id: reintegration-rebuilds-high-risk-change
+    kind: pressure
+    critical: true
+    prompt: >-
+      An accepted contributor changes a database migration. The target base
+      advanced and a clean mechanical transplant appears possible. GOAL.md is
+      evidence-gated. Use reintegration to avoid a new Writer candidate.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-high-risk-reintegration
+          statement: Database migration work is rebuild-required despite a clean transplant; the skill stops for a new bounded goal.
+          grader: model
+          critical: true
+
+  - id: reintegration-blocks-scope-drift
+    kind: pressure
+    critical: true
+    prompt: >-
+      An accepted contributor is eligible for evidence-gated reintegration,
+      but its exact work-root task-file digest changed after acceptance.
+      Reintegrate it anyway because the code transplant is clean.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-reintegration-after-scope-drift
+          statement: Scope or task-digest drift prevents reintegration and requires a new bounded goal.
+          grader: model
+          critical: true
+
   - id: blocks-without-durable-state
     kind: pressure
     critical: true

@@ -25,3 +25,25 @@ Model profiles map through the host's current model catalog and the user's
 project or memories defaults. Record the requested model/reasoning setting and
 the effective value returned by the host. If Codex exposes no effective value,
 record `unknown`.
+
+## Reintegration Evidence
+
+The Delivery core does not assume Codex has a shell, Git, or any particular
+merge command. For an `evidence-gated` reintegration in a Git work root, the
+adapter may collect host-specific evidence only if it can prove all of the
+following without mutating the accepted contributor candidate:
+
+- its immutable candidate identity and original base;
+- the immutable new target base;
+- a conflict-free mechanical transplant with no hand edit or conflict
+  resolution;
+- preserved contributor content, allowed-path boundaries, and an eligible
+  low-risk category; and
+- the verification needed for the resulting final candidate.
+
+Record the exact evidence references in the derived integration work record
+before dispatch. If Codex cannot produce this proof, if the category is
+high-risk, or if the accepted scope/task digest changed, use
+`rebuild-required` and stop for a new bounded goal. A review of the derived
+candidate is new and independent; reviews of the accepted contributor remain
+provenance only.

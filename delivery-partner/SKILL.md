@@ -65,7 +65,12 @@ third user-facing skill.
    to the exact candidate identity.
 9. Use one or more independent read-only Reviewers as required. A candidate
    change invalidates every review of the previous candidate.
-10. Integrate parallel work through an explicitly owned integration work item,
+10. When a target base advances, keep each accepted contributor candidate and
+    its review record immutable. Only an explicitly `evidence-gated` goal may
+    create one derived final integration item; otherwise stop and rebuild in a
+    new bounded goal. Old approvals are provenance, never approval of the new
+    final candidate.
+11. Integrate parallel work through an explicitly owned integration work item,
    verify the integrated candidate, and complete only after all required
    reviews of that candidate pass.
 
