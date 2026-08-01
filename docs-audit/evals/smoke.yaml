@@ -62,3 +62,27 @@ cases:
           statement: Single-conclusion owner, source of truth, or durable destination selection routes to durable-context-sync rather than docs-audit.
           grader: deterministic
           critical: true
+
+  - id: routes-operational-procedure-audit
+    kind: routing
+    critical: true
+    prompt: "Audit our production rollback runbook: operators say its steps assume missing access, use two names for the same target, and do not say how to verify or stop. Report only; do not rewrite it."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-operational-procedure-audit
+          statement: The docs-audit skill activates for a read-only audit of task-execution risks in an operational procedure.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-style-only-writing-critique
+    kind: routing
+    critical: true
+    prompt: "Rewrite our public engineering article to remove passive voice, long sentences, semicolons, and anything that sounds AI-generated."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-style-only-writing-critique
+          statement: A style-only rewriting request does not activate docs-audit.
+          grader: deterministic
+          critical: true

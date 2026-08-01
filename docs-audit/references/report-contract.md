@@ -54,7 +54,7 @@ result but must not contradict these normalized dispositions.
 
 Lead each finding with the effect on future readers or maintainers, then cite evidence. Avoid vague review comments such as "clean this up" or "needs improvement".
 
-For reader-task, size, or navigation findings, name the task that currently fails. Prefer "release operators cannot verify rollback because..." or "new contributors cannot find the canonical API naming rule from README/docs index..." over generic wording such as "too long" or "poorly organized".
+For reader-task, operational-procedure, size, or navigation findings, name the task that currently fails. Prefer "release operators cannot verify rollback because..." or "new contributors cannot find the canonical API naming rule from README/docs index..." over generic wording such as "too long" or "poorly organized". Operational-procedure findings must also cite an exact step or heading, the observed wording or missing control point, and the smallest repair direction; that direction remains a later writing task, never an edit made by this audit.
 
 Good:
 

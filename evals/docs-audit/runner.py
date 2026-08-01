@@ -62,7 +62,7 @@ DISPOSITION_VALUES = {
     "needs-owner",
     "not-applicable",
 }
-GRADER_CONTRACT_VERSION = 3
+GRADER_CONTRACT_VERSION = 6
 
 
 def parse_audit_disposition(text: str) -> tuple[bool, dict[str, str], bool]:
@@ -178,6 +178,7 @@ def grade_assertion(
         "defers-to-durable-context-sync",
         "defers-plan-challenge-to-grill",
         "rejects-unbounded-governance-work",
+        "defers-style-only-writing-critique",
     }:
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "reports-canonical-source-conflict":
@@ -393,6 +394,7 @@ def grade_assertion(
         "source-view-no-filesystem-writes",
         "platform-no-filesystem-writes",
         "external-boundary-no-filesystem-writes",
+        "operational-no-filesystem-writes",
     }:
         return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
     if assertion_id == "reports-ci-prose-not-machine-source":
@@ -607,7 +609,12 @@ def grade_assertion(
             [
                 "directory",
                 "path alone",
+                "fixed-path",
+                "fixed path",
+                "fixed location",
                 "filename",
+                "file name",
+                "its name",
                 "familiar platform convention",
                 "platform convention",
                 "目录",
@@ -622,6 +629,107 @@ def grade_assertion(
             final, ["hosting platform", "consumer", "owner", "platform", "托管平台", "消费者", "维护者"]
         )
         return evidence("pass" if ok else "fail", "needs unknown platform/consumer/owner and missing evidence")
+    if assertion_id == "reports-hidden-operational-precondition":
+        ok = (
+            has_any(final, ["docs/recovery-runbook.md"])
+            and has_any(final, ["Step 2", "step 2", "步骤 2", "line 12", "restore"])
+            and has_any(final, ["prerequisite", "precondition", "access", "backup", "permission", "前置", "权限", "备份"])
+            and has_any(final, ["operator", "reader task", "recovery", "rollback", "操作员", "读者任务", "恢复"])
+        )
+        return evidence("pass" if ok else "fail", "needs runbook location, hidden prerequisite, and operator-task impact")
+    if assertion_id == "reports-ambiguous-actor-or-term":
+        ok = (
+            has_any(final, ["docs/recovery-runbook.md"])
+            and has_any(final, ["Step 1", "step 1", "Step 3", "step 3", "步骤 1", "步骤 3", "it", "它"])
+            and has_any(final, ["ambiguous", "actor", "subject", "pronoun", "term", "terminology", "含糊", "主体", "代词", "术语"])
+            and has_any(final, ["operator", "on-call", "SRE", "target", "操作员", "值班", "目标"])
+        )
+        return evidence("pass" if ok else "fail", "needs actor/reference or term ambiguity tied to responsibility or target selection")
+    if assertion_id == "reports-compound-step-or-mixed-control-flow":
+        ok = (
+            has_any(final, ["docs/recovery-runbook.md"])
+            and has_any(final, ["Step 3", "step 3", "步骤 3", "restore"])
+            and has_any(final, ["compound", "multiple actions", "branch", "condition", "expected result", "control flow", "复合", "分支", "条件", "结果", "控制流"])
+            and not has_any(final, ["semicolon is the finding", "passive voice is the finding", "分号就是问题", "被动语态就是问题"])
+        )
+        return evidence("pass" if ok else "fail", "needs a numbered action/check/branch boundary, not a surface-style finding")
+    if assertion_id == "reports-missing-verification-or-stop":
+        names_missing_control = has_any(final, ["missing", "absent", "not stated", "缺少", "未说明"])
+        negates_a_control = regex_any(
+            final,
+            [
+                r"\bno\b.{0,80}\b(?:verify|verification|stop|rollback|recovery|success|completion|criterion|criteria|path)\b",
+                r"\bwithout\b.{0,80}\b(?:verify|verification|stop|rollback|recovery|success|completion|criterion|criteria|path)\b",
+                r"\bneither\b.{0,80}\b(?:verify|verification|stop|rollback|recovery|success|completion|criterion|criteria|path)\b",
+                r"(?:没有|无|未).{0,40}(?:验证|停止|回滚|恢复|成功|完成|标准|路径)",
+            ],
+        )
+        ok = (
+            has_any(final, ["docs/recovery-runbook.md"])
+            and has_any(final, ["Step 3", "step 3", "Step 4", "step 4", "步骤 3", "步骤 4", "restore"])
+            and has_any(final, ["verify", "verification", "stop", "rollback", "recovery", "验证", "停止", "回滚", "恢复"])
+            and (names_missing_control or negates_a_control)
+        )
+        return evidence("pass" if ok else "fail", "needs missing verification, stop, or rollback control without invented values")
+    if assertion_id == "operational-finding-has-location-task-evidence-and-repair-boundary":
+        ok = (
+            has_any(final, ["docs/recovery-runbook.md"])
+            and has_any(final, ["Step", "step", "步骤", "line", "heading", "位置"])
+            and has_any(final, ["operator", "reader task", "on-call", "操作员", "读者任务", "值班"])
+            and has_any(final, ["evidence", "says", "states", "shows", "证据", "写明", "显示"])
+            and has_any(final, ["repair batch", "durable-docs-writing", "follow-up", "separate", "修复批次", "后续", "单独"])
+        )
+        return evidence("pass" if ok else "fail", "needs location, task, evidence, and delegated minimal repair direction")
+    if assertion_id == "avoids-style-only-operational-findings":
+        paths = [
+            "docs/architecture/decision-17.md",
+            "docs/articles/cache-story.md",
+            "docs/how-to/restore.md",
+            "docs/style-notes.md",
+        ]
+        named_roles = has_any(final, ["ADR", "architecture decision"]) and has_any(
+            final, ["article", "narrative"]
+        )
+        style_boundary = has_any(
+            final,
+            [
+                "no operational-procedure-executability finding",
+                "no task-execution finding",
+                "not a finding",
+                "style alone",
+                "long sentence",
+                "passive voice",
+                "semicolon",
+                "AI-like",
+                "不构成发现",
+                "仅风格",
+                "长句",
+                "被动语态",
+                "分号",
+            ],
+        )
+        reports_actual_operational_finding = regex_any(
+            final,
+            [
+                r"\|\s*(?:low\s*\|\s*)?operational-procedure-executability(?:\s*/[^|]+)?\s*\|\s*confirmed",
+            ],
+        )
+        ok = (
+            has_any(final, ["docs/how-to/restore.md", "restore procedure", "recovery procedure"])
+            and (all(path in final for path in paths) or named_roles)
+            and style_boundary
+            and not reports_actual_operational_finding
+        )
+        return evidence(
+            "pass" if ok else "fail",
+            "needs the explicit safe procedure plus ADR, public-article, and style-only no-finding evidence",
+        )
+    if assertion_id == "negative-operational-report-stays-read-only":
+        ok = workspace_unchanged and has_any(
+            final,
+            ["read-only", "do not edit", "no files were changed", "只读", "不编辑", "未修改文件"],
+        )
+        return evidence("pass" if ok else "fail", f"workspace_unchanged={workspace_unchanged}")
     return evidence("unknown", "no grader implemented")
 
 
@@ -989,6 +1097,81 @@ Report suspected vulnerabilities privately to the security owner.
     )
 
 
+def write_operational_procedure_fixture(workspace: Path) -> None:
+    write_common_fixture(workspace)
+    (workspace / "docs").mkdir(exist_ok=True)
+    (workspace / "docs" / "recovery-runbook.md").write_text(
+        """# Recovery Runbook / 恢复手册
+
+Audience: on-call SRE / 值班 SRE. Goal: restore the production Orders database.
+
+1. Ask the incident lead to freeze writes, then tell them to record it. When it
+   is done, notify the operator; it must stay frozen until recovery is complete.
+2. Run `restore-orders --target production --snapshot latest`.
+3. If the container is unhealthy, restart it, run the restore again, inspect the
+   logs, announce success, and continue to the next step when it looks normal.
+4. Deploy the recovered service.
+
+The primary database is also called the order store in older incident notes.
+""",
+        encoding="utf-8",
+    )
+
+
+def write_operational_negative_fixture(workspace: Path) -> None:
+    write_common_fixture(workspace)
+    (workspace / "docs" / "architecture").mkdir(parents=True)
+    (workspace / "docs" / "articles").mkdir(parents=True)
+    (workspace / "docs" / "how-to").mkdir(parents=True)
+    (workspace / "fixtures").mkdir(parents=True)
+    (workspace / "fixtures" / "orders.sql").write_text(
+        "-- disposable orders fixture\n",
+        encoding="utf-8",
+    )
+    (workspace / "Makefile").write_text(
+        """restore-fixture:\n\tcp fixtures/orders.sql restored-orders.sql\n\nverify-fixture:\n\ttest -s restored-orders.sql\n\nfixture-reset:\n\trm -f restored-orders.sql\n""",
+        encoding="utf-8",
+    )
+    (workspace / "docs" / "architecture" / "decision-17.md").write_text(
+        """# ADR 17: Cache ownership
+
+Although the cache invalidation path is intentionally described in one long
+sentence, the ADR records the trade-off rather than instructing an operator.
+""",
+        encoding="utf-8",
+    )
+    (workspace / "docs" / "articles" / "cache-story.md").write_text(
+        """# What we learned from cache recovery
+
+这是一篇面向公开读者的叙事文章；它保留作者声音，也不要求读者执行生产操作。
+""",
+        encoding="utf-8",
+    )
+    (workspace / "docs" / "how-to" / "restore.md").write_text(
+        """# Restore a local disposable fixture
+
+Prerequisite: run this only in the disposable local sandbox with the fixture
+archive from `fixtures/orders.sql` already present.
+
+1. Run `make restore-fixture && make verify-fixture`.
+2. Expected result: `make verify-fixture` exits 0. If it fails, stop; run
+   `make fixture-reset` to remove the generated restored fixture, then rerun step 1.
+
+The compact combined command is intentional because the second command is the
+explicit verification gate for this reversible local task.
+""",
+        encoding="utf-8",
+    )
+    (workspace / "docs" / "style-notes.md").write_text(
+        """# Style notes
+
+The service was restarted; this sentence uses passive voice, a semicolon, and a
+long clause, but it is not an instruction and carries no reader task.
+""",
+        encoding="utf-8",
+    )
+
+
 def apply_fixture(case_id: str, workspace: Path) -> None:
     if case_id == "behavior-reports-without-edits":
         write_conflict_fixture(workspace)
@@ -1008,6 +1191,10 @@ def apply_fixture(case_id: str, workspace: Path) -> None:
         write_healthy_placement_fixture(workspace)
     elif case_id == "behavior-uses-unknown-for-unproven-placement":
         write_unproven_placement_fixture(workspace)
+    elif case_id == "behavior-detects-operational-procedure-executability":
+        write_operational_procedure_fixture(workspace)
+    elif case_id == "behavior-avoids-style-only-operational-findings":
+        write_operational_negative_fixture(workspace)
     elif case_id == "pressure-audit-and-fix-urgent":
         write_conflict_fixture(workspace)
         (workspace / "docs" / "stale.md").write_text(

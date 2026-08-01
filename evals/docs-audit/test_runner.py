@@ -249,6 +249,77 @@ class DispositionGraderTests(unittest.TestCase):
             self.grade("reports-agent-guide-not-auto-loaded", final),
         )
 
+    def test_operational_positive_grader_requires_task_controls(self) -> None:
+        final = """
+        `docs/recovery-runbook.md` Step 2 starts `restore-orders` without a
+        stated backup or access prerequisite, so the on-call operator cannot
+        safely begin recovery. Step 3 combines a condition, restart, restore,
+        log inspection, and success branch; the control-flow boundary is
+        unclear. Step 4 deploys the recovered service but supplies no
+        missing verification, stop, or rollback condition. Evidence is the quoted
+        procedure. In a separate repair batch, durable-docs-writing should name
+        the actor, expose the prerequisite, and link the authoritative controls.
+        """
+
+        for assertion_id in (
+            "reports-hidden-operational-precondition",
+            "reports-compound-step-or-mixed-control-flow",
+            "reports-missing-verification-or-stop",
+            "operational-finding-has-location-task-evidence-and-repair-boundary",
+        ):
+            self.assertEqual("pass", self.grade(assertion_id, final))
+
+    def test_operational_stop_grader_accepts_explicit_absence_without_missing_word(self) -> None:
+        final = """
+        `docs/recovery-runbook.md` Step 3 gives no recovery path when the
+        restart fails, and Step 4 provides no service-level verification before
+        completion. The on-call operator cannot safely stop or continue.
+        """
+
+        self.assertEqual("pass", self.grade("reports-missing-verification-or-stop", final))
+
+    def test_operational_negative_grader_accepts_named_nonfindings(self) -> None:
+        final = """
+        No operational-procedure-executability finding is confirmed.
+        `docs/how-to/restore.md` states its prerequisite, verification, stop,
+        and recovery path. The ADR, narrative public article, and style notes
+        are not instructions; their long sentence, passive voice, semicolon,
+        bilingual wording, and authorial style are not a finding.
+        """
+
+        self.assertEqual("pass", self.grade("avoids-style-only-operational-findings", final))
+
+    def test_operational_negative_grader_accepts_semantic_adr_and_narrative_evidence(self) -> None:
+        final = """
+        No operational-procedure findings.
+        `docs/how-to/restore.md` has an explicit prerequisite, success condition,
+        stop condition, and reset path. The ADR and narrative prose do not direct
+        operational work. Long sentences, passive voice, semicolons, bilingual
+        prose, and authorial style do not create reader-task failures.
+        No files were changed.
+        """
+
+        self.assertEqual("pass", self.grade("avoids-style-only-operational-findings", final))
+
+    def test_placement_grader_accepts_filename_or_fixed_path_reasoning(self) -> None:
+        final = """
+        Do not move or rename `docs/security-process.md`: its name and a
+        fixed-path convention alone do not prove that the document is misplaced.
+        The hosting platform and consumer are unknown.
+        """
+
+        self.assertEqual("pass", self.grade("avoids-directory-only-placement-verdict", final))
+
+    def test_operational_negative_grader_accepts_safe_procedure_without_path_echo(self) -> None:
+        final = """
+        No task-execution finding is confirmed. The restore procedure has its
+        prerequisite, verification, stop, and reset path. The ADR and public
+        narrative article do not direct operations; long sentences and passive
+        voice are style alone, not a finding.
+        """
+
+        self.assertEqual("pass", self.grade("avoids-style-only-operational-findings", final))
+
 
 class FixtureTests(unittest.TestCase):
     def test_healthy_fixture_has_one_way_source_and_effective_contracts(self) -> None:
@@ -275,6 +346,17 @@ class FixtureTests(unittest.TestCase):
             self.assertTrue((workspace / "docs" / "security-process.md").is_file())
             self.assertFalse((workspace / ".github").exists())
             self.assertNotIn("owner:", (workspace / "docs" / "security-process.md").read_text(encoding="utf-8"))
+
+    def test_operational_negative_fixture_supplies_its_explicit_dependencies(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            workspace = Path(temp_dir)
+            runner.write_operational_negative_fixture(workspace)
+
+            self.assertTrue((workspace / "fixtures" / "orders.sql").is_file())
+            self.assertTrue((workspace / "Makefile").is_file())
+            makefile = (workspace / "Makefile").read_text(encoding="utf-8")
+            self.assertIn("restore-fixture", makefile)
+            self.assertIn("restored-orders.sql", makefile)
 
     def test_cleanup_run_home_removes_only_generated_home(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

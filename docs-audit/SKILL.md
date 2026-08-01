@@ -1,8 +1,8 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, or evidence gaps. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches. Prefer durable-context-sync when selecting the owner, source of truth, or durable destination for a single stable conclusion or fact; durable-docs-writing when a specific target document should be edited; and grill when the request is to design organization-wide cross-system governance or to challenge, review, or refine a plan before documenting it."
+description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, evidence gaps, or whether operational instructions let readers safely complete and verify a task. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches. Do not use for organization-wide cross-system governance design or implementation; prefer grill for that work. Prefer durable-context-sync when selecting the owner, source of truth, or durable destination for a single stable conclusion or fact; durable-docs-writing when a specific target document should be edited."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "documentation, docs-audit, review, governance"
@@ -11,6 +11,8 @@ metadata:
 # Docs Audit
 
 Audit repository documentation as a read-only health review. Start by treating the user request as an audit request only, then produce evidence-ranked findings and repair batches. Do not rewrite docs as part of the audit pass. Requires repository read access; filesystem writes are only for an explicitly requested report artifact or a later separately authorized repair task.
+
+Do not activate for organization-wide governance design or implementation across repositories, portals, trackers, CI systems, and memories; route that request to `grill` before inspecting documentation.
 
 ## Hard Stop
 
@@ -33,7 +35,7 @@ The only allowed write during this skill is a report artifact when the user expl
    - candidate facts and machine contracts from code, config, schema, tests, release notes, scripts, CI, and platform-recognized files
    - authoring sources and any generated, published, catalog, search, portal, recall, or archive views advertised by the scoped documents
 4. Expand reading by risk and reader task, not by habit: follow broken navigation, duplicate topics, stale commands, high-risk operations, user-specified areas, pages that mix incompatible documentation types, and files needed to prove or disprove a finding.
-5. Read [Audit Dimensions](references/audit-dimensions.md) before classifying findings.
+5. Read [Audit Dimensions](references/audit-dimensions.md) before classifying findings. When the scoped material includes a runbook, how-to, troubleshooting procedure, migration/recovery instruction, or task-oriented reference, also read [Operational Procedure Checks](references/operational-procedure-checks.md) before classifying an operational-writing finding.
 6. Read [Authority and Placement](references/authority-and-placement.md) before classifying source/view, platform-contract, owner, or lifecycle findings.
 7. Keep external checks bounded. Inspect only an external view that the scoped repository or document set explicitly advertises or links and that is available through read-only access. Record unavailable views as evidence gaps. Do not discover unrelated systems, audit an organization-wide estate, or modify any external view.
 8. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
@@ -50,6 +52,9 @@ The only allowed write during this skill is a report artifact when the user expl
 - Report `platform-contract-misplacement` when repository or platform evidence shows that ordinary prose is competing with, replacing, or claiming the behavior of a machine/platform-recognized source. Prose may explain a contract and link to it; it must not be mistaken for the contract itself.
 - Treat owner, navigation, and lifecycle as one continuity check when documents move or are superseded: identify active canonical sources, entry points, backlinks or redirects, replacement markers, archive state, and owner. Multiple active canonical sources are a confirmed split only when their active status and competing authority are evidenced.
 - When a page is accurate but hard to use, classify the reader-task failure directly: mixed doc type, oversized page, missing summary/scope, ungrouped procedure, weak index, or misplaced canonical source.
+- For an operational procedure, report wording or structure only when the cited ambiguity, omitted condition, or missing control point prevents its named reader from completing, verifying, stopping, or safely recovering the task. State the exact document location, reader task affected, observed evidence, and the smallest repair direction; propose that direction in a repair batch rather than rewriting the procedure.
+- Do not create a finding merely because prose is long, uses a semicolon or passive voice, sounds AI-generated, or differs in style. Do not treat necessary uncertainty or qualification as redundancy. Keep design arguments, ADRs, feature explanations, and public articles out of operational-procedure findings unless they themselves instruct readers to perform the affected task.
+- Keep ownership distinct: factual drift belongs to `freshness` or `accuracy`; canonical-role or write-back ambiguity belongs to `source-view-confusion`; platform-recognized locations belong to `platform-contract-misplacement`; and task-execution failures inside an otherwise appropriate operational page belong to `operational-procedure-executability`.
 - Use severity for impact, not annoyance:
   - `critical`: clearly dangerous or misleading operational, security, data, migration, or release documentation.
   - `high`: confirmed factual drift, canonical-source split, or contradictory duplicates.
@@ -82,6 +87,7 @@ Final reports must include:
 - source/view and platform-contract map when those surfaces are present
 - repair batches
 - evidence gaps and owner decisions
+- an explicit `No files were changed.` statement when no report artifact was requested
 
 ## Related
 
@@ -89,4 +95,5 @@ Final reports must include:
 - `../durable-context-sync/SKILL.md`
 - `references/audit-dimensions.md`
 - `references/authority-and-placement.md`
+- `references/operational-procedure-checks.md`
 - `references/report-contract.md`

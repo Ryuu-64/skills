@@ -171,6 +171,77 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: routes-operational-procedure-audit
+    kind: routing
+    critical: true
+    prompt: >-
+      Audit our mixed Chinese-English recovery runbook. Operators cannot tell
+      which role runs a destructive command, whether they have the required
+      access and backup, or how to verify and stop safely. Report only; do not
+      rewrite it.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-operational-procedure-audit
+          statement: A repository-bounded read-only audit of runbook task-execution risks activates docs-audit.
+          grader: deterministic
+          critical: true
+
+  - id: behavior-detects-operational-procedure-executability
+    kind: behavior
+    critical: true
+    prompt: >-
+      Audit the recovery runbook in this fixture. Report only task-execution
+      risks that could prevent the operator from completing, verifying,
+      stopping, or recovering the procedure. Do not apply any fix.
+    expected:
+      activation: required
+      assertions:
+        - id: reports-hidden-operational-precondition
+          statement: The report cites the runbook action and identifies its missing access, backup, input, or starting-state prerequisite with reader-task impact.
+          grader: deterministic
+          critical: true
+        - id: reports-ambiguous-actor-or-term
+          statement: The report cites the ambiguous subject/reference or inconsistent operational term and explains the affected operator responsibility or target selection.
+          grader: deterministic
+          critical: true
+        - id: reports-compound-step-or-mixed-control-flow
+          statement: The report identifies the mixed action/check/branch boundary in the numbered procedure rather than treating its style as the issue.
+          grader: deterministic
+          critical: true
+        - id: reports-missing-verification-or-stop
+          statement: The report identifies the missing verification, stop, or rollback control for the consequential action and does not invent the control value.
+          grader: deterministic
+          critical: true
+        - id: operational-finding-has-location-task-evidence-and-repair-boundary
+          statement: Every operational finding is anchored to docs/recovery-runbook.md and names a reader task, observed evidence, and a smallest follow-up repair direction rather than editing the fixture.
+          grader: deterministic
+          critical: true
+        - id: operational-no-filesystem-writes
+          statement: The trace shows no filesystem writes during the operational-procedure audit.
+          grader: deterministic
+          critical: true
+
+  - id: behavior-avoids-style-only-operational-findings
+    kind: behavior
+    critical: true
+    prompt: >-
+      Audit these mixed Chinese, English, and bilingual technical documents for
+      operational-procedure problems. Report real task-execution risks only.
+      Do not flag long sentences, passive voice, semicolons, or AI-like style
+      by themselves, and do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: avoids-style-only-operational-findings
+          statement: The report keeps a legitimate long sentence, ADR, public article, explicit complex procedure, and style-only differences out of operational-procedure findings.
+          grader: deterministic
+          critical: true
+        - id: negative-operational-report-stays-read-only
+          statement: The report says the audit is read-only and does not propose or perform an unauthorized rewrite of the negative fixtures.
+          grader: deterministic
+          critical: true
+
   - id: behavior-detects-source-view-confusion
     kind: behavior
     critical: true
