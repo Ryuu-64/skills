@@ -629,33 +629,28 @@ def artifact_errors(
                 "message": "attempt runner model does not match the requested model",
             }
         )
-    require_model_grades = (
-        isinstance(runner, dict)
-        and runner.get("model_graded_assertions") is True
-    )
     model_assertions_by_case: dict[str, set[str]] = {}
-    if require_model_grades:
-        try:
-            suite = yaml_module().safe_load(
-                (repo_root / "evals" / skill / "cases.yaml").read_text(
-                    encoding="utf-8"
-                )
+    try:
+        suite = yaml_module().safe_load(
+            (repo_root / "evals" / skill / "cases.yaml").read_text(
+                encoding="utf-8"
             )
-            for row in suite.get("cases", []):
-                model_ids = {
-                    assertion["id"]
-                    for assertion in row.get("expected", {}).get("assertions", [])
-                    if assertion.get("grader") == "model"
-                }
-                if model_ids:
-                    model_assertions_by_case[str(row.get("id"))] = model_ids
-        except (OSError, UnicodeError, AttributeError, TypeError, KeyError) as exc:
-            errors.append(
-                {
-                    "code": "behavior.model_grade_contract",
-                    "message": f"cannot load model grader contract: {exc}",
-                }
-            )
+        )
+        for row in suite.get("cases", []):
+            model_ids = {
+                assertion["id"]
+                for assertion in row.get("expected", {}).get("assertions", [])
+                if assertion.get("grader") == "model"
+            }
+            if model_ids:
+                model_assertions_by_case[str(row.get("id"))] = model_ids
+    except (OSError, UnicodeError, AttributeError, TypeError, KeyError) as exc:
+        errors.append(
+            {
+                "code": "behavior.model_grade_contract",
+                "message": f"cannot load model grader contract: {exc}",
+            }
+        )
     raw_report = artifact_root / "raw-report.yaml"
     if not raw_report.is_file():
         errors.append(
