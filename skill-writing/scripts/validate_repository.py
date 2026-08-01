@@ -51,6 +51,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "review-server-side-change-risk",
     "skill-lifecycle-sync",
     "skill-writing",
+    "tdd",
     "verification-before-completion",
 )
 COMMANDS = {"fast", "status", "behavior", "promote"}
