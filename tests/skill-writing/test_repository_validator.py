@@ -102,6 +102,17 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["goal-framer"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_grill_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "grill", runner="pass\n")
+
+            inventory = behavior_inventory(root, ["grill"])
+
+        self.assertEqual(inventory["present"], ["grill"])
+        self.assertEqual(inventory["contracted"], ["grill"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_write_review_loop_is_a_contracted_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
