@@ -46,6 +46,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "durable-context-sync",
     "goal-framer",
     "grill",
+    "handoff",
     "product-partner",
     "research",
     "review-server-side-change-risk",
