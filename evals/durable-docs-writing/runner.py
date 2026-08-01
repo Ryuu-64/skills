@@ -8,6 +8,7 @@ import concurrent.futures
 import datetime as dt
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,12 +21,15 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     case_result,
     codex_command_prefix,
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
     evidence,
+    finite_positive_number,
     final_messages,
     format_command,
     has_any,
@@ -35,20 +39,15 @@ from runner_support import (  # noqa: E402
     read_text,
     sha256_file,
     sha256_tree,
-    yaml_module,
+    write_canonical_baseline,
 )
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CASES = REPO_ROOT / "evals" / "durable-docs-writing" / "cases.yaml"
-DEFAULT_SKILL = REPO_ROOT / "durable-docs-writing"
-DEFAULT_BASELINE = (
-    REPO_ROOT
-    / "evals"
-    / "durable-docs-writing"
-    / "baselines"
-    / "2026-07-28-semantic-lifecycle.yaml"
-)
+SKILL_NAME = "durable-docs-writing"
+DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
+DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
+DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 ADJACENT_SKILLS = (
     "article-writing",
     "durable-context-sync",
@@ -63,8 +62,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--timeout", type=finite_positive_number, default=900.0)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -427,16 +431,17 @@ def adjacent_skill_source(name: str) -> Path:
     return REPO_ROOT / name
 
 
-def prepare_snapshot(skill_path: Path, artifact_root: Path) -> tuple[Path, str]:
+def prepare_snapshot(skill_path: Path, artifact_root: Path) -> tuple[Path, Path]:
     snapshot_root = artifact_root / "snapshot"
     skills_root = snapshot_root / "skills"
     skills_root.mkdir(parents=True)
-    copy_snapshot(skill_path, skills_root / skill_path.name)
+    target_snapshot = skills_root / SKILL_NAME
+    copy_snapshot(skill_path, target_snapshot)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
         if source.exists():
             copy_snapshot(source, skills_root / name)
-    return snapshot_root, sha256_tree(snapshot_root)
+    return snapshot_root, target_snapshot
 
 
 def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
@@ -457,8 +462,11 @@ def run_one(
     artifact_root: Path,
     snapshot_root: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
     codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     workspace = run_root / "workspace"
@@ -481,6 +489,8 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "workspace-write",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -540,8 +550,7 @@ def run_one(
                 **graded,
             }
         )
-    shutil.rmtree(home, ignore_errors=True)
-    return {
+    run_meta = {
         "case": case["id"],
         "kind": case["kind"],
         "critical": bool(case["critical"]),
@@ -549,6 +558,22 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(
+            snapshot_root / "skills" / skill_name
+        ),
+        "skill_md_sha256": sha256_file(
+            snapshot_root / "skills" / skill_name / "SKILL.md"
+        ),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
         "expected_activation": expected_activation,
         "target_skill_read": activated,
         "activation": activation,
@@ -558,12 +583,20 @@ def run_one(
         "workspace_unchanged": workspace_unchanged,
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
+        "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
         "final": str(final_path),
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "final_excerpt": final[:1200],
         "trace_parse_error": trace_parse_error,
         "final_messages": final_messages(events),
     }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    shutil.rmtree(home, ignore_errors=True)
+    return run_meta
 
 
 def codex_version(codex_prefix: list[str]) -> str:
@@ -583,6 +616,7 @@ def codex_version(codex_prefix: list[str]) -> str:
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
@@ -592,7 +626,14 @@ def main() -> int:
     ).resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
-    snapshot_root, snapshot_hash = prepare_snapshot(
+    resolved_codex_version = codex_version(codex_prefix)
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    cases_sha256 = sha256_file(args.eval_file.resolve())
+    snapshot_root, target_snapshot = prepare_snapshot(
         args.skill_path.resolve(), artifact_root
     )
     report: dict[str, Any] = {
@@ -601,19 +642,23 @@ def main() -> int:
         "skill": suite["skill"],
         "date": dt.date.today().isoformat(),
         "risk_tier": "pressure",
-        "platform": codex_version(codex_prefix),
-        "model": "current Codex exec default",
         "artifact_root": str(artifact_root),
         "snapshot": {
-            "path": str(snapshot_root),
-            "sha256": snapshot_hash,
-            "skill_md_sha256": sha256_file(
-                snapshot_root / "skills" / suite["skill"] / "SKILL.md"
-            ),
-            "eval_file_sha256": sha256_file(args.eval_file.resolve()),
+            "path": str(target_snapshot),
+            "sha256": sha256_tree(target_snapshot),
+            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(target_snapshot),
+            "cases_sha256": cases_sha256,
         },
         "runner": {
-            "sha256": sha256_file(Path(__file__).resolve()),
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "runner_support.py"
+            ),
             "command": format_command(
                 [
                     *codex_prefix,
@@ -625,8 +670,11 @@ def main() -> int:
                     "--skip-git-repo-check",
                     "--sandbox",
                     "workspace-write",
+                    "--model",
+                    args.model,
                 ]
             ),
+            "model": args.model,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
@@ -649,6 +697,9 @@ def main() -> int:
                     suite["skill"],
                     args.timeout,
                     codex_prefix,
+                    args.model,
+                    resolved_codex_version,
+                    cases_sha256,
                 )
                 futures[future] = (case_index, case)
         for future in concurrent.futures.as_completed(futures):
@@ -693,15 +744,19 @@ def main() -> int:
             else "one or more cases failed or returned unknown"
         ),
     }
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    args.baseline_out.write_text(
-        yaml_module().safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name=SKILL_NAME,
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out,
+        scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
     else:
-        print(f"{report['gate']['status'].upper()}: {args.baseline_out}")
+        print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
         print(f"artifacts: {artifact_root}")
     return 0 if report["gate"]["status"] == "pass" else 1
 

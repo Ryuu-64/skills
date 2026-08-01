@@ -164,6 +164,17 @@ class RepositoryValidatorTests(unittest.TestCase):
         )
         self.assertEqual(inventory["missing"], [])
 
+    def test_durable_docs_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "durable-docs-writing", runner="pass\n")
+
+            inventory = behavior_inventory(root, ["durable-docs-writing"])
+
+        self.assertEqual(inventory["present"], ["durable-docs-writing"])
+        self.assertEqual(inventory["contracted"], ["durable-docs-writing"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
