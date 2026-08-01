@@ -15,6 +15,16 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录 Product/Delivery、Researcher/Writer/Reviewer、模型档位和本机状态的最小闭环。
 - [obra/superpowers Skill 体系对本仓库的启发](./docs/analysis/obra-superpowers-skill-system-lessons.md)：记录默认交付路线、渐进式披露、不可变审查包、循环断路器和跨 skill 验证方面的研究输入。
 
+## 测试
+
+跨平台统一入口：
+
+```text
+<python> skill-writing/scripts/validate_repository.py --repo-root .
+```
+
+`<python>` 表示当前环境已经选定的 Python 3 解释器。默认只运行不调用模型的确定性 gate；行为测试必须显式指定 `--behavior <skill-name> --allow-llm`。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+
 ## 许可与来源
 
 本仓库整体使用 [MIT License](./LICENSE)。
