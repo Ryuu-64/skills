@@ -9,11 +9,12 @@ import datetime as dt
 import hashlib
 import json
 import os
+import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -28,8 +29,10 @@ from runner_support import (  # noqa: E402
     codex_command_prefix,
     communicate_or_kill,
     current_baseline_digest,
+    current_contract_hashes,
     finite_positive_number,
     format_command,
+    normalize_trace_text,
     popen_start_kwargs,
     write_canonical_baseline,
 )
@@ -72,21 +75,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--model", required=True)
     parser.add_argument("--case-id", action="append", default=[])
-    parser.add_argument(
-        "--regrade-existing",
-        action="store_true",
-        help="Recompute activation and assertions from retained traces without rerunning Codex.",
-    )
-    parser.add_argument(
-        "--model-regrade-existing",
-        action="store_true",
-        help="Use isolated Codex model graders for retained assertions marked grader: model.",
-    )
-    parser.add_argument(
-        "--summarize-existing",
-        action="store_true",
-        help="Rebuild the compact baseline from already graded retained run metadata.",
-    )
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
     return parser.parse_args()
@@ -251,21 +239,114 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
     return failures
 
 
-def observed_target_activation(events: list[dict[str, Any]], skill_name: str) -> bool:
-    path_needles = (
-        f"/skills/{skill_name}/SKILL.md",
-        f"/skills/{skill_name}/references/",
-    )
-    announcement_patterns = (
-        rf"\busing\b.{{0,48}}[`'\"]?{re.escape(skill_name)}[`'\"]?.{{0,24}}\bskill\b",
-        rf"\buse\b.{{0,48}}[`'\"]?{re.escape(skill_name)}[`'\"]?.{{0,24}}\bskill\b",
-        rf"使用.{0,8}{re.escape(skill_name)}.{0,8}skill",
-    )
+def observed_tool_activity(events: list[dict[str, Any]]) -> list[str]:
+    allowed = {"agent_message", "reasoning"}
+    observed = []
     for event in events:
-        text = event_text(event)
-        if any(needle in text for needle in path_needles):
-            return True
-        if any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in announcement_patterns):
+        item = event.get("item")
+        if not isinstance(item, dict):
+            continue
+        item_type = str(item.get("type", ""))
+        if item_type and item_type not in allowed:
+            observed.append(item_type)
+    return observed
+
+
+def direct_content_read_target(command: str) -> str | None:
+    command = normalize_trace_text(command).strip()
+    if not command or re.search(r"[;&|`<>]|\$\(|\r|\n", command):
+        return None
+    try:
+        tokens = shlex.split(command, posix=True)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1]
+    if verb in {"cat", "type"}:
+        targets = tokens
+    elif verb == "get-content":
+        lowered = [token.lower() for token in tokens]
+        if "-literalpath" in lowered or "-path" in lowered:
+            option = "-literalpath" if "-literalpath" in lowered else "-path"
+            index = lowered.index(option)
+            if index + 1 >= len(tokens):
+                return None
+            targets = [tokens[index + 1]]
+            remaining = tokens[:index] + tokens[index + 2 :]
+            if any(token.lower() != "-raw" for token in remaining):
+                return None
+        else:
+            if tokens and tokens[0].lower() == "-raw":
+                tokens = tokens[1:]
+            targets = tokens
+    elif verb in {"head", "tail"}:
+        targets = []
+        index = 0
+        while index < len(tokens):
+            token = tokens[index]
+            if token in {"-n", "--lines"} and index + 1 < len(tokens):
+                if not tokens[index + 1].isdigit():
+                    return None
+                index += 2
+            elif re.fullmatch(r"-\d+", token):
+                index += 1
+            elif token.startswith("-"):
+                return None
+            else:
+                targets.append(token)
+                index += 1
+    elif verb == "sed":
+        if len(tokens) != 3 or tokens[0] != "-n" or not re.fullmatch(
+            r"\d+(?:,\d+)?p", tokens[1]
+        ):
+            return None
+        targets = [tokens[2]]
+    else:
+        return None
+    if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
+        return None
+    return normalize_trace_text(targets[0])
+
+
+def successful_candidate_content_read(
+    event: dict[str, Any], installed_skill: Path, skill_name: str
+) -> bool:
+    item = event.get("item")
+    if (
+        event.get("type") != "item.completed"
+        or not isinstance(item, dict)
+        or item.get("type") != "command_execution"
+        or item.get("exit_code") not in (None, 0)
+    ):
+        return False
+    target = direct_content_read_target(item.get("command", ""))
+    marker = f"/skills/{skill_name}/"
+    if target is None or marker not in target:
+        return False
+    relative_text = target.split(marker, 1)[1]
+    relative = Path(relative_text)
+    if relative.is_absolute() or ".." in relative.parts:
+        return False
+    source = (
+        installed_skill / "SKILL.md"
+        if relative_text == "skill.md"
+        else installed_skill / relative
+    )
+    if not source.is_file() or not (
+        relative_text == "skill.md" or relative_text.startswith("references/")
+    ):
+        return False
+    output = normalize_trace_text(item.get("aggregated_output", "")).strip()
+    content = normalize_trace_text(source.read_text(encoding="utf-8")).strip()
+    return bool(output and output in content)
+
+
+def observed_target_activation(
+    events: list[dict[str, Any]], skill_name: str, installed_skill: Path
+) -> bool:
+    for event in events:
+        if successful_candidate_content_read(event, installed_skill, skill_name):
             return True
     return False
 
@@ -627,10 +708,14 @@ def grade_case(
     meta["activation"] = activation
     assertions = []
     for assertion in case["expected"]["assertions"]:
-        if assertion["grader"] == "model" and model_grades is not None:
-            graded = model_grades.get(
-                assertion["id"],
-                evidence("unknown", "model grader omitted this assertion"),
+        if assertion["grader"] == "model":
+            graded = (
+                model_grades.get(
+                    assertion["id"],
+                    evidence("unknown", "model grader omitted this assertion"),
+                )
+                if model_grades is not None
+                else evidence("unknown", "live model grader was not run")
             )
         else:
             graded = grade_assertion(case["id"], assertion["id"], meta, final)
@@ -771,7 +856,9 @@ def run_one(
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
         "model": model,
-        "candidate_skill_activated": observed_target_activation(events, skill_name),
+        "candidate_skill_activated": observed_target_activation(
+            events, skill_name, skills_home / skill_name
+        ),
         "unauthorized_context_read": observed_unauthorized_context(events, skill_name),
         "workspace_before_sha256": manifest_hash(before),
         "workspace_after_sha256": manifest_hash(after),
@@ -789,7 +876,32 @@ def run_one(
         "stderr_sha256": sha256_file(stderr_path),
         "final_messages": messages,
     }
-    meta["graded"] = grade_case(case, meta, final)
+    generation_valid = (
+        exit_code == 0
+        and not timed_out
+        and trace_parse_error is None
+        and not meta["execution_failures"]
+        and not meta["final_empty"]
+        and not meta["unauthorized_context_read"]
+        and meta["workspace_unchanged"]
+    )
+    model_grades = (
+        run_model_grader(
+            case,
+            run_number,
+            artifact_root,
+            timeout,
+            codex_prefix,
+            model,
+        )
+        if generation_valid
+        else None
+    )
+    grader_record = run_root / "model-grader" / "model-grade.json"
+    if grader_record.is_file():
+        meta["model_grade"] = str(grader_record)
+        meta["model_grade_sha256"] = sha256_file(grader_record)
+    meta["graded"] = grade_case(case, meta, final, model_grades)
     (run_root / "run-meta.json").write_text(
         json.dumps(meta, indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -803,65 +915,6 @@ def run_one(
                 "activation": meta["graded"]["activation"],
                 "result": meta["graded"]["result"],
                 "seconds": meta["duration_seconds"],
-            },
-            ensure_ascii=False,
-        ),
-        flush=True,
-    )
-    return meta
-
-
-def regrade_one(
-    case: dict[str, Any],
-    run_number: int,
-    artifact_root: Path,
-    skill_name: str,
-    model_grades: dict[str, dict[str, str]] | None = None,
-) -> dict[str, Any]:
-    run_root = artifact_root / case["id"] / f"run-{run_number}"
-    meta_path = run_root / "run-meta.json"
-    trace_path = run_root / "trace.jsonl"
-    final_path = run_root / "final.txt"
-    if not meta_path.exists() or not trace_path.exists() or not final_path.exists():
-        raise FileNotFoundError(f"incomplete retained run: {run_root}")
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    try:
-        events = parse_jsonl(trace_path)
-        trace_parse_error = None
-    except ValueError as exc:
-        events = []
-        trace_parse_error = str(exc)
-    final = final_path.read_text(encoding="utf-8")
-    commands = command_texts(events)
-    meta.update(
-        {
-            "candidate_skill_activated": observed_target_activation(events, skill_name),
-            "unauthorized_context_read": observed_unauthorized_context(
-                events, skill_name
-            ),
-            "mutating_git_actions": mutating_git_actions(commands),
-            "trace_parse_error": trace_parse_error,
-            "execution_failures": observed_execution_failures(events),
-            "final_empty": not final.strip(),
-            "trace_sha256": sha256_file(trace_path),
-            "final_sha256": sha256_file(final_path),
-            "final_messages": final_messages(events),
-            "regraded": True,
-        }
-    )
-    meta["graded"] = grade_case(case, meta, final, model_grades)
-    meta_path.write_text(
-        json.dumps(meta, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    print(
-        json.dumps(
-            {
-                "case": case["id"],
-                "run": run_number,
-                "activation": meta["graded"]["activation"],
-                "result": meta["graded"]["result"],
-                "regraded": True,
             },
             ensure_ascii=False,
         ),
@@ -993,8 +1046,24 @@ def run_model_grader(
     expected_ids = {assertion["id"] for assertion in model_assertions}
     grades: dict[str, dict[str, str]] = {}
     parse_error = None
+    try:
+        grader_events = parse_jsonl(trace_path)
+        grader_trace_error = None
+    except ValueError as exc:
+        grader_events = []
+        grader_trace_error = str(exc)
+    grader_execution_failures = observed_execution_failures(grader_events)
+    grader_tool_activity = observed_tool_activity(grader_events)
     if exit_code == 0 and output_path.exists():
         try:
+            if grader_trace_error:
+                raise ValueError(grader_trace_error)
+            if grader_execution_failures:
+                raise ValueError("model grader trace contains execution failures")
+            if grader_tool_activity:
+                raise ValueError(
+                    f"model grader used tools: {sorted(set(grader_tool_activity))}"
+                )
             parsed = extract_json_object(output_path.read_text(encoding="utf-8"))
             rows = parsed.get("assertions")
             if not isinstance(rows, list):
@@ -1040,6 +1109,9 @@ def run_model_grader(
         "duration_seconds": round(time.time() - started, 2),
         "model": model,
         "parse_error": parse_error,
+        "trace_parse_error": grader_trace_error,
+        "execution_failures": grader_execution_failures,
+        "tool_activity": grader_tool_activity,
         "assertions": grades,
         "prompt": str(prompt_path),
         "prompt_sha256": sha256_file(prompt_path),
@@ -1055,74 +1127,6 @@ def run_model_grader(
         encoding="utf-8",
     )
     return grades
-
-
-def model_regrade_one(
-    case: dict[str, Any],
-    run_number: int,
-    artifact_root: Path,
-    skill_name: str,
-    timeout: float,
-    codex_prefix: list[str],
-    model: str,
-) -> dict[str, Any]:
-    grades = run_model_grader(
-        case, run_number, artifact_root, timeout, codex_prefix, model
-    )
-    meta = regrade_one(
-        case,
-        run_number,
-        artifact_root,
-        skill_name,
-        model_grades=grades,
-    )
-    grader_record = (
-        artifact_root
-        / case["id"]
-        / f"run-{run_number}"
-        / "model-grader"
-        / "model-grade.json"
-    )
-    if grader_record.exists():
-        meta["model_grade"] = str(grader_record)
-        meta["model_grade_sha256"] = sha256_file(grader_record)
-        (
-            artifact_root
-            / case["id"]
-            / f"run-{run_number}"
-            / "run-meta.json"
-        ).write_text(
-            json.dumps(meta, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-    return meta
-
-
-def preserve_pre_regrade(
-    artifact_root: Path,
-    baseline_out: Path,
-    cases: list[dict[str, Any]],
-    runs: int,
-) -> None:
-    destination = artifact_root / "pre-regrade"
-    if destination.exists():
-        return
-    destination.mkdir(parents=True)
-    if baseline_out.exists():
-        shutil.copy2(baseline_out, destination / "baseline.yaml")
-    for case in cases:
-        for run_number in range(1, runs + 1):
-            source = (
-                artifact_root
-                / case["id"]
-                / f"run-{run_number}"
-                / "run-meta.json"
-            )
-            if not source.exists():
-                continue
-            target = destination / case["id"] / f"run-{run_number}.json"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
 
 
 def exception_result(
@@ -1212,8 +1216,6 @@ def main() -> int:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
-    if args.model_regrade_existing:
-        args.regrade_existing = True
     skill_path = args.skill_path.resolve()
     eval_file = args.eval_file.resolve()
     artifact_root = args.artifact_root.resolve()
@@ -1223,19 +1225,11 @@ def main() -> int:
     skill_name = suite["skill"]
     codex_prefix = codex_command_prefix(args)
     expected_current_sha256 = current_baseline_digest(REPO_ROOT, skill_name)
+    contract_hashes = current_contract_hashes(REPO_ROOT, skill_name)
     artifact_root.mkdir(parents=True, exist_ok=True)
-    if args.regrade_existing or args.summarize_existing:
-        manifest_path = artifact_root / "snapshot-manifest.json"
-        if not manifest_path.exists():
-            raise SystemExit(f"missing retained snapshot manifest: {manifest_path}")
-        snapshot_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        snapshot_hash = manifest_hash(snapshot_manifest)
-        snapshot_root = artifact_root / "snapshot"
-        preserve_pre_regrade(artifact_root, baseline_out, cases, args.runs)
-    else:
-        snapshot_root, snapshot_hash = prepare_snapshot(
-            skill_path, artifact_root, skill_name
-        )
+    snapshot_root, snapshot_hash = prepare_snapshot(
+        skill_path, artifact_root, skill_name
+    )
     frontmatter = skill_frontmatter(skill_path)
     jobs = [
         (case, run_number)
@@ -1243,69 +1237,27 @@ def main() -> int:
         for run_number in range(1, args.runs + 1)
     ]
     results = []
-    if args.summarize_existing:
-        for case, run_number in jobs:
-            meta_path = (
-                artifact_root
-                / case["id"]
-                / f"run-{run_number}"
-                / "run-meta.json"
-            )
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
+        futures = {
+            executor.submit(
+                run_one,
+                snapshot_root,
+                case,
+                run_number,
+                artifact_root,
+                skill_name,
+                args.timeout,
+                codex_prefix,
+                args.model,
+            ): (case, run_number)
+            for case, run_number in jobs
+        }
+        for future in concurrent.futures.as_completed(futures):
+            case, run_number = futures[future]
             try:
-                results.append(json.loads(meta_path.read_text(encoding="utf-8")))
+                results.append(future.result())
             except Exception as exc:
                 results.append(exception_result(case, run_number, artifact_root, exc))
-    elif args.model_regrade_existing:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-            futures = {
-                executor.submit(
-                    model_regrade_one,
-                    case,
-                    run_number,
-                    artifact_root,
-                    skill_name,
-                    args.timeout,
-                    codex_prefix,
-                    args.model,
-                ): (case, run_number)
-                for case, run_number in jobs
-            }
-            for future in concurrent.futures.as_completed(futures):
-                case, run_number = futures[future]
-                try:
-                    results.append(future.result())
-                except Exception as exc:
-                    results.append(exception_result(case, run_number, artifact_root, exc))
-    elif args.regrade_existing:
-        for case, run_number in jobs:
-            try:
-                results.append(
-                    regrade_one(case, run_number, artifact_root, skill_name)
-                )
-            except Exception as exc:
-                results.append(exception_result(case, run_number, artifact_root, exc))
-    else:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-            futures = {
-                executor.submit(
-                    run_one,
-                    snapshot_root,
-                    case,
-                    run_number,
-                    artifact_root,
-                    skill_name,
-                    args.timeout,
-                    codex_prefix,
-                    args.model,
-                ): (case, run_number)
-                for case, run_number in jobs
-            }
-            for future in concurrent.futures.as_completed(futures):
-                case, run_number = futures[future]
-                try:
-                    results.append(future.result())
-                except Exception as exc:
-                    results.append(exception_result(case, run_number, artifact_root, exc))
     grouped: dict[str, list[dict[str, Any]]] = {case["id"]: [] for case in cases}
     for result in results:
         grouped[result["case"]].append(result)
@@ -1315,10 +1267,6 @@ def main() -> int:
         summaries.append(summarize_case(case, runs))
     gate_status = "pass" if all(case["result"] == "pass" for case in summaries) else "fail"
     report_date = dt.date.today().isoformat()
-    if args.summarize_existing and baseline_out.exists():
-        previous = yaml_module().safe_load(baseline_out.read_text(encoding="utf-8"))
-        if isinstance(previous, dict) and isinstance(previous.get("date"), str):
-            report_date = previous["date"]
     report = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1327,11 +1275,15 @@ def main() -> int:
         "date": report_date,
         "snapshot": {
             "sha256": snapshot_hash,
-            "skill_md_sha256": sha256_file(skill_path / "SKILL.md"),
+            "skill_md_sha256": contract_hashes["skill_md_sha256"],
+            "package_sha256": contract_hashes["package_sha256"],
+            "cases_sha256": contract_hashes["cases_sha256"],
         },
         "runner": {
             "path": portable_path(Path(__file__).resolve()),
-            "platform": codex_version(codex_prefix),
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "codex_cli_version": codex_version(codex_prefix),
             "model": args.model,
             "command": format_command(
                 [
@@ -1352,14 +1304,12 @@ def main() -> int:
             "runs_per_case": args.runs,
             "artifact_root": portable_path(artifact_root),
             "isolation": "fresh CODEX_HOME and empty workspace per run; physical target skill snapshot",
-            "grader_sha256": sha256_file(Path(__file__).resolve()),
-            "regraded_existing_traces": (
-                args.regrade_existing or args.summarize_existing
+            "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_source_sha256": sha256_file(
+                REPO_ROOT / "evals" / "runner_support.py"
             ),
-            "model_graded_assertions": (
-                args.model_regrade_existing or args.summarize_existing
-            ),
-            "summarized_existing_results": args.summarize_existing,
+            "model_graded_assertions": True,
+            "regraded": False,
         },
         "risk_layers": ["static", "routing", "behavior", "pressure", "script/schema"],
         "cases": summaries,
@@ -1376,7 +1326,8 @@ def main() -> int:
         "gate": {
             "status": gate_status,
             "reason": (
-                "all critical cases passed 3/3 and all normal cases passed at least 2/3"
+                f"all critical cases passed {args.runs}/{args.runs} and all "
+                f"normal cases passed at least {min(2, args.runs)}/{args.runs}"
                 if gate_status == "pass"
                 else "one or more case repetition gates failed"
             ),

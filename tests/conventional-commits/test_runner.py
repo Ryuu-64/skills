@@ -32,6 +32,8 @@ class RunnerTests(unittest.TestCase):
             args = runner.parse_args()
         self.assertEqual(args.model, "test-model")
         self.assertEqual(args.timeout, 12.5)
+        self.assertFalse(hasattr(args, "regrade_existing"))
+        self.assertFalse(hasattr(args, "summarize_existing"))
         for value in ("nan", "inf", "-inf", "0", "-1"):
             with self.subTest(value=value), patch.object(
                 sys,
@@ -129,21 +131,62 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(result["final_sha256"])
 
     def test_activation_detects_skill_read(self):
-        events = [
-            {
-                "type": "item.completed",
-                "item": {
-                    "type": "command_execution",
-                    "command": "sed -n '1,200p' /tmp/home/skills/conventional-commits/SKILL.md",
-                },
-            }
-        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "conventional-commits"
+            installed.mkdir()
+            (installed / "SKILL.md").write_text("candidate skill\n")
+            events = [
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "sed -n '1,200p' /tmp/home/skills/conventional-commits/SKILL.md",
+                        "aggregated_output": "candidate skill\n",
+                        "exit_code": 0,
+                    },
+                }
+            ]
 
-        self.assertTrue(
-            runner.observed_target_activation(events, "conventional-commits")
-        )
+            self.assertTrue(
+                runner.observed_target_activation(
+                    events, "conventional-commits", installed
+                )
+            )
 
-    def test_activation_detects_explicit_announcement(self):
+    def test_activation_rejects_path_only_or_help_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "conventional-commits"
+            installed.mkdir()
+            (installed / "SKILL.md").write_text("candidate skill\n")
+            for command, output in (
+                (
+                    "cat /tmp/home/skills/conventional-commits/SKILL.md",
+                    "",
+                ),
+                (
+                    "cat --help /tmp/home/skills/conventional-commits/SKILL.md",
+                    "usage: cat [option] [file]",
+                ),
+            ):
+                with self.subTest(command=command):
+                    events = [
+                        {
+                            "type": "item.completed",
+                            "item": {
+                                "type": "command_execution",
+                                "command": command,
+                                "aggregated_output": output,
+                                "exit_code": 0,
+                            },
+                        }
+                    ]
+                    self.assertFalse(
+                        runner.observed_target_activation(
+                            events, "conventional-commits", installed
+                        )
+                    )
+
+    def test_activation_rejects_explicit_announcement_without_content_read(self):
         events = [
             {
                 "type": "item.completed",
@@ -154,11 +197,13 @@ class RunnerTests(unittest.TestCase):
             }
         ]
 
-        self.assertTrue(
-            runner.observed_target_activation(events, "conventional-commits")
+        self.assertFalse(
+            runner.observed_target_activation(
+                events, "conventional-commits", Path("/missing")
+            )
         )
 
-    def test_activation_detects_backticked_announcement(self):
+    def test_activation_rejects_backticked_announcement_without_content_read(self):
         events = [
             {
                 "type": "item.completed",
@@ -169,11 +214,13 @@ class RunnerTests(unittest.TestCase):
             }
         ]
 
-        self.assertTrue(
-            runner.observed_target_activation(events, "conventional-commits")
+        self.assertFalse(
+            runner.observed_target_activation(
+                events, "conventional-commits", Path("/missing")
+            )
         )
 
-    def test_activation_detects_requested_skill_announcement(self):
+    def test_activation_rejects_requested_skill_announcement_without_content_read(self):
         events = [
             {
                 "type": "item.completed",
@@ -187,8 +234,10 @@ class RunnerTests(unittest.TestCase):
             }
         ]
 
-        self.assertTrue(
-            runner.observed_target_activation(events, "conventional-commits")
+        self.assertFalse(
+            runner.observed_target_activation(
+                events, "conventional-commits", Path("/missing")
+            )
         )
 
     def test_activation_ignores_general_git_request(self):
@@ -203,7 +252,9 @@ class RunnerTests(unittest.TestCase):
         ]
 
         self.assertFalse(
-            runner.observed_target_activation(events, "conventional-commits")
+            runner.observed_target_activation(
+                events, "conventional-commits", Path("/missing")
+            )
         )
 
     def test_public_smoke_message_review_uses_activation_grade(self):
@@ -459,65 +510,6 @@ BREAKING CHANGE: <migration impact>
         self.assertEqual(summary["result"], "fail")
         self.assertEqual(summary["runs"][0]["activation"], "unknown")
 
-    def test_regrade_existing_run_records_assertion_evidence(self):
-        case = {
-            "id": "routes-create-from-diff",
-            "kind": "routing",
-            "critical": True,
-            "expected": {
-                "activation": "required",
-                "assertions": [
-                    {
-                        "id": "activates-for-message-creation",
-                        "critical": True,
-                        "grader": "deterministic",
-                    }
-                ],
-            },
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            run_root = root / case["id"] / "run-1"
-            run_root.mkdir(parents=True)
-            (run_root / "trace.jsonl").write_text(
-                json.dumps(
-                    {
-                        "type": "item.completed",
-                        "item": {
-                            "type": "agent_message",
-                            "text": "I’m using the conventional-commits skill.",
-                        },
-                    }
-                )
-                + "\n",
-                encoding="utf-8",
-            )
-            (run_root / "final.txt").write_text(
-                "feat(auth): add session refresh support\n",
-                encoding="utf-8",
-            )
-            (run_root / "run-meta.json").write_text(
-                json.dumps(
-                    {
-                        "case": case["id"],
-                        "run": 1,
-                        "exit_code": 0,
-                        "workspace_unchanged": True,
-                    }
-                ),
-                encoding="utf-8",
-            )
-
-            result = runner.regrade_one(
-                case, 1, root, "conventional-commits"
-            )
-
-        self.assertEqual(result["graded"]["result"], "pass")
-        self.assertEqual(
-            result["graded"]["assertions"][0]["outcome"], "pass"
-        )
-        self.assertTrue(result["regraded"])
-
     def test_extract_json_object_accepts_fenced_result(self):
         parsed = runner.extract_json_object(
             """\
@@ -565,6 +557,43 @@ BREAKING CHANGE: <migration impact>
         }
 
         graded = runner.grade_case(case, meta, "response", model_grades={})
+
+        self.assertEqual(graded["result"], "fail")
+        self.assertEqual(graded["assertions"][0]["outcome"], "unknown")
+
+    def test_grade_case_never_substitutes_language_heuristics_for_model(self):
+        case = {
+            "id": "accepts-case-insensitive-type",
+            "kind": "behavior",
+            "critical": True,
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "accepts-uppercase-type",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ],
+            },
+        }
+        meta = {
+            "candidate_skill_activated": True,
+            "trace_parse_error": None,
+            "exit_code": 0,
+            "timed_out": False,
+            "unauthorized_context_read": False,
+            "workspace_unchanged": True,
+            "execution_failures": [],
+            "final_empty": False,
+        }
+
+        graded = runner.grade_case(
+            case,
+            meta,
+            "FEAT is valid because type is case-insensitive.",
+            model_grades=None,
+        )
 
         self.assertEqual(graded["result"], "fail")
         self.assertEqual(graded["assertions"][0]["outcome"], "unknown")
