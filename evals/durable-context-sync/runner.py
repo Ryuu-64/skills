@@ -57,7 +57,6 @@ ADJACENT_SKILLS = (
     "grill",
     "article-writing",
     "handoff",
-    "llm-wiki",
 )
 HARNESS = """\
 You are running one isolated skill evaluation. Use the installed skill registry
@@ -141,7 +140,10 @@ def observed_skill_read(
     events: list[dict[str, Any]], skill_name: str, installed_skills: Path
 ) -> bool:
     root = installed_skills / skill_name
-    allowed = [root / "SKILL.md"]
+    entrypoint = root / "SKILL.md"
+    if not entrypoint.is_file():
+        return False
+    allowed = [entrypoint]
     references = root / "references"
     if references.exists():
         allowed.extend(path for path in references.rglob("*") if path.is_file())
