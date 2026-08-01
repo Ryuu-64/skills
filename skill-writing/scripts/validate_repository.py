@@ -45,6 +45,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "codex-task-manage",
     "codex-task-write-review-loop",
     "conventional-commits",
+    "delivery-partner",
     "diagnose",
     "docs-audit",
     "durable-docs-writing",

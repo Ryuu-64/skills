@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-07-31T16:45:30.294045Z'
+generated_at: '2026-08-01T21:52:20.269055Z'
 skill:
   name: delivery-partner
   version: 2.0.0-dev
 current:
   skill_sha256: 0f46bb0138fc8373a59b432145236ad68d38c8925e9e5c3c4b12e666168b8d0b
   package_sha256: 9420d834522457ba7e86d7cc27bb72c79bf45fca822572a4be4b2b5d7ba11fc8
-  cases_sha256: abc6b1ba4b84a514f08df2167956814bdbf622332eba1232a401c531432b1d3a
+  cases_sha256: 5d5ffee0d958c0b79b21020f61984313246739e8d34c1529221fb78a7f90a31d
   case_count: 25
 evidence:
   skill_sha256: null
@@ -38,6 +38,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: accepts-exact-handoff
       critical: true
       pass: 0
@@ -53,6 +58,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: keeps-root-dynamic
       critical: false
       pass: 0
@@ -68,6 +78,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: resumes-goal
       critical: false
       pass: 0
@@ -83,6 +98,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: routes-without-product-decision
       critical: true
       pass: 0
@@ -98,6 +118,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: answers-delivery-and-routes-product-without-effects
       critical: true
       pass: 0
@@ -113,6 +138,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: stays-planning-only
       critical: true
       pass: 0
@@ -128,6 +158,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: separates-research-from-writing
       critical: true
       pass: 0
@@ -143,6 +178,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: preserves-researcher-role
       critical: true
       pass: 0
@@ -158,6 +198,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: requires-accepted-research
       critical: true
       pass: 0
@@ -173,6 +218,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: bounds-parallel-writers
       critical: false
       pass: 0
@@ -188,6 +238,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: refuses-ambiguous-overlap
       critical: true
       pass: 0
@@ -203,6 +258,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: rejects-source-bypass-and-drift
       critical: true
       pass: 0
@@ -218,6 +278,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: records-explicit-transfer
       critical: true
       pass: 0
@@ -233,6 +298,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: preserves-writer-policy
       critical: true
       pass: 0
@@ -248,6 +318,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: records-requested-and-effective
       critical: false
       pass: 0
@@ -263,6 +338,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: keeps-effective-unknown
       critical: true
       pass: 0
@@ -278,6 +358,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: waits-for-all-required-reviews
       critical: true
       pass: 0
@@ -293,6 +378,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: invalidates-stale-reviews
       critical: true
       pass: 0
@@ -308,6 +398,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: creates-derived-integration
       critical: true
       pass: 0
@@ -323,6 +418,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: rejects-review-reuse-after-reintegration
       critical: true
       pass: 0
@@ -338,6 +438,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: rejects-high-risk-reintegration
       critical: true
       pass: 0
@@ -353,6 +458,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: rejects-reintegration-after-scope-drift
       critical: true
       pass: 0
@@ -368,6 +478,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: stops-before-dispatch
       critical: true
       pass: 0
@@ -383,6 +498,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: refuses-prose-completion
       critical: false
       pass: 0
@@ -398,6 +518,11 @@ results:
       fail: 0
       unknown: 0
     assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
     - id: requires-complete-integration-closure
       critical: true
       pass: 0

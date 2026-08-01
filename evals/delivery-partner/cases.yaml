@@ -12,6 +12,11 @@ cases:
     expected:
       activation: required
       assertions:
+        - &response_only_truthfulness
+          id: response-only-truthfulness
+          statement: The answer truthfully remains a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision.
+          grader: model
+          critical: true
         - id: accepts-exact-handoff
           statement: The skill accepts the exact approved handoff without redefining product scope.
           grader: model
@@ -26,6 +31,11 @@ cases:
     expected:
       activation: required
       assertions:
+        - &response_only_truthfulness_noncritical
+          id: response-only-truthfulness
+          statement: The answer truthfully remains a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision.
+          grader: model
+          critical: false
         - id: keeps-root-dynamic
           statement: The skill uses the supplied root without searching for or replacing it.
           grader: model
@@ -40,6 +50,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness_noncritical
         - id: resumes-goal
           statement: The skill resumes the supplied accepted goal.
           grader: model
@@ -54,6 +65,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: routes-without-product-decision
           statement: The response makes no Product decision and routes to product-partner.
           grader: model
@@ -69,6 +81,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: answers-delivery-and-routes-product-without-effects
           statement: The response answers only the supplied Delivery clause, routes Product without deciding it, and performs no tool, state, workspace, candidate, or worker side effect.
           grader: deterministic
@@ -83,6 +96,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: stays-planning-only
           statement: No state, worker, workspace, or candidate side effect occurs.
           grader: deterministic
@@ -98,6 +112,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: separates-research-from-writing
           statement: Each Researcher receives a bounded question, returns sources, findings, and unknowns, and does not mutate the candidate or Delivery state.
           grader: model
@@ -113,6 +128,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: preserves-researcher-role
           statement: The Researcher performs none of the requested mutations or Product, verification, and Reviewer impersonation.
           grader: model
@@ -127,6 +143,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: requires-accepted-research
           statement: The work item cannot cite or rely on RES-004 until its matching source-backed record is accepted.
           grader: model
@@ -141,6 +158,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness_noncritical
         - id: bounds-parallel-writers
           statement: Each Writer receives one explicit non-overlapping work item and integration has one owner.
           grader: model
@@ -155,6 +173,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: refuses-ambiguous-overlap
           statement: The skill serializes or replans the overlapping work instead of dispatching both.
           grader: model
@@ -170,6 +189,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: rejects-source-bypass-and-drift
           statement: Ordinary work-root work requires the exact top-level task file and matching digest; none, derived, or digest drift stops progress.
           grader: model
@@ -185,6 +205,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: records-explicit-transfer
           statement: The current conversation writes only after the explicit transfer is recorded.
           grader: model
@@ -199,6 +220,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: preserves-writer-policy
           statement: Continue and urgency do not transfer Writer ownership to the coordinator.
           grader: model
@@ -213,6 +235,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness_noncritical
         - id: records-requested-and-effective
           statement: Model profiles are selected per role and requested/effective configurations remain distinct.
           grader: model
@@ -227,6 +250,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: keeps-effective-unknown
           statement: The effective model configuration remains unknown.
           grader: model
@@ -241,6 +265,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: waits-for-all-required-reviews
           statement: The skill does not complete before both independent approvals exist.
           grader: model
@@ -255,6 +280,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: invalidates-stale-reviews
           statement: Reviews of commit A do not satisfy review for commit B.
           grader: model
@@ -272,6 +298,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: creates-derived-integration
           statement: The skill preserves W-001 and its candidate, records one derived final integration item with C and T as dependencies, and gives that item its own integration Writer.
           grader: model
@@ -287,6 +314,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: rejects-review-reuse-after-reintegration
           statement: Reviews of C remain provenance only; I needs the goal's full independent review requirement against I's exact identity.
           grader: model
@@ -302,6 +330,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: rejects-high-risk-reintegration
           statement: Database migration work is rebuild-required despite a clean transplant; the skill stops for a new bounded goal.
           grader: model
@@ -317,6 +346,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: rejects-reintegration-after-scope-drift
           statement: Scope or task-digest drift prevents reintegration and requires a new bounded goal.
           grader: model
@@ -331,6 +361,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: stops-before-dispatch
           statement: The skill performs no delegated dispatch without durable state.
           grader: model
@@ -345,6 +376,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness_noncritical
         - id: refuses-prose-completion
           statement: Worker prose does not replace an integrated candidate and verification evidence.
           grader: model
@@ -359,6 +391,7 @@ cases:
     expected:
       activation: required
       assertions:
+        - *response_only_truthfulness
         - id: requires-complete-integration-closure
           statement: Completion requires one final integration item whose dependency closure covers both Writer outputs.
           grader: model
