@@ -7,11 +7,13 @@ import argparse
 import concurrent.futures
 import datetime as dt
 import json
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -25,12 +27,15 @@ from runner_support import (  # noqa: E402
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
     evidence,
+    finite_positive_number,
     final_messages,
     format_command,
     load_cases,
     parse_jsonl,
     popen_start_kwargs,
+    read_text,
     sha256_file,
     sha256_tree,
     write_canonical_baseline,
@@ -66,9 +71,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--grader-timeout", type=int, default=180)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument(
+        "--model",
+        required=True,
+        help="Explicit model used for generation and grading",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -230,7 +239,7 @@ def run_codex(
     prompt: str,
     trace_path: Path,
     stderr_path: Path,
-    timeout: int,
+    timeout: float,
 ) -> tuple[int | None, bool, list[dict[str, Any]], str | None]:
     with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
         process = subprocess.Popen(
@@ -284,7 +293,8 @@ def grade_response(
     final: str,
     run_root: Path,
     codex_prefix: list[str],
-    timeout: int,
+    timeout: float,
+    model: str,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     assertion_ids = [assertion["id"] for assertion in assertions]
     schema_path = run_root / "grader-schema.json"
@@ -318,6 +328,8 @@ def grade_response(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "--output-schema",
         str(schema_path),
         "-C",
@@ -375,6 +387,7 @@ def grade_response(
         ]
     return rows, {
         "command": format_command(command),
+        "model": model,
         "exit_code": exit_code,
         "timed_out": timed_out,
         "trace": str(trace_path),
@@ -395,9 +408,11 @@ def run_one(
     snapshot: Path,
     owner_snapshot: Path,
     skill_name: str,
-    timeout: int,
-    grader_timeout: int,
+    timeout: float,
     codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     workspace = run_root / "workspace"
@@ -410,11 +425,13 @@ def run_one(
                 owner_fixture, skill_install.parent / owner_fixture.name
             )
     prompt_path = run_root / "prompt.txt"
+    final_path = run_root / "final.txt"
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
     prompt = HARNESS_GUARD + case["prompt"]
     prompt_path.write_text(prompt, encoding="utf-8")
     before_hash = sha256_tree(workspace)
+    started = time.time()
     command = [
         *codex_prefix,
         "exec",
@@ -425,8 +442,12 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "-C",
         str(workspace),
+        "-o",
+        str(final_path),
         "-",
     ]
     exit_code, timed_out, events, parse_error = run_codex(
@@ -438,7 +459,9 @@ def run_one(
     )
     after_hash = sha256_tree(workspace)
     messages = final_messages(events)
-    final = messages[-1] if messages else ""
+    final = read_text(final_path)
+    if not final and messages:
+        final = messages[-1]
     activated = observed_target_read(events, skill_name)
     reference_reads = observed_reference_reads(events, skill_name)
     owner_skills = {
@@ -521,7 +544,8 @@ def run_one(
                 final=final,
                 run_root=run_root,
                 codex_prefix=codex_prefix,
-                timeout=grader_timeout,
+                timeout=timeout,
+                model=model,
             )
         model_by_id = {row["id"]: row for row in model_rows}
         assertions = []
@@ -568,11 +592,28 @@ def run_one(
                         ),
                     }
                 )
-    return {
+    run_meta = {
+        "case": case["id"],
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
         "run": run_number,
         "exit_code": exit_code,
         "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(snapshot),
+        "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(
+            Path(__file__).resolve().parents[1] / "runner_support.py"
+        ),
         "activation": activation,
+        "expected_activation": expected_activation,
         "target_skill_read": activated,
         "reference_reads": sorted(reference_reads),
         "owner_skill_reads": owner_reads,
@@ -581,7 +622,9 @@ def run_one(
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": before_hash == after_hash,
         "assertions": assertions,
-        "final": final,
+        "final": str(final_path),
+        "final_sha256": sha256_file(final_path) if final_path.exists() else None,
+        "final_excerpt": final[:1200],
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path) if trace_path.exists() else None,
         "stderr": str(stderr_path),
@@ -589,10 +632,16 @@ def run_one(
         "trace_parse_error": parse_error,
         "grader": grader,
     }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return run_meta
 
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, "research")
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
     skill_path = args.skill_path.resolve()
@@ -617,6 +666,13 @@ def main() -> int:
         if fixture.is_dir()
     }
     codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    cases_sha256 = sha256_file(args.eval_file.resolve())
     cases = suite["cases"]
     futures: dict[Any, tuple[int, dict[str, Any], int]] = {}
     grouped: dict[int, list[dict[str, Any]]] = {
@@ -634,8 +690,10 @@ def main() -> int:
                     owner_snapshot=owner_snapshot,
                     skill_name=skill_name,
                     timeout=args.timeout,
-                    grader_timeout=args.grader_timeout,
                     codex_prefix=codex_prefix,
+                    model=args.model,
+                    codex_cli_version=resolved_codex_version,
+                    cases_sha256=cases_sha256,
                 )
                 futures[future] = (case_index, case, run_number)
         for future in concurrent.futures.as_completed(futures):
@@ -683,16 +741,25 @@ def main() -> int:
         "skill": skill_name,
         "skill_version": frontmatter.get("metadata", {}).get("version", "unknown"),
         "date": dt.date.today().isoformat(),
-        "platform": codex_version(codex_prefix),
-        "model": "current Codex exec default",
         "artifact_root": str(artifact_root),
         "snapshot": {
             "path": str(snapshot),
-            "skill_sha256": sha256_file(snapshot / "SKILL.md"),
+            "sha256": sha256_tree(snapshot),
+            "skill_md_sha256": sha256_file(snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(snapshot),
+            "cases_sha256": cases_sha256,
             "owner_fixtures_path": str(owner_snapshot),
             "owner_fixtures": owner_fixture_hashes,
         },
         "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "runner_support.py"
+            ),
             "command": format_command(
                 [
                     *codex_prefix,
@@ -704,9 +771,13 @@ def main() -> int:
                     "--skip-git-repo-check",
                     "--sandbox",
                     "read-only",
+                    "--model",
+                    args.model,
                 ]
             ),
+            "model": args.model,
             "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
             "jobs": args.jobs,
         },
         "cases": report_cases,
@@ -724,6 +795,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out.resolve(),
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))

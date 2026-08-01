@@ -41,6 +41,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "durable-docs-writing",
     "goal-framer",
     "product-partner",
+    "research",
     "review-server-side-change-risk",
     "skill-lifecycle-sync",
     "skill-writing",
