@@ -1822,17 +1822,22 @@ def run_retained_regrade(
 ) -> int:
     if args.case_id:
         raise SystemExit("--regrade-existing requires the full case set")
-    target_snapshot = artifact_root / "snapshot" / "skills" / SKILL_NAME
-    if not (target_snapshot / "SKILL.md").is_file():
-        raise SystemExit(
-            f"retained target snapshot is missing: {target_snapshot}"
-        )
     scripts = REPO_ROOT / "skill-writing" / "scripts"
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
     from baseline_contract import current_context, sha256_package
 
     context = current_context(REPO_ROOT, SKILL_NAME)
+    actual_cases_sha256 = sha256_file(args.eval_file.resolve())
+    if actual_cases_sha256 != context.cases_sha256:
+        raise SystemExit(
+            "--regrade-existing requires the exact current eval file"
+        )
+    target_snapshot = artifact_root / "snapshot" / "skills" / SKILL_NAME
+    if not (target_snapshot / "SKILL.md").is_file():
+        raise SystemExit(
+            f"retained target snapshot is missing: {target_snapshot}"
+        )
     retained_snapshot_sha256 = sha256_tree(target_snapshot)
     retained_skill_md_sha256 = sha256_file(target_snapshot / "SKILL.md")
     retained_skill_content = read_required_text(target_snapshot / "SKILL.md")
@@ -1852,7 +1857,7 @@ def run_retained_regrade(
             "sha256": retained_snapshot_sha256,
             "skill_md_sha256": retained_skill_md_sha256,
             "package_sha256": retained_package_sha256,
-            "cases_sha256": context.cases_sha256,
+            "cases_sha256": actual_cases_sha256,
         },
         "runner": {
             "name": "codex-exec-retained-regrade",
@@ -1881,7 +1886,7 @@ def run_retained_regrade(
                 artifact_root,
                 args.model,
                 resolved_codex_version,
-                context.cases_sha256,
+                actual_cases_sha256,
                 retained_snapshot_sha256,
                 retained_skill_md_sha256,
                 retained_skill_content,

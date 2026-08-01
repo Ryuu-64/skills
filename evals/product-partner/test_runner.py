@@ -117,6 +117,54 @@ class RunnerRegressionTests(unittest.TestCase):
         )
         self.assertEqual(len(report["snapshot"]["package_sha256"]), 64)
 
+    def test_regrade_rejects_alternate_eval_without_writing_baselines(self) -> None:
+        current_path = (
+            runner.REPO_ROOT
+            / "evals"
+            / runner.SKILL_NAME
+            / "baselines"
+            / "current.yaml"
+        )
+        attempt_path = runner.DEFAULT_BASELINE
+        current_before = current_path.read_bytes()
+        attempt_before = (
+            attempt_path.read_bytes() if attempt_path.is_file() else None
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifact_root = root / "retained"
+            artifact_root.mkdir()
+            alternate = root / "alternate-cases.yaml"
+            alternate.write_text(
+                "suite: alternate\ncases:\n  - id: alternate\n",
+                encoding="utf-8",
+            )
+            with patch.object(
+                sys,
+                "argv",
+                [
+                    "runner.py",
+                    "--model",
+                    "test-model",
+                    "--regrade-existing",
+                    "--artifact-root",
+                    str(artifact_root),
+                    "--eval-file",
+                    str(alternate),
+                ],
+            ):
+                with self.assertRaisesRegex(
+                    SystemExit,
+                    "exact current eval file",
+                ):
+                    runner.main()
+
+        self.assertEqual(current_path.read_bytes(), current_before)
+        self.assertEqual(
+            attempt_path.read_bytes() if attempt_path.is_file() else None,
+            attempt_before,
+        )
+
     def test_response_only_prompt_preloads_skill_without_platform_command(
         self,
     ) -> None:
