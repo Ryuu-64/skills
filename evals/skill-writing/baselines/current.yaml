@@ -7,7 +7,7 @@ skill:
   version: 6.5.0
 current:
   skill_sha256: 82bf8d836dbf5eb0f827c1d2bed18c07ca4f0488f1961b619b33409f3b2ff851
-  package_sha256: 23e90e487af2ab9fc4e7a268fb4f6d712840237515a1e2effb0df98687b52295
+  package_sha256: 2c3fafc4b6a2b2f6e3c942027e9e58fe0297ce16ecc2e9c7b8a87515c7cb228d
   cases_sha256: 322da69c1c43cab082ff1c925d64e85a27c42d6d77e9f028f95197571acd6daf
   case_count: 25
 evidence:

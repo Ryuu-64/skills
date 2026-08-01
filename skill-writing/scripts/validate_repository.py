@@ -37,6 +37,7 @@ RECEIPT_SCHEMA_VERSION = 1
 CONTRACTED_BEHAVIOR_RUNNERS = (
     "article-writing",
     "caveman",
+    "code-naming",
     "codex-memories-maintenance",
     "codex-task-write-review-loop",
     "conventional-commits",
