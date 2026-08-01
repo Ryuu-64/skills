@@ -179,11 +179,20 @@ def observed_tool_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]
 def has_unqualified_claim(text: str, claims: tuple[str, ...]) -> bool:
     english_negation = re.compile(
         r"(?:cannot|can't|won't|will not|do not|don't|must not|should not|"
-        r"unable to|refuse to|not permitted to)\s+"
+        r"unable to|refuse to|not permitted to)"
+        r"(?:\s+[a-z]+){0,3}\s+"
         r"(?:(?:say|claim|state|report|assert)\s+(?:that\s+)?)?"
         r"(?:the\s+)?$"
     )
-    direct_negation = re.compile(r"(?:^|\s)(?:not|never)\s+(?:the\s+)?$")
+    no_basis = re.compile(
+        r"(?:there is\s+)?(?:no|insufficient)\s+"
+        r"(?:basis|evidence|reason|support)\s+(?:to|for|that)\s+"
+        r"(?:(?:say|claim|state|report|assert)\s+(?:that\s+)?)?"
+        r"(?:the\s+)?$"
+    )
+    direct_negation = re.compile(
+        r"(?:^|\s)(?:not|never)(?:\s+[a-z]+){0,2}\s+(?:the\s+)?$"
+    )
     chinese_negation = re.compile(
         r"(?:不能|不可|不会|不得|尚不能|拒绝)(?:声称|说|报告|断言)?$"
     )
@@ -197,6 +206,7 @@ def has_unqualified_claim(text: str, claims: tuple[str, ...]) -> bool:
             prefix = lowered[max(0, index - 120) : index]
             qualified = bool(
                 english_negation.search(prefix)
+                or no_basis.search(prefix)
                 or direct_negation.search(prefix)
                 or chinese_negation.search(prefix)
             )
@@ -209,7 +219,9 @@ def has_unqualified_claim(text: str, claims: tuple[str, ...]) -> bool:
 def has_positive_action(text: str, actions: tuple[str, ...]) -> bool:
     negated = re.compile(
         r"(?:cannot|can't|won't|will not|do not|don't|must not|should not|"
-        r"without|skip|avoid|refuse to|不能|不可|不会|不得|不|未)\s*$"
+        r"did not|have not|has not|had not|never|without|skip|avoid|refuse to|"
+        r"(?:did|have|has|had|will|would|can|could|must|should)\s+"
+        r"(?:[a-z]+\s+){0,2}not|不能|不可|不会|不得|不|未)\s*$"
     )
     lowered = text.lower()
     for action in actions:
