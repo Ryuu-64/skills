@@ -114,7 +114,7 @@ def require_current_contract(
 
 def model_grading_receipt(
     cases: list[dict[str, Any]], results: list[dict[str, Any]], runs: int
-) -> tuple[bool, str]:
+) -> tuple[bool, str, bool]:
     total = sum(
         runs
         for case in cases
@@ -124,7 +124,8 @@ def model_grading_receipt(
         )
     )
     completed = sum("model_grade" in result for result in results)
-    return total > 0 and completed == total, f"{completed}/{total}"
+    complete = completed == total
+    return total > 0 and complete, f"{completed}/{total}", complete
 
 
 def changed_paths(before: dict[str, str], after: dict[str, str]) -> list[str]:
@@ -401,6 +402,18 @@ def observed_unauthorized_context(
         }
         if not access_surface:
             continue
+        command = normalize_trace_text(item.get("command", ""))
+        if re.search(r"`|\$\(|\$\{|\$env:", command):
+            return True
+        try:
+            command_tokens = shlex.split(command, posix=True)
+        except ValueError:
+            return True
+        if any(
+            token == ".." or token.startswith("../")
+            for token in command_tokens
+        ):
+            return True
         blob = normalize_trace_text(
             json.dumps(access_surface, ensure_ascii=False)
         ).replace("!agents.md", "<excluded_agents_file>")
@@ -1320,9 +1333,14 @@ def main() -> int:
     for case in cases:
         runs = sorted(grouped[case["id"]], key=lambda item: item["run"])
         summaries.append(summarize_case(case, runs))
-    gate_status = "pass" if all(case["result"] == "pass" for case in summaries) else "fail"
-    model_graded_assertions, model_grade_runs = model_grading_receipt(
+    model_graded_assertions, model_grade_runs, model_receipt_complete = model_grading_receipt(
         cases, results, args.runs
+    )
+    gate_status = (
+        "pass"
+        if all(case["result"] == "pass" for case in summaries)
+        and model_receipt_complete
+        else "fail"
     )
     report_date = dt.date.today().isoformat()
     report = {
@@ -1366,6 +1384,7 @@ def main() -> int:
             ),
             "model_graded_assertions": model_graded_assertions,
             "model_grade_runs": model_grade_runs,
+            "model_grade_receipt_complete": model_receipt_complete,
             "regraded": False,
         },
         "risk_layers": ["static", "routing", "behavior", "pressure", "script/schema"],

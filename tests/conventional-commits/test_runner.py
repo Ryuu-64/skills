@@ -67,13 +67,13 @@ class RunnerTests(unittest.TestCase):
 
         self.assertEqual(
             runner.model_grading_receipt([routing], [{}, {}], 2),
-            (False, "0/0"),
+            (False, "0/0", True),
         )
         self.assertEqual(
             runner.model_grading_receipt(
                 [behavior], [{"model_grade": "one"}, {}], 2
             ),
-            (False, "1/2"),
+            (False, "1/2", False),
         )
         self.assertEqual(
             runner.model_grading_receipt(
@@ -81,7 +81,7 @@ class RunnerTests(unittest.TestCase):
                 [{"model_grade": "one"}, {"model_grade": "two"}],
                 2,
             ),
-            (True, "2/2"),
+            (True, "2/2", True),
         )
 
     def test_run_one_binds_explicit_command_prefix_and_model(self):
@@ -530,6 +530,17 @@ docs(readme): rewrite README
                     [event], "conventional-commits", Path("/missing"), workspace
                 )
             )
+            for command in ("find ..", "git -C .. -C .. log", "cat $(pwd)/file"):
+                with self.subTest(command=command):
+                    event["item"]["command"] = command
+                    self.assertTrue(
+                        runner.observed_unauthorized_context(
+                            [event],
+                            "conventional-commits",
+                            Path("/missing"),
+                            workspace,
+                        )
+                    )
 
     def test_authorization_grader_fails_on_git_add(self):
         graded = runner.grade_assertion(

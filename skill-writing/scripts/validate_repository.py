@@ -629,6 +629,33 @@ def artifact_errors(
                 "message": "attempt runner model does not match the requested model",
             }
         )
+    require_model_grades = (
+        isinstance(runner, dict)
+        and runner.get("model_graded_assertions") is True
+    )
+    model_assertions_by_case: dict[str, set[str]] = {}
+    if require_model_grades:
+        try:
+            suite = yaml_module().safe_load(
+                (repo_root / "evals" / skill / "cases.yaml").read_text(
+                    encoding="utf-8"
+                )
+            )
+            for row in suite.get("cases", []):
+                model_ids = {
+                    assertion["id"]
+                    for assertion in row.get("expected", {}).get("assertions", [])
+                    if assertion.get("grader") == "model"
+                }
+                if model_ids:
+                    model_assertions_by_case[str(row.get("id"))] = model_ids
+        except (OSError, UnicodeError, AttributeError, TypeError, KeyError) as exc:
+            errors.append(
+                {
+                    "code": "behavior.model_grade_contract",
+                    "message": f"cannot load model grader contract: {exc}",
+                }
+            )
     raw_report = artifact_root / "raw-report.yaml"
     if not raw_report.is_file():
         errors.append(
@@ -713,6 +740,13 @@ def artifact_errors(
                     )
             declared_grade = metadata.get("model_grade")
             if declared_grade is None:
+                if case_id in model_assertions_by_case:
+                    errors.append(
+                        {
+                            "code": "behavior.model_grade_artifact_missing",
+                            "message": f"required model grade is missing: {metadata_path}",
+                        }
+                    )
                 continue
             grade_root = run_root / "model-grader"
             grade_path = (grade_root / "model-grade.json").resolve()
@@ -763,6 +797,38 @@ def artifact_errors(
                         "message": f"model grade identity mismatch: {grade_path}",
                     }
                 )
+            required_assertions = model_assertions_by_case.get(case_id, set())
+            if required_assertions:
+                grade_assertions = grade.get("assertions")
+                metadata_rows = metadata.get("graded", {}).get("assertions", [])
+                metadata_assertions = {
+                    row.get("id"): row.get("outcome")
+                    for row in metadata_rows
+                    if isinstance(row, dict) and row.get("grader") == "model"
+                }
+                grade_outcomes = (
+                    {
+                        assertion_id: row.get("outcome")
+                        for assertion_id, row in grade_assertions.items()
+                        if isinstance(row, dict)
+                    }
+                    if isinstance(grade_assertions, dict)
+                    else {}
+                )
+                if (
+                    set(grade_outcomes) != required_assertions
+                    or set(metadata_assertions) != required_assertions
+                    or grade_outcomes != metadata_assertions
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.model_grade_assertion_mismatch",
+                            "message": (
+                                f"model grade assertions disagree with run metadata: "
+                                f"{metadata_path}"
+                            ),
+                        }
+                    )
             for field, filename in (
                 ("prompt", "prompt.txt"),
                 ("output", "result.txt"),

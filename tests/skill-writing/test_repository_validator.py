@@ -461,7 +461,9 @@ class RepositoryValidatorTests(unittest.TestCase):
 
 
 class BehaviorContractTests(unittest.TestCase):
-    def write_contract_fixture(self, root: Path) -> tuple[Path, Path, dict]:
+    def write_contract_fixture(
+        self, root: Path, *, grader: str = "deterministic"
+    ) -> tuple[Path, Path, dict]:
         skill_name = "skill-writing"
         skill_root = root / skill_name
         skill_root.mkdir(parents=True)
@@ -481,7 +483,7 @@ metadata:
         baseline_root = eval_root / "baselines"
         baseline_root.mkdir(parents=True)
         (eval_root / "cases.yaml").write_text(
-            """schema_version: 1
+            f"""schema_version: 1
 suite: contract-fixture
 skill: skill-writing
 visibility: private
@@ -495,7 +497,7 @@ cases:
       assertions:
         - id: activates-fixture
           statement: activates
-          grader: deterministic
+          grader: {grader}
           critical: true
 """,
             encoding="utf-8",
@@ -518,6 +520,7 @@ cases:
                 "runtime": "python-test",
                 "model": "test-model",
                 "runs_per_case": 3,
+                "model_graded_assertions": grader == "model",
             },
             "cases": [
                 {
@@ -549,7 +552,9 @@ cases:
         )
         return attempt_path, artifact_root, attempt
 
-    def write_artifacts(self, artifact_root: Path) -> None:
+    def write_artifacts(
+        self, artifact_root: Path, *, grader: str = "deterministic"
+    ) -> None:
         artifact_root.mkdir(parents=True, exist_ok=True)
         (artifact_root / "raw-report.yaml").write_text("report: true\n", encoding="utf-8")
         for run_number in range(1, 4):
@@ -566,6 +571,15 @@ cases:
                 "trace_sha256": file_sha256_or_none(trace_path),
                 "final": str(final_path),
                 "final_sha256": file_sha256_or_none(final_path),
+                "graded": {
+                    "assertions": [
+                        {
+                            "id": "activates-fixture",
+                            "grader": grader,
+                            "outcome": "pass",
+                        }
+                    ]
+                },
             }
             (run_root / "run-meta.json").write_text(
                 json.dumps(metadata),
@@ -588,6 +602,12 @@ cases:
             "case": "routes-fixture",
             "run": 1,
             "model": "test-model",
+            "assertions": {
+                "activates-fixture": {
+                    "outcome": "pass",
+                    "evidence": "direct",
+                }
+            },
         }
         for name, path in files.items():
             grade[name] = str(path)
@@ -735,8 +755,10 @@ cases:
     def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
-            self.write_artifacts(artifact_root)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(
+                root, grader="model"
+            )
+            self.write_artifacts(artifact_root, grader="model")
             run_root = artifact_root / "routes-fixture" / "run-1"
             grade_path = self.write_model_grade_artifacts(run_root)
             grade_path.unlink()
@@ -747,11 +769,47 @@ cases:
             "behavior.model_grade_artifact_missing", self.error_codes(report)
         )
 
+    def test_model_graded_case_cannot_omit_model_grade_declaration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(
+                root, grader="model"
+            )
+            self.write_artifacts(artifact_root, grader="model")
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn(
+            "behavior.model_grade_artifact_missing", self.error_codes(report)
+        )
+
+    def test_model_grade_assertions_must_match_run_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(
+                root, grader="model"
+            )
+            self.write_artifacts(artifact_root, grader="model")
+            run_root = artifact_root / "routes-fixture" / "run-1"
+            self.write_model_grade_artifacts(run_root)
+            metadata_path = run_root / "run-meta.json"
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["graded"]["assertions"][0]["outcome"] = "fail"
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn(
+            "behavior.model_grade_assertion_mismatch", self.error_codes(report)
+        )
+
     def test_tampered_model_grade_nested_artifact_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
-            self.write_artifacts(artifact_root)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(
+                root, grader="model"
+            )
+            self.write_artifacts(artifact_root, grader="model")
             run_root = artifact_root / "routes-fixture" / "run-1"
             self.write_model_grade_artifacts(run_root)
             (run_root / "model-grader" / "prompt.txt").write_text(
