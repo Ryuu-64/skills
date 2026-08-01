@@ -189,6 +189,126 @@ class DiagnoseRunnerTests(unittest.TestCase):
             copied = artifact / case["id"] / "run-1" / "home" / "auth.json"
             self.assertFalse(copied.exists())
 
+    def test_partial_auth_copy_is_cleaned_before_generation_start(self):
+        case = {
+            "id": "routes-real-regression",
+            "suite": "diagnose-behavior",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "diagnose it",
+            "expected": {"activation": "required", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "user-home"
+            auth = fake_home / ".codex" / "auth.json"
+            auth.parent.mkdir(parents=True)
+            auth.write_text("secret", encoding="utf-8")
+            snapshot = root / "snapshot" / "skills" / "diagnose"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("# Diagnose\n", encoding="utf-8")
+            artifact = root / "artifacts"
+
+            def partial_copy(_source, destination):
+                Path(destination).write_text("partial secret", encoding="utf-8")
+                raise RuntimeError("copy failed")
+
+            with patch.object(runner.Path, "home", return_value=fake_home), patch.object(
+                runner.shutil, "copy2", side_effect=partial_copy
+            ):
+                with self.assertRaises(RuntimeError):
+                    runner.run_case(
+                        root / "snapshot",
+                        case,
+                        1,
+                        artifact,
+                        ["codex"],
+                        10.0,
+                        "test-model",
+                    )
+            copied = artifact / case["id"] / "run-1" / "home" / "auth.json"
+            self.assertFalse(copied.exists())
+
+    def test_mocked_successful_run_binds_model_timeout_and_artifacts(self):
+        case = {
+            "id": "routes-real-regression",
+            "suite": "diagnose-behavior",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "diagnose it",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "activates-for-unknown-cause",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ],
+            },
+        }
+
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        observed = {}
+
+        def fake_popen(command, **kwargs):
+            observed["command"] = command
+            installed = Path(kwargs["env"]["CODEX_HOME"]) / "skills" / "diagnose"
+            trace = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": f"sed -n '1,200p' {installed / 'SKILL.md'}",
+                    "aggregated_output": "# Diagnose\n",
+                    "exit_code": 0,
+                },
+            }
+            kwargs["stdout"].write(json.dumps(trace) + "\n")
+            kwargs["stdout"].flush()
+            output = Path(command[command.index("-o") + 1])
+            output.write_text("diagnosis", encoding="utf-8")
+            return FakeProcess()
+
+        def fake_communicate(_process, *, input_data, timeout):
+            observed["input"] = input_data
+            observed["timeout"] = timeout
+            return 0, False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "skills" / "diagnose"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("# Diagnose\n", encoding="utf-8")
+            with patch.object(
+                runner.subprocess, "Popen", side_effect=fake_popen
+            ), patch.object(
+                runner, "communicate_or_kill", side_effect=fake_communicate
+            ):
+                result = runner.run_case(
+                    root / "snapshot",
+                    case,
+                    1,
+                    root / "artifacts",
+                    ["codex-custom"],
+                    12.5,
+                    "test-model",
+                )
+            run_root = root / "artifacts" / case["id"] / "run-1"
+            self.assertTrue((run_root / "run-meta.json").is_file())
+            self.assertTrue((run_root / "trace.jsonl").is_file())
+            self.assertTrue((run_root / "final.txt").is_file())
+        self.assertEqual(observed["command"][0], "codex-custom")
+        self.assertEqual(
+            observed["command"][observed["command"].index("--model") + 1],
+            "test-model",
+        )
+        self.assertEqual(observed["timeout"], 12.5)
+        self.assertIn("diagnose it", observed["input"])
+        self.assertEqual(result["graded"]["result"], "pass")
+
     def test_exception_result_persists_required_model_grade_artifacts(self):
         case = {
             "id": "fixture",
@@ -299,6 +419,113 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 )
                 self.assertEqual(grades["model-check"]["outcome"], "unknown")
                 self.assertIsNotNone(grade["parse_error"])
+
+    def test_grader_start_exception_removes_copied_auth(self):
+        case = {
+            "id": "fixture",
+            "prompt": "diagnose",
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "statement": "checks evidence",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "user-home"
+            auth = fake_home / ".codex" / "auth.json"
+            auth.parent.mkdir(parents=True)
+            auth.write_text("secret", encoding="utf-8")
+            run_root = root / "fixture" / "run-1"
+            run_root.mkdir(parents=True)
+            (run_root / "final.txt").write_text("answer", encoding="utf-8")
+            with patch.object(runner.Path, "home", return_value=fake_home), patch.object(
+                runner.subprocess, "Popen", side_effect=RuntimeError("boom")
+            ):
+                with self.assertRaises(RuntimeError):
+                    runner.run_model_grader(
+                        case, 1, root, 10.0, ["codex"], "test-model"
+                    )
+            copied = run_root / "model-grader" / "home" / "auth.json"
+            self.assertFalse(copied.exists())
+
+    def test_main_wires_current_digest_snapshot_and_canonical_writer(self):
+        def fake_run_case(
+            _snapshot,
+            case,
+            run_number,
+            _artifact,
+            _prefix,
+            _timeout,
+            _model,
+        ):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "graded": {
+                    "activation": "pass",
+                    "result": "pass",
+                    "assertions": [
+                        {
+                            "id": assertion["id"],
+                            "critical": assertion["critical"],
+                            "grader": assertion["grader"],
+                            "outcome": "pass",
+                            "evidence": "mocked success",
+                        }
+                        for assertion in case["expected"]["assertions"]
+                    ],
+                },
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            artifact = root / "artifacts"
+            baseline = root / "latest-attempt.yaml"
+            argv = [
+                "runner.py",
+                "--model",
+                "test-model",
+                "--runs",
+                "1",
+                "--jobs",
+                "1",
+                "--case-id",
+                "routes-real-regression",
+                "--artifact-root",
+                str(artifact),
+                "--baseline-out",
+                str(baseline),
+                "--json",
+            ]
+            with patch.object(sys, "argv", argv), patch.object(
+                runner, "current_baseline_digest", return_value="current-digest"
+            ), patch.object(
+                runner, "require_current_contract"
+            ) as require_contract, patch.object(
+                runner, "run_case", side_effect=fake_run_case
+            ), patch.object(
+                runner, "codex_version", return_value="codex-test"
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "pass"}},
+            ) as canonical_writer:
+                exit_code = runner.main()
+        self.assertEqual(exit_code, 0)
+        require_contract.assert_called_once()
+        report = canonical_writer.call_args.args[0]
+        kwargs = canonical_writer.call_args.kwargs
+        self.assertEqual(report["runner"]["model"], "test-model")
+        self.assertEqual(report["snapshot"]["cases_sha256"], runner.file_sha(runner.DEFAULT_CASES))
+        self.assertEqual(kwargs["expected_current_sha256"], "current-digest")
+        self.assertEqual(kwargs["scope"], "targeted")
+        self.assertEqual(kwargs["baseline_out"], baseline.resolve())
 
     def test_grade_case_fails_closed_on_missing_final(self):
         case = {

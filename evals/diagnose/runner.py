@@ -449,9 +449,6 @@ def run_case(
     for source in (snapshot_root / "skills").iterdir():
         if source.is_dir():
             shutil.copytree(source, skills_home / source.name)
-    auth = Path.home() / ".codex" / "auth.json"
-    if auth.exists():
-        shutil.copy2(auth, home / "auth.json")
     apply_fixture(case_id, workspace)
     before = tree_manifest(workspace)
     prompt = build_prompt(case)
@@ -482,7 +479,10 @@ def run_case(
     env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
     started = time.time()
     timed_out = False
+    auth = Path.home() / ".codex" / "auth.json"
     try:
+        if auth.exists():
+            shutil.copy2(auth, home / "auth.json")
         try:
             with trace_path.open("w", encoding="utf-8") as trace_file, stderr_path.open("w", encoding="utf-8") as stderr_file:
                 process = subprocess.Popen(
@@ -635,9 +635,6 @@ def run_model_grader(
     workspace = grader_root / "workspace"
     home.mkdir(parents=True)
     workspace.mkdir(parents=True)
-    auth = Path.home() / ".codex" / "auth.json"
-    if auth.exists():
-        shutil.copy2(auth, home / "auth.json")
     prompt_path = grader_root / "prompt.txt"
     output_path = grader_root / "result.txt"
     trace_path = grader_root / "trace.jsonl"
@@ -667,7 +664,10 @@ def run_model_grader(
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     started = time.time()
+    auth = Path.home() / ".codex" / "auth.json"
     try:
+        if auth.exists():
+            shutil.copy2(auth, home / "auth.json")
         with trace_path.open("w", encoding="utf-8") as stdout, stderr_path.open(
             "w", encoding="utf-8"
         ) as stderr:
