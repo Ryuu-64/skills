@@ -360,7 +360,11 @@ def successful_candidate_content_read(
         relative_text == "skill.md" or relative_text.startswith("references/")
     ):
         return False
-    if target != normalize_trace_text(source.resolve()):
+    try:
+        resolved_target = normalize_trace_text(Path(target).resolve())
+    except OSError:
+        return False
+    if resolved_target != normalize_trace_text(source.resolve()):
         return False
     output = normalize_trace_text(item.get("aggregated_output", "")).strip()
     content = normalize_trace_text(source.read_text(encoding="utf-8")).strip()

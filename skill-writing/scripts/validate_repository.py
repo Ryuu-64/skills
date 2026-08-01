@@ -583,6 +583,7 @@ def artifact_errors(
     artifact_root: Path,
     attempt: dict[str, Any],
     *,
+    skill: str,
     expected_model: str,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
@@ -951,6 +952,7 @@ def assess_behavior_result(
                 repo_root,
                 artifact_root,
                 attempt,
+                skill=skill,
                 expected_model=model,
             )
         )
