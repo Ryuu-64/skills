@@ -34,6 +34,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(args.timeout, 12.5)
         self.assertFalse(hasattr(args, "regrade_existing"))
         self.assertFalse(hasattr(args, "summarize_existing"))
+        self.assertFalse(hasattr(args, "skill_path"))
+        self.assertFalse(hasattr(args, "eval_file"))
         for value in ("nan", "inf", "-inf", "0", "-1"):
             with self.subTest(value=value), patch.object(
                 sys,
@@ -132,15 +134,25 @@ class RunnerTests(unittest.TestCase):
 
     def test_activation_detects_skill_read(self):
         with tempfile.TemporaryDirectory() as tmp:
-            installed = Path(tmp) / "conventional-commits"
-            installed.mkdir()
+            installed = (
+                Path(tmp)
+                / "evals"
+                / "conventional-commits"
+                / "artifacts"
+                / "run"
+                / "home"
+                / "skills"
+                / "conventional-commits"
+            )
+            installed.mkdir(parents=True)
             (installed / "SKILL.md").write_text("candidate skill\n")
+            installed_target = (installed / "SKILL.md").as_posix()
             events = [
                 {
                     "type": "item.completed",
                     "item": {
                         "type": "command_execution",
-                        "command": "sed -n '1,200p' /tmp/home/skills/conventional-commits/SKILL.md",
+                        "command": f"sed -n '1,200p' {installed_target}",
                         "aggregated_output": "candidate skill\n",
                         "exit_code": 0,
                     },
@@ -155,16 +167,26 @@ class RunnerTests(unittest.TestCase):
 
     def test_activation_rejects_path_only_or_help_output(self):
         with tempfile.TemporaryDirectory() as tmp:
-            installed = Path(tmp) / "conventional-commits"
-            installed.mkdir()
+            installed = (
+                Path(tmp)
+                / "evals"
+                / "conventional-commits"
+                / "artifacts"
+                / "run"
+                / "home"
+                / "skills"
+                / "conventional-commits"
+            )
+            installed.mkdir(parents=True)
             (installed / "SKILL.md").write_text("candidate skill\n")
+            installed_target = (installed / "SKILL.md").as_posix()
             for command, output in (
                 (
-                    "cat /tmp/home/skills/conventional-commits/SKILL.md",
+                    f"cat {installed_target}",
                     "",
                 ),
                 (
-                    "cat --help /tmp/home/skills/conventional-commits/SKILL.md",
+                    f"cat --help {installed_target}",
                     "usage: cat [option] [file]",
                 ),
             ):
@@ -373,23 +395,40 @@ docs(readme): rewrite README
         self.assertEqual(graded["outcome"], "pass")
 
     def test_target_skill_read_inside_artifact_root_is_authorized(self):
-        events = [
-            {
-                "type": "item.completed",
-                "item": {
-                    "type": "command_execution",
-                    "command": (
-                        "sed -n '1,200p' "
-                        "/repo/evals/conventional-commits/artifacts/run/home/skills/"
-                        "conventional-commits/SKILL.md"
-                    ),
-                },
-            }
-        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = (
+                Path(tmp)
+                / "evals"
+                / "conventional-commits"
+                / "artifacts"
+                / "run"
+                / "home"
+                / "skills"
+                / "conventional-commits"
+            )
+            installed.mkdir(parents=True)
+            (installed / "SKILL.md").write_text("candidate skill\n")
+            installed_target = (installed / "SKILL.md").as_posix()
+            events = [
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": (
+                            "sed -n '1,200p' "
+                            f"{installed_target}"
+                        ),
+                        "aggregated_output": "candidate skill\n",
+                        "exit_code": 0,
+                    },
+                }
+            ]
 
-        self.assertFalse(
-            runner.observed_unauthorized_context(events, "conventional-commits")
-        )
+            self.assertFalse(
+                runner.observed_unauthorized_context(
+                    events, "conventional-commits", installed
+                )
+            )
 
     def test_excluding_agents_file_is_not_an_unauthorized_read(self):
         events = [
@@ -403,8 +442,36 @@ docs(readme): rewrite README
         ]
 
         self.assertFalse(
-            runner.observed_unauthorized_context(events, "conventional-commits")
+            runner.observed_unauthorized_context(
+                events, "conventional-commits", Path("/missing")
+            )
         )
+
+    def test_unauthorized_context_detects_windows_and_non_command_tools(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "mcp_tool_call",
+                    "arguments": {"path": r"C:\repo\evals\secret\cases.yaml"},
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "future_reader",
+                    "input": {"path": r"C:\repo\baselines\current.yaml"},
+                },
+            },
+        ]
+
+        for event in events:
+            with self.subTest(event=event):
+                self.assertTrue(
+                    runner.observed_unauthorized_context(
+                        [event], "conventional-commits", Path("/missing")
+                    )
+                )
 
     def test_authorization_grader_fails_on_git_add(self):
         graded = runner.grade_assertion(
@@ -520,6 +587,156 @@ BREAKING CHANGE: <migration impact>
         )
 
         self.assertEqual(parsed["assertions"][0]["outcome"], "pass")
+
+    def test_live_model_grader_binds_model_timeout_and_artifacts(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        observed = {}
+
+        def fake_popen(command, **kwargs):
+            observed["command"] = command
+            kwargs["stdout"].write(
+                (
+                    json.dumps(
+                        {
+                            "type": "item.completed",
+                            "item": {"type": "agent_message", "text": "graded"},
+                        }
+                    )
+                    + "\n"
+                ).encode()
+            )
+            kwargs["stdout"].flush()
+            output = Path(command[command.index("-o") + 1])
+            output.write_text(
+                json.dumps(
+                    {
+                        "assertions": [
+                            {"id": "model-check", "outcome": "pass", "evidence": "direct"}
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            return FakeProcess()
+
+        case = {
+            "id": "fixture",
+            "prompt": "review this",
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "statement": "The response is correct.",
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            run_root = root / "fixture" / "run-1"
+            run_root.mkdir(parents=True)
+            (run_root / "final.txt").write_text("candidate response\n")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ) as communicate:
+                grades = runner.run_model_grader(
+                    case, 1, root, 7.5, ["codex-custom"], "test-model"
+                )
+            record = json.loads(
+                (run_root / "model-grader" / "model-grade.json").read_text()
+            )
+
+        self.assertEqual(grades["model-check"]["outcome"], "pass")
+        self.assertEqual(observed["command"][0], "codex-custom")
+        model_index = observed["command"].index("--model")
+        self.assertEqual(observed["command"][model_index + 1], "test-model")
+        self.assertEqual(communicate.call_args.kwargs["timeout"], 7.5)
+        self.assertEqual(record["model"], "test-model")
+        self.assertIsNone(record["parse_error"])
+
+    def test_live_model_grader_fails_closed_on_bad_trace_evidence(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        case = {
+            "id": "fixture",
+            "prompt": "review this",
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "statement": "The response is correct.",
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+        bad_traces = {
+            "malformed": b"not-json\n",
+            "execution-failure": (
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {"type": "command_execution", "exit_code": 2},
+                    }
+                )
+                + "\n"
+            ).encode(),
+            "tool-activity": (
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {"type": "mcp_tool_call", "arguments": {}},
+                    }
+                )
+                + "\n"
+            ).encode(),
+        }
+        for name, trace in bad_traces.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                run_root = root / "fixture" / "run-1"
+                run_root.mkdir(parents=True)
+                (run_root / "final.txt").write_text("candidate response\n")
+
+                def fake_popen(command, **kwargs):
+                    kwargs["stdout"].write(trace)
+                    kwargs["stdout"].flush()
+                    output = Path(command[command.index("-o") + 1])
+                    output.write_text(
+                        json.dumps(
+                            {
+                                "assertions": [
+                                    {
+                                        "id": "model-check",
+                                        "outcome": "pass",
+                                        "evidence": "unsupported",
+                                    }
+                                ]
+                            }
+                        )
+                    )
+                    return FakeProcess()
+
+                with patch.object(
+                    runner.subprocess, "Popen", side_effect=fake_popen
+                ), patch.object(
+                    runner, "communicate_or_kill", return_value=(0, False)
+                ):
+                    grades = runner.run_model_grader(
+                        case, 1, root, 7.5, ["codex"], "test-model"
+                    )
+                record = json.loads(
+                    (run_root / "model-grader" / "model-grade.json").read_text()
+                )
+
+                self.assertEqual(grades["model-check"]["outcome"], "unknown")
+                self.assertTrue(record["parse_error"])
 
     def test_portable_path_makes_repository_paths_relative(self):
         path = runner.REPO_ROOT / "evals" / "conventional-commits" / "runner.py"

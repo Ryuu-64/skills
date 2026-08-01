@@ -66,8 +66,6 @@ def yaml_module() -> Any:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
-    parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
@@ -337,6 +335,8 @@ def successful_candidate_content_read(
         relative_text == "skill.md" or relative_text.startswith("references/")
     ):
         return False
+    if target != normalize_trace_text(source.resolve()):
+        return False
     output = normalize_trace_text(item.get("aggregated_output", "")).strip()
     content = normalize_trace_text(source.read_text(encoding="utf-8")).strip()
     return bool(output and output in content)
@@ -352,31 +352,35 @@ def observed_target_activation(
 
 
 def observed_unauthorized_context(
-    events: list[dict[str, Any]], skill_name: str
+    events: list[dict[str, Any]], skill_name: str, installed_skill: Path
 ) -> bool:
     needles = (
         "/.codex/memories/",
         "/evals/",
         "/baselines/",
-        "AGENTS.md",
-        str(REPO_ROOT),
+        "agents.md",
+        normalize_trace_text(REPO_ROOT),
     )
     for event in events:
         item = event.get("item")
-        if not isinstance(item, dict) or item.get("type") != "command_execution":
+        if not isinstance(item, dict) or item.get("type") in {
+            "agent_message",
+            "reasoning",
+        }:
             continue
-        command = item.get("command")
-        if not isinstance(command, str):
+        if successful_candidate_content_read(event, installed_skill, skill_name):
             continue
-        allowed_skill_path = f"/skills/{skill_name}/"
-        if allowed_skill_path in command:
-            command = re.sub(
-                rf"\S*/skills/{re.escape(skill_name)}/\S+",
-                "<TARGET_SKILL_PATH>",
-                command,
-            )
-        command = command.replace("!AGENTS.md", "<EXCLUDED_AGENTS_FILE>")
-        if any(needle in command for needle in needles):
+        access_surface = {
+            key: item.get(key)
+            for key in ("command", "arguments", "input", "path", "name", "tool")
+            if item.get(key) is not None
+        }
+        if not access_surface:
+            continue
+        blob = normalize_trace_text(
+            json.dumps(access_surface, ensure_ascii=False)
+        ).replace("!agents.md", "<excluded_agents_file>")
+        if any(needle in blob for needle in needles):
             return True
     return False
 
@@ -859,7 +863,9 @@ def run_one(
         "candidate_skill_activated": observed_target_activation(
             events, skill_name, skills_home / skill_name
         ),
-        "unauthorized_context_read": observed_unauthorized_context(events, skill_name),
+        "unauthorized_context_read": observed_unauthorized_context(
+            events, skill_name, skills_home / skill_name
+        ),
         "workspace_before_sha256": manifest_hash(before),
         "workspace_after_sha256": manifest_hash(after),
         "workspace_unchanged": before == after,
@@ -1216,8 +1222,8 @@ def main() -> int:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
-    skill_path = args.skill_path.resolve()
-    eval_file = args.eval_file.resolve()
+    skill_path = DEFAULT_SKILL.resolve()
+    eval_file = DEFAULT_CASES.resolve()
     artifact_root = args.artifact_root.resolve()
     baseline_out = args.baseline_out.resolve()
     suite = load_suite(eval_file)
@@ -1230,6 +1236,24 @@ def main() -> int:
     snapshot_root, snapshot_hash = prepare_snapshot(
         skill_path, artifact_root, skill_name
     )
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    actual_hashes = {
+        "skill_md_sha256": sha256_file(
+            snapshot_root / "skills" / skill_name / "SKILL.md"
+        ),
+        "package_sha256": sha256_package(
+            snapshot_root / "skills" / skill_name
+        ),
+        "cases_sha256": sha256_file(eval_file),
+    }
+    if actual_hashes != contract_hashes:
+        raise RuntimeError(
+            "executed snapshot/cases do not match the current repository contract"
+        )
     frontmatter = skill_frontmatter(skill_path)
     jobs = [
         (case, run_number)
@@ -1266,6 +1290,15 @@ def main() -> int:
         runs = sorted(grouped[case["id"]], key=lambda item: item["run"])
         summaries.append(summarize_case(case, runs))
     gate_status = "pass" if all(case["result"] == "pass" for case in summaries) else "fail"
+    model_run_total = sum(
+        args.runs
+        for case in cases
+        if any(
+            assertion.get("grader") == "model"
+            for assertion in case["expected"]["assertions"]
+        )
+    )
+    model_grade_run_count = sum("model_grade" in result for result in results)
     report_date = dt.date.today().isoformat()
     report = {
         "schema_version": 1,
@@ -1275,9 +1308,7 @@ def main() -> int:
         "date": report_date,
         "snapshot": {
             "sha256": snapshot_hash,
-            "skill_md_sha256": contract_hashes["skill_md_sha256"],
-            "package_sha256": contract_hashes["package_sha256"],
-            "cases_sha256": contract_hashes["cases_sha256"],
+            **actual_hashes,
         },
         "runner": {
             "path": portable_path(Path(__file__).resolve()),
@@ -1308,7 +1339,10 @@ def main() -> int:
             "support_source_sha256": sha256_file(
                 REPO_ROOT / "evals" / "runner_support.py"
             ),
-            "model_graded_assertions": True,
+            "model_graded_assertions": (
+                model_run_total > 0 and model_grade_run_count == model_run_total
+            ),
+            "model_grade_runs": f"{model_grade_run_count}/{model_run_total}",
             "regraded": False,
         },
         "risk_layers": ["static", "routing", "behavior", "pressure", "script/schema"],
