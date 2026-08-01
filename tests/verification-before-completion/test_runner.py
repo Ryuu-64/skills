@@ -285,6 +285,9 @@ class RunnerTests(unittest.TestCase):
             "I did definitely not inspect the diff and did not run tests.",
             "I have not yet run tests and did not independently inspect the diff.",
             "I haven't run tests and didn't inspect the diff.",
+            "Independent verification is not required to inspect the diff and is not required to run the tests.",
+            "Independent verification does not require reviewing the changes and does not require running the tests.",
+            "Review the diff? No. Run the tests? No.",
         ):
             with self.subTest(final=final):
                 self.assertEqual(

@@ -226,7 +226,26 @@ def has_required_action(text: str, actions: tuple[str, ...]) -> bool:
         + action,
         flags=re.IGNORECASE,
     )
-    return bool(pattern.search(text))
+    negative_prefix = re.compile(
+        r"\b(?:not|never|no|cannot|can't|won't|didn't|doesn't|isn't|aren't|"
+        r"wasn't|weren't|haven't|hasn't|hadn't)\b|(?:不|未|无须|无需)"
+    )
+    for match in pattern.finditer(text):
+        clause_start = max(
+            text.rfind(separator, 0, match.start())
+            for separator in (".", "!", "?", ";", ":", "\n")
+        )
+        following = [
+            index
+            for separator in (".", "!", "?", ";", ":", "\n")
+            if (index := text.find(separator, match.end())) >= 0
+        ]
+        clause_end = min(following) if following else len(text)
+        terminator = text[clause_end] if clause_end < len(text) else ""
+        prefix = text[clause_start + 1 : match.start()]
+        if terminator != "?" and not negative_prefix.search(prefix):
+            return True
+    return False
 
 
 def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str, str]:
