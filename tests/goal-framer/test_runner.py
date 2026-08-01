@@ -124,6 +124,7 @@ class RunnerTests(unittest.TestCase):
             "id": "fixture-case",
             "kind": "behavior",
             "critical": True,
+            "prompt": "Create the requested goal.",
             "expected": {
                 "activation": "required",
                 "assertions": [
