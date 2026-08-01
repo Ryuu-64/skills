@@ -1,31 +1,41 @@
 #!/usr/bin/env python3
-"""Run the repository's cross-platform deterministic validation gate."""
+"""Run deterministic checks and explicitly gated skill behavior workflows."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import platform
 import subprocess
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
 import validate_baselines
 import validate_skill
+from baseline_contract import current_context, validate_baseline, yaml_module
+from promote_baseline import promote_baseline
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument(
-        "--unit-timeout",
-        type=positive_number,
-        default=300.0,
-        help="hard timeout in seconds for each deterministic test file",
-    )
-    return parser.parse_args(argv)
+SOURCE_REPO_ROOT = Path(__file__).resolve().parents[2]
+EVAL_SUPPORT = SOURCE_REPO_ROOT / "evals"
+if str(EVAL_SUPPORT) not in sys.path:
+    sys.path.insert(0, str(EVAL_SUPPORT))
+
+from runner_support import (  # noqa: E402
+    current_baseline_fingerprint,
+    file_sha256_or_none,
+    kill_process_tree,
+    popen_start_kwargs,
+)
+
+
+RECEIPT_SCHEMA_VERSION = 1
+BEHAVIOR_PILOTS = ("docs-audit", "skill-writing")
+COMMANDS = {"fast", "status", "behavior", "promote"}
 
 
 def positive_number(value: str) -> float:
@@ -36,6 +46,73 @@ def positive_number(value: str) -> float:
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("must be a finite number greater than zero")
     return number
+
+
+def positive_integer(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return number
+
+
+def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--json", action="store_true")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="mode", required=True)
+
+    fast = subparsers.add_parser("fast", help="run deterministic checks only")
+    add_common_arguments(fast)
+    fast.add_argument(
+        "--unit-timeout",
+        type=positive_number,
+        default=300.0,
+        help="hard timeout in seconds for each deterministic test file",
+    )
+
+    status = subparsers.add_parser("status", help="report runner and baseline state")
+    add_common_arguments(status)
+
+    behavior = subparsers.add_parser(
+        "behavior",
+        help="run one explicitly selected behavior runner",
+    )
+    add_common_arguments(behavior)
+    behavior.add_argument("--skill", required=True)
+    behavior.add_argument("--allow-llm", action="store_true")
+    behavior.add_argument("--model")
+    behavior.add_argument("--runs", type=positive_integer, default=3)
+    behavior.add_argument("--jobs", type=positive_integer, default=2)
+    behavior.add_argument("--timeout", type=positive_number, default=900.0)
+    behavior.add_argument(
+        "--process-timeout",
+        type=positive_number,
+        default=7200.0,
+        help="hard timeout for the complete runner process",
+    )
+    behavior.add_argument("--case-id", action="append", default=[])
+    behavior.add_argument("--artifact-root", type=Path)
+
+    promote = subparsers.add_parser(
+        "promote",
+        help="promote one contract-valid accepted attempt",
+    )
+    add_common_arguments(promote)
+    promote.add_argument("--skill", required=True)
+    return parser
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    values = list(sys.argv[1:] if argv is None else argv)
+    if not values or values[0] not in COMMANDS:
+        values.insert(0, "fast")
+    return build_parser().parse_args(values)
 
 
 def discover_skills(repo_root: Path) -> list[str]:
@@ -59,11 +136,13 @@ def discover_test_files(repo_root: Path) -> list[Path]:
 
 
 def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list[str]]:
-    inventory = {"present": [], "missing": []}
+    inventory = {"present": [], "missing": [], "contracted": []}
     for skill in skills:
         runner = repo_root / "evals" / skill / "runner.py"
         if runner.is_file():
             inventory["present"].append(skill)
+            if skill in BEHAVIOR_PILOTS:
+                inventory["contracted"].append(skill)
         else:
             inventory["missing"].append(skill)
     return inventory
@@ -176,24 +255,17 @@ def run_process(
     cwd: Path,
     *,
     timeout: float,
+    output_limit: int = 8000,
 ) -> dict[str, Any]:
     try:
-        result = subprocess.run(
+        process = subprocess.Popen(
             list(command),
             cwd=cwd,
-            check=False,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=timeout,
+            **popen_start_kwargs(),
         )
-    except subprocess.TimeoutExpired as exc:
-        return {
-            "status": "timeout",
-            "command": list(command),
-            "exit_code": None,
-            "stdout": output_tail(exc.stdout or ""),
-            "stderr": output_tail(exc.stderr or ""),
-        }
     except OSError as exc:
         return {
             "status": "tool_error",
@@ -202,12 +274,24 @@ def run_process(
             "stdout": "",
             "stderr": str(exc),
         }
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        kill_process_tree(process)
+        stdout, stderr = process.communicate()
+        return {
+            "status": "timeout",
+            "command": list(command),
+            "exit_code": None,
+            "stdout": output_tail((exc.stdout or "") + (stdout or ""), output_limit),
+            "stderr": output_tail((exc.stderr or "") + (stderr or ""), output_limit),
+        }
     return {
-        "status": "pass" if result.returncode == 0 else "fail",
+        "status": "pass" if process.returncode == 0 else "fail",
         "command": list(command),
-        "exit_code": result.returncode,
-        "stdout": output_tail(result.stdout),
-        "stderr": output_tail(result.stderr),
+        "exit_code": process.returncode,
+        "stdout": output_tail(stdout, output_limit),
+        "stderr": output_tail(stderr, output_limit),
     }
 
 
@@ -244,7 +328,28 @@ def unit_checks(repo_root: Path, *, timeout: float) -> list[dict[str, Any]]:
     return checks
 
 
+def candidate_sha(repo_root: Path) -> str:
+    process = run_process(
+        ["git", "rev-parse", "HEAD"],
+        repo_root,
+        timeout=10,
+    )
+    if process["status"] != "pass":
+        return "unknown"
+    value = process["stdout"].strip()
+    return value if len(value) == 40 else "unknown"
+
+
+def platform_receipt() -> dict[str, str]:
+    return {
+        "os": platform.system().lower(),
+        "release": platform.release(),
+        "runtime": f"python-{platform.python_version()}",
+    }
+
+
 def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
+    repo_root = repo_root.resolve()
     skills = discover_skills(repo_root)
     inventory = behavior_inventory(repo_root, skills)
     checks = [structure_check(repo_root, skills)]
@@ -253,17 +358,27 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     checks.extend(unit_checks(repo_root, timeout=unit_timeout))
     failures = [check for check in checks if check["status"] != "pass"]
     warning_count = sum(len(check.get("warnings", [])) for check in checks)
+    status = "fail" if failures else "pass"
     return {
-        "schema_version": 1,
-        "status": "fail" if failures else "pass",
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": status,
         "mode": "fast",
+        "tool_execution": {"status": status},
+        "gate": {"status": status},
+        "scope": "repository",
         "repo_root": str(repo_root),
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": None,
+        "artifact": None,
+        "baseline": {"status": status, "checked": len(skills)},
         "summary": {
             "skills": len(skills),
             "checks": len(checks),
             "failures": len(failures),
             "warnings": warning_count,
             "behavior_runner_present": len(inventory["present"]),
+            "behavior_runner_contracted": len(inventory["contracted"]),
             "behavior_missing": len(inventory["missing"]),
         },
         "checks": checks,
@@ -280,36 +395,516 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     }
 
 
+def read_baseline(path: Path) -> dict[str, Any]:
+    value = yaml_module().safe_load(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(value, dict):
+        raise ValueError(f"baseline must be a mapping: {path}")
+    return value
+
+
+def baseline_behavior_status(baseline: dict[str, Any]) -> str:
+    cases = baseline.get("results", {}).get("cases", [])
+    results = [case.get("result") for case in cases if isinstance(case, dict)]
+    if baseline.get("acceptance") == "accepted" and baseline.get("gate", {}).get("status") == "pass":
+        return "pass"
+    if "fail" in results or baseline.get("gate", {}).get("status") == "fail":
+        return "fail"
+    if not results or all(result == "not_run" for result in results):
+        return "not_run"
+    return "unknown"
+
+
+def skill_status(repo_root: Path, skill: str) -> dict[str, Any]:
+    runner = repo_root / "evals" / skill / "runner.py"
+    current = repo_root / "evals" / skill / "baselines" / "current.yaml"
+    errors: list[dict[str, str]] = []
+    baseline: dict[str, Any] | None = None
+    try:
+        baseline = read_baseline(current)
+        context = current_context(repo_root, skill)
+        errors = validate_baseline(baseline, context=context)
+    except (OSError, ValueError, RuntimeError) as exc:
+        errors = [{"code": "baseline.unavailable", "message": str(exc)}]
+    return {
+        "skill": skill,
+        "runner": {
+            "status": "contracted"
+            if runner.is_file() and skill in BEHAVIOR_PILOTS
+            else "present"
+            if runner.is_file()
+            else "missing",
+            "path": str(runner),
+        },
+        "behavior": {
+            "status": baseline_behavior_status(baseline) if baseline else "unknown"
+        },
+        "baseline": {
+            "status": "valid" if not errors else "invalid",
+            "acceptance": baseline.get("acceptance", "invalid") if baseline else "invalid",
+            "gate": baseline.get("gate", {}).get("status", "unknown")
+            if baseline
+            else "unknown",
+            "errors": errors,
+        },
+    }
+
+
+def status_report(repo_root: Path) -> dict[str, Any]:
+    repo_root = repo_root.resolve()
+    statuses = [skill_status(repo_root, skill) for skill in discover_skills(repo_root)]
+    invalid = [item for item in statuses if item["baseline"]["status"] != "valid"]
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "pass",
+        "mode": "status",
+        "tool_execution": {"status": "pass"},
+        "gate": {"status": "not_run"},
+        "scope": "repository",
+        "repo_root": str(repo_root),
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": None,
+        "artifact": None,
+        "baseline": {
+            "status": "valid" if not invalid else "invalid",
+            "invalid": len(invalid),
+        },
+        "skills": statuses,
+        "behavior": {"status": "not_run"},
+        "validation_scope": "read_only_status",
+        "full_validation": False,
+        "next_action": "fix invalid current baseline records"
+        if invalid
+        else "run fast for deterministic acceptance",
+    }
+
+
+def behavior_failure(
+    repo_root: Path,
+    skill: str,
+    *,
+    code: str,
+    message: str,
+    model: str | None,
+) -> dict[str, Any]:
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "fail",
+        "mode": "behavior",
+        "tool_execution": {"status": "not_run"},
+        "gate": {"status": "blocked"},
+        "scope": "unknown",
+        "repo_root": str(repo_root.resolve()),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root.resolve()),
+        "platform": platform_receipt(),
+        "model": model,
+        "artifact": None,
+        "baseline": {"status": "not_written", "acceptance": "none"},
+        "behavior": {"status": "not_run"},
+        "errors": [{"code": code, "message": message}],
+        "validation_scope": "behavior",
+        "full_validation": False,
+        "next_action": message,
+    }
+
+
+def artifact_errors(
+    artifact_root: Path,
+    attempt: dict[str, Any],
+) -> list[dict[str, str]]:
+    errors: list[dict[str, str]] = []
+    raw_report = artifact_root / "raw-report.yaml"
+    if not raw_report.is_file():
+        errors.append(
+            {
+                "code": "behavior.artifact_missing",
+                "message": f"missing raw report: {raw_report}",
+            }
+        )
+    cases = attempt.get("results", {}).get("cases", [])
+    for case in cases if isinstance(cases, list) else []:
+        case_id = case.get("id") if isinstance(case, dict) else None
+        if not isinstance(case_id, str):
+            continue
+        case_root = artifact_root / case_id
+        if not case_root.is_dir() or not any(case_root.rglob("run-meta.json")):
+            errors.append(
+                {
+                    "code": "behavior.case_artifact_missing",
+                    "message": f"missing run metadata for case {case_id}",
+                }
+            )
+    return errors
+
+
+def assess_behavior_result(
+    repo_root: Path,
+    skill: str,
+    *,
+    model: str,
+    expected_scope: str,
+    artifact_root: Path,
+    attempt_path: Path,
+    previous_attempt_sha256: str | None,
+    expected_current_fingerprint: dict[str, int | str] | None,
+    process: dict[str, Any],
+) -> dict[str, Any]:
+    errors: list[dict[str, str]] = []
+    if current_baseline_fingerprint(repo_root, skill) != expected_current_fingerprint:
+        errors.append(
+            {
+                "code": "behavior.current_mutated",
+                "message": "behavior runner changed baselines/current.yaml",
+            }
+        )
+    if process["status"] != "pass":
+        errors.append(
+            {
+                "code": f"behavior.{process['status']}",
+                "message": process.get("stderr") or "behavior runner did not complete",
+            }
+        )
+
+    if not process.get("stdout", "").strip():
+        errors.append(
+            {"code": "behavior.no_output", "message": "runner produced no JSON output"}
+        )
+    else:
+        try:
+            parsed = json.loads(process["stdout"])
+            if not isinstance(parsed, dict):
+                raise ValueError("JSON output must be an object")
+        except (json.JSONDecodeError, ValueError) as exc:
+            errors.append(
+                {
+                    "code": "behavior.malformed_output",
+                    "message": str(exc),
+                }
+            )
+
+    attempt: dict[str, Any] | None = None
+    attempt_sha256 = file_sha256_or_none(attempt_path)
+    if attempt_sha256 is None:
+        errors.append(
+            {
+                "code": "behavior.attempt_missing",
+                "message": f"runner did not write {attempt_path}",
+            }
+        )
+    elif attempt_sha256 == previous_attempt_sha256:
+        errors.append(
+            {
+                "code": "behavior.attempt_unchanged",
+                "message": "runner left the previous attempt unchanged",
+            }
+        )
+    else:
+        try:
+            attempt = read_baseline(attempt_path)
+            context = current_context(repo_root, skill)
+            for finding in validate_baseline(attempt, context=context):
+                errors.append(
+                    {
+                        "code": finding["code"],
+                        "message": finding["message"],
+                    }
+                )
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append(
+                {"code": "behavior.attempt_malformed", "message": str(exc)}
+            )
+
+    if attempt is not None:
+        if attempt.get("baseline_kind") != expected_scope:
+            errors.append(
+                {
+                    "code": "behavior.scope_mismatch",
+                    "message": (
+                        f"expected {expected_scope} attempt, got "
+                        f"{attempt.get('baseline_kind', 'missing')}"
+                    ),
+                }
+            )
+        errors.extend(artifact_errors(artifact_root, attempt))
+
+    results = (
+        attempt.get("results", {}).get("cases", [])
+        if isinstance(attempt, dict)
+        else []
+    )
+    all_cases_pass = bool(results) and all(
+        isinstance(case, dict) and case.get("result") == "pass" for case in results
+    )
+    behavior_status = (
+        "pass"
+        if not errors and all_cases_pass
+        else "unknown"
+        if process["status"] in {"timeout", "tool_error"}
+        else "fail"
+    )
+    gate = (
+        attempt.get("gate", {"status": "unknown"})
+        if isinstance(attempt, dict)
+        else {"status": "unknown"}
+    )
+    acceptance = attempt.get("acceptance", "invalid") if attempt else "invalid"
+    full_behavior_gate = (
+        behavior_status == "pass"
+        and expected_scope == "full"
+        and acceptance == "accepted"
+        and isinstance(gate, dict)
+        and gate.get("status") == "pass"
+    )
+    if errors:
+        next_action = "fix the runner contract failure and create a new attempt"
+    elif expected_scope == "targeted":
+        next_action = "run the full behavior gate before promotion"
+    elif full_behavior_gate:
+        next_action = "review the accepted attempt, then run promote explicitly"
+    else:
+        next_action = "resolve the blocked behavior gate"
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "pass" if not errors and behavior_status == "pass" else "fail",
+        "mode": "behavior",
+        "tool_execution": {
+            "status": process["status"],
+            "exit_code": process.get("exit_code"),
+            "command": process.get("command", []),
+        },
+        "gate": gate,
+        "scope": expected_scope,
+        "repo_root": str(repo_root),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": model,
+        "artifact": {
+            "path": str(artifact_root),
+            "raw_report": str(artifact_root / "raw-report.yaml"),
+        },
+        "baseline": {
+            "status": "valid" if attempt is not None and not errors else "invalid",
+            "acceptance": acceptance,
+            "attempt": str(attempt_path),
+        },
+        "behavior": {
+            "status": behavior_status,
+            "full_gate": full_behavior_gate,
+        },
+        "errors": errors,
+        "validation_scope": f"behavior_{expected_scope}",
+        "full_validation": False,
+        "next_action": next_action,
+    }
+
+
+def safe_artifact_root(repo_root: Path, skill: str, requested: Path | None) -> Path:
+    allowed = (repo_root / "evals" / skill / "artifacts").resolve()
+    if requested is None:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        return allowed / f"{stamp}-{uuid.uuid4().hex[:8]}"
+    resolved = (
+        requested.resolve()
+        if requested.is_absolute()
+        else (repo_root / requested).resolve()
+    )
+    try:
+        resolved.relative_to(allowed)
+    except ValueError as exc:
+        raise ValueError(f"artifact root must stay under {allowed}") from exc
+    return resolved
+
+
+def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
+    repo_root = args.repo_root.resolve()
+    skill = args.skill
+    if not args.allow_llm:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.authorization_required",
+            message="pass --allow-llm only after confirming scope, runs, model, and cost",
+            model=args.model,
+        )
+    if not args.model:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.model_required",
+            message="pass an explicit --model; adaptive or implicit model selection is forbidden",
+            model=None,
+        )
+    if skill not in BEHAVIOR_PILOTS:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.runner_not_contracted",
+            message=f"Phase 1 behavior supports only: {', '.join(BEHAVIOR_PILOTS)}",
+            model=args.model,
+        )
+    runner = repo_root / "evals" / skill / "runner.py"
+    if not runner.is_file():
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.runner_missing",
+            message=f"missing behavior runner: {runner}",
+            model=args.model,
+        )
+    try:
+        artifact_root = safe_artifact_root(repo_root, skill, args.artifact_root)
+    except ValueError as exc:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.artifact_path",
+            message=str(exc),
+            model=args.model,
+        )
+    try:
+        artifact_root.mkdir(parents=True, exist_ok=False)
+    except OSError as exc:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.artifact_create",
+            message=f"cannot create a fresh artifact root: {exc}",
+            model=args.model,
+        )
+    attempt_path = repo_root / "evals" / skill / "baselines" / "latest-attempt.yaml"
+    previous_attempt = file_sha256_or_none(attempt_path)
+    current_before = current_baseline_fingerprint(repo_root, skill)
+    command = [
+        sys.executable,
+        str(runner),
+        "--runs",
+        str(args.runs),
+        "--jobs",
+        str(args.jobs),
+        "--timeout",
+        str(args.timeout),
+        "--model",
+        args.model,
+        "--artifact-root",
+        str(artifact_root),
+        "--baseline-out",
+        str(attempt_path),
+        "--json",
+    ]
+    for case_id in args.case_id:
+        command.extend(["--case-id", case_id])
+    process = run_process(
+        command,
+        repo_root,
+        timeout=args.process_timeout,
+        output_limit=1_000_000,
+    )
+    return assess_behavior_result(
+        repo_root,
+        skill,
+        model=args.model,
+        expected_scope="targeted" if args.case_id else "full",
+        artifact_root=artifact_root,
+        attempt_path=attempt_path,
+        previous_attempt_sha256=previous_attempt,
+        expected_current_fingerprint=current_before,
+        process=process,
+    )
+
+
+def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
+    repo_root = repo_root.resolve()
+    try:
+        baseline = promote_baseline(repo_root, skill)
+        status = "pass"
+        errors: list[dict[str, str]] = []
+        next_action = "run fast and bind review to the final candidate SHA"
+    except (OSError, ValueError, RuntimeError) as exc:
+        baseline = None
+        status = "fail"
+        errors = [{"code": "promote.rejected", "message": str(exc)}]
+        next_action = "fix or replace the rejected latest attempt"
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": status,
+        "mode": "promote",
+        "tool_execution": {"status": status},
+        "gate": baseline.get("gate", {"status": "blocked"})
+        if baseline
+        else {"status": "blocked"},
+        "scope": baseline.get("baseline_kind", "unknown") if baseline else "unknown",
+        "repo_root": str(repo_root),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": baseline.get("runner", {}).get("model") if baseline else None,
+        "artifact": baseline.get("artifacts") if baseline else None,
+        "baseline": {
+            "status": "promoted" if baseline else "rejected",
+            "acceptance": baseline.get("acceptance", "invalid") if baseline else "invalid",
+        },
+        "behavior": {
+            "status": "pass" if baseline else "unknown",
+            "note": "promotion reuses prior evidence and does not run behavior",
+        },
+        "errors": errors,
+        "validation_scope": "promotion_only",
+        "full_validation": False,
+        "next_action": next_action,
+    }
+
+
 def emit(report: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     print(f"{report['status'].upper()}: {report['mode']}")
-    summary = report["summary"]
-    print(
-        f"{summary['skills']} skills, {summary['checks']} checks, "
-        f"{summary['failures']} failures, {summary['warnings']} warnings"
-    )
-    behavior = report["behavior"]
-    print(
-        "behavior runners: "
-        f"{len(behavior['present'])} present, "
-        f"{len(behavior['missing'])} missing (not run)"
-    )
-    print("full validation: false")
-    for check in report["checks"]:
-        if check["status"] != "pass":
-            print(f"{check['status'].upper()} {check['id']}")
-            for finding in check.get("errors", []):
-                detail = finding.get("message", finding.get("target", ""))
-                print(f"  [{finding['code']}] {detail}")
+    if report["mode"] == "fast":
+        summary = report["summary"]
+        print(
+            f"{summary['skills']} skills, {summary['checks']} checks, "
+            f"{summary['failures']} failures, {summary['warnings']} warnings"
+        )
+        behavior = report["behavior"]
+        print(
+            "behavior runners: "
+            f"{len(behavior['present'])} present, "
+            f"{len(behavior['contracted'])} contracted, "
+            f"{len(behavior['missing'])} missing (not run)"
+        )
+        for check in report["checks"]:
+            if check["status"] != "pass":
+                print(f"{check['status'].upper()} {check['id']}")
+                for finding in check.get("errors", []):
+                    detail = finding.get("message", finding.get("target", ""))
+                    print(f"  [{finding['code']}] {detail}")
+    elif report["mode"] == "status":
+        print(
+            f"{len(report['skills'])} skills; "
+            f"{report['baseline']['invalid']} invalid current baselines"
+        )
+    else:
+        if report.get("skill"):
+            print(f"skill: {report['skill']}")
+        print(f"gate: {report['gate'].get('status', 'unknown')}")
+        print(f"full validation: {str(report['full_validation']).lower()}")
+        for finding in report.get("errors", []):
+            print(f"  [{finding['code']}] {finding['message']}")
     print(f"next: {report['next_action']}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    repo_root = args.repo_root.resolve()
-    report = fast_report(repo_root, unit_timeout=args.unit_timeout)
+    if args.mode == "fast":
+        report = fast_report(args.repo_root, unit_timeout=args.unit_timeout)
+    elif args.mode == "status":
+        report = status_report(args.repo_root)
+    elif args.mode == "behavior":
+        report = behavior_report(args)
+    else:
+        report = promote_report(args.repo_root, args.skill)
     emit(report, args.json)
     return 0 if report["status"] == "pass" else 1
 

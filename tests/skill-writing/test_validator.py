@@ -72,6 +72,40 @@ class ValidatorCliTests(unittest.TestCase):
             {"reference.deep_chain", "reference.unreferenced"},
         )
 
+    def test_reference_link_is_not_deep_chain_when_entrypoint_also_links_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "direct-reference"
+            references = root / "references"
+            references.mkdir(parents=True)
+            (root / "SKILL.md").write_text(
+                """---
+name: direct-reference
+description: Use when testing direct reference routing.
+metadata:
+  version: "1.0.0"
+  source: test
+---
+
+[First](references/first.md)
+[Second](references/second.md)
+""",
+                encoding="utf-8",
+            )
+            (references / "first.md").write_text(
+                "[Second](second.md)\n",
+                encoding="utf-8",
+            )
+            (references / "second.md").write_text("# Second\n", encoding="utf-8")
+
+            result = self.run_validator_path(root)
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertNotIn(
+            "reference.deep_chain",
+            {finding["code"] for finding in report["warnings"]},
+        )
+
     def test_integrity_rejects_unsafe_local_links_before_url_allowlist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "unsafe-local-links"

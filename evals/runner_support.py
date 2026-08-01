@@ -7,6 +7,7 @@ import ctypes
 import fnmatch
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -14,8 +15,12 @@ import signal
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Callable
+
+
+_UNSET_CURRENT_DIGEST = object()
 
 
 def add_codex_arguments(
@@ -32,6 +37,18 @@ def add_codex_arguments(
         "--codex-npx-version",
         help="Run Codex through npx with the requested @openai/codex version.",
     )
+
+
+def finite_positive_number(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a number") from exc
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError(
+            "must be a finite number greater than zero"
+        )
+    return number
 
 
 def codex_command_prefix(args: argparse.Namespace) -> list[str]:
@@ -198,6 +215,70 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def file_sha256_or_none(path: Path) -> str | None:
+    return sha256_file(path) if path.is_file() else None
+
+
+def file_fingerprint(path: Path) -> dict[str, int | str] | None:
+    if not path.is_file():
+        return None
+    stat = path.stat()
+    return {
+        "sha256": sha256_file(path),
+        "size": stat.st_size,
+        "mtime_ns": stat.st_mtime_ns,
+    }
+
+
+def current_baseline_digest(repo_root: Path, skill_name: str) -> str | None:
+    return file_sha256_or_none(
+        repo_root / "evals" / skill_name / "baselines" / "current.yaml"
+    )
+
+
+def current_baseline_fingerprint(
+    repo_root: Path,
+    skill_name: str,
+) -> dict[str, int | str] | None:
+    return file_fingerprint(
+        repo_root / "evals" / skill_name / "baselines" / "current.yaml"
+    )
+
+
+def current_contract_hashes(repo_root: Path, skill_name: str) -> dict[str, str]:
+    scripts = repo_root / "skill-writing" / "scripts"
+    scripts_text = str(scripts)
+    if scripts_text not in sys.path:
+        sys.path.insert(0, scripts_text)
+    from baseline_contract import current_context
+
+    context = current_context(repo_root, skill_name)
+    return {
+        "skill_md_sha256": context.skill_sha256,
+        "package_sha256": context.package_sha256,
+        "cases_sha256": context.cases_sha256,
+    }
+
+
+def atomic_write_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=path.parent,
+        text=True,
+    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        Path(temporary_name).replace(path)
+    except Exception:
+        Path(temporary_name).unlink(missing_ok=True)
+        raise
 
 
 def sha256_tree(
@@ -695,14 +776,28 @@ def write_canonical_baseline(
     artifact_root: Path,
     baseline_out: Path,
     scope: str,
+    expected_current_sha256: str | None | object = _UNSET_CURRENT_DIGEST,
 ) -> dict[str, Any]:
     scripts = repo_root / "skill-writing" / "scripts"
     scripts_text = str(scripts)
     if scripts_text not in sys.path:
         sys.path.insert(0, scripts_text)
-    from baseline_contract import build_canonical_baseline, current_context
+    from baseline_contract import (
+        build_canonical_baseline,
+        current_context,
+        validate_baseline,
+    )
 
     context = current_context(repo_root, skill_name)
+    if expected_current_sha256 is _UNSET_CURRENT_DIGEST:
+        expected_current_sha256 = current_baseline_digest(repo_root, skill_name)
+    expected_attempt = canonical_baseline_path(repo_root, skill_name).resolve()
+    if baseline_out.resolve() != expected_attempt:
+        raise ValueError(
+            "behavior runners may write only baselines/latest-attempt.yaml"
+        )
+    if current_baseline_digest(repo_root, skill_name) != expected_current_sha256:
+        raise RuntimeError("current baseline changed during behavior execution")
     report = copy.deepcopy(report)
     snapshot = report.setdefault("snapshot", {})
     if not isinstance(snapshot, dict):
@@ -719,14 +814,22 @@ def write_canonical_baseline(
         scope=scope,
         run_id=artifact_root.name,
     )
+    validation_errors = validate_baseline(baseline, context=context)
+    if validation_errors:
+        details = "; ".join(
+            f"{finding['code']}: {finding['message']}"
+            for finding in validation_errors
+        )
+        raise ValueError(f"generated attempt violates baseline contract: {details}")
     artifact_root.mkdir(parents=True, exist_ok=True)
-    (artifact_root / "raw-report.yaml").write_text(
+    atomic_write_text(
+        artifact_root / "raw-report.yaml",
         yaml_module().safe_dump(report, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
     )
-    baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    baseline_out.write_text(
+    atomic_write_text(
+        baseline_out,
         yaml_module().safe_dump(baseline, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
     )
+    if current_baseline_digest(repo_root, skill_name) != expected_current_sha256:
+        raise RuntimeError("current baseline changed while writing behavior attempt")
     return baseline

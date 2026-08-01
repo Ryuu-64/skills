@@ -1,41 +1,75 @@
 # Repository Test Contract
 
-本仓库只有一个统一入口：
+本仓库只有一个宿主中性的 Python 入口：
 
 ```text
-<python> skill-writing/scripts/validate_repository.py --repo-root .
+<python> skill-writing/scripts/validate_repository.py [fast] --repo-root .
+<python> skill-writing/scripts/validate_repository.py status --repo-root .
+<python> skill-writing/scripts/validate_repository.py behavior --repo-root . --skill <name> --allow-llm --model <model>
+<python> skill-writing/scripts/validate_repository.py promote --repo-root . --skill <name>
 ```
 
-`<python>` 表示宿主已经选定的 Python 3 解释器。入口随后始终复用同一个解释器，在 Windows、macOS 和 Linux 上都不依赖固定 shell、`make`、PowerShell 或批处理文件。
+`<python>` 表示宿主已经选定的 Python 3 解释器。入口始终复用同一个解释器，不要求 `/bin/zsh`、PowerShell、批处理文件或 `make`。
 
-## 默认 fast gate
+## 命令边界
 
-默认命令只运行确定性检查：
+### `fast`（默认）
 
-1. 每个根 skill 都必须有 `evals/<skill>/cases.yaml` 和 `evals/<skill>/baselines/current.yaml`。
-2. 每个 skill 都经过 `validate_skill.py` 的 frontmatter、policy、文件完整性和案例 schema 检查。
-3. 所有 current baseline 都经过 `validate_baselines.py` 的 schema、哈希和 gate 不变量检查。
-4. `tests/` 下的每个 `test_*.py`，以及兼容期内直接位于 `evals/<skill>/test_*.py` 的确定性测试，都用当前 Python 解释器独立执行。`evals/<skill>/artifacts/` 中的历史快照和第三方测试永不进入发现范围。
+只运行确定性检查，永不调用模型：
 
-默认 gate 不调用模型、不运行 prompt、不产生行为验收。它通过只表示确定性层通过；不能写成 skill 已完成 full behavior validation。
+1. 每个根 skill 都有 `evals/<skill>/cases.yaml` 和 `evals/<skill>/baselines/current.yaml`。
+2. 每个 skill 通过 frontmatter、policy、文件完整性和案例 schema 检查。
+3. 每个 current baseline 通过 schema、当前哈希和 gate 不变量检查。
+4. 独立执行 `tests/**/test_*.py` 和兼容期的 `evals/<skill>/test_*.py`；`evals/*/artifacts/` 永不参与发现。
 
-加 `--json` 可得到稳定的机器可读 receipt。Receipt 同时列出 present 和 missing behavior runner，并固定输出 `validation_scope: deterministic`、`full_validation: false`，避免把“没有运行”记成通过。每个测试文件还有独立的进程级超时，可用 `--unit-timeout <seconds>` 调整。
+`fast: pass` 只证明确定性层通过。Receipt 固定为 `behavior.status: not_run`、`validation_scope: deterministic`、`full_validation: false`。
 
-## Behavior gate
+### `status`
 
-统一入口不执行 behavior/LLM runner。需要行为证据时，按目标 skill 的专用 runner 和 `skill-writing/references/validation.md` 单独运行：
+只读列出每个 skill 的 runner 覆盖、current baseline 有效性、acceptance、gate 和行为状态。它不运行测试、不调用模型、不晋升 baseline；状态读取成功也不等于被报告的 baseline 有效。
 
-```text
-<python> evals/<skill-name>/runner.py --help
-```
+### `behavior`
 
-专用 runner 拥有自己的 fixture、grader、host adapter、artifact 和 candidate baseline 契约。缺少 runner 时，按 Validation reference 选择隔离 runner；不能把案例文件、静态检查或未执行状态当成行为证据。
+一次只运行一个明确 skill。Phase 1 只把 `skill-writing` 与 `docs-audit` 作为统一契约 pilot。必须同时提供：
 
-统一入口不替专用 runner 保证写入边界。合格的行为运行应把候选写入 `latest-attempt.yaml` 和本地 artifact；任何未经 promotion 协议直接修改 `current.yaml` 的运行都无效。是否能更新 current，仍由 canonical baseline 契约和独立审查决定。
+- `--allow-llm`：确认本次允许消费模型额度；
+- `--model <model>`：禁止自适应或隐式模型；
+- 需要缩小范围时用一个或多个 `--case-id`；默认是 full suite；
+- `--runs`、`--jobs`、`--timeout` 可显式固定运行成本和单 run 超时。
 
-## 结果含义
+Runner 只能写 `evals/<skill>/baselines/latest-attempt.yaml` 和 `evals/<skill>/artifacts/<run-id>/`。共享契约会记录并校验：
 
-- `fast: pass`：当前确定性层通过；行为状态仍单独计算。
-- `behavior.status: not_run`：统一入口没有运行任何行为或模型测试。
-- `behavior.missing`：没有仓库内专用 runner；不是失败案例，也不是 full validated。
-- `fail` / `timeout` / `tool_error`：对应 gate 失败；不得继续声称通过。
+- tool execution 与退出码；
+- full 或 targeted scope；
+- behavior case 结果与 gate；
+- skill/package/cases 哈希；
+- candidate Git SHA、平台、Python runtime 和显式模型；
+- raw report、逐 case run metadata 和 attempt；
+- current baseline 在行为运行前后未变化。
+
+无输出、非 JSON 输出、attempt 缺失或未变化、artifact 缺失、stale hash、targeted/full 冒充、current mutation、超时都会 fail closed。子进程退出码 0 本身不能证明 behavior pass 或 full validation。
+
+### `promote`
+
+只读取 `latest-attempt.yaml`。只有 schema 有效、`acceptance: accepted`、full scope、当前哈希一致、case/assertion 集完整且 gate pass 的 attempt 才能原子晋升为 `current.yaml`。Promotion 不运行行为，也不把 `full_validation` 改成 true；晋升后仍要重新运行 `fast` 并绑定最终候选审查。
+
+## Receipt 最小语义
+
+所有命令的 JSON receipt 都使用 `schema_version: 1`，并明确给出：
+
+- `status` 与 `tool_execution`；
+- `gate` 与 `scope`；
+- `behavior.status`；
+- `baseline.status` / `acceptance`；
+- `candidate_sha`、`platform`、`model`、`artifact`；
+- `validation_scope`、`full_validation`、`next_action`。
+
+这些字段故意分开：工具成功、确定性 gate、行为 gate、baseline acceptance 和完整验证不是一回事。
+
+## 平台边界
+
+实现只使用 Python、`pathlib`、参数数组和原子 sibling replace，不在公共入口硬编码 shell。本阶段不增加任何托管平台 CI 配置。macOS 和 Windows 必须分别留下实际命令、退出码与失败路径证据；没有对应运行时保持 `unknown`，不能由一个平台的结果推断另一个平台已验证。
+
+## Behavior adapter 边界
+
+共享核心持有参数、超时、snapshot/hash、artifact/attempt、current 防篡改和 receipt 语义。每个 `evals/<skill>/runner.py` adapter 只持有该 skill 的 fixture、Host 调用、activation 观察和专用 grader。Phase 1 不批量迁移其他 runner，也不为缺失 runner 的 skill 补实现。

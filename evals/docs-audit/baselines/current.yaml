@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-31T06:24:34.181167Z'
+generated_at: '2026-08-01T00:00:00Z'
 skill:
   name: docs-audit
-  version: 1.1.0
+  version: 1.2.0
 current:
-  skill_sha256: fe55485adbd3d94ac4af2179c2f5a203fe11d59425048e7c2e8f9cf6a46f9b98
-  package_sha256: a4649e1ce1e67185ca8f0b723832105cf64f9311134f624465a24f8110306733
-  cases_sha256: 06315d944fcc964bd0f975287dee6fa3926ae4858e43a97e5dcce85aa210aa0d
-  case_count: 17
+  skill_sha256: 1e2b06bb7528f31518ad714d99d0a962ace14efa1b53c8af74bc4accb7eb7d5d
+  package_sha256: 55a538bcfc623a4e16348451897cf7bbecc59e875471abe34e4f0e9a2dfd3996
+  cases_sha256: 88851511cb38839a0cde0861fb40d3279e8765416236c8b293fdb411de28f513
+  case_count: 20
 evidence:
   skill_sha256: 93c226ddf194a1bd556fcdbe5aaade48334b53f2cf85b3696481db518f336a2f
   package_sha256: null
@@ -387,6 +387,8 @@ gate:
   status: blocked
   blockers:
   - legacy evidence is not promoted without canonical current proof
+  - current package and cases changed after the retained legacy behavior run
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
+- Three current operational-procedure cases have no retained full-run evidence.
 legacy_source: evals/docs-audit/baselines/legacy/2026-07-28-placement-full.yaml

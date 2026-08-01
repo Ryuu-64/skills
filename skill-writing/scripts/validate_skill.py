@@ -270,6 +270,7 @@ def add_integrity_findings(
                 source != root / "SKILL.md"
                 and "references" in source.relative_to(root).parts[:-1]
                 and relative.parts[:1] == ("references",)
+                and relative.as_posix() not in direct
             ):
                 issue(
                     warnings,

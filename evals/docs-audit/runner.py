@@ -8,6 +8,7 @@ import concurrent.futures
 import datetime as dt
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,7 +28,10 @@ from runner_support import (  # noqa: E402
     communicate_or_kill,
     contains_path,
     copy_snapshot,
+    current_baseline_digest,
+    current_contract_hashes,
     evidence,
+    finite_positive_number,
     final_messages,
     format_command,
     has_any,
@@ -136,8 +140,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--timeout", type=finite_positive_number, default=900.0)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--model", help="Explicit model used for every behavior run")
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -1252,6 +1257,7 @@ def run_one(
     skill_name: str,
     timeout: int,
     codex_prefix: list[str],
+    model: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -1269,6 +1275,8 @@ def run_one(
     command = [
         *codex_prefix,
         "exec",
+        "-m",
+        model,
         "--ephemeral",
         "--json",
         "--ignore-user-config",
@@ -1408,12 +1416,15 @@ def codex_version(codex_prefix: list[str]) -> str:
 
 def main() -> int:
     args = parse_args()
+    current_before = current_baseline_digest(REPO_ROOT, "docs-audit")
     if args.runs < 1:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
     skill_path = args.skill_path.resolve()
+    if not args.model:
+        raise SystemExit("--model is required for a behavior run")
     skill_name = suite["skill"]
     artifact_root = args.artifact_root or Path(
         tempfile.mkdtemp(prefix=f"{skill_name}-validation.")
@@ -1422,26 +1433,36 @@ def main() -> int:
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
     snapshot_root, snapshot_hash = prepare_snapshot(skill_path, artifact_root)
+    contract_hashes = current_contract_hashes(REPO_ROOT, "docs-audit")
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
         "skill": skill_name,
         "date": dt.date.today().isoformat(),
         "platform": codex_version(codex_prefix),
-        "model": "current Codex exec default",
+        "model": args.model,
         "artifact_root": str(artifact_root),
         "snapshot": {
             "path": str(snapshot_root),
             "sha256": snapshot_hash,
             "skill_md_sha256": sha256_file(snapshot_root / "skills" / skill_name / "SKILL.md"),
+            "package_sha256": contract_hashes["package_sha256"],
+            "cases_sha256": contract_hashes["cases_sha256"],
         },
         "runner": {
+            "name": "codex-exec",
+            "version": "1",
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "model": args.model,
             "sha256": sha256_file(Path(__file__).resolve()),
             "grader_contract_version": GRADER_CONTRACT_VERSION,
             "command": format_command(
                 codex_prefix
                 + [
                     "exec",
+                    "-m",
+                    args.model,
                     "--ephemeral",
                     "--json",
                     "--ignore-user-config",
@@ -1471,6 +1492,7 @@ def main() -> int:
                         skill_name,
                         args.timeout,
                         codex_prefix,
+                        args.model,
                     )
                 ] = (case_index, case)
         grouped: dict[int, list[dict[str, Any]]] = {
@@ -1538,6 +1560,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))

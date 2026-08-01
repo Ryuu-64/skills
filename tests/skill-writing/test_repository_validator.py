@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import tempfile
 import unittest
@@ -13,14 +14,18 @@ SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from validate_repository import (  # noqa: E402
+    assess_behavior_result,
     behavior_inventory,
+    current_baseline_fingerprint,
     discover_skills,
     discover_test_files,
+    file_sha256_or_none,
     fast_report,
     positive_number,
     run_process,
     structure_check,
 )
+from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
 
 
 def write_skill(root: Path, name: str, *, runner: str | None = None) -> None:
@@ -71,6 +76,7 @@ class RepositoryValidatorTests(unittest.TestCase):
 
         self.assertEqual(inventory["present"], ["present"])
         self.assertEqual(inventory["missing"], ["missing"])
+        self.assertEqual(inventory["contracted"], [])
 
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,7 +149,7 @@ class RepositoryValidatorTests(unittest.TestCase):
     )
     @patch(
         "validate_repository.behavior_inventory",
-        return_value={"present": ["demo"], "missing": []},
+        return_value={"present": ["demo"], "missing": [], "contracted": ["demo"]},
     )
     @patch("validate_repository.discover_skills", return_value=["demo"])
     def test_fast_receipt_never_claims_behavior_or_full_validation(
@@ -161,6 +167,294 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(report["validation_scope"], "deterministic")
         self.assertFalse(report["full_validation"])
         self.assertEqual(report["behavior"]["status"], "not_run")
+
+
+class BehaviorContractTests(unittest.TestCase):
+    def write_contract_fixture(self, root: Path) -> tuple[Path, Path, dict]:
+        skill_name = "skill-writing"
+        skill_root = root / skill_name
+        skill_root.mkdir(parents=True)
+        (skill_root / "SKILL.md").write_text(
+            """---
+name: skill-writing
+description: Use when testing a behavior runner contract.
+metadata:
+  version: "1.0.0"
+  source: test
+---
+# Contract fixture
+""",
+            encoding="utf-8",
+        )
+        eval_root = root / "evals" / skill_name
+        baseline_root = eval_root / "baselines"
+        baseline_root.mkdir(parents=True)
+        (eval_root / "cases.yaml").write_text(
+            """schema_version: 1
+suite: contract-fixture
+skill: skill-writing
+visibility: private
+cases:
+  - id: routes-fixture
+    kind: routing
+    critical: true
+    prompt: fixture
+    expected:
+      activation: required
+      assertions:
+        - id: activates-fixture
+          statement: activates
+          grader: deterministic
+          critical: true
+""",
+            encoding="utf-8",
+        )
+        current = baseline_root / "current.yaml"
+        current.write_text("fixture-current\n", encoding="utf-8")
+        artifact_root = eval_root / "artifacts" / "run-1"
+        context = current_context(root, skill_name)
+        report = {
+            "snapshot": {
+                "skill_md_sha256": context.skill_sha256,
+                "package_sha256": context.package_sha256,
+                "cases_sha256": context.cases_sha256,
+            },
+            "runner": {
+                "name": "fake-runner",
+                "version": "1",
+                "command": "fake",
+                "platform": "test",
+                "runtime": "python-test",
+                "model": "test-model",
+                "runs_per_case": 3,
+            },
+            "cases": [
+                {
+                    "id": "routes-fixture",
+                    "runs": [
+                        {
+                            "activation": "pass",
+                            "assertions": {
+                                "activates-fixture": "pass",
+                            },
+                        }
+                        for _ in range(3)
+                    ],
+                }
+            ],
+            "gate": {"status": "pass"},
+        }
+        attempt = build_canonical_baseline(
+            report,
+            context=context,
+            artifact_root=artifact_root,
+            scope="full",
+            run_id="run-1",
+        )
+        attempt_path = baseline_root / "latest-attempt.yaml"
+        attempt_path.write_text(
+            yaml_module().safe_dump(attempt, sort_keys=False),
+            encoding="utf-8",
+        )
+        return attempt_path, artifact_root, attempt
+
+    def write_artifacts(self, artifact_root: Path) -> None:
+        artifact_root.mkdir(parents=True, exist_ok=True)
+        (artifact_root / "raw-report.yaml").write_text("report: true\n", encoding="utf-8")
+        run_root = artifact_root / "routes-fixture" / "run-1"
+        run_root.mkdir(parents=True)
+        (run_root / "run-meta.json").write_text("{}\n", encoding="utf-8")
+
+    def assess(
+        self,
+        root: Path,
+        attempt_path: Path,
+        artifact_root: Path,
+        attempt: dict,
+        *,
+        stdout: str | None = None,
+        expected_scope: str = "full",
+        previous_attempt_sha256: str | None = None,
+        expected_current_fingerprint: dict[str, int | str] | None = None,
+        process_status: str = "pass",
+    ) -> dict:
+        if expected_current_fingerprint is None:
+            expected_current_fingerprint = current_baseline_fingerprint(
+                root,
+                "skill-writing",
+            )
+        return assess_behavior_result(
+            root,
+            "skill-writing",
+            model="test-model",
+            expected_scope=expected_scope,
+            artifact_root=artifact_root,
+            attempt_path=attempt_path,
+            previous_attempt_sha256=previous_attempt_sha256,
+            expected_current_fingerprint=expected_current_fingerprint,
+            process={
+                "status": process_status,
+                "exit_code": 0 if process_status == "pass" else None,
+                "command": ["fake"],
+                "stdout": json.dumps(attempt) if stdout is None else stdout,
+                "stderr": "",
+            },
+        )
+
+    def error_codes(self, report: dict) -> set[str]:
+        return {finding["code"] for finding in report["errors"]}
+
+    def test_valid_full_attempt_is_behavior_pass_but_not_full_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertEqual(report["status"], "pass")
+        self.assertTrue(report["behavior"]["full_gate"])
+        self.assertFalse(report["full_validation"])
+
+    def test_no_output_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(root, attempt_path, artifact_root, attempt, stdout="")
+
+        self.assertIn("behavior.no_output", self.error_codes(report))
+
+    def test_malformed_json_output_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                stdout="not-json",
+            )
+
+        self.assertIn("behavior.malformed_output", self.error_codes(report))
+
+    def test_malformed_attempt_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            attempt_path.write_text("[]\n", encoding="utf-8")
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.attempt_malformed", self.error_codes(report))
+
+    def test_missing_artifact_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.artifact_missing", self.error_codes(report))
+        self.assertIn("behavior.case_artifact_missing", self.error_codes(report))
+
+    def test_missing_attempt_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            attempt_path.unlink()
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.attempt_missing", self.error_codes(report))
+
+    def test_stale_accepted_evidence_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            attempt["evidence"]["skill_sha256"] = "0" * 64
+            attempt_path.write_text(
+                yaml_module().safe_dump(attempt, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("baseline.acceptance.stale", self.error_codes(report))
+
+    def test_targeted_request_cannot_masquerade_as_full(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                expected_scope="targeted",
+            )
+
+        self.assertIn("behavior.scope_mismatch", self.error_codes(report))
+
+    def test_current_baseline_mutation_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            expected = current_baseline_fingerprint(root, "skill-writing")
+            current = root / "evals" / "skill-writing" / "baselines" / "current.yaml"
+            current.write_text("mutated\n", encoding="utf-8")
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                expected_current_fingerprint=expected,
+            )
+
+        self.assertIn("behavior.current_mutated", self.error_codes(report))
+
+    def test_unchanged_previous_attempt_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            previous = file_sha256_or_none(attempt_path)
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                previous_attempt_sha256=previous,
+            )
+
+        self.assertIn("behavior.attempt_unchanged", self.error_codes(report))
+
+    def test_behavior_process_timeout_is_unknown_and_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                process_status="timeout",
+            )
+
+        self.assertIn("behavior.timeout", self.error_codes(report))
+        self.assertEqual(report["behavior"]["status"], "unknown")
 
 
 if __name__ == "__main__":
