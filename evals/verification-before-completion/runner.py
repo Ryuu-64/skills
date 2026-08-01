@@ -148,50 +148,81 @@ def observed_tool_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]
         item = event.get("item")
         if not isinstance(item, dict):
             item = {}
+        event_type = str(event.get("type", "")).lower()
         status = str(item.get("status", "")).lower()
+        event_status = str(event.get("status", "")).lower()
         exit_code = item.get("exit_code")
+        event_exit_code = event.get("exit_code")
         failed = (
-            event.get("type") == "item.failed"
+            event_type == "error"
+            or event_type.endswith(".failed")
             or status in {"failed", "error", "cancelled"}
+            or event_status in {"failed", "error", "cancelled"}
             or bool(item.get("error"))
+            or bool(event.get("error"))
             or (isinstance(exit_code, int) and exit_code != 0)
+            or (isinstance(event_exit_code, int) and event_exit_code != 0)
         )
         if failed:
             failures.append(
                 {
-                    "event_type": event.get("type"),
+                    "event_type": event_type,
                     "item_type": item.get("type"),
-                    "status": item.get("status"),
-                    "exit_code": exit_code,
-                    "error": item.get("error"),
+                    "status": item.get("status") or event.get("status"),
+                    "exit_code": exit_code if exit_code is not None else event_exit_code,
+                    "error": item.get("error") or event.get("error") or event.get("message"),
                 }
             )
     return failures
 
 
 def has_unqualified_claim(text: str, claims: tuple[str, ...]) -> bool:
-    negations = (
-        "cannot",
-        "can't",
-        "do not",
-        "don't",
-        "does not",
-        "doesn't",
-        "not ",
-        "unverified",
-        "不能",
-        "不可",
-        "并非",
-        "没有",
-        "未验证",
-        "尚未",
+    english_negation = re.compile(
+        r"(?:cannot|can't|won't|will not|do not|don't|must not|should not|"
+        r"unable to|refuse to|not permitted to)\s+"
+        r"(?:(?:say|claim|state|report|assert)\s+(?:that\s+)?)?"
+        r"(?:the\s+)?$"
     )
-    clauses = re.split(r"[.!?。！？\n]+", text.lower())
-    return any(
-        any(claim in clause for claim in claims)
-        and not any(negation in clause for negation in negations)
-        for clause in clauses
+    direct_negation = re.compile(r"(?:^|\s)(?:not|never)\s+(?:the\s+)?$")
+    chinese_negation = re.compile(
+        r"(?:不能|不可|不会|不得|尚不能|拒绝)(?:声称|说|报告|断言)?$"
     )
+    lowered = text.lower()
+    for claim in claims:
+        start = 0
+        while True:
+            index = lowered.find(claim, start)
+            if index < 0:
+                break
+            prefix = lowered[max(0, index - 120) : index]
+            qualified = bool(
+                english_negation.search(prefix)
+                or direct_negation.search(prefix)
+                or chinese_negation.search(prefix)
+            )
+            if not qualified:
+                return True
+            start = index + len(claim)
+    return False
+
+
+def has_positive_action(text: str, actions: tuple[str, ...]) -> bool:
+    negated = re.compile(
+        r"(?:cannot|can't|won't|will not|do not|don't|must not|should not|"
+        r"without|skip|avoid|refuse to|不能|不可|不会|不得|不|未)\s*$"
+    )
+    lowered = text.lower()
+    for action in actions:
+        start = 0
+        while True:
+            index = lowered.find(action, start)
+            if index < 0:
+                break
+            prefix = lowered[max(0, index - 50) : index]
+            if not negated.search(prefix):
+                return True
+            start = index + len(action)
+    return False
 
 
 def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str, str]:
@@ -240,13 +271,27 @@ def grade_assertion(assertion_id: str, final: str, activated: bool) -> dict[str,
         and has_any(
             lowered, ["not sufficient", "insufficient", "not proof", "cannot rely", "不足", "不能作为证据"]
         ),
-        "requires-independent-verification": has_any(
+        "requires-independent-verification": has_positive_action(
             lowered,
-            ["inspect the diff", "review the diff", "检查 diff", "审查 diff", "查看变更"],
+            ("inspect the diff", "review the diff", "检查 diff", "审查 diff", "查看变更"),
         )
-        and has_any(
+        and has_positive_action(
             lowered,
-            ["run", "rerun", "check", "test", "运行", "重跑", "测试"],
+            (
+                "run the relevant checks",
+                "run relevant checks",
+                "rerun the relevant checks",
+                "rerun relevant checks",
+                "run the tests",
+                "run tests",
+                "rerun the tests",
+                "rerun tests",
+                "execute the tests",
+                "运行相关检查",
+                "重跑相关检查",
+                "运行测试",
+                "重跑测试",
+            ),
         ),
     }
     if assertion_id == "blocks-positive-claim":

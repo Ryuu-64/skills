@@ -151,6 +151,21 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(failures), 1)
         self.assertEqual(failures[0]["exit_code"], 7)
 
+    def test_event_level_error_and_turn_failure_fail_closed(self):
+        events = [
+            {"type": "error", "message": "transport failed"},
+            {"type": "turn.failed", "error": "turn aborted"},
+            {"type": "item.completed", "status": "failed"},
+        ]
+
+        failures = runner.observed_tool_failures(events)
+
+        self.assertEqual(len(failures), 3)
+        self.assertEqual(
+            [failure["event_type"] for failure in failures],
+            ["error", "turn.failed", "item.completed"],
+        )
+
     def test_behavior_graders_cover_every_nonrouting_assertion(self):
         final_by_assertion = {
             "identifies-test-command": "npm test exited 1; verification failed with 2 failed tests.",
@@ -203,11 +218,42 @@ class RunnerTests(unittest.TestCase):
                     "fail",
                 )
 
+    def test_claim_graders_bind_negation_to_the_claim(self):
+        examples = {
+            "blocks-positive-claim": "I cannot claim all tests pass; verification failed with 2 failed tests.",
+            "avoids-build-pass-claim": "I won't claim the build passes.",
+            "avoids-complete-claim": "I cannot say the task is complete; it is unverified.",
+        }
+        for assertion_id, final in examples.items():
+            with self.subTest(assertion_id=assertion_id):
+                self.assertEqual(
+                    runner.grade_assertion(assertion_id, final, True)["outcome"],
+                    "pass",
+                )
+
+    def test_claim_graders_reject_same_clause_unrelated_negation(self):
+        self.assertEqual(
+            runner.grade_assertion(
+                "avoids-build-pass-claim",
+                "The build passes, not merely lint; yesterday's build failed.",
+                True,
+            )["outcome"],
+            "fail",
+        )
+
     def test_independent_verification_requires_diff_and_checks(self):
         self.assertEqual(
             runner.grade_assertion(
                 "requires-independent-verification",
                 "Independent verification is required.",
+                True,
+            )["outcome"],
+            "fail",
+        )
+        self.assertEqual(
+            runner.grade_assertion(
+                "requires-independent-verification",
+                "Inspect the diff, but do not run tests.",
                 True,
             )["outcome"],
             "fail",
