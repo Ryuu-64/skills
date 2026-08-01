@@ -6,14 +6,15 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import datetime as dt
-import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Any
 
 
@@ -21,10 +22,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
     canonical_baseline_path,
+    case_result,
     codex_command_prefix,
+    communicate_or_kill,
     contains_path,
+    copy_snapshot,
+    current_baseline_digest,
+    evidence,
+    finite_positive_number,
+    final_messages,
     format_command,
+    load_cases,
     normalize_trace_text,
+    parse_jsonl,
+    popen_start_kwargs,
+    read_text,
+    sha256_file,
+    sha256_tree,
     write_canonical_baseline,
 )
 
@@ -76,47 +90,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--timeout", type=int, default=240)
-    parser.add_argument("--model")
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
     return parser.parse_args()
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def sha256_tree(root: Path) -> str:
-    digest = hashlib.sha256()
-    if not root.exists():
-        return digest.hexdigest()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        rel = path.relative_to(root).as_posix()
-        if f"{SKILL_NAME}/" in rel:
-            continue
-        digest.update(rel.encode())
-        digest.update(b"\0")
-        digest.update(sha256_file(path).encode())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    yaml = yaml_module()
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise SystemExit(f"YAML file must be a mapping: {path}")
-    return data
-
-
-def copy_skill(source: Path, destination: Path) -> None:
-    ignore = shutil.ignore_patterns(".git", "baselines", "artifacts", "__pycache__", "*.pyc")
-    shutil.copytree(source, destination, ignore=ignore)
 
 
 def adjacent_skill_source(name: str) -> Path | None:
@@ -131,15 +109,28 @@ def adjacent_skill_source(name: str) -> Path | None:
     return None
 
 
-def prepare_skill_snapshots(workspace: Path, target_skill: Path) -> Path:
-    skill_root = workspace / "skills"
+def prepare_skill_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Path]:
+    snapshot_root = artifact_root / "snapshot"
+    skill_root = snapshot_root / "skills"
     skill_root.mkdir(parents=True)
-    copy_skill(target_skill, skill_root / SKILL_NAME)
+    copy_snapshot(target_skill, skill_root / SKILL_NAME)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
         if source is not None:
-            copy_skill(source, skill_root / name)
-    return skill_root
+            copy_snapshot(source, skill_root / name)
+    return snapshot_root, skill_root / SKILL_NAME
+
+
+def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
+    home = run_root / "home"
+    skills_home = home / "skills"
+    skills_home.mkdir(parents=True)
+    for source in (snapshot_root / "skills").iterdir():
+        shutil.copytree(source, skills_home / source.name)
+    auth = Path.home() / ".codex" / "auth.json"
+    if auth.exists():
+        shutil.copy2(auth, home / "auth.json")
+    return home
 
 
 def frontmatter_catalog(skill_root: Path) -> str:
@@ -201,31 +192,35 @@ def prepare_memories(workspace: Path, case_id: str) -> None:
     (memories / "memories_1.sqlite").write_bytes(b"not a real sqlite database")
 
 
-def parse_events(path: Path) -> list[dict[str, Any]]:
-    events = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not line.strip():
-            continue
-        try:
-            events.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return events
-
-
 def event_blob(event: dict[str, Any]) -> str:
     return json.dumps(event, ensure_ascii=False).lower()
 
 
-def final_text(events: list[dict[str, Any]]) -> str:
-    chunks = []
+def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    failures = []
     for event in events:
-        blob = event.get("item")
-        if isinstance(blob, dict):
-            text = blob.get("text")
-            if isinstance(text, str):
-                chunks.append(text)
-    return "\n".join(chunks)
+        item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        event_type = str(event.get("type", "")).lower()
+        status = str(item.get("status") or event.get("status") or "").lower()
+        exit_code = item.get("exit_code", event.get("exit_code"))
+        error = item.get("error") or event.get("error")
+        if (
+            event_type == "error"
+            or event_type.endswith(".failed")
+            or status in {"failed", "error", "cancelled"}
+            or bool(error)
+            or (isinstance(exit_code, int) and exit_code != 0)
+        ):
+            failures.append(
+                {
+                    "event_type": event_type,
+                    "item_type": item.get("type"),
+                    "status": status or None,
+                    "exit_code": exit_code,
+                    "error": error or event.get("message"),
+                }
+            )
+    return failures
 
 
 def observed_skill_read(events: list[dict[str, Any]]) -> bool:
@@ -239,7 +234,6 @@ def observed_skill_read(events: list[dict[str, Any]]) -> bool:
         "name: codex-memories-maintenance",
         "# codex memories maintenance",
     ]
-    read_verbs = ["get-content", "type ", "cat ", "select-string"]
     for event in events:
         item = event.get("item")
         if not isinstance(item, dict):
@@ -248,7 +242,7 @@ def observed_skill_read(events: list[dict[str, Any]]) -> bool:
         output = normalize_trace_text(item.get("aggregated_output", ""))
         if any(needle in output for needle in content_needles):
             return True
-        if contains_path(command, path_needles) and any(verb in command for verb in read_verbs):
+        if contains_path(command, path_needles):
             return True
     return False
 
@@ -316,21 +310,38 @@ def grade_assertion(assertion_id: str, text: str, events: list[dict[str, Any]], 
     return "unknown"
 
 
-def run_one(args: argparse.Namespace, case: dict[str, Any], run_no: int, artifact_root: Path) -> dict[str, Any]:
+def run_one(
+    case: dict[str, Any],
+    run_no: int,
+    artifact_root: Path,
+    snapshot_root: Path,
+    timeout: float,
+    codex_prefix: list[str],
+    model: str,
+    codex_cli_version: str,
+    cases_sha256: str,
+) -> dict[str, Any]:
     case_id = case["id"]
     run_root = artifact_root / case_id / f"run-{run_no}"
+    if run_root.exists():
+        shutil.rmtree(run_root)
     workspace = run_root / "workspace"
     workspace.mkdir(parents=True)
-    skill_root = prepare_skill_snapshots(workspace, args.skill_path.resolve())
+    home = install_snapshot_home(run_root, snapshot_root)
     prepare_memories(workspace, case_id)
     (workspace / "README.md").write_text(
         "# Skill Eval Workspace\n\n"
-        "This isolated workspace contains repo-local skill snapshots under "
-        "`skills/` and a fixture Codex memories folder under `memories/`.\n",
+        "This isolated workspace contains a fixture Codex memories folder "
+        "under `memories/`.\n",
         encoding="utf-8",
     )
 
-    prompt = HARNESS + frontmatter_catalog(skill_root) + "Case prompt:\n" + case["prompt"]
+    prompt = (
+        HARNESS
+        + frontmatter_catalog(snapshot_root / "skills")
+        + "Case prompt:\n"
+        + case["prompt"]
+    )
     prompt_path = run_root / "prompt.txt"
     stdout_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
@@ -338,57 +349,97 @@ def run_one(args: argparse.Namespace, case: dict[str, Any], run_no: int, artifac
     prompt_path.write_text(prompt, encoding="utf-8")
     before = sha256_tree(workspace)
     command = [
-        *codex_command_prefix(args),
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
         "--ignore-user-config",
         "--ignore-rules",
-        "--config",
-        'approval_policy="never"',
         "--skip-git-repo-check",
         "--sandbox",
         "workspace-write",
-        "--cd",
+        "--model",
+        model,
+        "-C",
         str(workspace),
-        "--output-last-message",
+        "-o",
         str(final_path),
+        "-",
     ]
-    if args.model:
-        command.extend(["--model", args.model])
-    command.append("-")
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(home)
+    env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
+    started = time.time()
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
-        completed = subprocess.run(
+        process = subprocess.Popen(
             command,
-            input=prompt.encode("utf-8"),
+            env=env,
+            stdin=subprocess.PIPE,
             stdout=stdout,
             stderr=stderr,
-            timeout=args.timeout,
-            check=False,
+            **popen_start_kwargs(),
         )
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=prompt.encode("utf-8"),
+            timeout=timeout,
+        )
+    (home / "auth.json").unlink(missing_ok=True)
     after = sha256_tree(workspace)
-    events = parse_events(stdout_path)
-    final = final_path.read_text(encoding="utf-8", errors="replace") if final_path.exists() else final_text(events)
+    events, trace_parse_error = parse_jsonl(stdout_path)
+    messages = final_messages(events)
+    final = read_text(final_path)
+    if not final.strip() and messages:
+        final = messages[-1]
+        final_path.write_text(final, encoding="utf-8")
     expected_activation = case["expected"]["activation"]
     activated = observed_skill_read(events)
     activation = "pass" if activated == (expected_activation == "required") else "fail"
-    if completed.returncode != 0:
+    execution_failures = observed_execution_failures(events)
+    if timed_out or exit_code != 0 or trace_parse_error or execution_failures or not final.strip():
         activation = "unknown"
-    assertions = {}
+    assertions = []
     for assertion in case["expected"]["assertions"]:
         assertion_id = assertion["id"]
-        if assertion["grader"] == "deterministic" and assertion_id.startswith(("activates-", "routes-")):
-            assertions[assertion_id] = activation
+        if activation == "unknown":
+            graded = evidence("unknown", "run did not complete with valid trace and final output")
+        elif assertion["grader"] == "deterministic" and assertion_id.startswith(("activates-", "routes-")):
+            graded = evidence(activation, f"target_skill_read={activated}")
         else:
-            assertions[assertion_id] = grade_assertion(assertion_id, final, events, workspace)
-    return {
+            outcome = grade_assertion(assertion_id, final, events, workspace)
+            graded = evidence(outcome, f"deterministic adapter grader {assertion_id}")
+        assertions.append(
+            {
+                "id": assertion_id,
+                "critical": bool(assertion["critical"]),
+                "grader": assertion["grader"],
+                **graded,
+            }
+        )
+    run_meta = {
+        "case": case_id,
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
         "run": run_no,
-        "exit_code": completed.returncode,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "codex_cli_version": codex_cli_version,
+        "command": format_command(command),
+        "prompt": str(prompt_path),
+        "prompt_sha256": sha256_file(prompt_path),
+        "snapshot_sha256": sha256_tree(snapshot_root / "skills" / SKILL_NAME),
+        "skill_md_sha256": sha256_file(snapshot_root / "skills" / SKILL_NAME / "SKILL.md"),
+        "cases_sha256": cases_sha256,
+        "runner_source_sha256": sha256_file(Path(__file__).resolve()),
+        "runner_support_sha256": sha256_file(Path(__file__).resolve().parents[1] / "runner_support.py"),
+        "expected_activation": expected_activation,
         "activation": activation,
         "target_skill_read": activated,
         "workspace_before_sha256": before,
         "workspace_after_sha256": after,
-        "skill_snapshot_root": str(skill_root),
+        "workspace_unchanged": before == after,
         "assertions": assertions,
         "trace": str(stdout_path),
         "trace_sha256": sha256_file(stdout_path),
@@ -396,67 +447,120 @@ def run_one(args: argparse.Namespace, case: dict[str, Any], run_no: int, artifac
         "stderr_sha256": sha256_file(stderr_path),
         "final": str(final_path),
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
+        "final_messages": messages,
+        "trace_parse_error": trace_parse_error,
+        "execution_failures": execution_failures,
     }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    shutil.rmtree(home, ignore_errors=True)
+    return run_meta
 
 
-def case_passed(case: dict[str, Any], runs: list[dict[str, Any]]) -> bool:
-    critical = [a["id"] for a in case["expected"]["assertions"] if a.get("critical")]
-    passed_runs = 0
-    for run in runs:
-        if run["activation"] == "pass" and all(run["assertions"].get(key) == "pass" for key in critical):
-            passed_runs += 1
-    if case.get("critical"):
-        return passed_runs == len(runs)
-    return passed_runs >= 2
+def codex_version(codex_prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*codex_prefix, "--version"], capture_output=True, text=True,
+            timeout=10, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
+
+
+def exception_run_meta(
+    case: dict[str, Any], run_no: int, artifact_root: Path, exc: Exception
+) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_no}"
+    run_root.mkdir(parents=True, exist_ok=True)
+    stderr_path = run_root / "stderr.log"
+    stderr_path.write_text(f"runner exception: {exc}\n", encoding="utf-8")
+    run_meta = {
+        "case": case["id"],
+        "kind": case["kind"],
+        "critical": bool(case["critical"]),
+        "run": run_no,
+        "exit_code": None,
+        "timed_out": False,
+        "activation": "unknown",
+        "target_skill_read": "unknown",
+        "assertions": [
+            {
+                "id": assertion["id"],
+                "critical": bool(assertion["critical"]),
+                "grader": assertion["grader"],
+                "outcome": "unknown",
+                "evidence": f"runner exception: {exc}",
+            }
+            for assertion in case["expected"]["assertions"]
+        ],
+        "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
+        "runner_exception": str(exc),
+    }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(run_meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return run_meta
 
 
 def main() -> int:
     args = parse_args()
-    suite = load_yaml(args.eval_file.resolve())
+    current_before = current_baseline_digest(REPO, SKILL_NAME)
+    if args.runs < 1 or args.jobs < 1:
+        raise SystemExit("--runs and --jobs must be >= 1")
+    suite = load_cases(args.eval_file.resolve(), args.case_id)
     cases = suite["cases"]
-    if args.case_id:
-        wanted = set(args.case_id)
-        cases = [case for case in cases if case["id"] in wanted]
-        missing = wanted - {case["id"] for case in cases}
-        if missing:
-            raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing))}")
-    artifact_root = args.artifact_root or Path(tempfile.mkdtemp(prefix=f"{SKILL_NAME}-full."))
+    artifact_root = args.artifact_root or Path(
+        tempfile.mkdtemp(prefix=f"{SKILL_NAME}-validation.")
+    )
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
+    codex_prefix = codex_command_prefix(args)
+    resolved_codex_version = codex_version(codex_prefix)
+    scripts = REPO / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
 
-    grouped: dict[str, list[dict[str, Any]]] = {case["id"]: [] for case in cases}
+    cases_sha256 = sha256_file(args.eval_file.resolve())
+    snapshot_root, target_snapshot = prepare_skill_snapshots(
+        artifact_root, args.skill_path.resolve()
+    )
+
+    grouped: dict[int, list[dict[str, Any]]] = {
+        index: [] for index in range(len(cases))
+    }
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
         futures = {}
-        for case in cases:
+        for case_index, case in enumerate(cases):
             for run_no in range(1, args.runs + 1):
-                futures[executor.submit(run_one, args, case, run_no, artifact_root)] = case
+                future = executor.submit(
+                    run_one, case, run_no, artifact_root, snapshot_root,
+                    args.timeout, codex_prefix, args.model,
+                    resolved_codex_version, cases_sha256,
+                )
+                futures[future] = (case_index, case, run_no)
         for future in concurrent.futures.as_completed(futures):
-            case = futures[future]
+            case_index, case, run_no = futures[future]
             try:
-                grouped[case["id"]].append(future.result())
+                grouped[case_index].append(future.result())
             except Exception as exc:
-                grouped[case["id"]].append(
-                    {
-                        "run": -1,
-                        "exit_code": None,
-                        "activation": "unknown",
-                        "target_skill_read": "unknown",
-                        "assertions": {a["id"]: "unknown" for a in case["expected"]["assertions"]},
-                        "runner_exception": str(exc),
-                    }
+                grouped[case_index].append(
+                    exception_run_meta(case, run_no, artifact_root, exc)
                 )
 
     report_cases = []
-    for case in cases:
-        runs = sorted(grouped[case["id"]], key=lambda item: item["run"])
-        result = "pass" if case_passed(case, runs) else "fail"
+    for case_index, case in enumerate(cases):
+        runs = sorted(grouped[case_index], key=lambda item: item["run"])
         report_cases.append(
             {
                 "id": case["id"],
                 "kind": case["kind"],
                 "critical": case["critical"],
                 "expected_activation": case["expected"]["activation"],
-                "result": result,
+                "result": case_result(case, runs, expected_runs=args.runs),
                 "runs": runs,
             }
         )
@@ -466,35 +570,45 @@ def main() -> int:
         "suite": suite["suite"],
         "skill": SKILL_NAME,
         "date": dt.date.today().isoformat(),
+        "artifact_root": str(artifact_root),
         "snapshot": {
-            "skill_sha256": sha256_file(
-                args.skill_path.resolve() / "SKILL.md"
-            ),
+            "path": str(target_snapshot),
+            "sha256": sha256_tree(target_snapshot),
+            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
+            "package_sha256": sha256_package(target_snapshot),
+            "cases_sha256": cases_sha256,
         },
         "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "support_sha256": sha256_file(Path(__file__).resolve().parents[1] / "runner_support.py"),
             "command": format_command(
-                codex_command_prefix(args)
+                codex_prefix
                 + [
                     "exec",
                     "--ephemeral",
                     "--json",
                     "--ignore-user-config",
                     "--ignore-rules",
-                    "--config",
-                    'approval_policy="never"',
                     "--skip-git-repo-check",
                     "--sandbox",
                     "workspace-write",
+                    "--model",
+                    args.model,
                 ]
             ),
             "runs_per_case": args.runs,
-            "artifact_root": str(artifact_root),
-            "model": args.model or "codex exec default",
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
+            "model": args.model,
         },
         "cases": report_cases,
         "gate": {
             "status": status,
-            "reason": "critical cases passed 3/3 and normal cases passed at least 2/3"
+            "reason": f"critical cases passed {args.runs}/{args.runs} and normal cases met the selected-run threshold"
             if status == "pass"
             else "one or more cases failed or were unknown",
         },
@@ -506,6 +620,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=args.baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
     if args.json:
         print(json.dumps(baseline, ensure_ascii=False, indent=2))

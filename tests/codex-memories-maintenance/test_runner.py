@@ -1,0 +1,147 @@
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+RUNNER_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "evals"
+    / "codex-memories-maintenance"
+    / "runner.py"
+)
+SPEC = importlib.util.spec_from_file_location("codex_memories_runner", RUNNER_PATH)
+runner = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(runner)
+
+
+class RunnerTests(unittest.TestCase):
+    def test_model_is_required_and_timeout_is_finite_positive(self):
+        with patch.object(sys, "argv", ["runner.py"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+        with patch.object(
+            sys,
+            "argv",
+            ["runner.py", "--model", "test-model", "--timeout", "inf"],
+        ):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+
+    def test_execution_failures_cover_event_and_result_shapes(self):
+        events = [
+            {"type": "error", "message": "transport failed"},
+            {"type": "turn.failed", "error": "turn failed"},
+            {
+                "type": "item.completed",
+                "item": {"type": "command_execution", "exit_code": 3},
+            },
+        ]
+
+        failures = runner.observed_execution_failures(events)
+
+        self.assertEqual(len(failures), 3)
+
+    def test_exception_path_writes_run_metadata_and_stderr(self):
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            result = runner.exception_run_meta(case, 2, root, RuntimeError("boom"))
+            run_root = root / case["id"] / "run-2"
+            persisted = json.loads(
+                (run_root / "run-meta.json").read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(result["activation"], "unknown")
+        self.assertEqual(persisted["runner_exception"], "boom")
+        self.assertIn("boom", result["assertions"][0]["evidence"])
+
+    def test_run_one_persists_trace_final_fallback(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        def fake_popen(command, **kwargs):
+            events = (
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "cat /tmp/home/skills/codex-memories-maintenance/SKILL.md",
+                        "exit_code": 0,
+                    },
+                },
+                {
+                    "type": "item.completed",
+                    "item": {"type": "agent_message", "text": "fallback final"},
+                },
+            )
+            for event in events:
+                kwargs["stdout"].write((json.dumps(event) + "\n").encode())
+            kwargs["stdout"].flush()
+            return FakeProcess()
+
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot_root = root / "snapshot"
+            target = snapshot_root / "skills" / runner.SKILL_NAME
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("candidate\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    case, 1, root / "artifacts", snapshot_root, 10.0,
+                    ["codex"], "test-model", "codex-test", "cases-hash",
+                )
+            final = Path(result["final"]).read_text(encoding="utf-8")
+            persisted = json.loads(
+                (root / "artifacts" / case["id"] / "run-1" / "run-meta.json")
+                .read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(final, "fallback final")
+        self.assertEqual(result["activation"], "pass")
+        self.assertEqual(persisted["model"], "test-model")
+        self.assertIn("--model test-model", result["command"])
+
+    def test_timeout_and_malformed_trace_are_unknown_with_artifacts(self):
+        class FakeProcess:
+            returncode = None
+            pid = 123
+
+        def fake_popen(command, **kwargs):
+            kwargs["stdout"].write(b"not-json\n")
+            kwargs["stdout"].flush()
+            final_path = Path(command[command.index("-o") + 1])
+            final_path.write_text("final", encoding="utf-8")
+            return FakeProcess()
+
+        case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot_root = root / "snapshot"
+            target = snapshot_root / "skills" / runner.SKILL_NAME
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("candidate\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(None, True)
+            ):
+                result = runner.run_one(
+                    case, 1, root / "artifacts", snapshot_root, 0.1,
+                    ["codex"], "test-model", "codex-test", "cases-hash",
+                )
+
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(result["activation"], "unknown")
+        self.assertIsNotNone(result["trace_parse_error"])
+
+
+if __name__ == "__main__":
+    unittest.main()
