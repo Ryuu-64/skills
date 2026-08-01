@@ -163,6 +163,27 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["results"]["cases"][0]["runs"]["pass"], 3)
         self.assertEqual(validate_baseline(baseline, context=context), [])
 
+    def test_canonical_baseline_preserves_optional_support_hashes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["snapshot"].update({
+                "skill_md_sha256": context.skill_sha256,
+                "package_sha256": context.package_sha256,
+                "cases_sha256": context.cases_sha256,
+            })
+            report["runner"]["model_grader_support_sha256"] = "a" * 64
+            report["runner"]["runner_support_sha256"] = "b" * 64
+            baseline = build_canonical_baseline(
+                report, context=context,
+                artifact_root=root / "evals/demo/artifacts/run", scope="full", run_id="run",
+            )
+        self.assertEqual(baseline["runner"]["model_grader_support_sha256"], "a" * 64)
+        self.assertEqual(baseline["runner"]["runner_support_sha256"], "b" * 64)
+        self.assertEqual(validate_baseline(baseline, context=context), [])
+
     def test_unknown_keys_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             baseline, context = self.make_baseline(Path(tmp))

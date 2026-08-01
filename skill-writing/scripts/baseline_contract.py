@@ -46,7 +46,10 @@ RUNNER_KEYS = {
     "runtime",
     "model",
     "runs_per_case",
+    "model_grader_support_sha256",
+    "runner_support_sha256",
 }
+OPTIONAL_RUNNER_SHA_KEYS = {"model_grader_support_sha256", "runner_support_sha256"}
 ARTIFACT_KEYS = {"run_id", "location", "retention"}
 RESULT_CONTAINER_KEYS = {"cases"}
 CASE_RESULT_KEYS = {"id", "kind", "critical", "result", "runs", "assertions"}
@@ -390,6 +393,11 @@ def build_canonical_baseline(
             ),
             "model": str(raw_runner.get("model", "unknown")),
             "runs_per_case": int(raw_runner.get("runs_per_case", 0)),
+            **{
+                key: str(raw_runner[key])
+                for key in OPTIONAL_RUNNER_SHA_KEYS
+                if raw_runner.get(key) is not None
+            },
         },
         "artifacts": {
             "run_id": run_id,
@@ -534,9 +542,12 @@ def validate_baseline(
         errors=errors,
     )
     if isinstance(runner, dict):
-        for key in RUNNER_KEYS - {"runs_per_case"}:
+        for key in RUNNER_KEYS - {"runs_per_case"} - OPTIONAL_RUNNER_SHA_KEYS:
             if not isinstance(runner.get(key), str) or not runner[key]:
                 issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
+        for key in OPTIONAL_RUNNER_SHA_KEYS:
+            if key in runner and not valid_sha(runner.get(key), nullable=False):
+                issue(errors, "baseline.runner.sha256", f"runner.{key} must be a SHA-256 string")
         if type(runner.get("runs_per_case")) is not int or runner["runs_per_case"] < 0:
             issue(
                 errors,

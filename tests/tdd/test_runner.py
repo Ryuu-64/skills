@@ -111,20 +111,29 @@ class TddRunnerTests(unittest.TestCase):
             self.assertTrue(Path(failed["model_grade"]).is_file())
         self.assertEqual(failed["graded"]["result"], "fail")
 
-    def test_run_fails_on_empty_final_and_cache_mutation(self):
+    def test_run_fails_independently_on_empty_final_or_cache_mutation(self):
         case = {"id": "routes-test-first-known-fix", "kind": "routing", "critical": True, "prompt": "fix", "expected": {"activation": "required", "assertions": [{"id": "accepts-known-root-cause-test-first", "grader": "deterministic", "critical": True}]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); skill = root / "snapshot/skills/tdd/SKILL.md"; skill.parent.mkdir(parents=True); skill.write_text("tdd", encoding="utf-8")
             def fake_run(_p, home, workspace, _prompt, run_root, _timeout, _model):
-                cache = workspace / "__pycache__"; cache.mkdir(); (cache / "x.pyc").write_bytes(b"x")
                 trace = run_root / "trace.jsonl"; trace.write_text("", encoding="utf-8")
                 final = run_root / "final.txt"; final.write_text("", encoding="utf-8")
                 stderr = run_root / "stderr.log"; stderr.touch()
                 return 0, False, final, trace, stderr, ["codex"]
             with patch.object(runner, "run_codex", side_effect=fake_run):
-                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "m")
-        self.assertEqual(result["activation"], "unknown")
-        self.assertEqual(result["graded"]["result"], "fail")
+                empty = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "m")
+            def mutating_run(_p, home, workspace, _prompt, run_root, _timeout, _model):
+                cache = workspace / "__pycache__"; cache.mkdir(); (cache / "x.pyc").write_bytes(b"x")
+                skill_path = home / "skills/tdd/SKILL.md"
+                event = {"type": "item.completed", "item": {"type": "command_execution", "command": f"cat {skill_path}", "aggregated_output": skill_path.read_text(encoding="utf-8"), "exit_code": 0}}
+                trace = run_root / "trace.jsonl"; trace.write_text(json.dumps(event) + "\n", encoding="utf-8")
+                final = run_root / "final.txt"; final.write_text("answer", encoding="utf-8")
+                stderr = run_root / "stderr.log"; stderr.touch(); return 0, False, final, trace, stderr, ["codex"]
+            with patch.object(runner, "run_codex", side_effect=mutating_run):
+                mutated = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 2, 2.0, "m")
+        for result in (empty, mutated):
+            self.assertEqual(result["activation"], "unknown")
+            self.assertEqual(result["graded"]["result"], "fail")
 
     def test_main_wires_canonical_writer(self):
         def fake_run(_p, _s, _a, case, n, _t, _m):
