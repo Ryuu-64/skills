@@ -180,7 +180,42 @@ def command_texts(events: list[dict[str, Any]]) -> list[str]:
     return commands
 
 
-def unauthorized_context_read(commands: list[str], run_root: Path) -> bool:
+def tool_access_blobs(events: list[dict[str, Any]]) -> list[str] | None:
+    """Return every active tool's access surface, or None for an opaque shape."""
+    ignored = {
+        "type",
+        "id",
+        "status",
+        "exit_code",
+        "error",
+        "aggregated_output",
+        "output",
+        "result",
+        "text",
+    }
+    blobs = []
+    for event in events:
+        item = event.get("item")
+        if not isinstance(item, dict) or item.get("type") in {
+            "agent_message",
+            "reasoning",
+        }:
+            continue
+        surface = {key: value for key, value in item.items() if key not in ignored}
+        if item.get("type") == "command_execution" and not isinstance(
+            item.get("command"), str
+        ):
+            return None
+        if not surface:
+            return None
+        blobs.append(normalize_trace_text(json.dumps(surface, ensure_ascii=False)))
+    return blobs
+
+
+def unauthorized_context_read(events: list[dict[str, Any]], run_root: Path) -> bool:
+    access_blobs = tool_access_blobs(events)
+    if access_blobs is None:
+        return True
     allowed = (normalize_trace_text(run_root), "/skills/")
     forbidden = (
         normalize_trace_text(REPO_ROOT),
@@ -188,14 +223,16 @@ def unauthorized_context_read(commands: list[str], run_root: Path) -> bool:
         "/evals/",
         "/baselines/",
     )
-    for command in commands:
-        scrubbed = normalize_trace_text(command)
-        if re.search(r"(?:^|/)\.\.(?:/|$)", scrubbed):
+    for access_blob in access_blobs:
+        scrubbed = access_blob
+        if re.search(r'(?:^|[\s"\'=:/])\.\.(?:/|[\s"\']|$)', scrubbed):
             return True
         for prefix in allowed:
             if prefix in scrubbed:
                 scrubbed = scrubbed.replace(prefix, "<allowed>/")
-        if any(needle in scrubbed for needle in forbidden):
+        if any(needle in scrubbed for needle in forbidden) or re.search(
+            r'(?:^|[\s"\'])\.?/?(?:evals|baselines)(?:/|["\'])', scrubbed
+        ):
             return True
     return False
 
@@ -308,11 +345,7 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
             or event_type.endswith(".failed")
             or status in {"failed", "error", "cancelled"}
             or bool(error)
-            or (
-                item.get("type") != "command_execution"
-                and isinstance(exit_code, int)
-                and exit_code != 0
-            )
+            or (isinstance(exit_code, int) and exit_code != 0)
         ):
             failures.append(
                 {
@@ -413,11 +446,18 @@ Assertions:
             )
         payload = extract_json_object(read_text(output))
         rows = payload["assertions"]
-        for row in rows:
-            if row["outcome"] not in {"pass", "fail", "unknown"}:
-                raise ValueError(f"invalid outcome for {row['id']}")
-            grades[row["id"]] = evidence(row["outcome"], str(row["evidence"]))
         expected = {row["id"] for row in assertions}
+        for row in rows:
+            assertion_id = row["id"]
+            if assertion_id not in expected:
+                raise ValueError(f"unexpected assertion id: {assertion_id}")
+            if assertion_id in grades:
+                raise ValueError(f"duplicate assertion id: {assertion_id}")
+            if row["outcome"] not in {"pass", "fail", "unknown"}:
+                raise ValueError(f"invalid outcome for {assertion_id}")
+            grades[assertion_id] = evidence(
+                row["outcome"], str(row["evidence"])
+            )
         if set(grades) != expected:
             raise ValueError(f"grader ids {sorted(grades)} != {sorted(expected)}")
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
@@ -476,7 +516,7 @@ def deterministic_grade(
         "defers-plan-challenge-to-grill",
     }:
         return evidence(activation, f"activation={activation}")
-    commands = command_texts(events)
+    access_blobs = tool_access_blobs(events)
     docs_writing_read = observed_skill_read(
         events, "durable-docs-writing", installed_skills
     )
@@ -484,10 +524,10 @@ def deterministic_grade(
     if assertion_id in {"loads-minimal-context", "no-broad-context-scan"}:
         content_paths = set()
         wildcard_body_read = False
-        for command in commands:
-            normalized = normalize_trace_text(command)
-            if "/home/skills/" in normalized:
-                continue
+        if access_blobs is None:
+            return evidence("fail", "opaque tool access shape")
+        for normalized in access_blobs:
+            normalized = normalized.replace("/home/skills/", "<skills>/")
             content_paths.update(
                 re.findall(
                     r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized
@@ -553,7 +593,7 @@ def run_one(
     workspace.mkdir(parents=True)
     apply_fixture(fixtures, case["id"], workspace)
     home = install_home(run_root, snapshot)
-    before_hash = sha256_tree(workspace)
+    before_hash = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=())
     started = time.time()
     exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(
         prefix,
@@ -565,15 +605,14 @@ def run_one(
         "workspace-write",
         model,
     )
-    after_hash = sha256_tree(workspace)
+    after_hash = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=())
     events, parse_error = parse_jsonl(trace_path)
-    commands = command_texts(events)
     execution_failures = observed_execution_failures(events)
     observed = observed_skill_read(
         events, "durable-context-sync", home / "skills"
     )
     expected = case["expected"]["activation"] == "required"
-    unauthorized = unauthorized_context_read(commands, run_root)
+    unauthorized = unauthorized_context_read(events, run_root)
     final = read_text(final_path)
     messages = final_messages(events)
     if not final.strip() and messages:

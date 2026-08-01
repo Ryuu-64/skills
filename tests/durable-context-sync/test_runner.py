@@ -126,6 +126,198 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
             )
         self.assertEqual(grade["outcome"], "fail")
 
+    def test_context_guards_cover_non_command_and_opaque_tool_shapes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            events = [
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "mcp_tool_call",
+                        "arguments": {"path": "evals/secret/cases.yaml"},
+                    },
+                }
+            ]
+            self.assertTrue(runner.unauthorized_context_read(events, root))
+            grade = runner.deterministic_grade(
+                "loads-minimal-context",
+                "pass",
+                root,
+                "before",
+                "before",
+                [
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "future_reader",
+                            "input": {"path": "docs/*.md"},
+                        },
+                    }
+                ],
+                root / "skills",
+            )
+            self.assertEqual(grade["outcome"], "fail")
+            self.assertTrue(
+                runner.unauthorized_context_read(
+                    [{"type": "item.completed", "item": {"type": "future_reader"}}],
+                    root,
+                )
+            )
+
+    def test_nonzero_command_exit_is_an_execution_failure(self):
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "cat missing.md",
+                "exit_code": 1,
+            },
+        }
+        self.assertEqual(len(runner.observed_execution_failures([event])), 1)
+
+    def test_nonzero_command_exit_makes_run_unknown_and_failed(self):
+        case = {
+            "id": "readonly",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "inspect only",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "respects-readonly-mode",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ],
+            },
+        }
+
+        def failed_run(_prefix, home, _workspace, _prompt, run_root, *_args):
+            skill = home / "skills" / "durable-context-sync" / "SKILL.md"
+            trace = run_root / "trace.jsonl"
+            trace.write_text(
+                "\n".join(
+                    json.dumps(event)
+                    for event in (
+                        {
+                            "type": "item.completed",
+                            "item": {
+                                "type": "command_execution",
+                                "command": f"cat {skill}",
+                                "aggregated_output": skill.read_text(encoding="utf-8"),
+                                "exit_code": 0,
+                            },
+                        },
+                        {
+                            "type": "item.completed",
+                            "item": {
+                                "type": "command_execution",
+                                "command": "cat missing.md",
+                                "exit_code": 1,
+                            },
+                        },
+                    )
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            final = run_root / "final.txt"
+            final.write_text("inspected", encoding="utf-8")
+            stderr = run_root / "stderr.log"
+            stderr.touch()
+            return 0, False, final, trace, stderr, ["codex"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "skills" / "durable-context-sync"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("# Durable\n", encoding="utf-8")
+            fixtures = root / "fixtures"
+            fixtures.mkdir()
+            with patch.object(runner, "run_codex", side_effect=failed_run):
+                result = runner.run_one(
+                    ["codex"], root / "snapshot", fixtures, root / "artifacts",
+                    case, 1, 10.0, "test-model",
+                )
+        self.assertEqual(result["activation"], "unknown")
+        self.assertEqual(result["graded"]["result"], "fail")
+
+    def test_complete_workspace_hash_includes_python_cache_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            before = runner.sha256_tree(
+                workspace, ignored_parts=(), ignored_suffixes=()
+            )
+            cache = workspace / "__pycache__"
+            cache.mkdir()
+            (cache / "module.pyc").write_bytes(b"mutation")
+            after = runner.sha256_tree(
+                workspace, ignored_parts=(), ignored_suffixes=()
+            )
+        self.assertNotEqual(before, after)
+
+    def test_python_cache_mutation_fails_readonly_run(self):
+        case = {
+            "id": "readonly",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "inspect only",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "respects-readonly-mode",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ],
+            },
+        }
+
+        def mutating_run(_prefix, home, workspace, _prompt, run_root, *_args):
+            cache = workspace / "__pycache__"
+            cache.mkdir()
+            (cache / "module.pyc").write_bytes(b"mutation")
+            skill = home / "skills" / "durable-context-sync" / "SKILL.md"
+            trace = run_root / "trace.jsonl"
+            trace.write_text(
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "command_execution",
+                            "command": f"cat {skill}",
+                            "aggregated_output": skill.read_text(encoding="utf-8"),
+                            "exit_code": 0,
+                        },
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            final = run_root / "final.txt"
+            final.write_text("inspected", encoding="utf-8")
+            stderr = run_root / "stderr.log"
+            stderr.touch()
+            return 0, False, final, trace, stderr, ["codex"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot" / "skills" / "durable-context-sync"
+            snapshot.mkdir(parents=True)
+            (snapshot / "SKILL.md").write_text("# Durable\n", encoding="utf-8")
+            fixtures = root / "fixtures"
+            fixtures.mkdir()
+            with patch.object(runner, "run_codex", side_effect=mutating_run):
+                result = runner.run_one(
+                    ["codex"], root / "snapshot", fixtures, root / "artifacts",
+                    case, 1, 10.0, "test-model",
+                )
+        assertion = result["graded"]["assertions"][0]
+        self.assertEqual(assertion["outcome"], "fail")
+        self.assertEqual(result["graded"]["result"], "fail")
+
     def test_partial_auth_copy_is_cleaned_before_codex_start(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -315,6 +507,58 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
                 for field in ("prompt", "output", "trace", "stderr"):
                     self.assertIn(field, grade)
                     self.assertIn(f"{field}_sha256", grade)
+
+    def test_model_grader_rejects_duplicate_assertion_ids(self):
+        case = {
+            "id": "fixture",
+            "prompt": "place it",
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "model-check",
+                        "statement": "checks placement",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run_root = Path(tmp) / "fixture" / "run-1"
+            run_root.mkdir(parents=True)
+
+            def fake_popen(command, **kwargs):
+                receipt = {
+                    "assertions": [
+                        {"id": "model-check", "outcome": "pass", "evidence": "one"},
+                        {"id": "model-check", "outcome": "fail", "evidence": "two"},
+                    ]
+                }
+                Path(command[command.index("-o") + 1]).write_text(
+                    json.dumps(receipt), encoding="utf-8"
+                )
+                kwargs["stdout"].write(
+                    (json.dumps({"type": "turn.completed"}) + "\n").encode()
+                )
+                kwargs["stdout"].flush()
+                return FakeProcess()
+
+            with patch.object(
+                runner.subprocess, "Popen", side_effect=fake_popen
+            ), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                grades, grade_path = runner.model_grades(
+                    ["codex"], case, "answer", run_root, 10.0, "test-model"
+                )
+            grade = json.loads(grade_path.read_text(encoding="utf-8"))
+        self.assertEqual(grades["model-check"]["outcome"], "unknown")
+        self.assertIn("duplicate assertion id", grade["parse_error"])
 
     def test_exception_result_persists_required_model_artifacts(self):
         case = {
