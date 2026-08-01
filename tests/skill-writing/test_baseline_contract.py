@@ -184,6 +184,42 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["runner"]["runner_support_sha256"], "b" * 64)
         self.assertEqual(validate_baseline(baseline, context=context), [])
 
+    def test_canonical_baseline_binds_fixture_and_runner_identity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            eval_root = root / "evals/demo"
+            (eval_root / "runner.py").write_text("# runner\n", encoding="utf-8")
+            (eval_root / "fixtures").mkdir()
+            (eval_root / "fixtures/input.txt").write_text("fixture\n", encoding="utf-8")
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["snapshot"].update({
+                "skill_md_sha256": context.skill_sha256,
+                "package_sha256": context.package_sha256,
+                "cases_sha256": context.cases_sha256,
+                "fixtures_sha256": context.fixtures_sha256,
+            })
+            report["runner"]["source_sha256"] = context.runner_sha256
+            baseline = build_canonical_baseline(
+                report, context=context,
+                artifact_root=eval_root / "artifacts/run", scope="full", run_id="run",
+            )
+            self.assertEqual(baseline["evidence"]["fixtures_sha256"], context.fixtures_sha256)
+            self.assertEqual(baseline["evidence"]["runner_sha256"], context.runner_sha256)
+            self.assertEqual(baseline["acceptance"], "accepted")
+            self.assertEqual(validate_baseline(baseline, context=context), [])
+
+            report["snapshot"]["fixtures_sha256"] = "0" * 64
+            report["runner"]["source_sha256"] = "1" * 64
+            drifted = build_canonical_baseline(
+                report, context=context,
+                artifact_root=eval_root / "artifacts/run-2", scope="full", run_id="run-2",
+            )
+        self.assertEqual(drifted["acceptance"], "candidate")
+        self.assertIn("run fixtures snapshot does not match the current fixtures", drifted["gate"]["blockers"])
+        self.assertIn("run runner source does not match the current runner", drifted["gate"]["blockers"])
+
     def test_unknown_keys_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             baseline, context = self.make_baseline(Path(tmp))

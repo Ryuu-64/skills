@@ -248,6 +248,15 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["tdd"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_zoom_out_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "zoom-out", runner="pass\n")
+            inventory = behavior_inventory(root, ["zoom-out"])
+        self.assertEqual(inventory["present"], ["zoom-out"])
+        self.assertEqual(inventory["contracted"], ["zoom-out"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

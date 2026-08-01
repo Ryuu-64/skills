@@ -37,7 +37,13 @@ TOP_LEVEL_KEYS = {
 }
 SKILL_KEYS = {"name", "version"}
 CURRENT_KEYS = {"skill_sha256", "package_sha256", "cases_sha256", "case_count"}
-EVIDENCE_KEYS = {"skill_sha256", "package_sha256", "cases_sha256"}
+EVIDENCE_KEYS = {
+    "skill_sha256",
+    "package_sha256",
+    "cases_sha256",
+    "fixtures_sha256",
+    "runner_sha256",
+}
 RUNNER_KEYS = {
     "name",
     "version",
@@ -69,6 +75,8 @@ class CurrentContext:
     skill_sha256: str
     package_sha256: str
     cases_sha256: str
+    fixtures_sha256: str | None
+    runner_sha256: str | None
 
     @property
     def cases(self) -> list[dict[str, Any]]:
@@ -117,6 +125,27 @@ def sha256_package(root: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_tree(root: Path) -> str:
+    """Hash files while excluding only exact Python cache names."""
+    digest = hashlib.sha256()
+    if root.is_symlink():
+        raise ValueError(f"fixture symlinks are forbidden: {root}")
+    if not root.exists():
+        return digest.hexdigest()
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"fixture symlinks are forbidden: {path}")
+    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
+        relative = path.relative_to(root).as_posix()
+        if "__pycache__" in Path(relative).parts or relative.endswith(".pyc"):
+            continue
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(sha256_file(path).encode("ascii"))
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
 def parse_skill_version(skill_path: Path) -> str:
     text = skill_path.read_text(encoding="utf-8-sig")
     match = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", text, re.DOTALL)
@@ -137,6 +166,8 @@ def current_context(repo_root: Path, skill_name: str) -> CurrentContext:
     skill_root = repo_root / skill_name
     skill_path = skill_root / "SKILL.md"
     eval_path = repo_root / "evals" / skill_name / "cases.yaml"
+    fixtures_path = eval_path.parent / "fixtures"
+    runner_path = eval_path.parent / "runner.py"
     yaml = yaml_module()
     suite = yaml.safe_load(eval_path.read_text(encoding="utf-8-sig"))
     if not isinstance(suite, dict) or not isinstance(suite.get("cases"), list):
@@ -153,6 +184,8 @@ def current_context(repo_root: Path, skill_name: str) -> CurrentContext:
         skill_sha256=sha256_file(skill_path),
         package_sha256=sha256_package(skill_root),
         cases_sha256=sha256_file(eval_path),
+        fixtures_sha256=sha256_tree(fixtures_path) if fixtures_path.is_dir() else None,
+        runner_sha256=sha256_file(runner_path) if runner_path.is_file() else None,
     )
 
 
@@ -334,6 +367,13 @@ def build_canonical_baseline(
     evidence_cases_sha = snapshot.get("cases_sha256")
     if not valid_sha(evidence_cases_sha, nullable=True):
         evidence_cases_sha = None
+    evidence_fixtures_sha = snapshot.get("fixtures_sha256")
+    if not valid_sha(evidence_fixtures_sha, nullable=True):
+        evidence_fixtures_sha = None
+    raw_runner = report.get("runner") if isinstance(report.get("runner"), dict) else {}
+    evidence_runner_sha = raw_runner.get("source_sha256")
+    if not valid_sha(evidence_runner_sha, nullable=True):
+        evidence_runner_sha = None
     skill_is_current = evidence_skill_sha == context.skill_sha256
     package_is_current = evidence_package_sha == context.package_sha256
     cases_are_current = evidence_cases_sha == context.cases_sha256
@@ -352,11 +392,14 @@ def build_canonical_baseline(
         blockers.append("run package snapshot does not match the current package")
     if not cases_are_current:
         blockers.append("run cases snapshot does not match the current cases")
+    if snapshot.get("fixtures_sha256") is not None and evidence_fixtures_sha != context.fixtures_sha256:
+        blockers.append("run fixtures snapshot does not match the current fixtures")
+    if raw_runner.get("source_sha256") is not None and evidence_runner_sha != context.runner_sha256:
+        blockers.append("run runner source does not match the current runner")
     if not all_cases_pass or not raw_gate_pass:
         blockers.append("one or more current cases did not satisfy the gate")
     accepted = not blockers
 
-    raw_runner = report.get("runner") if isinstance(report.get("runner"), dict) else {}
     location = artifact_location(context.repo_root, artifact_root)
     return {
         "schema_version": 1,
@@ -377,6 +420,8 @@ def build_canonical_baseline(
             "skill_sha256": evidence_skill_sha,
             "package_sha256": evidence_package_sha,
             "cases_sha256": evidence_cases_sha,
+            "fixtures_sha256": evidence_fixtures_sha,
+            "runner_sha256": evidence_runner_sha,
         },
         "runner": {
             "name": str(raw_runner.get("name", "codex-exec")),
@@ -729,6 +774,17 @@ def validate_baseline(
                     "baseline.acceptance.stale",
                     "accepted baseline evidence must match all current hashes",
                 )
+            optional_current = {
+                "fixtures_sha256": context.fixtures_sha256,
+                "runner_sha256": context.runner_sha256,
+            }
+            for key, expected in optional_current.items():
+                if evidence.get(key) is not None and evidence.get(key) != expected:
+                    issue(
+                        errors,
+                        "baseline.acceptance.stale",
+                        f"accepted baseline evidence.{key} must match the repository",
+                    )
         if set(normalized_cases) != set(expected_cases):
             issue(
                 errors,

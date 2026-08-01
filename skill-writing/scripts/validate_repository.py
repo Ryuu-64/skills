@@ -53,6 +53,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "skill-writing",
     "tdd",
     "verification-before-completion",
+    "zoom-out",
 )
 COMMANDS = {"fast", "status", "behavior", "promote"}
 
