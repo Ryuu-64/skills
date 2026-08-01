@@ -58,6 +58,8 @@ class RunnerContractTests(unittest.TestCase):
                     str(custom_target),
                     "--artifact-root",
                     str(artifact_root),
+                    "--runs",
+                    "1",
                     "--json",
                 ],
             ), patch.object(
@@ -113,6 +115,10 @@ class RunnerContractTests(unittest.TestCase):
                 runner.sha256_tree(artifact_root.resolve() / "snapshot"),
             )
             self.assertEqual(report["runner"]["model"], "test-model")
+            self.assertEqual(report["runner"]["runs_per_case"], 1)
+            self.assertIn("passed 1/1", report["gate"]["reason"])
+            self.assertNotIn("platform", report)
+            self.assertNotIn("model", report)
             self.assertEqual(len(report["snapshot"]["package_sha256"]), 64)
 
     def test_run_records_explicit_model_and_target_hashes(self) -> None:

@@ -607,8 +607,6 @@ def main() -> int:
         "suite": suite["suite"],
         "skill": skill_name,
         "date": dt.date.today().isoformat(),
-        "platform": resolved_codex_version,
-        "model": args.model,
         "artifact_root": str(artifact_root),
         "snapshot": {
             "path": str(target_snapshot),
@@ -720,7 +718,7 @@ def main() -> int:
     failing = [case for case in report["cases"] if case["result"] != "pass"]
     report["gate"] = {
         "status": "pass" if not failing else "fail",
-        "reason": "critical cases passed 3/3 and normal cases met the selected-run threshold"
+        "reason": f"critical cases passed {args.runs}/{args.runs} and normal cases met the selected-run threshold"
         if not failing
         else "one or more cases failed or returned unknown",
     }
