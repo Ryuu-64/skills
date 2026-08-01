@@ -1,8 +1,10 @@
 import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 RUNNER_PATH = (
@@ -18,6 +20,114 @@ SPEC.loader.exec_module(runner)
 
 
 class RunnerTests(unittest.TestCase):
+    def test_parse_args_requires_model_and_finite_positive_timeout(self):
+        with patch.object(sys, "argv", ["runner.py"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
+        with patch.object(
+            sys,
+            "argv",
+            ["runner.py", "--model", "test-model", "--timeout", "12.5"],
+        ):
+            args = runner.parse_args()
+        self.assertEqual(args.model, "test-model")
+        self.assertEqual(args.timeout, 12.5)
+        for value in ("nan", "inf", "-inf", "0", "-1"):
+            with self.subTest(value=value), patch.object(
+                sys,
+                "argv",
+                ["runner.py", "--model", "test-model", "--timeout", value],
+            ):
+                with self.assertRaises(SystemExit):
+                    runner.parse_args()
+
+    def test_run_one_binds_explicit_command_prefix_and_model(self):
+        class FakeProcess:
+            returncode = 0
+            pid = 123
+
+        observed = {}
+
+        def fake_popen(command, **kwargs):
+            observed["command"] = command
+            kwargs["stdout"].write(
+                (
+                    json.dumps(
+                        {
+                            "type": "item.completed",
+                            "item": {"type": "agent_message", "text": "answer"},
+                        }
+                    )
+                    + "\n"
+                ).encode()
+            )
+            kwargs["stdout"].flush()
+            return FakeProcess()
+
+        case = {
+            "id": "fixture",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "write a message",
+            "expected": {"activation": "forbidden", "assertions": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshot"
+            target = snapshot / "skills" / "conventional-commits"
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=fake_popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    snapshot,
+                    case,
+                    1,
+                    root / "artifacts",
+                    "conventional-commits",
+                    10.0,
+                    ["codex-custom"],
+                    "test-model",
+                )
+
+        self.assertEqual(observed["command"][0], "codex-custom")
+        model_index = observed["command"].index("--model")
+        self.assertEqual(observed["command"][model_index + 1], "test-model")
+        self.assertEqual(result["model"], "test-model")
+        self.assertFalse(result["final_empty"])
+
+    def test_exception_result_persists_required_run_artifacts(self):
+        case = {
+            "id": "fixture",
+            "kind": "behavior",
+            "critical": True,
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "example",
+                        "critical": True,
+                        "grader": "deterministic",
+                    }
+                ]
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            try:
+                raise RuntimeError("boom")
+            except RuntimeError as exc:
+                result = runner.exception_result(case, 1, root, exc)
+            run_root = root / "fixture" / "run-1"
+            persisted = json.loads(
+                (run_root / "run-meta.json").read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(result["graded"]["result"], "fail")
+        self.assertEqual(persisted["runner_exception"], "boom")
+        self.assertTrue(result["trace_sha256"])
+        self.assertTrue(result["final_sha256"])
+
     def test_activation_detects_skill_read(self):
         events = [
             {
@@ -447,8 +557,11 @@ BREAKING CHANGE: <migration impact>
             "candidate_skill_activated": True,
             "trace_parse_error": None,
             "exit_code": 0,
+            "timed_out": False,
             "unauthorized_context_read": False,
             "workspace_unchanged": True,
+            "execution_failures": [],
+            "final_empty": False,
         }
 
         graded = runner.grade_case(case, meta, "response", model_grades={})

@@ -38,6 +38,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "caveman",
     "codex-memories-maintenance",
     "codex-task-write-review-loop",
+    "conventional-commits",
     "docs-audit",
     "durable-docs-writing",
     "goal-framer",

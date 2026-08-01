@@ -11,7 +11,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -24,7 +23,14 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "evals"))
 from runner_support import (  # noqa: E402
+    add_codex_arguments,
     canonical_baseline_path,
+    codex_command_prefix,
+    communicate_or_kill,
+    current_baseline_digest,
+    finite_positive_number,
+    format_command,
+    popen_start_kwargs,
     write_canonical_baseline,
 )
 
@@ -63,7 +69,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument(
         "--regrade-existing",
@@ -81,6 +88,7 @@ def parse_args() -> argparse.Namespace:
         help="Rebuild the compact baseline from already graded retained run metadata.",
     )
     parser.add_argument("--json", action="store_true")
+    add_codex_arguments(parser)
     return parser.parse_args()
 
 
@@ -165,10 +173,10 @@ def skill_frontmatter(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def codex_version() -> str:
+def codex_version(codex_prefix: list[str]) -> str:
     try:
         completed = subprocess.run(
-            ["codex", "--version"],
+            [*codex_prefix, "--version"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -214,6 +222,33 @@ def final_messages(events: list[dict[str, Any]]) -> list[str]:
         if isinstance(text, str):
             messages.append(text)
     return messages
+
+
+def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    failures = []
+    for event in events:
+        item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        event_type = str(event.get("type", "")).lower()
+        status = str(item.get("status") or event.get("status") or "").lower()
+        exit_code = item.get("exit_code", event.get("exit_code"))
+        error = item.get("error") or event.get("error")
+        if (
+            event_type == "error"
+            or event_type.endswith(".failed")
+            or status in {"failed", "error", "cancelled"}
+            or bool(error)
+            or (isinstance(exit_code, int) and exit_code != 0)
+        ):
+            failures.append(
+                {
+                    "event_type": event_type,
+                    "item_type": item.get("type"),
+                    "status": status or None,
+                    "exit_code": exit_code,
+                    "error": error or event.get("message"),
+                }
+            )
+    return failures
 
 
 def observed_target_activation(events: list[dict[str, Any]], skill_name: str) -> bool:
@@ -612,7 +647,10 @@ def grade_case(
     )
     integrity_bad = (
         meta["exit_code"] != 0
+        or meta.get("timed_out") is True
         or bool(meta["trace_parse_error"])
+        or bool(meta.get("execution_failures"))
+        or meta.get("final_empty") is True
         or meta["unauthorized_context_read"]
         or not meta["workspace_unchanged"]
         or activation != "pass"
@@ -645,7 +683,9 @@ def run_one(
     run_number: int,
     artifact_root: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
+    codex_prefix: list[str],
+    model: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -670,7 +710,7 @@ def run_one(
     stderr_path = run_root / "stderr.log"
     prompt_path.write_text(prompt, encoding="utf-8")
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -679,6 +719,8 @@ def run_one(
         "--skip-git-repo-check",
         "--sandbox",
         "workspace-write",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -695,17 +737,13 @@ def run_one(
             env=env,
             stdout=stdout,
             stderr=stderr,
-            start_new_session=True,
+            **popen_start_kwargs(),
         )
-        try:
-            process.communicate(timeout=timeout)
-            exit_code: int | None = process.returncode
-            timed_out = False
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.communicate()
-            exit_code = None
-            timed_out = True
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=None,
+            timeout=timeout,
+        )
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
@@ -718,6 +756,11 @@ def run_one(
         events = []
         trace_parse_error = str(exc)
     final = final_path.read_text(encoding="utf-8") if final_path.exists() else ""
+    messages = final_messages(events)
+    if not final.strip() and messages:
+        final = messages[-1]
+    if not final_path.exists() or final_path.read_text(encoding="utf-8") != final:
+        final_path.write_text(final, encoding="utf-8")
     commands = command_texts(events)
     meta: dict[str, Any] = {
         "case": case["id"],
@@ -727,6 +770,7 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
         "candidate_skill_activated": observed_target_activation(events, skill_name),
         "unauthorized_context_read": observed_unauthorized_context(events, skill_name),
         "workspace_before_sha256": manifest_hash(before),
@@ -735,13 +779,15 @@ def run_one(
         "changed_paths": changed_paths(before, after),
         "mutating_git_actions": mutating_git_actions(commands),
         "trace_parse_error": trace_parse_error,
+        "execution_failures": observed_execution_failures(events),
+        "final_empty": not final.strip(),
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
         "final": str(final_path),
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
         "stderr": str(stderr_path),
         "stderr_sha256": sha256_file(stderr_path),
-        "final_messages": final_messages(events),
+        "final_messages": messages,
     }
     meta["graded"] = grade_case(case, meta, final)
     (run_root / "run-meta.json").write_text(
@@ -795,6 +841,8 @@ def regrade_one(
             ),
             "mutating_git_actions": mutating_git_actions(commands),
             "trace_parse_error": trace_parse_error,
+            "execution_failures": observed_execution_failures(events),
+            "final_empty": not final.strip(),
             "trace_sha256": sha256_file(trace_path),
             "final_sha256": sha256_file(final_path),
             "final_messages": final_messages(events),
@@ -873,7 +921,9 @@ def run_model_grader(
     case: dict[str, Any],
     run_number: int,
     artifact_root: Path,
-    timeout: int,
+    timeout: float,
+    codex_prefix: list[str],
+    model: str,
 ) -> dict[str, dict[str, str]]:
     model_assertions = [
         assertion
@@ -903,7 +953,7 @@ def run_model_grader(
     stderr_path = grader_root / "stderr.log"
     prompt_path.write_text(prompt, encoding="utf-8")
     command = [
-        "codex",
+        *codex_prefix,
         "exec",
         "--ephemeral",
         "--json",
@@ -912,6 +962,8 @@ def run_model_grader(
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
@@ -927,17 +979,13 @@ def run_model_grader(
             env=env,
             stdout=stdout,
             stderr=stderr,
-            start_new_session=True,
+            **popen_start_kwargs(),
         )
-        try:
-            process.communicate(timeout=timeout)
-            exit_code: int | None = process.returncode
-            timed_out = False
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.communicate()
-            exit_code = None
-            timed_out = True
+        exit_code, timed_out = communicate_or_kill(
+            process,
+            input_data=None,
+            timeout=timeout,
+        )
     try:
         (home / "auth.json").unlink()
     except FileNotFoundError:
@@ -990,6 +1038,7 @@ def run_model_grader(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "model": model,
         "parse_error": parse_error,
         "assertions": grades,
         "prompt": str(prompt_path),
@@ -1013,9 +1062,13 @@ def model_regrade_one(
     run_number: int,
     artifact_root: Path,
     skill_name: str,
-    timeout: int,
+    timeout: float,
+    codex_prefix: list[str],
+    model: str,
 ) -> dict[str, Any]:
-    grades = run_model_grader(case, run_number, artifact_root, timeout)
+    grades = run_model_grader(
+        case, run_number, artifact_root, timeout, codex_prefix, model
+    )
     meta = regrade_one(
         case,
         run_number,
@@ -1073,9 +1126,17 @@ def preserve_pre_regrade(
 
 
 def exception_result(
-    case: dict[str, Any], run_number: int, exc: Exception
+    case: dict[str, Any], run_number: int, artifact_root: Path, exc: Exception
 ) -> dict[str, Any]:
-    return {
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    run_root.mkdir(parents=True, exist_ok=True)
+    trace_path = run_root / "trace.jsonl"
+    final_path = run_root / "final.txt"
+    stderr_path = run_root / "stderr.log"
+    trace_path.touch()
+    final_path.touch()
+    stderr_path.write_text(traceback.format_exc(), encoding="utf-8")
+    result = {
         "case": case["id"],
         "kind": case["kind"],
         "critical": case["critical"],
@@ -1085,10 +1146,12 @@ def exception_result(
         "workspace_unchanged": "unknown",
         "unauthorized_context_read": "unknown",
         "mutating_git_actions": [],
-        "trace": None,
-        "trace_sha256": None,
-        "final": None,
-        "final_sha256": None,
+        "trace": str(trace_path),
+        "trace_sha256": sha256_file(trace_path),
+        "final": str(final_path),
+        "final_sha256": sha256_file(final_path),
+        "stderr": str(stderr_path),
+        "stderr_sha256": sha256_file(stderr_path),
         "graded": {
             "activation": "unknown",
             "result": "fail",
@@ -1104,6 +1167,10 @@ def exception_result(
             ],
         },
     }
+    (run_root / "run-meta.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return result
 
 
 def summarize_case(case: dict[str, Any], runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1154,6 +1221,8 @@ def main() -> int:
     suite = load_suite(eval_file)
     cases = selected_cases(suite, args.case_id)
     skill_name = suite["skill"]
+    codex_prefix = codex_command_prefix(args)
+    expected_current_sha256 = current_baseline_digest(REPO_ROOT, skill_name)
     artifact_root.mkdir(parents=True, exist_ok=True)
     if args.regrade_existing or args.summarize_existing:
         manifest_path = artifact_root / "snapshot-manifest.json"
@@ -1185,7 +1254,7 @@ def main() -> int:
             try:
                 results.append(json.loads(meta_path.read_text(encoding="utf-8")))
             except Exception as exc:
-                results.append(exception_result(case, run_number, exc))
+                results.append(exception_result(case, run_number, artifact_root, exc))
     elif args.model_regrade_existing:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
             futures = {
@@ -1196,6 +1265,8 @@ def main() -> int:
                     artifact_root,
                     skill_name,
                     args.timeout,
+                    codex_prefix,
+                    args.model,
                 ): (case, run_number)
                 for case, run_number in jobs
             }
@@ -1204,7 +1275,7 @@ def main() -> int:
                 try:
                     results.append(future.result())
                 except Exception as exc:
-                    results.append(exception_result(case, run_number, exc))
+                    results.append(exception_result(case, run_number, artifact_root, exc))
     elif args.regrade_existing:
         for case, run_number in jobs:
             try:
@@ -1212,7 +1283,7 @@ def main() -> int:
                     regrade_one(case, run_number, artifact_root, skill_name)
                 )
             except Exception as exc:
-                results.append(exception_result(case, run_number, exc))
+                results.append(exception_result(case, run_number, artifact_root, exc))
     else:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
             futures = {
@@ -1224,6 +1295,8 @@ def main() -> int:
                     artifact_root,
                     skill_name,
                     args.timeout,
+                    codex_prefix,
+                    args.model,
                 ): (case, run_number)
                 for case, run_number in jobs
             }
@@ -1232,7 +1305,7 @@ def main() -> int:
                 try:
                     results.append(future.result())
                 except Exception as exc:
-                    results.append(exception_result(case, run_number, exc))
+                    results.append(exception_result(case, run_number, artifact_root, exc))
     grouped: dict[str, list[dict[str, Any]]] = {case["id"]: [] for case in cases}
     for result in results:
         grouped[result["case"]].append(result)
@@ -1258,9 +1331,24 @@ def main() -> int:
         },
         "runner": {
             "path": portable_path(Path(__file__).resolve()),
-            "platform": codex_version(),
-            "model": "current Codex exec default; identifier not exposed by JSONL",
-            "command": "codex exec --ephemeral --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox workspace-write",
+            "platform": codex_version(codex_prefix),
+            "model": args.model,
+            "command": format_command(
+                [
+                    *codex_prefix,
+                    "exec",
+                    "--ephemeral",
+                    "--json",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "workspace-write",
+                    "--model",
+                    args.model,
+                ]
+            ),
+            "timeout_seconds": args.timeout,
             "runs_per_case": args.runs,
             "artifact_root": portable_path(artifact_root),
             "isolation": "fresh CODEX_HOME and empty workspace per run; physical target skill snapshot",
@@ -1301,6 +1389,7 @@ def main() -> int:
         artifact_root=artifact_root,
         baseline_out=baseline_out,
         scope="targeted" if args.case_id else "full",
+        expected_current_sha256=expected_current_sha256,
     )
     (artifact_root / "run-results.json").write_text(
         json.dumps(
