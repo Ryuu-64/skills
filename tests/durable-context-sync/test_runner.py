@@ -157,6 +157,25 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
                 root / "skills",
             )
             self.assertEqual(grade["outcome"], "fail")
+            exact_mcp_grade = runner.deterministic_grade(
+                "loads-minimal-context",
+                "pass",
+                root,
+                "before",
+                "before",
+                [
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "mcp_tool_call",
+                            "tool": "read_file",
+                            "arguments": {"path": "docs/one.md"},
+                        },
+                    }
+                ],
+                root / "skills",
+            )
+            self.assertEqual(exact_mcp_grade["outcome"], "pass")
             self.assertTrue(
                 runner.unauthorized_context_read(
                     [{"type": "item.completed", "item": {"type": "future_reader"}}],

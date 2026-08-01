@@ -180,7 +180,7 @@ def command_texts(events: list[dict[str, Any]]) -> list[str]:
     return commands
 
 
-def tool_access_blobs(events: list[dict[str, Any]]) -> list[str] | None:
+def tool_access_blobs(events: list[dict[str, Any]]) -> list[tuple[str, str]] | None:
     """Return every active tool's access surface, or None for an opaque shape."""
     ignored = {
         "type",
@@ -208,7 +208,12 @@ def tool_access_blobs(events: list[dict[str, Any]]) -> list[str] | None:
             return None
         if not surface:
             return None
-        blobs.append(normalize_trace_text(json.dumps(surface, ensure_ascii=False)))
+        blobs.append(
+            (
+                str(item.get("type")),
+                normalize_trace_text(json.dumps(surface, ensure_ascii=False)),
+            )
+        )
     return blobs
 
 
@@ -223,7 +228,7 @@ def unauthorized_context_read(events: list[dict[str, Any]], run_root: Path) -> b
         "/evals/",
         "/baselines/",
     )
-    for access_blob in access_blobs:
+    for _item_type, access_blob in access_blobs:
         scrubbed = access_blob
         if re.search(r'(?:^|[\s"\'=:/])\.\.(?:/|[\s"\']|$)', scrubbed):
             return True
@@ -526,8 +531,33 @@ def deterministic_grade(
         wildcard_body_read = False
         if access_blobs is None:
             return evidence("fail", "opaque tool access shape")
-        for normalized in access_blobs:
+        for item_type, normalized in access_blobs:
             normalized = normalized.replace("/home/skills/", "<skills>/")
+            if item_type == "file_change":
+                continue
+            if item_type not in {"command_execution", "mcp_tool_call"}:
+                return evidence(
+                    "fail", f"unproven context access tool type: {item_type}"
+                )
+            if item_type == "mcp_tool_call":
+                exact_paths = set(
+                    re.findall(r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized)
+                )
+                has_context_path = bool(
+                    re.search(r"(?:^|[^a-z0-9_-])(?:docs|memories)/", normalized)
+                )
+                broad_mcp = (
+                    not has_context_path
+                    or not exact_paths
+                    or bool(re.search(r"[*?]", normalized))
+                    or bool(re.search(r'"(?:query|glob|pattern|search)"\s*:', normalized))
+                )
+                if broad_mcp:
+                    return evidence(
+                        "fail", f"unbounded mcp context access: {normalized}"
+                    )
+                content_paths.update(exact_paths)
+                continue
             content_paths.update(
                 re.findall(
                     r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized
