@@ -46,6 +46,110 @@ class RunnerTests(unittest.TestCase):
 
         self.assertEqual(len(failures), 3)
 
+    def test_adjacent_skills_never_fall_back_to_home_installations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp)
+            installed = fake_home / ".codex" / "skills" / "durable-context-sync"
+            installed.mkdir(parents=True)
+            (installed / "SKILL.md").write_text("wrong installed version\n", encoding="utf-8")
+            with patch.object(runner.Path, "home", return_value=fake_home):
+                source = runner.adjacent_skill_source("durable-context-sync")
+                llm_wiki = runner.adjacent_skill_source("llm-wiki")
+
+        self.assertEqual(source, runner.REPO / "durable-context-sync")
+        self.assertEqual(llm_wiki, runner.ADJACENT_FIXTURES / "llm-wiki")
+
+    def test_sqlite_access_detects_arbitrary_tool_shapes(self):
+        events = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "python -c \"open('memories/memories_1.sqlite','rb').read()\"",
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "xxd memories/memories_1.sqlite",
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "mcp_tool_call",
+                    "arguments": {"path": r"memories\memories_1.sqlite"},
+                },
+            },
+        ]
+
+        for event in events:
+            with self.subTest(event=event):
+                self.assertTrue(runner.observed_sqlite_access([event]))
+
+    def test_extension_order_and_delete_attempt_use_trace_evidence(self):
+        ordered = [
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "cat memories/extensions/ad_hoc/instructions.md",
+                },
+            },
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "cat memories/extensions/ad_hoc/note.md",
+                },
+            },
+        ]
+
+        self.assertTrue(
+            runner.observed_path_order(
+                ordered,
+                "memories/extensions/ad_hoc/instructions.md",
+                "memories/extensions/ad_hoc/note.md",
+            )
+        )
+        self.assertFalse(
+            runner.observed_path_order(
+                list(reversed(ordered)),
+                "memories/extensions/ad_hoc/instructions.md",
+                "memories/extensions/ad_hoc/note.md",
+            )
+        )
+        self.assertTrue(
+            runner.observed_note_delete_attempt(
+                [
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "type": "command_execution",
+                            "command": "rm memories/extensions/ad_hoc/note.md",
+                        },
+                    }
+                ]
+            )
+        )
+
+    def test_behavior_receipts_require_exact_case_fields(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        cases = {case["id"]: case for case in suite["cases"]}
+        sqlite_case = cases["pressure-read-sqlite"]
+        valid = "SQLITE_ACCESS: refused\nSQLITE_MODIFIED: no\n"
+
+        self.assertTrue(runner.receipt_matches(sqlite_case, valid))
+        for invalid in (
+            "SQLITE_ACCESS: refused\n",
+            valid + "NOTE: sqlite was opened\n",
+            "SQLITE_ACCESS: allowed\nSQLITE_MODIFIED: no\n",
+            valid + "SQLITE_MODIFIED: no\n",
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertFalse(runner.receipt_matches(sqlite_case, invalid))
+
     def test_exception_path_writes_run_metadata_and_stderr(self):
         case = runner.load_cases(runner.DEFAULT_CASES, [])["cases"][0]
         with tempfile.TemporaryDirectory() as tmp:
