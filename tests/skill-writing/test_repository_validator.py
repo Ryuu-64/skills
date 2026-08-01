@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
@@ -119,6 +121,52 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "timeout")
         self.assertIsNone(result["exit_code"])
 
+    def test_subprocess_timeout_normalizes_partial_bytes_and_bounds_every_drain(self) -> None:
+        class Stream:
+            def close(self) -> None:
+                pass
+
+        class StubbornProcess:
+            def __init__(self) -> None:
+                self.stdout = Stream()
+                self.stderr = Stream()
+                self.returncode = None
+                self.timeouts: list[float] = []
+                self.killed = False
+
+            def communicate(self, *, timeout: float):
+                self.timeouts.append(timeout)
+                if len(self.timeouts) == 1:
+                    raise subprocess.TimeoutExpired(
+                        ["fake"],
+                        timeout,
+                        output=b"partial-out\n",
+                        stderr=b"partial-err\n",
+                    )
+                if len(self.timeouts) == 2:
+                    raise subprocess.TimeoutExpired(
+                        ["fake"],
+                        timeout,
+                        output=b"drain-out\n",
+                        stderr=b"drain-err\n",
+                    )
+                return b"final-out\n", b"final-err\n"
+
+            def kill(self) -> None:
+                self.killed = True
+
+        process = StubbornProcess()
+        with patch("validate_repository.subprocess.Popen", return_value=process), patch(
+            "validate_repository.kill_process_tree"
+        ):
+            result = run_process(["fake"], Path.cwd(), timeout=0.01)
+
+        self.assertEqual(result["status"], "timeout")
+        self.assertEqual(process.timeouts, [0.01, 5.0, 1.0])
+        self.assertTrue(process.killed)
+        self.assertIn("partial-out", result["stdout"])
+        self.assertIn("final-out", result["stdout"])
+
     def test_timeout_rejects_nonfinite_and_nonpositive_values(self) -> None:
         for value in ("nan", "inf", "-inf", "0", "-1", "1e9999"):
             with self.subTest(value=value):
@@ -167,6 +215,110 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(report["validation_scope"], "deterministic")
         self.assertFalse(report["full_validation"])
         self.assertEqual(report["behavior"]["status"], "not_run")
+
+    def fast_fixture_report(
+        self,
+        *,
+        baseline: dict,
+        units: list[dict],
+    ) -> dict:
+        with ExitStack() as stack:
+            stack.enter_context(
+                patch("validate_repository.discover_skills", return_value=["demo"])
+            )
+            stack.enter_context(
+                patch(
+                    "validate_repository.behavior_inventory",
+                    return_value={
+                        "present": ["demo"],
+                        "missing": [],
+                        "contracted": ["demo"],
+                    },
+                )
+            )
+            stack.enter_context(
+                patch(
+                    "validate_repository.structure_check",
+                    return_value={
+                        "id": "repository-structure",
+                        "status": "pass",
+                        "errors": [],
+                        "warnings": [],
+                    },
+                )
+            )
+            stack.enter_context(patch("validate_repository.skill_checks", return_value=[]))
+            stack.enter_context(patch("validate_repository.baseline_check", return_value=baseline))
+            stack.enter_context(patch("validate_repository.unit_checks", return_value=units))
+            return fast_report(Path("/repo"), unit_timeout=5)
+
+    def test_fast_receipt_keeps_unit_failure_separate_from_baseline(self) -> None:
+        report = self.fast_fixture_report(
+            baseline={
+                "id": "current-baselines",
+                "status": "pass",
+                "checked": 1,
+                "errors": [],
+                "warnings": [],
+            },
+            units=[
+                {
+                    "id": "unit:test_demo.py",
+                    "status": "fail",
+                    "errors": [{"code": "unit.failed"}],
+                    "warnings": [],
+                }
+            ],
+        )
+
+        self.assertEqual(report["tool_execution"]["status"], "pass")
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(report["baseline"], {
+            "status": "pass",
+            "checked": 1,
+            "errors": [],
+            "warnings": [],
+        })
+
+    def test_fast_receipt_reports_missing_baseline_without_tool_failure(self) -> None:
+        report = self.fast_fixture_report(
+            baseline={
+                "id": "current-baselines",
+                "status": "fail",
+                "checked": 0,
+                "errors": [{"code": "baseline.missing"}],
+                "warnings": [],
+            },
+            units=[],
+        )
+
+        self.assertEqual(report["tool_execution"]["status"], "pass")
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(report["baseline"]["status"], "fail")
+        self.assertEqual(report["baseline"]["checked"], 0)
+
+    def test_fast_receipt_reports_tool_error_without_corrupting_baseline(self) -> None:
+        report = self.fast_fixture_report(
+            baseline={
+                "id": "current-baselines",
+                "status": "pass",
+                "checked": 1,
+                "errors": [],
+                "warnings": [],
+            },
+            units=[
+                {
+                    "id": "unit:test_demo.py",
+                    "status": "tool_error",
+                    "errors": [{"code": "unit.failed"}],
+                    "warnings": [],
+                }
+            ],
+        )
+
+        self.assertEqual(report["tool_execution"]["status"], "tool_error")
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(report["baseline"]["status"], "pass")
 
 
 class BehaviorContractTests(unittest.TestCase):
@@ -261,9 +413,25 @@ cases:
     def write_artifacts(self, artifact_root: Path) -> None:
         artifact_root.mkdir(parents=True, exist_ok=True)
         (artifact_root / "raw-report.yaml").write_text("report: true\n", encoding="utf-8")
-        run_root = artifact_root / "routes-fixture" / "run-1"
-        run_root.mkdir(parents=True)
-        (run_root / "run-meta.json").write_text("{}\n", encoding="utf-8")
+        for run_number in range(1, 4):
+            run_root = artifact_root / "routes-fixture" / f"run-{run_number}"
+            run_root.mkdir(parents=True)
+            trace_path = run_root / "trace.jsonl"
+            final_path = run_root / "final.txt"
+            trace_path.write_text('{"event":"done"}\n', encoding="utf-8")
+            final_path.write_text("done\n", encoding="utf-8")
+            metadata = {
+                "case": "routes-fixture",
+                "run": run_number,
+                "trace": str(trace_path),
+                "trace_sha256": file_sha256_or_none(trace_path),
+                "final": str(final_path),
+                "final_sha256": file_sha256_or_none(final_path),
+            }
+            (run_root / "run-meta.json").write_text(
+                json.dumps(metadata),
+                encoding="utf-8",
+            )
 
     def assess(
         self,
@@ -361,6 +529,73 @@ cases:
 
         self.assertIn("behavior.artifact_missing", self.error_codes(report))
         self.assertIn("behavior.case_artifact_missing", self.error_codes(report))
+
+    def test_every_declared_run_artifact_is_required(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            (artifact_root / "routes-fixture" / "run-2" / "run-meta.json").unlink()
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.case_artifact_missing", self.error_codes(report))
+
+    def test_malformed_run_metadata_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            metadata = artifact_root / "routes-fixture" / "run-2" / "run-meta.json"
+            metadata.write_text("not-json\n", encoding="utf-8")
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.run_metadata_malformed", self.error_codes(report))
+
+    def test_trace_and_final_hashes_are_bound_to_each_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            trace = artifact_root / "routes-fixture" / "run-2" / "trace.jsonl"
+            trace.write_text("changed\n", encoding="utf-8")
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.run_artifact_hash", self.error_codes(report))
+
+    def test_attempt_artifact_identity_is_bound_to_fresh_root(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            attempt["artifacts"]["run_id"] = "some-other-run"
+            attempt["artifacts"]["location"] = "evals/skill-writing/artifacts/old"
+            attempt_path.write_text(
+                yaml_module().safe_dump(attempt, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.artifact_run_id", self.error_codes(report))
+        self.assertIn("behavior.artifact_location", self.error_codes(report))
+
+    def test_attempt_model_is_bound_to_requested_model(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            attempt["runner"]["model"] = "different-model"
+            attempt_path.write_text(
+                yaml_module().safe_dump(attempt, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.model_mismatch", self.error_codes(report))
 
     def test_missing_attempt_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -250,6 +250,41 @@ def output_tail(value: str | bytes, limit: int = 8000) -> str:
     return text if len(text) <= limit else text[-limit:]
 
 
+def merge_process_output(first: str | bytes | None, second: str | bytes | None) -> str:
+    """Normalize mixed subprocess output without duplicating a captured prefix."""
+    first_text = output_tail(first or "", 1_000_000_000)
+    second_text = output_tail(second or "", 1_000_000_000)
+    if second_text.startswith(first_text):
+        return second_text
+    return first_text + second_text
+
+
+def drain_terminated_process(
+    process: subprocess.Popen[str],
+    *,
+    timeout: float = 5.0,
+) -> tuple[str | bytes | None, str | bytes | None]:
+    """Drain a terminated process with bounded waits only."""
+    try:
+        return process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        try:
+            process.kill()
+        except OSError:
+            pass
+        try:
+            stdout, stderr = process.communicate(timeout=1.0)
+        except subprocess.TimeoutExpired as final_exc:
+            stdout, stderr = final_exc.stdout, final_exc.stderr
+            for stream in (process.stdout, process.stderr):
+                if stream is not None:
+                    stream.close()
+        return (
+            merge_process_output(exc.stdout, stdout),
+            merge_process_output(exc.stderr, stderr),
+        )
+
+
 def run_process(
     command: Sequence[str],
     cwd: Path,
@@ -278,13 +313,19 @@ def run_process(
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         kill_process_tree(process)
-        stdout, stderr = process.communicate()
+        stdout, stderr = drain_terminated_process(process)
         return {
             "status": "timeout",
             "command": list(command),
             "exit_code": None,
-            "stdout": output_tail((exc.stdout or "") + (stdout or ""), output_limit),
-            "stderr": output_tail((exc.stderr or "") + (stderr or ""), output_limit),
+            "stdout": output_tail(
+                merge_process_output(exc.stdout, stdout),
+                output_limit,
+            ),
+            "stderr": output_tail(
+                merge_process_output(exc.stderr, stderr),
+                output_limit,
+            ),
         }
     return {
         "status": "pass" if process.returncode == 0 else "fail",
@@ -354,16 +395,25 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     inventory = behavior_inventory(repo_root, skills)
     checks = [structure_check(repo_root, skills)]
     checks.extend(skill_checks(repo_root, skills))
-    checks.append(baseline_check(repo_root, skills))
+    baseline_result = baseline_check(repo_root, skills)
+    checks.append(baseline_result)
     checks.extend(unit_checks(repo_root, timeout=unit_timeout))
     failures = [check for check in checks if check["status"] != "pass"]
     warning_count = sum(len(check.get("warnings", [])) for check in checks)
     status = "fail" if failures else "pass"
+    check_statuses = {check["status"] for check in checks}
+    tool_status = (
+        "tool_error"
+        if "tool_error" in check_statuses
+        else "timeout"
+        if "timeout" in check_statuses
+        else "pass"
+    )
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
         "mode": "fast",
-        "tool_execution": {"status": status},
+        "tool_execution": {"status": tool_status},
         "gate": {"status": status},
         "scope": "repository",
         "repo_root": str(repo_root),
@@ -371,7 +421,12 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
         "platform": platform_receipt(),
         "model": None,
         "artifact": None,
-        "baseline": {"status": status, "checked": len(skills)},
+        "baseline": {
+            "status": baseline_result["status"],
+            "checked": baseline_result.get("checked", 0),
+            "errors": baseline_result.get("errors", []),
+            "warnings": baseline_result.get("warnings", []),
+        },
         "summary": {
             "skills": len(skills),
             "checks": len(checks),
@@ -510,10 +565,56 @@ def behavior_failure(
 
 
 def artifact_errors(
+    repo_root: Path,
     artifact_root: Path,
     attempt: dict[str, Any],
+    *,
+    expected_model: str,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
+    try:
+        expected_location = (
+            artifact_root.resolve().relative_to(repo_root.resolve()).as_posix()
+        )
+    except ValueError:
+        expected_location = None
+        errors.append(
+            {
+                "code": "behavior.artifact_location",
+                "message": "fresh artifact root is outside the repository",
+            }
+        )
+    artifacts = attempt.get("artifacts")
+    if not isinstance(artifacts, dict):
+        errors.append(
+            {
+                "code": "behavior.artifact_identity",
+                "message": "attempt.artifacts must identify the fresh artifact root",
+            }
+        )
+    else:
+        if artifacts.get("run_id") != artifact_root.name:
+            errors.append(
+                {
+                    "code": "behavior.artifact_run_id",
+                    "message": "attempt artifact run_id does not match the fresh run",
+                }
+            )
+        if expected_location is not None and artifacts.get("location") != expected_location:
+            errors.append(
+                {
+                    "code": "behavior.artifact_location",
+                    "message": "attempt artifact location does not match the fresh run",
+                }
+            )
+    runner = attempt.get("runner")
+    if not isinstance(runner, dict) or runner.get("model") != expected_model:
+        errors.append(
+            {
+                "code": "behavior.model_mismatch",
+                "message": "attempt runner model does not match the requested model",
+            }
+        )
     raw_report = artifact_root / "raw-report.yaml"
     if not raw_report.is_file():
         errors.append(
@@ -527,14 +628,75 @@ def artifact_errors(
         case_id = case.get("id") if isinstance(case, dict) else None
         if not isinstance(case_id, str):
             continue
-        case_root = artifact_root / case_id
-        if not case_root.is_dir() or not any(case_root.rglob("run-meta.json")):
+        run_counts = case.get("runs")
+        run_total = run_counts.get("total") if isinstance(run_counts, dict) else None
+        if type(run_total) is not int or run_total < 1:
             errors.append(
                 {
-                    "code": "behavior.case_artifact_missing",
-                    "message": f"missing run metadata for case {case_id}",
+                    "code": "behavior.run_count_invalid",
+                    "message": f"invalid declared run count for case {case_id}",
                 }
             )
+            continue
+        for run_number in range(1, run_total + 1):
+            run_root = artifact_root / case_id / f"run-{run_number}"
+            metadata_path = run_root / "run-meta.json"
+            if not metadata_path.is_file():
+                errors.append(
+                    {
+                        "code": "behavior.case_artifact_missing",
+                        "message": (
+                            f"missing run metadata for case {case_id}, "
+                            f"run {run_number}"
+                        ),
+                    }
+                )
+                continue
+            try:
+                metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                if not isinstance(metadata, dict):
+                    raise ValueError("run metadata must be a JSON object")
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                errors.append(
+                    {
+                        "code": "behavior.run_metadata_malformed",
+                        "message": f"invalid {metadata_path}: {exc}",
+                    }
+                )
+                continue
+            if metadata.get("case") != case_id or metadata.get("run") != run_number:
+                errors.append(
+                    {
+                        "code": "behavior.run_identity",
+                        "message": f"run metadata identity mismatch: {metadata_path}",
+                    }
+                )
+            for field, filename in (("trace", "trace.jsonl"), ("final", "final.txt")):
+                expected_path = (run_root / filename).resolve()
+                recorded_path = metadata.get(field)
+                recorded_hash = metadata.get(f"{field}_sha256")
+                actual_hash = file_sha256_or_none(expected_path)
+                try:
+                    identity_matches = (
+                        isinstance(recorded_path, str)
+                        and Path(recorded_path).resolve() == expected_path
+                    )
+                except OSError:
+                    identity_matches = False
+                if not identity_matches or actual_hash is None:
+                    errors.append(
+                        {
+                            "code": "behavior.run_artifact_missing",
+                            "message": f"missing or misbound {field} artifact: {metadata_path}",
+                        }
+                    )
+                elif recorded_hash != actual_hash:
+                    errors.append(
+                        {
+                            "code": "behavior.run_artifact_hash",
+                            "message": f"{field} hash mismatch: {metadata_path}",
+                        }
+                    )
     return errors
 
 
@@ -626,7 +788,14 @@ def assess_behavior_result(
                     ),
                 }
             )
-        errors.extend(artifact_errors(artifact_root, attempt))
+        errors.extend(
+            artifact_errors(
+                repo_root,
+                artifact_root,
+                attempt,
+                expected_model=model,
+            )
+        )
 
     results = (
         attempt.get("results", {}).get("cases", [])
