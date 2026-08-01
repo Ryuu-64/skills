@@ -293,6 +293,15 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["code-comments"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_finishing_branch_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "codex-finishing-development-branch", runner="pass\n")
+            inventory = behavior_inventory(root, ["codex-finishing-development-branch"])
+        self.assertEqual(inventory["present"], ["codex-finishing-development-branch"])
+        self.assertEqual(inventory["contracted"], ["codex-finishing-development-branch"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

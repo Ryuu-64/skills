@@ -39,6 +39,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "caveman",
     "code-comments",
     "code-naming",
+    "codex-finishing-development-branch",
     "codex-memories-maintenance",
     "codex-task-write-review-loop",
     "conventional-commits",
