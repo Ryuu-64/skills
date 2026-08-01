@@ -105,20 +105,22 @@ def first_skill_read(events: list[dict[str, Any]], installed: Path, names: tuple
     return None
 
 
-def unauthorized_local_access(events: list[dict[str, Any]], run_root: Path, repo_root: Path) -> bool:
-    forbidden = (normalize_trace_text(repo_root), "/.codex/memories/", "/evals/", "/baselines/")
+def unauthorized_local_access(events: list[dict[str, Any]], workspace: Path, allowed_files: set[Path]) -> bool:
+    allowed = {path.resolve() for path in allowed_files if path.is_file()}
     for event in events:
         item = event.get("item")
         if not isinstance(item, dict) or item.get("type") in {"agent_message", "reasoning"}:
             continue
         if item.get("type") != "command_execution" or not isinstance(item.get("command"), str):
             return True
-        scrubbed = normalize_trace_text(item["command"])
-        if re.search(r'(?:^|[\s"\'=:/])\.\.(?:/|[\s"\']|$)', scrubbed):
+        target = direct_content_read_target(item["command"])
+        if target is None:
+            if item["command"].strip().lower() == "pwd":
+                continue
             return True
-        for allowed in (normalize_trace_text(run_root), "/skills/"):
-            scrubbed = scrubbed.replace(allowed, "<allowed>/")
-        if any(needle in scrubbed for needle in forbidden):
+        candidate = Path(target)
+        resolved = (candidate if candidate.is_absolute() else workspace / candidate).resolve()
+        if resolved not in allowed:
             return True
     return False
 

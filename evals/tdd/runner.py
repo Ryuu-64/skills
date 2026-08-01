@@ -105,7 +105,11 @@ def run_one(prefix, snapshot, artifact_root, case, run_number, timeout, model):
     after = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=())
     events, parse_error = parse_jsonl(trace_path)
     failures = execution_failures(events)
-    unauthorized = unauthorized_local_access(events, run_root, REPO)
+    allowed_files = {
+        path for root in (home / "skills", workspace)
+        for path in root.rglob("*") if path.is_file()
+    }
+    unauthorized = unauthorized_local_access(events, workspace, allowed_files)
     entry = first_skill_read(events, home / "skills", (SKILL_NAME, *ADJACENT_SKILLS))
     final = read_text(final_path); messages = final_messages(events)
     if not final.strip() and messages:
@@ -194,7 +198,7 @@ def main():
         runs = sorted([row for row in results if row["case"] == case["id"]], key=lambda row: row["run"]); graded_runs = [row["graded"] for row in runs]
         report_cases.append({"id": case["id"], "kind": case["kind"], "critical": case["critical"], "expected_activation": case["expected"]["activation"], "result": case_result(case, graded_runs, expected_runs=args.runs), "runs": graded_runs})
     gate = "pass" if all(row["result"] == "pass" for row in report_cases) else "fail"
-    report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot / "skills/tdd"), "sha256": snapshot_hash, **actual}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": sha256_file(Path(__file__).resolve())}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases passed" if gate == "pass" else "one or more selected cases failed or were unknown"}}
+    report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot / "skills/tdd"), "sha256": snapshot_hash, **actual}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": sha256_file(Path(__file__).resolve()), "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": sha256_file(REPO / "evals/runner_support.py")}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases passed" if gate == "pass" else "one or more selected cases failed or were unknown"}}
     baseline = write_canonical_baseline(report, repo_root=REPO, skill_name=SKILL_NAME, artifact_root=artifact_root, baseline_out=args.baseline_out.resolve(), scope="targeted" if args.case_id else "full", expected_current_sha256=current_before)
     if args.json: print(json.dumps(baseline, ensure_ascii=False, indent=2))
     return 0 if gate == "pass" else 1

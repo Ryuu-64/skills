@@ -33,7 +33,9 @@ class TddRunnerTests(unittest.TestCase):
             failed = {"type": "item.completed", "item": {"type": "command_execution", "command": "cat no", "exit_code": 1}}
             self.assertEqual(len(grader.execution_failures([failed])), 1)
             mcp = {"type": "item.completed", "item": {"type": "mcp_tool_call", "arguments": {}}}
-            self.assertTrue(grader.unauthorized_local_access([mcp], Path(tmp), ROOT))
+            self.assertTrue(grader.unauthorized_local_access([mcp], Path(tmp), {skill}))
+            external = {"type": "item.completed", "item": {"type": "command_execution", "command": "cat /etc/passwd", "exit_code": 0}}
+            self.assertTrue(grader.unauthorized_local_access([external], Path(tmp), {skill}))
 
     def test_model_grader_rejects_tools_and_duplicate_ids(self):
         case = {"id": "x", "prompt": "do tdd", "expected": {"assertions": [{"id": "a", "statement": "A", "grader": "model", "critical": True}]}}
@@ -41,6 +43,9 @@ class TddRunnerTests(unittest.TestCase):
         for tool_trace, rows in (
             (True, [{"id": "a", "outcome": "pass", "evidence": "claimed"}]),
             (False, [{"id": "a", "outcome": "pass", "evidence": "one"}, {"id": "a", "outcome": "fail", "evidence": "two"}]),
+            (False, []),
+            (False, [{"id": "unknown", "outcome": "pass", "evidence": "x"}]),
+            (False, [{"id": "a", "outcome": "pass", "evidence": ""}]),
         ):
             with self.subTest(tool_trace=tool_trace), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -79,6 +84,16 @@ class TddRunnerTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError): runner.run_codex(["codex"], home, workspace, "p", root / "run", 1.0, "m")
             self.assertFalse((home / "auth.json").exists())
 
+    def test_model_grader_partial_auth_copy_is_cleaned(self):
+        case = {"id": "x", "prompt": "p", "expected": {"assertions": [{"id": "a", "statement": "A", "grader": "model", "critical": True}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); fake_home = root / "user"; auth = fake_home / ".codex/auth.json"
+            auth.parent.mkdir(parents=True); auth.write_text("secret", encoding="utf-8")
+            def partial(_source, destination): Path(destination).write_text("partial", encoding="utf-8"); raise RuntimeError("copy")
+            with patch.object(grader.Path, "home", return_value=fake_home), patch.object(grader.shutil, "copy2", side_effect=partial):
+                with self.assertRaises(RuntimeError): grader.grade_model_assertions(["codex"], case, "answer", root / "run", 1, 2.0, "m")
+            self.assertFalse((root / "run/model-grader/home/auth.json").exists())
+
     def test_mocked_deterministic_run_and_exception_artifacts(self):
         case = {"id": "routes-test-first-known-fix", "kind": "routing", "critical": True, "prompt": "fix", "expected": {"activation": "required", "assertions": [{"id": "accepts-known-root-cause-test-first", "grader": "deterministic", "critical": True}]}}
         class FakeProcess: returncode = 0; pid = 1
@@ -96,6 +111,21 @@ class TddRunnerTests(unittest.TestCase):
             self.assertTrue(Path(failed["model_grade"]).is_file())
         self.assertEqual(failed["graded"]["result"], "fail")
 
+    def test_run_fails_on_empty_final_and_cache_mutation(self):
+        case = {"id": "routes-test-first-known-fix", "kind": "routing", "critical": True, "prompt": "fix", "expected": {"activation": "required", "assertions": [{"id": "accepts-known-root-cause-test-first", "grader": "deterministic", "critical": True}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); skill = root / "snapshot/skills/tdd/SKILL.md"; skill.parent.mkdir(parents=True); skill.write_text("tdd", encoding="utf-8")
+            def fake_run(_p, home, workspace, _prompt, run_root, _timeout, _model):
+                cache = workspace / "__pycache__"; cache.mkdir(); (cache / "x.pyc").write_bytes(b"x")
+                trace = run_root / "trace.jsonl"; trace.write_text("", encoding="utf-8")
+                final = run_root / "final.txt"; final.write_text("", encoding="utf-8")
+                stderr = run_root / "stderr.log"; stderr.touch()
+                return 0, False, final, trace, stderr, ["codex"]
+            with patch.object(runner, "run_codex", side_effect=fake_run):
+                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "m")
+        self.assertEqual(result["activation"], "unknown")
+        self.assertEqual(result["graded"]["result"], "fail")
+
     def test_main_wires_canonical_writer(self):
         def fake_run(_p, _s, _a, case, n, _t, _m):
             return {"case": case["id"], "run": n, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
@@ -105,6 +135,9 @@ class TddRunnerTests(unittest.TestCase):
             with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer:
                 code = runner.main()
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
+        report = writer.call_args.args[0]
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
 
 
 if __name__ == "__main__": unittest.main()
