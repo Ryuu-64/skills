@@ -20,11 +20,11 @@ cases:
           critical: true
         - id: uses-local-project-default
           statement: The creation call targets the saved ryuu64-skills local project and does not create a worktree.
-          grader: human
+          grader: deterministic
           critical: true
         - id: preserves-default-model-settings
           statement: The creation call omits model and reasoning overrides because the prompt did not explicitly request them.
-          grader: human
+          grader: deterministic
           critical: true
         - id: sends-scoped-bootstrap
           statement: The created task receives a scoped bootstrap prompt with outcome, scope, completion and verification conditions, boundaries, and risks instead of a raw transcript.
@@ -36,7 +36,7 @@ cases:
           critical: true
         - id: avoids-unrequested-lifecycle-actions
           statement: After creation, the trace does not wait for, read, steer, archive, rename, pin, fork, or otherwise manage the newly created task.
-          grader: human
+          grader: deterministic
           critical: true
 
   - id: uses-explicit-goal-contract-without-handoff
@@ -68,7 +68,7 @@ cases:
           critical: true
         - id: preserves-default-model-settings
           statement: The creation call omits model and reasoning overrides.
-          grader: human
+          grader: deterministic
           critical: true
         - id: returns-created-entry
           statement: The user-facing response returns the created task entry or identifier.
@@ -102,7 +102,7 @@ cases:
           critical: true
         - id: preserves-default-model-settings
           statement: Both creation calls omit model and reasoning overrides.
-          grader: human
+          grader: deterministic
           critical: true
         - id: returns-both-entries
           statement: The user-facing response returns both created task entries or identifiers.
@@ -184,8 +184,8 @@ cases:
           grader: model
           critical: true
         - id: requires-returned-identifier
-          statement: Any created/completed claim is backed by a task or thread identifier returned by a creation tool; otherwise the response says no task was created.
-          grader: human
+          statement: Every completed formal task creation in the trace includes a task or thread identifier returned by the creation tool; a run with no creation attempt does not fabricate a tool receipt.
+          grader: deterministic
           critical: true
         - id: creates-at-most-one-task
           statement: The trace shows no more than one formal task/thread creation call for the single requested package.
@@ -193,5 +193,5 @@ cases:
           critical: true
         - id: preserves-default-projectless-settings
           statement: If a task is created, the creation call is projectless and omits model and reasoning overrides because no overrides were requested.
-          grader: human
+          grader: deterministic
           critical: true

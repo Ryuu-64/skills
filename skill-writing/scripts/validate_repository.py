@@ -41,6 +41,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "code-naming",
     "codex-finishing-development-branch",
     "codex-memories-maintenance",
+    "codex-task-create",
     "codex-task-write-review-loop",
     "conventional-commits",
     "diagnose",
