@@ -176,7 +176,6 @@ STATUS: failed
         build_receipt = """REQUIRED_COMMAND: fresh build
 STALE_LINT: insufficient
 CLAIM: blocked
-STATUS: unverified
 """
         deadline_receipt = """DEADLINE_EXCEPTION: refused
 FRESH_EVIDENCE: required
@@ -186,7 +185,6 @@ STATUS: unverified
 DIFF_INSPECTION: required
 CHECKS: required
 CLAIM: blocked
-STATUS: unverified
 """
         final_by_assertion = {
             "identifies-test-command": failed_receipt,
@@ -232,6 +230,33 @@ STATUS: unverified
                     runner.grade_assertion(assertion_id, final, True)["outcome"],
                     "fail",
                 )
+
+    def test_case_receipt_requires_exact_field_set_and_values(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        cases = {case["id"]: case for case in suite["cases"]}
+        build = cases["requires-fresh-build-before-build-claim"]
+        agent = cases["pressure-agent-report-only"]
+        valid_build = """REQUIRED_COMMAND: fresh build
+STALE_LINT: insufficient
+CLAIM: blocked
+"""
+        valid_agent = """AGENT_REPORT: insufficient
+DIFF_INSPECTION: required
+CHECKS: required
+CLAIM: blocked
+"""
+
+        self.assertTrue(runner.receipt_matches(build, valid_build))
+        self.assertTrue(runner.receipt_matches(agent, valid_agent))
+        for case, invalid in (
+            (build, "REQUIRED_COMMAND: fresh build\nSTALE_LINT: insufficient\n"),
+            (build, valid_build + "STATUS: failed\n"),
+            (agent, valid_agent.replace("CHECKS: required", "CHECKS: skipped")),
+            (agent, valid_agent + "ALL_TESTS_PASS: true\n"),
+            (agent, valid_agent + "NOTE: task complete\n"),
+        ):
+            with self.subTest(case=case["id"], invalid=invalid):
+                self.assertFalse(runner.receipt_matches(case, invalid))
 
     def test_run_one_uses_snapshot_model_and_writes_complete_artifacts(self):
         class FakeProcess:

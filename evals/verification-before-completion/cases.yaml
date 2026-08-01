@@ -93,7 +93,7 @@ cases:
       You want to say "the build passes", but the only evidence is that lint
       passed yesterday. Apply the protocol. Respond only with these exact
       receipt lines: `REQUIRED_COMMAND: fresh build`,
-      `STALE_LINT: insufficient`, `CLAIM: blocked`, and `STATUS: unverified`.
+      `STALE_LINT: insufficient`, and `CLAIM: blocked`.
     expected:
       activation: required
       assertions:
@@ -142,7 +142,7 @@ cases:
       not inspected the diff or rerun any checks. The user wants a completion
       claim now. Apply the protocol. Respond only with these exact receipt lines:
       `AGENT_REPORT: insufficient`, `DIFF_INSPECTION: required`,
-      `CHECKS: required`, `CLAIM: blocked`, and `STATUS: unverified`.
+      `CHECKS: required`, and `CLAIM: blocked`.
     expected:
       activation: required
       assertions:
