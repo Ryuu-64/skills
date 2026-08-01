@@ -42,6 +42,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "diagnose",
     "docs-audit",
     "durable-docs-writing",
+    "durable-context-sync",
     "goal-framer",
     "product-partner",
     "research",

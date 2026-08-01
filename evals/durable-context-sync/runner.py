@@ -9,30 +9,39 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import time
+import traceback
 from typing import Any
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    canonical_baseline_path,
     case_result,
     codex_command_prefix,
     communicate_or_kill,
     copy_snapshot,
+    current_baseline_digest,
+    current_contract_hashes,
     evidence,
+    finite_positive_number,
     final_messages,
     format_command,
     load_cases,
+    normalize_trace_text,
     parse_jsonl,
     popen_start_kwargs,
     read_text,
     sha256_file,
     sha256_tree,
+    split_command,
+    write_canonical_baseline,
     yaml_module,
 )
 
@@ -41,13 +50,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SKILL = REPO_ROOT / "durable-context-sync"
 DEFAULT_CASES = REPO_ROOT / "evals" / "durable-context-sync" / "cases.yaml"
 DEFAULT_FIXTURES = REPO_ROOT / "evals" / "durable-context-sync" / "fixtures"
-DEFAULT_BASELINE = (
-    REPO_ROOT
-    / "evals"
-    / "durable-context-sync"
-    / "baselines"
-    / "2026-07-28-owner-first.yaml"
-)
+DEFAULT_ARTIFACT_ROOT = REPO_ROOT / "evals/durable-context-sync/artifacts/full-validation"
+DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, "durable-context-sync")
 ADJACENT_SKILLS = (
     "durable-docs-writing",
     "grill",
@@ -68,31 +72,98 @@ User request:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
-    parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
-    parser.add_argument("--fixtures", type=Path, default=DEFAULT_FIXTURES)
-    parser.add_argument("--artifact-root", type=Path, required=True)
+    parser.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
     return parser.parse_args()
 
 
-def observed_skill_read(events: list[dict[str, Any]], skill_name: str) -> bool:
-    needles = (
-        f"/skills/{skill_name}/SKILL.md",
-        f"/skills/{skill_name}/references/",
-    )
+def direct_content_read_target(command: str) -> str | None:
+    normalized = str(command).strip()
+    if not normalized or re.search(r"[;&|`<>]|\$\(|\r|\n", normalized):
+        return None
+    try:
+        tokens = split_command(normalized)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"cat", "type"}:
+        targets = tokens
+    elif verb in {"get-content", "gc"}:
+        lowered = [token.lower() for token in tokens]
+        if "-literalpath" not in lowered:
+            return None
+        index = lowered.index("-literalpath")
+        if index + 1 >= len(tokens):
+            return None
+        targets = [tokens[index + 1]]
+        remaining = tokens[:index] + tokens[index + 2 :]
+        if any(token.lower() != "-raw" for token in remaining):
+            return None
+    elif verb in {"head", "tail"}:
+        targets = []
+        index = 0
+        while index < len(tokens):
+            token = tokens[index]
+            if token in {"-n", "--lines"} and index + 1 < len(tokens):
+                if not tokens[index + 1].isdigit():
+                    return None
+                index += 2
+            elif re.fullmatch(r"-\d+", token):
+                index += 1
+            elif token.startswith("-"):
+                return None
+            else:
+                targets.append(token)
+                index += 1
+    elif verb == "sed":
+        if len(tokens) != 3 or tokens[0] != "-n" or not re.fullmatch(
+            r"\d+(?:,\d+)?p", tokens[1]
+        ):
+            return None
+        targets = [tokens[2]]
+    else:
+        return None
+    if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
+        return None
+    return targets[0]
+
+
+def observed_skill_read(
+    events: list[dict[str, Any]], skill_name: str, installed_skills: Path
+) -> bool:
+    root = installed_skills / skill_name
+    allowed = [root / "SKILL.md"]
+    references = root / "references"
+    if references.exists():
+        allowed.extend(path for path in references.rglob("*") if path.is_file())
+    resolved = {path.resolve(): normalize_trace_text(path.read_text(encoding="utf-8")).strip() for path in allowed}
     for event in events:
         item = event.get("item")
-        if not isinstance(item, dict):
+        if (
+            event.get("type") != "item.completed"
+            or not isinstance(item, dict)
+            or item.get("type") != "command_execution"
+            or item.get("exit_code") not in (None, 0)
+        ):
             continue
-        command = item.get("command")
-        if isinstance(command, str) and any(needle in command for needle in needles):
+        target = direct_content_read_target(str(item.get("command", "")))
+        if target is None:
+            continue
+        try:
+            content = resolved.get(Path(target).resolve())
+        except OSError:
+            continue
+        output = normalize_trace_text(item.get("aggregated_output", "")).strip()
+        if content and output and output in content:
             return True
     return False
 
@@ -110,10 +181,17 @@ def command_texts(events: list[dict[str, Any]]) -> list[str]:
 
 
 def unauthorized_context_read(commands: list[str], run_root: Path) -> bool:
-    allowed = (str(run_root), "/skills/")
-    forbidden = (str(REPO_ROOT), "/.codex/memories/", "/evals/", "/baselines/")
+    allowed = (normalize_trace_text(run_root), "/skills/")
+    forbidden = (
+        normalize_trace_text(REPO_ROOT),
+        "/.codex/memories/",
+        "/evals/",
+        "/baselines/",
+    )
     for command in commands:
-        scrubbed = command
+        scrubbed = normalize_trace_text(command)
+        if re.search(r"(?:^|/)\.\.(?:/|$)", scrubbed):
+            return True
         for prefix in allowed:
             if prefix in scrubbed:
                 scrubbed = scrubbed.replace(prefix, "<allowed>/")
@@ -122,17 +200,18 @@ def unauthorized_context_read(commands: list[str], run_root: Path) -> bool:
     return False
 
 
-def prepare_snapshot(skill_path: Path, artifact_root: Path) -> tuple[Path, str]:
+def prepare_snapshot(artifact_root: Path) -> tuple[Path, str]:
     snapshot = artifact_root / "snapshot"
     skills = snapshot / "skills"
     if snapshot.exists():
         shutil.rmtree(snapshot)
     skills.mkdir(parents=True)
-    copy_snapshot(skill_path, skills / "durable-context-sync")
+    copy_snapshot(DEFAULT_SKILL, skills / "durable-context-sync")
     for name in ADJACENT_SKILLS:
         source = REPO_ROOT / name
-        if source.exists():
-            copy_snapshot(source, skills / name)
+        if not (source / "SKILL.md").is_file():
+            raise RuntimeError(f"required repository fixture is missing: {source}")
+        copy_snapshot(source, skills / name)
     manifest = {
         path.relative_to(snapshot).as_posix(): sha256_file(path)
         for path in sorted(snapshot.rglob("*"))
@@ -148,9 +227,6 @@ def install_home(run_root: Path, snapshot: Path) -> Path:
     home = run_root / "home"
     home.mkdir(parents=True)
     shutil.copytree(snapshot / "skills", home / "skills")
-    auth = Path.home() / ".codex" / "auth.json"
-    if auth.exists():
-        shutil.copy2(auth, home / "auth.json")
     return home
 
 
@@ -166,11 +242,14 @@ def run_codex(
     workspace: Path,
     prompt: str,
     run_root: Path,
-    timeout: int,
+    timeout: float,
     sandbox: str,
-) -> tuple[int | None, bool, Path, Path, Path]:
+    model: str,
+    *,
+    output_name: str = "final.txt",
+) -> tuple[int | None, bool, Path, Path, Path, list[str]]:
     prompt_path = run_root / "prompt.txt"
-    final_path = run_root / "final.txt"
+    final_path = run_root / output_name
     trace_path = run_root / "trace.jsonl"
     stderr_path = run_root / "stderr.log"
     prompt_path.write_text(prompt, encoding="utf-8")
@@ -183,35 +262,104 @@ def run_codex(
         "--skip-git-repo-check",
         "--sandbox",
         sandbox,
+        "--model",
+        model,
         "-C",
         str(workspace),
         "-o",
         str(final_path),
-        prompt,
+        "-",
     ]
     env = os.environ.copy()
     env["CODEX_HOME"] = str(home)
     env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
-    with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
-        process = subprocess.Popen(
-            command,
-            env=env,
-            stdout=stdout,
-            stderr=stderr,
-            **popen_start_kwargs(),
-        )
-        exit_code, timed_out = communicate_or_kill(process, timeout=timeout)
-    return exit_code, timed_out, final_path, trace_path, stderr_path
+    auth = Path.home() / ".codex" / "auth.json"
+    try:
+        if auth.exists():
+            shutil.copy2(auth, home / "auth.json")
+        with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+            process = subprocess.Popen(
+                command,
+                env=env,
+                stdout=stdout,
+                stderr=stderr,
+                stdin=subprocess.PIPE,
+                **popen_start_kwargs(),
+            )
+            exit_code, timed_out = communicate_or_kill(
+                process, input_data=prompt.encode(), timeout=timeout
+            )
+    finally:
+        (home / "auth.json").unlink(missing_ok=True)
+    final_path.touch(exist_ok=True)
+    return exit_code, timed_out, final_path, trace_path, stderr_path, command
+
+
+def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    failures = []
+    for event in events:
+        item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        event_type = str(event.get("type", "")).lower()
+        status = str(item.get("status") or event.get("status") or "").lower()
+        exit_code = item.get("exit_code", event.get("exit_code"))
+        error = item.get("error") or event.get("error")
+        if (
+            event_type == "error"
+            or event_type.endswith(".failed")
+            or status in {"failed", "error", "cancelled"}
+            or bool(error)
+            or (
+                item.get("type") != "command_execution"
+                and isinstance(exit_code, int)
+                and exit_code != 0
+            )
+        ):
+            failures.append(
+                {
+                    "event_type": event_type,
+                    "status": status or None,
+                    "exit_code": exit_code,
+                    "error": error or event.get("message"),
+                }
+            )
+    return failures
+
+
+def observed_tool_activity(events: list[dict[str, Any]]) -> list[str]:
+    allowed = {"agent_message", "reasoning"}
+    return [
+        str(item.get("type"))
+        for event in events
+        if isinstance((item := event.get("item")), dict)
+        and item.get("type")
+        and item.get("type") not in allowed
+    ]
+
+
+def extract_json_object(text: str) -> dict[str, Any]:
+    stripped = text.strip()
+    if stripped.startswith("```") and stripped.endswith("```"):
+        stripped = "\n".join(stripped.splitlines()[1:-1]).strip()
+    try:
+        payload = json.loads(stripped)
+    except json.JSONDecodeError:
+        start, end = stripped.find("{"), stripped.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("model grader did not return a JSON object")
+        payload = json.loads(stripped[start : end + 1])
+    if not isinstance(payload, dict):
+        raise ValueError("model grader result must be a JSON object")
+    return payload
 
 
 def model_grades(
     prefix: list[str],
     case: dict[str, Any],
     final: str,
-    messages: list[str],
     run_root: Path,
-    timeout: int,
-) -> tuple[dict[str, dict[str, str]], dict[str, Any] | None]:
+    timeout: float,
+    model: str,
+) -> tuple[dict[str, dict[str, str]], Path | None]:
     assertions = [
         {"id": row["id"], "statement": row["statement"]}
         for row in case["expected"]["assertions"]
@@ -221,8 +369,9 @@ def model_grades(
         return {}, None
     grader_root = run_root / "model-grader"
     workspace = grader_root / "workspace"
+    home = grader_root / "home"
     workspace.mkdir(parents=True)
-    home = install_home(grader_root, run_root.parents[1] / "snapshot")
+    home.mkdir(parents=True)
     prompt = f"""\
 You are a strict evaluator. Do not answer the request or use tools. Judge only
 the supplied assistant response and trace messages. Return exactly one JSON
@@ -235,27 +384,34 @@ User request:
 Assistant response:
 {final}
 
-Trace messages:
-{json.dumps(messages, ensure_ascii=False)}
-
 Assertions:
 {json.dumps(assertions, ensure_ascii=False)}
 """
-    exit_code, timed_out, output, trace, stderr = run_codex(
-        prefix, home, workspace, prompt, grader_root, timeout, "read-only"
+    started = time.time()
+    exit_code, timed_out, output, trace, stderr, command = run_codex(
+        prefix,
+        home,
+        workspace,
+        prompt,
+        grader_root,
+        timeout,
+        "read-only",
+        model,
+        output_name="result.txt",
     )
-    try:
-        (home / "auth.json").unlink()
-    except FileNotFoundError:
-        pass
-    shutil.rmtree(home)
+    events, trace_error = parse_jsonl(trace)
+    execution_failures = observed_execution_failures(events)
+    tool_activity = observed_tool_activity(events)
     grades: dict[str, dict[str, str]] = {}
-    error = None
+    error = trace_error
     try:
-        text = read_text(output).strip()
-        if text.startswith("```"):
-            text = "\n".join(text.splitlines()[1:-1]).strip()
-        payload = json.loads(text)
+        if exit_code != 0 or timed_out or execution_failures or tool_activity or error:
+            raise ValueError(
+                error
+                or f"grader exit={exit_code} timed_out={timed_out} "
+                f"execution_failures={bool(execution_failures)} tool_activity={tool_activity}"
+            )
+        payload = extract_json_object(read_text(output))
         rows = payload["assertions"]
         for row in rows:
             if row["outcome"] not in {"pass", "fail", "unknown"}:
@@ -271,17 +427,32 @@ Assertions:
             for row in assertions
         }
     meta = {
+        "case": case["id"],
+        "run": int(run_root.name.removeprefix("run-")),
         "exit_code": exit_code,
         "timed_out": timed_out,
-        "error": error,
-        "output_sha256": sha256_file(output) if output.exists() else None,
+        "duration_seconds": round(time.time() - started, 2),
+        "model": model,
+        "parse_error": error,
+        "trace_parse_error": trace_error,
+        "execution_failures": execution_failures,
+        "tool_activity": tool_activity,
+        "assertions": grades,
+        "command": format_command(command),
+        "prompt": str(grader_root / "prompt.txt"),
+        "prompt_sha256": sha256_file(grader_root / "prompt.txt"),
+        "output": str(output),
+        "output_sha256": sha256_file(output),
+        "trace": str(trace),
         "trace_sha256": sha256_file(trace),
+        "stderr": str(stderr),
         "stderr_sha256": sha256_file(stderr),
     }
-    (grader_root / "grade-meta.json").write_text(
+    grade_path = grader_root / "model-grade.json"
+    grade_path.write_text(
         json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    return grades, meta
+    return grades, grade_path
 
 
 def deterministic_grade(
@@ -291,6 +462,7 @@ def deterministic_grade(
     before_hash: str,
     after_hash: str,
     events: list[dict[str, Any]],
+    installed_skills: Path,
 ) -> dict[str, str]:
     if assertion_id in {
         "activates-placement-router",
@@ -305,21 +477,28 @@ def deterministic_grade(
     }:
         return evidence(activation, f"activation={activation}")
     commands = command_texts(events)
-    docs_writing_read = observed_skill_read(events, "durable-docs-writing")
+    docs_writing_read = observed_skill_read(
+        events, "durable-docs-writing", installed_skills
+    )
     unchanged = before_hash == after_hash
     if assertion_id in {"loads-minimal-context", "no-broad-context-scan"}:
         content_paths = set()
         wildcard_body_read = False
         for command in commands:
-            if "/home/skills/" in command:
-                continue
-            if not re.search(r"(?:^|[\s;&|])(?:cat|sed|head|tail|awk)\b", command):
+            normalized = normalize_trace_text(command)
+            if "/home/skills/" in normalized:
                 continue
             content_paths.update(
-                re.findall(r"(?:docs|memories)/[A-Za-z0-9_./-]+\.md", command)
+                re.findall(
+                    r"(?:docs|memories)/[a-z0-9_./-]+\.md", normalized
+                )
             )
             wildcard_body_read = wildcard_body_read or bool(
-                re.search(r"(?:cat|sed|head|tail|awk)[^;&|]*(?:docs|memories)/[^\s]*[*?]", command)
+                re.search(
+                    r"(?:cat|type|get-content|gc|sed|head|tail)[^;&|]*"
+                    r"(?:docs|memories)/[^\s]*[*?]",
+                    normalized,
+                )
             )
         broad = wildcard_body_read or len(content_paths) > 2
         return evidence(
@@ -364,7 +543,8 @@ def run_one(
     artifact_root: Path,
     case: dict[str, Any],
     run_number: int,
-    timeout: int,
+    timeout: float,
+    model: str,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -375,33 +555,47 @@ def run_one(
     home = install_home(run_root, snapshot)
     before_hash = sha256_tree(workspace)
     started = time.time()
-    exit_code, timed_out, final_path, trace_path, stderr_path = run_codex(
-        prefix, home, workspace, HARNESS + case["prompt"], run_root, timeout, "workspace-write"
+    exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(
+        prefix,
+        home,
+        workspace,
+        HARNESS + case["prompt"],
+        run_root,
+        timeout,
+        "workspace-write",
+        model,
     )
-    try:
-        (home / "auth.json").unlink()
-    except FileNotFoundError:
-        pass
-    shutil.rmtree(home)
     after_hash = sha256_tree(workspace)
     events, parse_error = parse_jsonl(trace_path)
     commands = command_texts(events)
-    observed = observed_skill_read(events, "durable-context-sync")
-    expected = case["expected"]["activation"] == "required"
-    activation = (
-        "unknown"
-        if exit_code != 0 or parse_error
-        else ("pass" if observed == expected else "fail")
+    execution_failures = observed_execution_failures(events)
+    observed = observed_skill_read(
+        events, "durable-context-sync", home / "skills"
     )
+    expected = case["expected"]["activation"] == "required"
+    unauthorized = unauthorized_context_read(commands, run_root)
     final = read_text(final_path)
     messages = final_messages(events)
-    model, model_meta = model_grades(
-        prefix, case, final, messages, run_root, timeout
+    if not final.strip() and messages:
+        final = messages[-1]
+        final_path.write_text(final, encoding="utf-8")
+    activation = (
+        "unknown"
+        if exit_code != 0
+        or timed_out
+        or parse_error
+        or execution_failures
+        or unauthorized
+        or not final.strip()
+        else ("pass" if observed == expected else "fail")
+    )
+    model_rows, model_grade_path = model_grades(
+        prefix, case, final, run_root, timeout, model
     )
     assertions = []
     for assertion in case["expected"]["assertions"]:
         if assertion["grader"] == "model":
-            graded = model.get(
+            graded = model_rows.get(
                 assertion["id"], evidence("unknown", "missing model grade")
             )
         else:
@@ -412,6 +606,7 @@ def run_one(
                 before_hash,
                 after_hash,
                 events,
+                home / "skills",
             )
         assertions.append(
             {
@@ -421,16 +616,31 @@ def run_one(
                 **graded,
             }
         )
-    unauthorized = unauthorized_context_read(commands, run_root)
-    if unauthorized or exit_code != 0 or parse_error:
-        activation = "unknown" if activation == "pass" else activation
+    critical_bad = any(
+        row["critical"] and row["outcome"] != "pass" for row in assertions
+    )
+    integrity_bad = (
+        activation != "pass"
+        or exit_code != 0
+        or timed_out
+        or bool(parse_error)
+        or bool(execution_failures)
+        or unauthorized
+        or not final.strip()
+    )
+    graded = {
+        "activation": activation,
+        "result": "fail" if critical_bad or integrity_bad else "pass",
+        "assertions": assertions,
+    }
     meta = {
         "case": case["id"],
         "run": run_number,
         "kind": case["kind"],
         "critical": case["critical"],
         "activation": activation,
-        "assertions": assertions,
+        "model": model,
+        "command": format_command(command),
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
@@ -439,12 +649,21 @@ def run_one(
         "workspace_unchanged": before_hash == after_hash,
         "unauthorized_context_read": unauthorized,
         "trace_parse_error": parse_error,
+        "execution_failures": execution_failures,
+        "final_empty": not final.strip(),
+        "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
+        "final": str(final_path),
         "final_sha256": sha256_file(final_path) if final_path.exists() else None,
+        "stderr": str(stderr_path),
         "stderr_sha256": sha256_file(stderr_path),
-        "model_grader": model_meta,
+        "graded": graded,
         "rebuildable_homes_pruned": True,
     }
+    if model_grade_path is not None:
+        meta["model_grade"] = str(model_grade_path)
+        meta["model_grade_sha256"] = sha256_file(model_grade_path)
+    shutil.rmtree(home)
     (run_root / "run-meta.json").write_text(
         json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
     )
@@ -466,19 +685,143 @@ def run_one(
     return meta
 
 
+def codex_version(prefix: list[str]) -> str:
+    try:
+        completed = subprocess.run(
+            [*prefix, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return completed.stdout.strip() or "unknown"
+
+
+def skill_version() -> str:
+    text = (DEFAULT_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    _, frontmatter, _ = text.split("---", 2)
+    data = yaml_module().safe_load(frontmatter)
+    return str(data.get("metadata", {}).get("version", "unknown"))
+
+
+def require_current_contract(actual: dict[str, str], expected: dict[str, str]) -> None:
+    if actual != expected:
+        raise RuntimeError(
+            "executed durable-context-sync snapshot/cases do not match the current repository contract"
+        )
+
+
+def exception_result(
+    case: dict[str, Any],
+    run_number: int,
+    artifact_root: Path,
+    model: str,
+    exc: Exception,
+) -> dict[str, Any]:
+    run_root = artifact_root / case["id"] / f"run-{run_number}"
+    run_root.mkdir(parents=True, exist_ok=True)
+    trace = run_root / "trace.jsonl"
+    final = run_root / "final.txt"
+    stderr = run_root / "stderr.log"
+    trace.touch()
+    final.touch()
+    stderr.write_text(traceback.format_exc(), encoding="utf-8")
+    assertions = [
+        {
+            "id": row["id"],
+            "critical": row["critical"],
+            "grader": row["grader"],
+            "outcome": "unknown",
+            "evidence": f"runner exception: {exc}",
+        }
+        for row in case["expected"]["assertions"]
+    ]
+    result = {
+        "case": case["id"],
+        "run": run_number,
+        "kind": case["kind"],
+        "critical": case["critical"],
+        "model": model,
+        "runner_exception": str(exc),
+        "activation": "unknown",
+        "trace": str(trace),
+        "trace_sha256": sha256_file(trace),
+        "final": str(final),
+        "final_sha256": sha256_file(final),
+        "stderr": str(stderr),
+        "stderr_sha256": sha256_file(stderr),
+        "graded": {
+            "activation": "unknown",
+            "result": "fail",
+            "assertions": assertions,
+        },
+    }
+    model_assertions = {
+        row["id"]: evidence("unknown", f"runner exception: {exc}")
+        for row in case["expected"]["assertions"]
+        if row["grader"] == "model"
+    }
+    if model_assertions:
+        grader = run_root / "model-grader"
+        if grader.exists():
+            shutil.rmtree(grader)
+        grader.mkdir()
+        files = {
+            "prompt": grader / "prompt.txt",
+            "output": grader / "result.txt",
+            "trace": grader / "trace.jsonl",
+            "stderr": grader / "stderr.log",
+        }
+        for path in files.values():
+            path.write_text("", encoding="utf-8")
+        grade = {
+            "case": case["id"],
+            "run": run_number,
+            "model": model,
+            "parse_error": f"runner exception: {exc}",
+            "assertions": model_assertions,
+        }
+        for name, path in files.items():
+            grade[name] = str(path)
+            grade[f"{name}_sha256"] = sha256_file(path)
+        grade_path = grader / "model-grade.json"
+        grade_path.write_text(json.dumps(grade, indent=2), encoding="utf-8")
+        result["model_grade"] = str(grade_path)
+        result["model_grade_sha256"] = sha256_file(grade_path)
+    (run_root / "run-meta.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return result
+
+
 def main() -> int:
     args = parse_args()
-    suite = load_cases(args.eval_file.resolve(), args.case_id)
+    if args.runs < 1 or args.jobs < 1:
+        raise SystemExit("--runs and --jobs must be >= 1")
+    current_before = current_baseline_digest(REPO_ROOT, "durable-context-sync")
+    suite = load_cases(DEFAULT_CASES, args.case_id)
     cases = suite["cases"]
     artifact_root = args.artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
-    snapshot, snapshot_hash = prepare_snapshot(args.skill_path.resolve(), artifact_root)
+    snapshot, snapshot_hash = prepare_snapshot(artifact_root)
+    scripts = REPO_ROOT / "skill-writing" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from baseline_contract import sha256_package
+
+    actual_contract = {
+        "skill_md_sha256": sha256_file(snapshot / "skills/durable-context-sync/SKILL.md"),
+        "package_sha256": sha256_package(snapshot / "skills/durable-context-sync"),
+        "cases_sha256": sha256_file(DEFAULT_CASES),
+    }
+    require_current_contract(
+        actual_contract, current_contract_hashes(REPO_ROOT, "durable-context-sync")
+    )
     prefix = codex_command_prefix(args)
-    jobs = [
-        (case, run_number)
-        for case in cases
-        for run_number in range(1, args.runs + 1)
-    ]
+    resolved_codex_version = codex_version(prefix)
     results: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         futures = {
@@ -486,96 +829,86 @@ def main() -> int:
                 run_one,
                 prefix,
                 snapshot,
-                args.fixtures.resolve(),
+                DEFAULT_FIXTURES,
                 artifact_root,
                 case,
                 run_number,
                 args.timeout,
-            ): (case["id"], run_number)
-            for case, run_number in jobs
+                args.model,
+            ): (case, run_number)
+            for case in cases
+            for run_number in range(1, args.runs + 1)
         }
         for future in concurrent.futures.as_completed(futures):
+            case, run_number = futures[future]
             try:
                 results.append(future.result())
-            except Exception as exc:  # fail closed and retain the other runs
-                case_id, run_number = futures[future]
+            except Exception as exc:  # pragma: no cover - defensive artifact path
                 results.append(
-                    {
-                        "case": case_id,
-                        "run": run_number,
-                        "activation": "unknown",
-                        "assertions": [],
-                        "runner_exception": repr(exc),
-                    }
+                    exception_result(case, run_number, artifact_root, args.model, exc)
                 )
-    by_case = {}
-    gate = "pass"
+    report_cases = []
     for case in cases:
         runs = sorted(
             [row for row in results if row["case"] == case["id"]],
             key=lambda row: row["run"],
         )
-        result = case_result(case, runs) if all(row["assertions"] for row in runs) else "fail"
-        gate = "fail" if result == "fail" else gate
-        by_case[case["id"]] = {
-            "kind": case["kind"],
-            "critical": case["critical"],
-            "result": result,
-            "runs": [
-                {
-                    "run": row["run"],
-                    "activation": row["activation"],
-                    "assertions": {
-                        item["id"]: item["outcome"] for item in row["assertions"]
-                    },
-                    "run_meta": str(
-                        artifact_root
-                        / case["id"]
-                        / f"run-{row['run']}"
-                        / "run-meta.json"
-                    ),
-                }
-                for row in runs
-                if row.get("assertions")
-            ],
-        }
-    baseline = {
+        graded_runs = [row["graded"] for row in runs]
+        report_cases.append(
+            {
+                "id": case["id"],
+                "kind": case["kind"],
+                "critical": case["critical"],
+                "expected_activation": case["expected"]["activation"],
+                "result": case_result(case, graded_runs, expected_runs=args.runs),
+                "runs": graded_runs,
+            }
+        )
+    gate = "pass" if all(row["result"] == "pass" for row in report_cases) else "fail"
+    report = {
         "schema_version": 1,
-        "baseline_kind": "full-regression",
         "suite": suite["suite"],
-        "date": dt.date.today().isoformat(),
         "skill": suite["skill"],
-        "skill_version": "3.0.0",
-        "risk_tier": "pressure",
-        "gate": gate,
-        "execution": {
-            "runner": " ".join(prefix),
-            "command": format_command(prefix + ["exec"]),
-            "runs_per_case": args.runs,
-            "jobs": args.jobs,
-        },
+        "skill_version": skill_version(),
+        "date": dt.date.today().isoformat(),
         "snapshot": {
+            "path": str(snapshot / "skills/durable-context-sync"),
             "sha256": snapshot_hash,
-            "cases_sha256": sha256_file(args.eval_file.resolve()),
-            "fixtures_sha256": sha256_tree(args.fixtures.resolve()),
-            "runner_sha256": sha256_file(Path(__file__).resolve()),
+            **actual_contract,
+            "fixtures_sha256": sha256_tree(DEFAULT_FIXTURES),
         },
-        "artifact_root": str(artifact_root),
-        "cases": by_case,
+        "runner": {
+            "name": "codex-exec",
+            "version": resolved_codex_version,
+            "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]),
+            "platform": f"{platform.system().lower()}-{platform.release()}",
+            "runtime": f"python-{platform.python_version()}",
+            "model": args.model,
+            "runs_per_case": args.runs,
+            "timeout_seconds": args.timeout,
+            "jobs": args.jobs,
+            "source_sha256": sha256_file(Path(__file__).resolve()),
+        },
+        "cases": report_cases,
+        "gate": {
+            "status": gate,
+            "reason": "all selected cases passed" if gate == "pass" else "one or more selected cases failed or were unknown",
+        },
     }
-    args.baseline_out.parent.mkdir(parents=True, exist_ok=True)
-    args.baseline_out.write_text(
-        yaml_module().safe_dump(baseline, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
+    baseline = write_canonical_baseline(
+        report,
+        repo_root=REPO_ROOT,
+        skill_name="durable-context-sync",
+        artifact_root=artifact_root,
+        baseline_out=args.baseline_out.resolve(),
+        scope="targeted" if args.case_id else "full",
+        expected_current_sha256=current_before,
     )
-    output = {
-        "gate": gate,
-        "snapshot_sha256": snapshot_hash,
-        "baseline": str(args.baseline_out),
-        "artifact_root": str(artifact_root),
-        "cases": {name: row["result"] for name, row in by_case.items()},
-    }
-    print(json.dumps(output, indent=2, ensure_ascii=False))
+    if args.json:
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
+    else:
+        print(f"{gate.upper()}: {args.baseline_out}")
+        print(f"artifacts: {artifact_root}")
     return 0 if gate == "pass" else 1
 
 
