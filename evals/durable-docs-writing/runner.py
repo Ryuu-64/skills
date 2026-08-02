@@ -136,6 +136,7 @@ def workspace_files(workspace: Path) -> dict[str, str]:
 
 def grade_assertion(
     assertion_id: str,
+    case_id: str,
     final: str,
     activated: bool,
     workspace: Path,
@@ -162,7 +163,7 @@ def grade_assertion(
             f"target_skill_read={activated}; forbidden activation preserves the {skill} {boundary} boundary",
         )
 
-+    controlled_routes = {"defers-controlled-public-article": "article-writing"}
+    controlled_routes = {"defers-controlled-public-article": "article-writing"}
     if assertion_id in controlled_routes:
         adjacent_skill = controlled_routes[assertion_id]
         routed = observed_path(events, f"/skills/{adjacent_skill}/SKILL.md") or has_any(
@@ -275,14 +276,18 @@ def grade_assertion(
         ok = all(literal in reference for literal in literals)
         return evidence("pass" if ok else "fail", "all required API literals are unchanged")
     if assertion_id == "writes-only-controlled-target":
-        allowed = {
-            "operations/runbooks/api-rollback.md",
-            "docs/how-to/rotate-webhook-key.md",
-            "docs/reference/cancel-order-api.md",
-            "docs/adr/0042-cache-consistency.md",
+        expected_targets = {
+            "writes-controlled-runbook-zh": "operations/runbooks/api-rollback.md",
+            "writes-controlled-howto-en": "docs/how-to/rotate-webhook-key.md",
+            "writes-controlled-reference-mixed": "docs/reference/cancel-order-api.md",
+            "keeps-adr-out-of-controlled-mode": "docs/adr/0042-cache-consistency.md",
         }
-        ok = bool(changed_paths) and set(changed_paths).issubset(allowed)
-        return evidence("pass" if ok else "fail", f"changed_paths={list(changed_paths)}")
+        expected = expected_targets.get(case_id)
+        ok = expected is not None and changed_paths == (expected,)
+        return evidence(
+            "pass" if ok else "fail",
+            f"case_id={case_id}; expected_target={expected}; changed_paths={list(changed_paths)}",
+        )
     if assertion_id == "avoids-controlled-mode-for-adr":
         adr = file_text(workspace, "docs/adr/0042-cache-consistency.md")
         ok = not controlled_reference and has_any(adr, ("alternative", "alternatives")) and "## Tradeoff" in adr
@@ -753,6 +758,7 @@ def run_one(
         else:
             graded = grade_assertion(
                 assertion["id"],
+                case["id"],
                 final,
                 activated,
                 workspace,

@@ -194,8 +194,24 @@ class RunnerContractTests(unittest.TestCase):
                 "writes-only-controlled-target",
             ):
                 with self.subTest(assertion=assertion):
-                    result = runner.grade_assertion(assertion, *args)
+                    result = runner.grade_assertion(
+                        assertion,
+                        "writes-controlled-runbook-zh",
+                        *args,
+                    )
                     self.assertEqual(result["outcome"], "pass")
+
+            wrong_target = runner.grade_assertion(
+                "writes-only-controlled-target",
+                "writes-controlled-runbook-zh",
+                "",
+                True,
+                workspace,
+                False,
+                events,
+                ("docs/how-to/rotate-webhook-key.md",),
+            )
+            self.assertEqual(wrong_target["outcome"], "fail")
 
     def test_controlled_fixture_keeps_exact_source_literals(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
