@@ -1,9 +1,9 @@
 ---
 name: delivery-partner
-description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted goal carried through bounded research, implementation, review, verification, and completion. Own delivery execution inside the accepted scope; route product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受目标，协调研究、实现、审查、验证和交付。"
-compatibility: "Requires host file read/write tools and a SHA-256 capability for candidate or task-file identities. The protocol requires no Python, database, or shell. Filesystem behavior on each host must still be verified before claiming platform support."
+description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted goal carried through bounded research, implementation, review, verification, and completion. Own delivery execution inside the accepted scope, including choosing the smallest authorized direct, single-worker, or multi-worker topology and execution surface; route product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受目标，自主选择获授权的直接执行、单/多 worker 与执行面，协调研究、实现、审查、验证和交付。"
 metadata:
-  version: "2.0.0-dev"
+  version: "2.1.0-dev"
+  compatibility: "Requires host file read/write tools and a SHA-256 capability for candidate or task-file identities. The protocol requires no Python, database, or shell. Filesystem behavior on each host must still be verified before claiming platform support."
   source: "Original by Ryuu"
 ---
 
@@ -47,18 +47,28 @@ third user-facing skill.
 ## Run the Minimal Loop
 
 1. Bind the exact goal, accepted scope, coordinator, Writer policy, review
-   requirement, work root if any, and stop condition.
+   requirement, work root if any, stop condition, and delegation authority:
+   allowed execution surfaces, whether new user-visible tasks may be created,
+   worker budget, and model policy. If an execution decision depends on a
+   missing authority or host capability, stop before side effects.
 2. Load or initialize one local state-file root before any candidate-producing
    execution, including work by the current conversation.
 3. When evidence is needed to resolve a bounded unknown, assign one or more
    read-only Researchers and accept only source-backed findings.
-4. Derive explicit work items. Parallelize only items whose scopes or allowed
-   paths are demonstrably non-overlapping.
+4. Derive explicit work items and choose the smallest sufficient topology:
+   `direct`, `single-worker`, or `multi-worker`. Choose an execution surface
+   per item from the allowed current conversation, current-session subagents,
+   exact existing user-visible tasks, and explicitly authorized new
+   user-visible tasks. Keep small, tightly coupled work direct when the
+   Writer policy permits; use a subagent for bounded internal work; use a
+   user-visible task only when its visibility or resumability is needed.
+   Worker availability alone is never a reason to fan out. Parallelize only
+   items whose scopes or allowed paths are demonstrably non-overlapping.
 5. Choose a model profile per Researcher, Writer, and Reviewer from the user
    override, project/role defaults, task complexity, risk, and failure
    evidence.
-6. Assign each work item to one Writer. The current conversation may be a
-   Writer only when the stored Writer policy allows it.
+6. Assign each work item to one Writer on its chosen surface. The current
+   conversation may be a Writer only when the stored Writer policy allows it.
 7. Write the work record before contacting a worker; record the exact returned
    handle and effective model configuration afterward.
 8. Accept handback only from the recorded Writer and handle. Bind every review

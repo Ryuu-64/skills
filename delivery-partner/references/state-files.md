@@ -46,6 +46,10 @@ search for a state root or combine several goals in one root.
 - Accepted scope digest: sha256:<digest>
 - Coordinator: <identity>
 - Writer policy: forbidden | explicit-transfer-only | direct-eligible
+- Allowed execution surfaces: one or more of current | subagent | existing-task | new-task
+- New user-visible tasks: forbidden | explicitly-authorized
+- Worker budget: total <positive integer>; active <positive integer>
+- Model policy: <pinned/adaptive fields and fallback authority>
 - Required reviews: <positive integer>
 - Reintegration policy: rebuild-required | evidence-gated
 - Work root: <exact path or none>
@@ -110,6 +114,8 @@ Create `work/W-NNN.md` before contacting its Writer:
 - Source digest: sha256:<digest> | none
 - Writer: <identity>
 - Writer authorization: goal-policy | user-transfer:<evidence>
+- Execution surface: current | subagent | existing-task:<exact handle> |
+  new-task:pending|<exact handle>
 - Assignment: <stable identity>
 - Host handle: pending | unknown | <exact handle>
 - Requested model: <profile and optional host config>

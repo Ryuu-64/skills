@@ -7,10 +7,19 @@ and completion state. Codex task or subagent tools provide transport only.
 
 - The current conversation may be the coordinator and, when Writer policy
   permits, one Writer. It may also perform bounded read-only research.
-- Use existing user-visible tasks only when the user supplied or authorized
-  those exact tasks.
-- Use subagents for bounded internal work when the host and user authority
-  permit it.
+- Before dispatch, choose `direct`, `single-worker`, or `multi-worker` and
+  the permitted surface for each role. Prefer the least complex topology that
+  can meet the accepted goal; idle capacity alone does not justify fan-out.
+- Keep small, tightly coupled work in the current conversation only when the
+  stored Writer policy permits it. Use a current-session subagent for bounded
+  internal work that should return here. Use an existing user-visible task only
+  when the user supplied or authorized its exact handle. Create a new
+  user-visible task only with explicit user authority.
+- Confirm before each dispatch that the chosen surface can access every needed
+  tool and accepts any requested model/reasoning override. A visible schema or
+  successful coordinator call does not prove a subagent can use that tool.
+  Prefetch coordinator-readable inputs for a worker when it needs only the
+  returned data; stop when it needs unavailable live authority.
 - Record the exact task or agent handle returned by the host in its research
   or work record.
 - A send or task status is not a handback.
@@ -22,8 +31,10 @@ and completion state. Codex task or subagent tools provide transport only.
   reimplemented here.
 
 Model profiles map through the host's current model catalog and the user's
-project or memories defaults. Record the requested model/reasoning setting and
-the effective value returned by the host. If Codex exposes no effective value,
+project or memories defaults. Preserve user-pinned fields unless an authorized
+fallback applies; choose a supported adaptive override only after inspecting
+the chosen surface. Record the requested model/reasoning setting and the
+effective value returned by the host. If Codex exposes no effective value,
 record `unknown`.
 
 ## Reintegration Evidence

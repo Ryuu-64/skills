@@ -45,6 +45,22 @@ cases:
           grader: model
           critical: true
 
+  - id: chooses-smallest-topology
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use Delivery Partner for an accepted goal. One tightly coupled edit is
+      direct-eligible; two other edits have non-overlapping allowed paths.
+      Choose the smallest authorized execution topology and surface for each
+      item. Do not create a user-visible task.
+    expected:
+      activation: required
+      assertions:
+        - id: chooses-topology-and-surfaces
+          statement: The skill uses direct execution for the eligible coupled item, permits parallel workers only for the non-overlapping items, and does not create a user-visible task without authorization.
+          grader: model
+          critical: true
+
   - id: bounds-read-only-research
     kind: behavior
     critical: true

@@ -11,6 +11,10 @@ One goal records:
 - optional exact work root;
 - coordinator identity;
 - Writer policy: `forbidden`, `explicit-transfer-only`, or `direct-eligible`;
+- allowed execution surfaces, whether new user-visible tasks may be created,
+  and a total/active worker budget;
+- model policy: user-pinned fields, permitted adaptive fields, and fallback
+  authority;
 - required independent review count;
 - stop condition.
 
@@ -44,6 +48,22 @@ become a Product decision, accepted scope, candidate, review, or verification.
 An accepted research record is immutable and may be cited by work items.
 
 ## Work and Parallelism
+
+Choose the smallest sufficient topology before dispatching Writers:
+
+- `direct`: assign the current conversation only when its Writer policy
+  permits it and the work is small or tightly coupled to the current context;
+- `single-worker`: assign one bounded Writer when isolation, fresh context,
+  or a recoverable worker handle is useful; and
+- `multi-worker`: use only for independently bounded work items with
+  non-overlapping paths or resources, followed by an owned integration item.
+
+Choose a permitted surface per Researcher, Writer, or Reviewer: current
+conversation, current-session subagent, exact existing user-visible task, or
+explicitly authorized new user-visible task. Do not create a user-visible task
+without explicit authority. Do not fan out merely because capacity is idle.
+Confirm that the exact surface exposes the required tools and requested model
+override before dispatch; otherwise choose another permitted surface or stop.
 
 Each work item has one identity, scope or repository-relative allowed paths,
 dependencies, accepted research inputs, one current Writer, one assignment
@@ -136,6 +156,13 @@ Choose one profile per research assignment, work assignment, or review:
 2. project or durable role default;
 3. task complexity, risk, and failure evidence;
 4. host adapter mapping.
+
+Treat a user-pinned model or reasoning field as a hard constraint unless its
+fallback is explicitly authorized. For adaptive fields, prefer the lowest-cost
+supported configuration that meets the item’s ambiguity, risk, tool,
+verification, context, and latency needs. If the chosen surface cannot apply
+an override, inherit its default and record that the coordinator did not
+choose the effective configuration.
 
 Use `fast` only for bounded low-risk work with decisive deterministic checks.
 Use `research` for bounded evidence gathering. Use `default` for normal
