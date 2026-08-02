@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-import runner
+
+RUNNER_PATH = (
+    Path(__file__).resolve().parents[2] / "evals" / "docs-audit" / "runner.py"
+)
+SPEC = importlib.util.spec_from_file_location("docs_audit_runner", RUNNER_PATH)
+assert SPEC is not None and SPEC.loader is not None
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
 
 
 class GraderCoverageTests(unittest.TestCase):

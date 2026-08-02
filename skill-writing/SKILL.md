@@ -70,7 +70,7 @@ python3 -m pip install -r <skill-writing>/scripts/requirements.txt
   fast --repo-root <repository>
 ```
 
-[Repository validator](scripts/validate_repository.py) 是仓库统一入口；省略子命令时仍等同 `fast`。它的 `fast` 检查 coverage、逐 skill 静态契约、current baseline，并执行 `tests/` 与兼容期直接位于 `evals/<skill>/` 的 Python 单测；历史 artifacts 不进入发现范围。`status` 只读盘点，`behavior` 需要显式 skill、LLM 授权和模型，`promote` 只晋升合格 attempt。所有模式都分别报告 tool、gate、behavior、baseline 和 `full_validation=false`。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
+[Repository validator](scripts/validate_repository.py) 是仓库统一入口；省略子命令时仍等同 `fast`。它的 `fast` 检查 coverage、逐 skill 静态契约、current baseline，并只执行 `tests/**/test_*.py` 中的 Python 单测；`evals/` 只保存行为案例、runner 和 baseline。`status` 只读盘点，`behavior` 需要显式 skill、LLM 授权和模型，`promote` 只晋升合格 attempt。所有模式都分别报告 tool、gate、behavior、baseline 和 `full_validation=false`。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
 
 验证任意 skill：
 

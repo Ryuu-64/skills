@@ -12,7 +12,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-RUNNER_PATH = Path(__file__).with_name("runner.py")
+RUNNER_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "evals"
+    / "product-partner"
+    / "runner.py"
+)
 SPEC = importlib.util.spec_from_file_location("product_partner_runner", RUNNER_PATH)
 assert SPEC is not None and SPEC.loader is not None
 runner = importlib.util.module_from_spec(SPEC)

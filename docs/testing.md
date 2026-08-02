@@ -20,7 +20,7 @@
 1. 每个根 skill 都有 `evals/<skill>/cases.yaml` 和 `evals/<skill>/baselines/current.yaml`。
 2. 每个 skill 通过 frontmatter、policy、文件完整性和案例 schema 检查。
 3. 每个 current baseline 通过 schema、当前哈希和 gate 不变量检查。
-4. 独立执行 `tests/**/test_*.py` 和兼容期的 `evals/<skill>/test_*.py`；`evals/*/artifacts/` 永不参与发现。
+4. 独立执行 `tests/**/test_*.py`；`evals/` 只保存行为案例、runner 和 baseline，不参与单测发现。
 
 `fast: pass` 只证明确定性层通过。Receipt 固定为 `behavior.status: not_run`、`validation_scope: deterministic`、`full_validation: false`。
 
@@ -30,7 +30,7 @@
 
 ### `behavior`
 
-一次只运行一个明确 skill。统一契约当前覆盖全部 29 个 skill。必须同时提供：
+一次只运行一个明确 skill。统一契约当前覆盖全部 30 个 skill。必须同时提供：
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；

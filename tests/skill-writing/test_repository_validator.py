@@ -329,7 +329,7 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["delivery-partner"])
         self.assertEqual(inventory["missing"], [])
 
-    def test_discovers_unit_tests_in_tests_and_evals(self) -> None:
+    def test_discovers_unit_tests_only_under_tests(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for relative in ("tests/group/test_one.py", "evals/demo/test_two.py"):
@@ -345,7 +345,7 @@ class RepositoryValidatorTests(unittest.TestCase):
 
             found = [path.relative_to(root).as_posix() for path in discover_test_files(root)]
 
-        self.assertEqual(found, ["evals/demo/test_two.py", "tests/group/test_one.py"])
+        self.assertEqual(found, ["tests/group/test_one.py"])
 
     def test_subprocess_failure_is_preserved_in_receipt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
