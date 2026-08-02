@@ -6,9 +6,9 @@ metadata:
   source: "Original by Ryuu"
 ---
 
-# Codex Memories Maintenance
+# Codex Memories Adapter
 
-Maintain the local Codex memories folder as an auditable Markdown/Git memory repository. This skill manages the repository mechanism around memories; it does not decide every durable-information owner and does not edit platform memory databases.
+This is the Codex adapter for the generic `memory-maintenance` protocol. It maintains the local Codex memories folder as an auditable Markdown/Git memory repository. Use `memory-maintenance` for another platform or a user-described store; this adapter owns Codex paths, filenames, rollout/session inputs, extensions, and runtime-data exclusions.
 
 ## Boundary First
 

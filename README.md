@@ -49,7 +49,8 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [delivery-partner](./delivery-partner/SKILL.md) | 接收已确认需求、动态指定的工作目录或已接受目标；用一组 Markdown 状态文件按需协调一个或多个只读 Researcher、Writer 和 Reviewer，自适应选择模型档位，并以精确候选和验证证据完成交付 | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [codex-finishing-development-branch](./codex-finishing-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格门禁的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
-| [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | 维护 Codex 本地 memories 文件夹的合并、摘要、审计、extension 和空态规则 | Ryuu（原创） |
+| [memory-maintenance](./memory-maintenance/SKILL.md) | 审计、合并和安全维护已声明的记忆存储；不默认特定平台 | Ryuu（原创） |
+| [codex-memories-maintenance](./codex-memories-maintenance/SKILL.md) | `memory-maintenance` 的 Codex memories adapter | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu（原创） |
 | [durable-context-sync](./durable-context-sync/SKILL.md) | 在 repo docs 与 Codex memories 之间定位持久上下文、判断 owner 和落点，并编排授权写回 | Ryuu（原创） |

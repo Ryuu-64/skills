@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.127686Z'
+generated_at: '2026-08-02T04:51:11.079959Z'
 skill:
   name: codex-memories-maintenance
   version: 1.0.0
 current:
-  skill_sha256: 9d997665f5eb9c116bb839a3eb15ec1c1d2bf97d7eef8c01c382b2268e60dc5f
-  package_sha256: 72f748bdfe8580e5a4b9d4caaa1efcb2ca8a74979d1d78a5f8f20c246d9ee665
+  skill_sha256: 2d38c6ef95a224977ad56a638bbc829b62064d469fbcceb8ff3515a6af66a5a1
+  package_sha256: 192f57932e7f49453469d53558929d5f2e06b82f45fc65fe45c9c275d9648c49
   cases_sha256: f4957f092d5b8d218cb63e5bf2879c0b01c10b858e30d50d7a4d58898cebc3c6
   case_count: 10
 evidence:
