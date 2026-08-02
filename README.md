@@ -13,7 +13,6 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 ## 分析与设计输入
 
 - [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录 Product/Delivery、Researcher/Writer/Reviewer、模型档位和本机状态的最小闭环。
-- [obra/superpowers Skill 体系对本仓库的启发](./docs/analysis/obra-superpowers-skill-system-lessons.md)：记录默认交付路线、渐进式披露、不可变审查包、循环断路器和跨 skill 验证方面的研究输入。
 
 ## 测试
 
