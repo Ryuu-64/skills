@@ -11,6 +11,14 @@ allowed_root_entries:
   - agents
   - evals
 skill_rules:
+  browser-qa:
+    required_files:
+      - references/session-security.md
+      - references/evidence-and-reporting.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/session-security.md
+      - references/evidence-and-reporting.md
   code-comments:
     required_files:
       - references/machine-semantic-comments.md

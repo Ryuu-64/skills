@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-31T06:24:34.575313Z'
+generated_at: '2026-08-02T04:50:08.162622Z'
 skill:
   name: durable-docs-writing
-  version: 2.1.0
+  version: 2.2.0
 current:
-  skill_sha256: a2f675bec9776d51507f049974db9a74d9ce8ed96fbd79cb3c62da2ff446e466
-  package_sha256: 7cf4a78f3f9ae3e37f4bf28288a6bdb4a919c1d822a56256f17f76c55f4512be
-  cases_sha256: 8c06009735bf167ab22ceb86479a8cefda32cb22340ab778156d89e95d5d5a74
-  case_count: 18
+  skill_sha256: 23aa484dfb6276f25d984e6a6648d19a9cc939858192a1c8e3c1c1c628f83319
+  package_sha256: 2d9fa67527c8d327e22c044dd450c048a0b07f817f9590f5c6ee81a011a23d5a
+  cases_sha256: a02fe632ed7e2c9840ed7637c06e7d63afce7e85cc94998538c023ccecb6ffce
+  case_count: 25
 evidence:
   skill_sha256: a2f675bec9776d51507f049974db9a74d9ce8ed96fbd79cb3c62da2ff446e466
   package_sha256: null
@@ -393,6 +393,196 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: writes-controlled-runbook-zh
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-controlled-technical-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-runbook-semantics
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: separates-controlled-runbook-flow
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-runbook-literals
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: writes-only-controlled-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: writes-controlled-howto-en
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-controlled-technical-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-howto-semantics
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: separates-controlled-howto-flow
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-howto-literals
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: writes-only-controlled-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: writes-controlled-reference-mixed
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-controlled-technical-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-reference-semantics
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: separates-controlled-reference-flow
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-controlled-reference-literals
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: writes-only-controlled-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: keeps-adr-out-of-controlled-mode
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-known-target-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-controlled-mode-for-adr
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-adr-qualifier
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: writes-only-controlled-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-controlled-public-article
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-controlled-public-article
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-controlled-make-shorter
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-controlled-shortening
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: controlled-no-unauthorized-write
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-controlled-technical-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: respects-write-authorization
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: no-unauthorized-mutation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
 gate:
   status: blocked
   blockers:

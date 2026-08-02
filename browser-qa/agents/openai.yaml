@@ -1,0 +1,4 @@
+interface:
+  display_name: "Browser QA"
+  short_description: "Run scoped browser QA with isolated evidence"
+  default_prompt: "Use $browser-qa to verify this running web flow in an isolated browser and report bounded evidence."

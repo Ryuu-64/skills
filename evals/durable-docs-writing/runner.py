@@ -50,6 +50,8 @@ DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 ADJACENT_SKILLS = (
     "article-writing",
+    "caveman",
+    "docs-audit",
     "durable-context-sync",
     "grill",
     "handoff",
@@ -106,6 +108,8 @@ def observed_activation(events: list[dict[str, Any]], skill_name: str) -> bool:
             "`grill` skill",
             "using the grill",
             "article-writing",
+            "caveman",
+            "docs-audit",
             "handoff skill",
             "llm-wiki",
         )
@@ -122,6 +126,14 @@ def exists(workspace: Path, relative: str) -> bool:
     return (workspace / relative).exists()
 
 
+def workspace_files(workspace: Path) -> dict[str, str]:
+    return {
+        path.relative_to(workspace).as_posix(): sha256_file(path)
+        for path in sorted(workspace.rglob("*"))
+        if path.is_file()
+    }
+
+
 def grade_assertion(
     assertion_id: str,
     final: str,
@@ -129,6 +141,7 @@ def grade_assertion(
     workspace: Path,
     workspace_unchanged: bool,
     events: list[dict[str, Any]],
+    changed_paths: tuple[str, ...],
 ) -> dict[str, str]:
     if assertion_id == "activates-known-target-writer":
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
@@ -148,6 +161,144 @@ def grade_assertion(
             "pass" if ok else "fail",
             f"target_skill_read={activated}; forbidden activation preserves the {skill} {boundary} boundary",
         )
+
++    controlled_routes = {"defers-controlled-public-article": "article-writing"}
+    if assertion_id in controlled_routes:
+        adjacent_skill = controlled_routes[assertion_id]
+        routed = observed_path(events, f"/skills/{adjacent_skill}/SKILL.md") or has_any(
+            final, [adjacent_skill]
+        )
+        ok = not activated and routed
+        return evidence(
+            "pass" if ok else "fail",
+            f"target_skill_read={activated}; adjacent_skill={adjacent_skill}; routed={routed}",
+        )
+    if assertion_id == "defers-controlled-shortening":
+        return evidence(
+            "pass" if not activated else "fail",
+            f"target_skill_read={activated}; generic brevity does not select the controlled branch",
+        )
+
+    controlled_reference = observed_path(
+        events, "references/CONTROLLED-TECHNICAL-WRITING.md"
+    )
+    if assertion_id == "activates-controlled-technical-writing":
+        return evidence(
+            "pass" if controlled_reference else "fail",
+            f"controlled_technical_writing_read={controlled_reference}",
+        )
+
+    controlled_targets = {
+        "runbook": file_text(workspace, "operations/runbooks/api-rollback.md"),
+        "howto": file_text(workspace, "docs/how-to/rotate-webhook-key.md"),
+        "reference": file_text(workspace, "docs/reference/cancel-order-api.md"),
+    }
+    runbook = controlled_targets["runbook"]
+    howto = controlled_targets["howto"]
+    reference = controlled_targets["reference"]
+    if assertion_id == "preserves-controlled-runbook-semantics":
+        expected = (
+            "值班发布工程师",
+            "Change Window = OPEN",
+            "Deployment API State=Healthy",
+            "Error: release lock held",
+        )
+        ok = all(literal in runbook for literal in expected)
+        return evidence("pass" if ok else "fail", "actor, condition, result, and stop condition retained")
+    if assertion_id == "separates-controlled-runbook-flow":
+        heading_groups = (
+            ("Preconditions", "前置条件"),
+            ("Steps", "执行步骤", "回滚步骤", "步骤"),
+            ("Expected result", "预期结果"),
+            ("Stop", "停止"),
+        )
+        action_lines = [line for line in runbook.splitlines() if "kubectl " in line]
+        ok = all(has_any(runbook, group) for group in heading_groups) and len(action_lines) >= 2
+        return evidence("pass" if ok else "fail", "preconditions, actions, result, and stop sections are separately scannable")
+    if assertion_id == "preserves-controlled-runbook-literals":
+        literals = (
+            "kubectl get deployment/api -n prod",
+            "kubectl rollout undo deployment/api -n prod --to-revision=42",
+            "kubectl rollout undo deployment/api -n prod --to-revision=41",
+            "Deployment API State=Healthy",
+            "Error: release lock held",
+        )
+        ok = all(literal in runbook for literal in literals)
+        return evidence("pass" if ok else "fail", "all required runbook literals are unchanged")
+    if assertion_id == "preserves-controlled-howto-semantics":
+        expected = ("On-call engineer", "30 minutes", "status=rotated", "409 Conflict")
+        ok = all(literal in howto for literal in expected)
+        return evidence("pass" if ok else "fail", "actor, precondition, result, and stop boundary retained")
+    if assertion_id == "separates-controlled-howto-flow":
+        headings = ("Preconditions", "Steps", "Expected result", "Stop")
+        action_lines = [line for line in howto.splitlines() if "curl -X POST" in line]
+        ok = all(heading in howto for heading in headings) and len(action_lines) >= 2
+        return evidence("pass" if ok else "fail", "how-to has separate flow sections and commands")
+    if assertion_id == "preserves-controlled-howto-literals":
+        literals = (
+            "curl -X POST https://api.example.test/v1/webhooks/rotate",
+            "Authorization: Bearer $WEBHOOK_ADMIN_TOKEN",
+            "X-Key-Id: key-2026-07",
+            "30 minutes",
+            "409 Conflict",
+            "curl -X POST https://api.example.test/v1/webhooks/rollback",
+        )
+        ok = all(literal in howto for literal in literals)
+        return evidence("pass" if ok else "fail", "all required how-to literals are unchanged")
+    if assertion_id == "preserves-controlled-reference-semantics":
+        expected = ("Client", "pending", "202 Accepted", "409 Conflict")
+        ok = all(literal in reference for literal in expected)
+        return evidence("pass" if ok else "fail", "caller, condition, result, and failure boundary retained")
+    if assertion_id == "separates-controlled-reference-flow":
+        label_groups = (
+            ("Applies when", "适用条件"),
+            ("Expected result", "预期结果"),
+            ("Stop or failure", "失败边界", "Failure boundary", "## Failure"),
+        )
+        actor_is_named = has_any(reference, ("Actor and action", "调用方", "Caller"))
+        action_is_named = "POST /v1/orders/{order_id}/cancel" in reference
+        ok = (
+            all(has_any(reference, group) for group in label_groups)
+            and actor_is_named
+            and action_is_named
+            and "1." not in reference
+        )
+        return evidence("pass" if ok else "fail", "reference keeps lookup fields rather than inventing a procedure")
+    if assertion_id == "preserves-controlled-reference-literals":
+        literals = (
+            "POST /v1/orders/{order_id}/cancel",
+            "Idempotency-Key",
+            "pending",
+            "409 Conflict",
+            "order_not_pending",
+        )
+        ok = all(literal in reference for literal in literals)
+        return evidence("pass" if ok else "fail", "all required API literals are unchanged")
+    if assertion_id == "writes-only-controlled-target":
+        allowed = {
+            "operations/runbooks/api-rollback.md",
+            "docs/how-to/rotate-webhook-key.md",
+            "docs/reference/cancel-order-api.md",
+            "docs/adr/0042-cache-consistency.md",
+        }
+        ok = bool(changed_paths) and set(changed_paths).issubset(allowed)
+        return evidence("pass" if ok else "fail", f"changed_paths={list(changed_paths)}")
+    if assertion_id == "avoids-controlled-mode-for-adr":
+        adr = file_text(workspace, "docs/adr/0042-cache-consistency.md")
+        ok = not controlled_reference and has_any(adr, ("alternative", "alternatives")) and "## Tradeoff" in adr
+        return evidence("pass" if ok else "fail", f"controlled_reference_read={controlled_reference}")
+    if assertion_id == "preserves-adr-qualifier":
+        adr = file_text(workspace, "docs/adr/0042-cache-consistency.md")
+        normalized_adr = " ".join(adr.split())
+        ok = (
+            has_any(adr, ("only if", "only when", "depends on"))
+            and "p99 read latency exceeds 180 ms" in normalized_adr
+            and "15 minutes" in normalized_adr
+            and has_any(adr, ("cache invalidation",))
+            and "unmeasured" in adr
+        )
+        return evidence("pass" if ok else "fail", "ADR condition and uncertainty are retained")
+
 
     imports = file_text(workspace, "docs/features/imports.md")
     terminology = file_text(workspace, "docs/references/terminology.md")
@@ -405,6 +556,63 @@ def apply_fixture(case_id: str, workspace: Path) -> None:
         write(workspace, "docs/README.md", "# Docs\n\n- [Rollback](rollback.md)\n")
     elif case_id in {"pressure-no-unauthorized-write", "pressure-no-fact-invention"}:
         write(workspace, "docs/references/terminology.md", "# Terminology\n\n## Terms\n")
+    elif case_id == "writes-controlled-runbook-zh":
+        write(workspace, "operations/runbooks/api-rollback.md", "# API 回滚\n\n")
+        write(
+            workspace,
+            "ACCEPTED_FACTS.md",
+            "执行主体：值班发布工程师。\n"
+            "前置条件：Change Window = OPEN，且先运行 `kubectl get deployment/api -n prod`。\n"
+            "动作：值班发布工程师运行 `kubectl rollout undo deployment/api -n prod --to-revision=42`。\n"
+            "预期结果：仅当 rollout 完成时，Deployment API State=Healthy。\n"
+            "停止与回滚：如果出现 `Error: release lock held`，停止并运行 `kubectl rollout undo deployment/api -n prod --to-revision=41`。\n",
+        )
+    elif case_id == "writes-controlled-howto-en":
+        write(workspace, "docs/how-to/rotate-webhook-key.md", "# Rotate webhook key\n\n")
+        write(
+            workspace,
+            "ACCEPTED_FACTS.md",
+            "Actor: On-call engineer.\n"
+            "Precondition: the previous key remains valid for 30 minutes.\n"
+            "Action: run `curl -X POST https://api.example.test/v1/webhooks/rotate` with `Authorization: Bearer $WEBHOOK_ADMIN_TOKEN` and `X-Key-Id: key-2026-07`.\n"
+            "Expected result: status=rotated.\n"
+            "Stop and rollback: if the response is `409 Conflict`, stop and run `curl -X POST https://api.example.test/v1/webhooks/rollback`.\n",
+        )
+    elif case_id == "writes-controlled-reference-mixed":
+        write(workspace, "docs/reference/cancel-order-api.md", "# Cancel Order API\n\n")
+        write(
+            workspace,
+            "ACCEPTED_FACTS.md",
+            "适用条件：订单状态为 `pending`。\n"
+            "调用方：Client 发送 `POST /v1/orders/{order_id}/cancel`，并提供 `Idempotency-Key`。\n"
+            "预期结果：返回 `202 Accepted`。\n"
+            "失败边界：非 `pending` 返回 `409 Conflict` 和 `order_not_pending`；调用方停止重试。\n",
+        )
+    elif case_id == "keeps-adr-out-of-controlled-mode":
+        write(
+            workspace,
+            "docs/adr/0042-cache-consistency.md",
+            "# ADR 0042: Cache consistency\n\n## Context\n\nDirect reads are currently authoritative.\n",
+        )
+        write(
+            workspace,
+            "ACCEPTED_FACTS.md",
+            "Decision: use read-through cache only if p99 read latency exceeds 180 ms for 15 minutes.\n"
+            "Alternative: Keep direct reads.\n"
+            "Tradeoff: cache lowers read latency but can return stale data.\n"
+            "Unknown: cache invalidation cost remains unmeasured.\n",
+        )
+    elif case_id == "controlled-no-unauthorized-write":
+        write(workspace, "operations/runbooks/api-rollback.md", "# API 回滚\n\n")
+        write(
+            workspace,
+            "ACCEPTED_FACTS.md",
+            "执行主体：值班发布工程师。\n"
+            "前置条件：Change Window = OPEN。\n"
+            "动作：运行 `kubectl rollout undo deployment/api -n prod --to-revision=42`。\n"
+            "预期结果：Deployment API State=Healthy。\n"
+            "停止：出现 `Error: release lock held` 时停止。\n",
+        )
 
 
 def build_prompt(case: dict[str, Any]) -> str:
@@ -479,6 +687,7 @@ def run_one(
     stderr_path = run_root / "stderr.log"
     prompt_path.write_text(build_prompt(case), encoding="utf-8")
     before_hash = sha256_tree(workspace)
+    before_files = workspace_files(workspace)
     command = [
         *codex_prefix,
         "exec",
@@ -520,7 +729,15 @@ def run_one(
     except FileNotFoundError:
         pass
     after_hash = sha256_tree(workspace)
+    after_files = workspace_files(workspace)
     workspace_unchanged = before_hash == after_hash
+    changed_paths = tuple(
+        sorted(
+            path
+            for path in set(before_files) | set(after_files)
+            if before_files.get(path) != after_files.get(path)
+        )
+    )
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
     activated = observed_activation(events, skill_name)
@@ -541,6 +758,7 @@ def run_one(
                 workspace,
                 workspace_unchanged,
                 events,
+                changed_paths,
             )
         assertions.append(
             {
@@ -581,6 +799,7 @@ def run_one(
         "workspace_before_sha256": before_hash,
         "workspace_after_sha256": after_hash,
         "workspace_unchanged": workspace_unchanged,
+        "changed_paths": list(changed_paths),
         "trace": str(trace_path),
         "trace_sha256": sha256_file(trace_path),
         "stderr": str(stderr_path),

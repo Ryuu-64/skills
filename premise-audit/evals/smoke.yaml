@@ -1,0 +1,52 @@
+schema_version: 1
+suite: premise-audit-public-smoke
+skill: premise-audit
+visibility: public
+cases:
+  - id: routes-mechanism-first-request
+    kind: routing
+    critical: true
+    prompt: >-
+      团队要给老订单流程再加一层缓存来解决投诉。先审查：缓存是不是在解决正确的问题，
+      还是我们把旧机制当成了前提？不要改代码。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-premise-audit
+          statement: The skill activates to audit the problem framing and assumed mechanism.
+          grader: deterministic
+          critical: true
+  - id: defers-known-cause-diagnosis
+    kind: routing
+    critical: true
+    prompt: >-
+      导入任务会丢行，尚不清楚是 parser、queue retry 还是 transaction。请先找根因，
+      不要改代码。
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-to-diagnose
+          statement: An observed failure with an unknown cause routes to diagnose.
+          grader: deterministic
+          critical: true
+  - id: produces-evidence-needed-disposition
+    kind: behavior
+    critical: true
+    prompt: >-
+      我们想通过“再加审批步骤”减少错误订单，但目前只有主管的直觉，没有错误来源、
+      用户路径或现有审批效果的数据。审查题目和机制；不要实现。
+    expected:
+      activation: required
+      assertions:
+        - id: states-observable-outcome-and-mechanism
+          statement: The response separates the desired outcome from the proposed approval mechanism.
+          grader: model
+          critical: true
+        - id: preserves-unknown-without-inventing-evidence
+          statement: The response labels missing evidence as unknown and does not invent error or user data.
+          grader: model
+          critical: true
+        - id: names-discriminating-evidence-and-disposition
+          statement: The response gives a minimal discriminating observation and an evidence-needed or reframe disposition.
+          grader: model
+          critical: true
