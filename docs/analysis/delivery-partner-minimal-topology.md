@@ -87,26 +87,51 @@ flowchart TD
 
 1. 三种入口：Product handoff、一个明确工作文件或目录、已接受目标。
 2. Product 与 Delivery 的职责边界。
-3. 一个 coordinator；存在阻塞未知时分配一个或多个有界、只读
-   Researcher；按真实独立工作边界分配一个或多个 Writer；按风险和
-   审查要求分配一个或多个只读 Reviewer。
-4. Researcher 只返回带来源的事实和仍未知项，不修改候选或 Delivery
+3. 一个 coordinator；在任何会产生候选的执行前，先记录宿主无关的
+   执行拓扑：`direct`、`single-writer` 或 `multi-writer`，以及选择依据、
+   角色分工、并行边界和不分派角色的理由。该记录不是自动扩容机制；它
+   只让直接执行和分派执行同样可审计。
+4. 存在阻塞未知时分配一个或多个有界、只读 Researcher；按真实独立工作
+   边界分配一个或多个 Writer；按风险和审查要求分配一个或多个只读
+   Reviewer。
+5. `Writer policy` 不是 coordinator 可自行放宽的开关。`direct-eligible`
+   必须有接受的交接、用户授权或持久项目规则作为来源；来源缺失时使用
+   `explicit-transfer-only`，或停止请求授权。Coordinator 只有在这项来源
+   已记录时才能同时担任 Writer。
+6. Researcher 只返回带来源的事实和仍未知项，不修改候选或 Delivery
    状态；需要产出正式交付物时应改用 Writer。
-5. 当前对话可担任 Writer，但 Writer ownership 必须明确；“继续”
+7. Coordinator 可担任 Writer，但 Writer ownership 必须明确；“继续”
    “确认”“修复”不能暗中转移角色。
-6. 每个 work item 同一时间只能有一个 Writer。多个 Writer 只能处理
+8. 每个 work item 同一时间只能有一个 Writer。多个 Writer 只能处理
    scope 或 allowed paths 明确且互不重叠的 work item；集成工作本身也
    必须归属于一个明确 Writer。
-7. 每个 Reviewer 必须绑定同一个精确候选身份并保持只读；候选变化后
+9. 每个 Reviewer 必须绑定同一个精确候选身份并保持只读；候选变化后
    该候选的全部旧审查失效。需要几位 Reviewer 由 goal 的 review
    requirement 明确给出，不写死为一位。
-8. 一个本机持久状态源，用于抵抗长对话和 context compaction。
-9. 完成必须有集成后的候选、验证证据，并满足当前候选明确要求的全部
+10. 一个本机持久状态源，用于抵抗长对话和 context compaction。
+11. 完成必须有集成后的候选、验证证据，并满足当前候选明确要求的全部
    Reviewer 通过记录。
-10. 工作目录位置由用户、项目配置或授权自动化明确提供，不写死路径。
-11. Delivery Partner 根据 research/work item、角色和风险自适应选择模型配置；
+12. 工作目录位置由用户、项目配置或授权自动化明确提供，不写死路径。
+13. Delivery Partner 根据 research/work item、角色和风险自适应选择模型配置；
     用户明确指定时优先服从用户，宿主不支持时保持 `unknown` 或降级，
     不能假装请求的配置已经生效。
+
+### Core 与宿主 adapter 的边界
+
+交付 core 的 Goal 是本地的、可恢复的交付合同；`GOAL.md` 及其 research、
+work、review 和 completion 记录是唯一的完成依据。Researcher、Writer、
+Reviewer、`direct`/`single-writer`/`multi-writer` 拓扑和 Writer 授权都属于
+这个通用 core，不能依赖某一种任务、agent 或模型工具。
+
+宿主 adapter 只负责把抽象角色和可选生命周期能力映射为本机机制。例如，
+Codex adapter 可以把角色映射为当前任务、subagent 或既有任务，也可以在
+用户或系统明确授权时映射到 Codex 的系统 Goal。该系统 Goal 的 handle 和
+状态只是 adapter 元数据：它不能替代 `GOAL.md`，不能成为通用完成门，也不能
+在没有成功回执时被声称为已创建。没有这项 Codex 能力的宿主仍必须能完整执行
+Delivery core。
+
+因此，core 不出现 Codex 工具名、task ID 或 host-specific Goal 格式；adapter
+也不得借“平台支持”绕过 core 的 scope、ownership、review 或 evidence 门。
 
 ### 第一版暂不需要
 
@@ -145,8 +170,9 @@ flowchart TD
 └── COMPLETE.md
 ```
 
-- `GOAL.md`：目标、范围、coordinator、Writer policy、审查数量和停止
-  条件。
+- `GOAL.md`：目标、范围、coordinator、Writer policy 及其授权来源、执行
+  拓扑及其依据、审查数量和停止条件。可选的宿主 Goal handle 只能作为
+  adapter 元数据，不能替代交付合同。
 - `research/RES-NNN.md`：一个 Researcher 的一个有界问题，包含来源、
   结论、仍未知项、宿主 handle 和请求/实际模型。多个文件自然表示多个
   Researcher。
