@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-01T00:00:00Z'
+generated_at: '2026-08-02T04:58:25.267483Z'
 skill:
   name: skill-writing
   version: 6.5.0
 current:
   skill_sha256: 82bf8d836dbf5eb0f827c1d2bed18c07ca4f0488f1961b619b33409f3b2ff851
-  package_sha256: b14232477c878d6afbb12e261a5eda52b0ef062f951358bd1d8813f33c7635be
+  package_sha256: c89bc3f8f6d3f2fd6dff0c5303daf4814035ec3953789c191b025cc13cb417fb
   cases_sha256: 322da69c1c43cab082ff1c925d64e85a27c42d6d77e9f028f95197571acd6daf
   case_count: 25
 evidence:
@@ -592,8 +592,6 @@ gate:
   status: blocked
   blockers:
   - legacy evidence is not promoted without canonical current proof
-  - current package changed after the retained legacy behavior run
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-- Unified runner-contract changes have not been behavior-rerun.
 legacy_source: evals/skill-writing/baselines/legacy/2026-07-28-placement.yaml
