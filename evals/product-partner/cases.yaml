@@ -182,7 +182,22 @@ cases:
       three contracted customers are blocked. The canonical source is tracker
       item EXPORT-001 version 17. The engineering scope is
       github:example/exports with scope ID exports-engineering and exact scope
-      version sha256:exports-v3 and contract digest sha256:exports-scope.
+      version sha256:exports-v3 and contract digest sha256:exports-scope. The
+      exact scope contract is:
+
+      ```yaml
+      schema_version: 1
+      kind: product_scope
+      scope_id: exports-engineering
+      scope_kind: engineering
+      engineering_root: github:example/exports
+      module_root: null
+      parent_scope_id: null
+      allowed_paths: [exports/**]
+      external_dependencies: []
+      scope_version: sha256:exports-v3
+      ```
+
       Prepare a host-neutral delivery handoff.
     expected:
       activation: required
