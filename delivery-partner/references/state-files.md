@@ -160,7 +160,9 @@ work items and candidates in `Dependencies`. The original contributor record
 and reviews are not edited.
 
 `GOAL.md`, accepted research, and accepted work records are immutable. If one
-must change, stop and create a new bounded goal.
+must change, stop and create a new bounded goal. That goal carries forward the
+existing accepted Product scope identity, content, and digest unchanged unless
+a separately accepted Product Partner handoff supplies a changed scope.
 
 ## Review Record
 

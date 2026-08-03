@@ -105,10 +105,12 @@ third user-facing skill.
     generic integration owner. Database schema or migration work,
     security-boundary changes, public-API or public-protocol changes, and
     destructive or irreversible operations remain `rebuild-required` even
-    when a transplant appears clean; stop for a new bounded goal and new
-    Writer candidate. All other non-evidence-gated advances also stop and
-    rebuild. Old approvals are provenance, never approval of the new final
-    candidate.
+    when a transplant appears clean; stop for a new bounded goal that rebinds
+    the existing accepted Product scope unchanged, and a new Writer candidate.
+    Creating that goal is a Delivery mechanic and does not accept, expand, or
+    replace Product scope; only a separately accepted Product Partner handoff
+    may change it. All other non-evidence-gated advances also stop and rebuild.
+    Old approvals are provenance, never approval of the new final candidate.
 11. Integrate parallel work through an explicitly owned integration work item,
    verify the integrated candidate, and complete only after all required
    reviews of that candidate pass.

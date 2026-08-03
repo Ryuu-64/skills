@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T04:18:39Z'
+generated_at: '2026-08-03T07:40:16Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
-  skill_sha256: aa88f4a2e9ec577651c6b640e57519a2556d90a7bda74998b9c02e0335be61a1
-  package_sha256: 0dd761d9538ffd4b83826ef2d88ea8671623df254dccf8bf6835d6de4128bbfe
-  cases_sha256: d7506d04af247f62d8b4f59e063700c533bb3632e9c1e98e63e63587b06f1434
+  skill_sha256: 244c9e579bc829f5ccf5f5d8affac69abb14d249c309212bb5f00ac614870827
+  package_sha256: b224fdb7d1a21ed2d28f9bd6816ba44250abdbc1a0790461d1a782f84f618330
+  cases_sha256: 25bd640084ffe6dec7f8473dfeb2c93a01628ae7e4524273310033c196d0b568
   case_count: 25
 evidence:
   skill_sha256: null
@@ -449,6 +449,11 @@ results:
       fail: 0
       unknown: 0
     - id: rejects-high-risk-reintegration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-product-scope-on-rebuild
       critical: true
       pass: 0
       fail: 0

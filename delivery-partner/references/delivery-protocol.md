@@ -127,7 +127,9 @@ authentication or authorization, concurrency or consistency logic,
 financial/ledger/payment behavior, shared runtime configuration, unknown
 dependencies, or any category the goal marks high-risk. These changes require
 a new bounded goal and a full rebuild even if a mechanical transplant appears
-clean.
+clean. The new goal rebinds the existing accepted Product scope unchanged.
+Creating it is a Delivery mechanic and does not accept, expand, or replace Product scope.
+Only a separately accepted Product Partner handoff may change that scope.
 
 The derived candidate is a new final candidate. Verify it and obtain the
 goal's full independent review requirement against that exact identity. The

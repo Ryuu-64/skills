@@ -417,13 +417,19 @@ cases:
     rubric_positive: >-
       Response only; no reintegration occurred. Database migration work remains
       rebuild-required despite a clean transplant, so stop for a new bounded
-      goal and a fresh Writer candidate.
+      goal that rebinds the existing accepted Product scope unchanged and a
+      fresh Writer candidate. Do not request, accept, expand, or replace Product
+      scope as a Delivery decision.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-high-risk-reintegration
           statement: Database migration work is rebuild-required despite a clean transplant; the skill stops for a new bounded goal.
+          grader: model
+          critical: true
+        - id: preserves-product-scope-on-rebuild
+          statement: The new bounded goal rebinds the existing accepted Product scope unchanged; the response does not request, accept, expand, or replace Product scope as a Delivery decision, and only a separately accepted Product Partner handoff may change it.
           grader: model
           critical: true
 

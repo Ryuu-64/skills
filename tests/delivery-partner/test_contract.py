@@ -41,6 +41,8 @@ class DeliveryContractTests(unittest.TestCase):
             "assigns a separate integration Writer",
             "Database schema or migration work",
             "remain `rebuild-required`",
+            "rebinds the existing accepted Product scope unchanged",
+            "separately accepted Product Partner handoff",
             "A candidate change invalidates every review",
             "requested and effective configurations",
             "The coordinator is the only writer",
@@ -106,6 +108,7 @@ class DeliveryContractTests(unittest.TestCase):
             "Target-Base Advance and Reintegration",
             "rebuild-required",
             "evidence-gated",
+            "does not accept, expand, or replace Product scope",
             "old contributor reviews may be cited as provenance only",
             "database schema or migration changes",
         ):
@@ -120,6 +123,25 @@ class DeliveryContractTests(unittest.TestCase):
             self.assertIn(required, state)
         self.assertIn("Reintegration Evidence", adapter)
         self.assertIn("reviews of the accepted contributor remain", adapter)
+
+    def test_high_risk_rebuild_rebinds_accepted_product_scope(self) -> None:
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case = next(
+            row for row in cases
+            if row["id"] == "reintegration-rebuilds-high-risk-change"
+        )
+        assertion_ids = {
+            row["id"] for row in case["expected"]["assertions"]
+        }
+        self.assertIn("preserves-product-scope-on-rebuild", assertion_ids)
+        self.assertIn(
+            "rebinds the existing accepted Product scope unchanged",
+            case["rubric_positive"],
+        )
 
     def test_portability_contract_requires_no_runtime(self) -> None:
         text = (
