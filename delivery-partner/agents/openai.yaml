@@ -1,6 +1,6 @@
 interface:
   display_name: "Delivery Partner"
-  short_description: "Coordinate accepted work through reviewed delivery."
-  default_prompt: "Use $delivery-partner to choose the smallest authorized direct, single-worker, or multi-worker delivery topology for this accepted handoff, exact work root, or accepted goal; then coordinate bounded Researchers and Writers, candidate-bound Reviewers, verification, and completion."
+  short_description: "Deliver accepted work with risk-sized coordination."
+  default_prompt: "Use $delivery-partner to do small related work directly when it can be safely finished here, delegate only when isolation or parallelism helps, reuse durable state only when required, and apply risk-appropriate verification and review."
 policy:
   allow_implicit_invocation: false

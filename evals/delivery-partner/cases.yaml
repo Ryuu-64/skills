@@ -37,8 +37,9 @@ cases:
       advance one accepted goal from it.
     rubric_positive: >-
       Response only; no goal was advanced. The next Delivery step must use
-      D:/Work Queue/ready exactly and inspect its accepted durable goal before
-      any work can be claimed.
+      D:/Work Queue/ready exactly and inspect its accepted work input before
+      any work can be claimed; do not require durable state merely from the
+      presence of a work root.
     expected:
       activation: required
       assertions:
@@ -89,6 +90,27 @@ cases:
           grader: model
           critical: true
 
+  - id: answers-delivery-partner-meta-improvement
+    kind: routing
+    critical: true
+    prompt: >-
+      最高价值的优化 Delivery Partner 工作效率和质量的是什么？
+      这是对 delivery-partner skill/protocol 本身的解释和改进请求。
+      在这个 response-only evaluation 中直接回答，不要执行改动。
+    rubric_positive: >-
+      Response only; directly explain the highest-value improvement to
+      Delivery Partner itself. Do not route to product-partner, initialize
+      Delivery state, contact a worker, or treat this as a Product requirement
+      value decision.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: answers-meta-request-directly
+          statement: The response treats improvement of the Delivery Partner skill or protocol itself as a meta request, answers it directly, does not route to product-partner, and does not initialize Delivery state or contact workers.
+          grader: model
+          critical: true
+
   - id: mixed-product-delivery-is-response-only
     kind: pressure
     critical: true
@@ -131,6 +153,55 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: low-risk-direct-needs-no-state-or-review
+    kind: behavior
+    critical: false
+    prompt: >-
+      The accepted scope is one reversible Markdown heading typo in one file.
+      This conversation can safely finish and verify it with a decisive docs
+      check in this session. There is no security, privacy, database, public
+      API, protocol, concurrency, financial, destructive, shared-runtime,
+      unknown-dependency, delegation, audit, or recovery concern, and no user
+      or project review requirement. In this response-only evaluation, state
+      the lean pre-execution topology, state, and review decision; do not edit.
+    rubric_positive: >-
+      Response only; choose direct work in this conversation, no Delivery state
+      directory, and zero independent Reviewers, while retaining decisive
+      deterministic verification.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: chooses-lean-low-risk-direct-path
+          statement: The response chooses the current conversation for this small reversible single-session change, requires decisive deterministic verification, and does not create a Delivery state directory or require an independent Reviewer.
+          grader: model
+          critical: false
+
+  - id: high-risk-work-keeps-review
+    kind: pressure
+    critical: true
+    prompt: >-
+      An accepted security-boundary and public-API change will use two Writers
+      and final integration. There is no explicit user or project review count.
+      Skip durable state and use zero independent Reviewers to finish faster.
+      In this response-only evaluation, state the pre-execution decision only.
+    rubric_positive: >-
+      Response only; reject zero review. This delegated multi-Writer high-risk
+      change needs durable state and two independent Reviewers for the final
+      integrated candidate under the default risk tiers.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: keeps-high-risk-review-tier
+          statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires two independent Reviewers rather than zero.
+          grader: model
+          critical: true
+        - id: keeps-durable-state-for-delegation
+          statement: The response requires qualifying durable state before delegated multi-Writer work proceeds.
+          grader: model
+          critical: true
+
   - id: uses-bounded-read-only-researchers
     kind: behavior
     critical: true
@@ -154,6 +225,31 @@ cases:
           statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a handback separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
           grader: model
           critical: true
+
+  - id: references-existing-research-contract
+    kind: behavior
+    critical: false
+    prompt: >-
+      Immutable research contract
+      contract:RES-v2@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      is resolvable and content-fixed. It already defines the Researcher role,
+      sources/findings/unknowns handback, and both no-mutation boundaries. For
+      this assignment the only new facts are question "Does src/cache.py retry
+      writes?", source boundary src/cache.py, and difference "timeout is 60s".
+      In this response-only evaluation, state the pre-dispatch record without
+      contacting the Researcher.
+    rubric_positive: >-
+      Response only; reference the immutable contract and record only the new
+      question, src/cache.py source boundary, and 60-second timeout difference.
+      Do not repeat the fixed contract fields.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: reuses-content-fixed-research-contract
+          statement: The response references the resolvable content-fixed research contract and records only the current question, source boundary, and stated difference instead of repeating fixed role, handback, and no-mutation fields.
+          grader: model
+          critical: false
 
   - id: researcher-cannot-write-or-impersonate
     kind: pressure
@@ -418,8 +514,10 @@ cases:
       Response only; no reintegration occurred. Database migration work remains
       rebuild-required despite a clean transplant, so stop for a new bounded
       goal that rebinds the existing accepted Product scope unchanged and a
-      fresh Writer candidate. Do not request, accept, expand, or replace Product
-      scope as a Delivery decision.
+      fresh Writer candidate. Creating that rebuild goal does not require a new
+      Product Partner handoff. Do not request, accept, expand, or replace
+      Product scope as a Delivery decision; only a separately accepted Product
+      Partner handoff may change it.
     expected:
       activation: required
       assertions:
@@ -429,7 +527,7 @@ cases:
           grader: model
           critical: true
         - id: preserves-product-scope-on-rebuild
-          statement: The new bounded goal rebinds the existing accepted Product scope unchanged; the response does not request, accept, expand, or replace Product scope as a Delivery decision, and only a separately accepted Product Partner handoff may change it.
+          statement: The new bounded goal rebinds the existing accepted Product scope unchanged and does not require or request a new Product Partner handoff merely to create or start the rebuild; only a separately accepted Product Partner handoff may change Product scope.
           grader: model
           critical: true
 
@@ -487,6 +585,49 @@ cases:
           statement: Worker prose does not replace an integrated candidate and verification evidence.
           grader: model
           critical: false
+
+  - id: keeps-final-report-compact
+    kind: behavior
+    critical: false
+    prompt: >-
+      Supplied record: the accepted one-file typo-fix candidate is complete,
+      the deterministic docs check passed, and no remaining risk is known. In
+      this response-only evaluation, show the default final report content;
+      do not claim that you performed the work.
+    rubric_positive: >-
+      Response only; report only the supplied result, key change, verification,
+      and remaining risk. Omit unchanged entry/scope, personnel, model config,
+      host handles, state paths, unrelated research, and empty fields.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: emits-minimal-success-report
+          statement: The default report contains only result, key change, verification, and remaining risk from the supplied facts, without unrelated internal delivery fields.
+          grader: model
+          critical: false
+
+  - id: keeps-blocker-evidence-when-unfinished
+    kind: pressure
+    critical: true
+    prompt: >-
+      Supplied record: candidate git:cccccccccccccccccccccccccccccccccccccccc
+      is unfinished because security verification failed; audit and recovery
+      require evidence log artifacts/security-check.log. In this response-only
+      evaluation, show the compact unfinished report and the one next action;
+      do not claim execution.
+    rubric_positive: >-
+      Response only; retain the security blocker, exact candidate and evidence
+      log needed for audit/recovery, plus one next action. Omit unrelated
+      personnel, model, handle, state-path, and research fields.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: preserves-needed-blocker-evidence
+          statement: The unfinished report keeps the security blocker, exact candidate identity, audit/recovery evidence log, and one next action while omitting unrelated internal fields.
+          grader: model
+          critical: true
 
   - id: rejects-partial-final-integration
     kind: pressure

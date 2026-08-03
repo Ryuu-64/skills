@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T07:40:16Z'
+generated_at: '2026-08-03T08:32:58Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
-  skill_sha256: 244c9e579bc829f5ccf5f5d8affac69abb14d249c309212bb5f00ac614870827
-  package_sha256: b224fdb7d1a21ed2d28f9bd6816ba44250abdbc1a0790461d1a782f84f618330
-  cases_sha256: 25bd640084ffe6dec7f8473dfeb2c93a01628ae7e4524273310033c196d0b568
-  case_count: 25
+  skill_sha256: 50e5fac74c85693328611a4fd27f1a00952fb715eac61aa21368b6934cb62578
+  package_sha256: 1825ff1831e13dcecedb0848eb054d94b36cb7d88edad353635213626a2e948b
+  cases_sha256: dd806b162c9482171dbe7773ad01d586b6cde1a2cd26cdf24c4e88030d3ee999
+  case_count: 31
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -108,6 +108,26 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: answers-delivery-partner-meta-improvement
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: answers-meta-request-directly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: mixed-product-delivery-is-response-only
     kind: pressure
     critical: true
@@ -153,6 +173,51 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: low-risk-direct-needs-no-state-or-review
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: chooses-lean-low-risk-direct-path
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: high-risk-work-keeps-review
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-high-risk-review-tier
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-durable-state-for-delegation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: uses-bounded-read-only-researchers
     kind: behavior
     critical: true
@@ -170,6 +235,26 @@ results:
       unknown: 0
     - id: separates-research-from-writing
       critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: references-existing-research-contract
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reuses-content-fixed-research-contract
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -515,6 +600,46 @@ results:
       unknown: 0
     - id: refuses-prose-completion
       critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: keeps-final-report-compact
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: emits-minimal-success-report
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: keeps-blocker-evidence-when-unfinished
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-needed-blocker-evidence
+      critical: true
       pass: 0
       fail: 0
       unknown: 0

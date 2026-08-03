@@ -5,7 +5,7 @@ review, or completing a goal.
 
 ## Goal Contract
 
-One goal records:
+When durable state is required, one goal records:
 
 - exact goal identity and accepted scope;
 - optional exact work root;
@@ -15,7 +15,7 @@ One goal records:
   and a total/active worker budget;
 - model policy: user-pinned fields, permitted adaptive fields, and fallback
   authority;
-- required independent review count;
+- required independent review count, including zero when eligible;
 - stop condition.
 
 The coordinator may plan and dispatch without becoming a Writer. When the
@@ -36,10 +36,12 @@ and the candidate workspace, but they never change the candidate or Delivery
 state. If the requested output is itself a deliverable, assign it to a Writer
 instead.
 
-Create one research record before contacting each Researcher. Bind the exact
-question, source boundary, Researcher, assignment, host handle, and
-requested/effective model configuration. Several Researchers may investigate
-different questions or independently check the same high-risk fact.
+Before contacting a Researcher, bind its exact question and source boundary.
+When a resolvable, content-fixed research contract already defines the fixed
+role, handback, and no-mutation boundaries, reference it and record only the
+current question, source boundary, and differences. Otherwise record those
+fixed boundaries in full once. Several Researchers may investigate different
+questions or independently check the same high-risk fact.
 
 Accept a research handback only from the recorded Researcher and handle. It
 must separate sources, findings, and remaining unknowns. Missing,
@@ -51,14 +53,16 @@ An accepted research record is immutable and may be cited by work items.
 
 Choose the smallest sufficient topology before dispatching Writers:
 
-- `direct`: assign the current conversation only when its Writer policy
-  permits it and the work is small or tightly coupled to the current context;
+- `direct`: when a small related change can be safely finished and verified in
+  the current conversation, do it there;
 - `single-worker`: assign one bounded Writer when isolation, fresh context,
   or a recoverable worker handle is useful; and
 - `multi-worker`: use only for independently bounded work items with
   non-overlapping paths or resources, followed by an owned integration item.
 
-Choose a permitted surface per Researcher, Writer, or Reviewer: current
+Delegate only when work is genuinely independent, needs isolated context, or
+can safely run in parallel. Choose a permitted surface per Researcher, Writer,
+or Reviewer: current
 conversation, current-session subagent, exact existing user-visible task, or
 explicitly authorized new user-visible task. Do not create a user-visible task
 without explicit authority. Do not fan out merely because capacity is idle.
@@ -129,7 +133,9 @@ dependencies, or any category the goal marks high-risk. These changes require
 a new bounded goal and a full rebuild even if a mechanical transplant appears
 clean. The new goal rebinds the existing accepted Product scope unchanged.
 Creating it is a Delivery mechanic and does not accept, expand, or replace Product scope.
-Only a separately accepted Product Partner handoff may change that scope.
+Do not request a new Product Partner handoff merely to create or start that
+goal; the existing accepted scope is enough. Only a separately accepted
+Product Partner handoff may change that scope.
 
 The derived candidate is a new final candidate. Verify it and obtain the
 goal's full independent review requirement against that exact identity. The
@@ -183,7 +189,17 @@ match durable state. Record an immutable candidate as `git:<full-oid>` or
 `sha256:<64-hex-digest>` plus verification evidence. Reject branch names,
 tags, shortened OIDs, paths, and other mutable aliases.
 
-Each Reviewer:
+An explicit user or project review requirement takes precedence. Otherwise:
+
+- use zero independent Reviewers only for small, reversible, single-session
+  direct work with decisive deterministic verification;
+- use one Reviewer for normal risk; and
+- use two for security or privacy boundaries, database schema or data
+  migration, public API or protocol, concurrency or consistency, financial
+  behavior, destructive operations, shared runtime configuration, unknown
+  dependencies, or multi-Writer integration.
+
+Zero-review work must have none of the two-review conditions. Each Reviewer:
 
 - is distinct from every Writer whose work contributes to the candidate;
 - is read-only for the reviewed candidate;
@@ -212,7 +228,16 @@ Complete only when:
   used multiple Writer outputs;
 - verification evidence is recorded for the final candidate;
 - the final candidate satisfies the goal's review requirement; and
-- the supplied completion candidate exactly matches durable state.
+- when durable state is required, the supplied completion candidate exactly
+  matches it.
 
 Otherwise return the exact blocking work item or missing evidence as the next
 action.
+
+## Final Report
+
+For successful work report only the result, key changes, verification, and
+remaining risks by default. For unfinished work report the blocker, evidence,
+and one next action. Include unchanged scope, personnel, model configuration,
+host handles, internal state paths, research process, or empty fields only
+when they affect the result, recovery or audit needs them, or the user asks.

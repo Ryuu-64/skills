@@ -7,14 +7,16 @@ and completion state. Codex task or subagent tools provide transport only.
 
 - The current conversation may be the coordinator and, when Writer policy
   permits, one Writer. It may also perform bounded read-only research.
-- Before dispatch, choose `direct`, `single-worker`, or `multi-worker` and
-  the permitted surface for each role. Prefer the least complex topology that
-  can meet the accepted goal; idle capacity alone does not justify fan-out.
-- Keep small, tightly coupled work in the current conversation only when the
-  stored Writer policy permits it. Use a current-session subagent for bounded
-  internal work that should return here. Use an existing user-visible task only
-  when the user supplied or authorized its exact handle. Create a new
-  user-visible task only with explicit user authority.
+- When a small related change can be safely finished and verified in the
+  current conversation, do it there. Delegate only when work is genuinely
+  independent, needs isolated context, or can safely run in parallel; idle
+  capacity alone does not justify fan-out. Use an existing user-visible task
+  only when the user supplied or authorized its exact handle, and create a new
+  one only with explicit user authority.
+- Small, low-risk, single-session direct work needs no Delivery state
+  directory. Before any delegation, multi-Writer work, cross-session recovery,
+  or explicit audit, reuse qualifying durable host/project state or create the
+  minimal Delivery state required by the core protocol.
 - Confirm before each dispatch that the chosen surface can access every needed
   tool and accepts any requested model/reasoning override. A visible schema or
   successful coordinator call does not prove a subagent can use that tool.

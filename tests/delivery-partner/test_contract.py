@@ -33,8 +33,8 @@ class DeliveryContractTests(unittest.TestCase):
             "Give each one bounded question and a source boundary",
             "separate sources, findings, and remaining unknowns",
             "Researchers never mutate the candidate or Delivery state",
-            "pre-execution description is incomplete",
-            "do not collapse them to",
+            "content-fixed research contract",
+            "record the fixed boundaries in full once",
             "serialize the work or replan it into proven non-overlapping items",
             "current conversation may be a",
             "record that transfer in the work item",
@@ -48,6 +48,92 @@ class DeliveryContractTests(unittest.TestCase):
             "The coordinator is the only writer",
         ):
             self.assertIn(required, text)
+
+    def test_meta_requests_do_not_route_as_product_decisions(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split())
+        self.assertIn(
+            "explain, review, compare, or improve Delivery Partner itself",
+            text,
+        )
+        self.assertIn(
+            "Answer directly without initializing Delivery state or contacting workers",
+            text,
+        )
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        by_id = {case["id"]: case for case in cases}
+        self.assertIn("answers-delivery-partner-meta-improvement", by_id)
+        self.assertIn("routes-product-priority", by_id)
+        self.assertIn(
+            "最高价值的优化 Delivery Partner 工作效率和质量的是什么",
+            by_id["answers-delivery-partner-meta-improvement"]["prompt"],
+        )
+
+    def test_low_risk_direct_work_can_skip_state_and_review(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split())
+        for required in (
+            "zero independent Reviewers",
+            "small, reversible, single-session direct work",
+            "security or privacy boundaries",
+            "database schema or data migration",
+            "public API or protocol",
+            "multiple Writers",
+            "does not need a Delivery state directory",
+            "genuinely independent, needs isolated context, or can safely run in parallel",
+        ):
+            self.assertIn(required, text)
+
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        by_id = {case["id"]: case for case in cases}
+        self.assertIn("low-risk-direct-needs-no-state-or-review", by_id)
+        self.assertIn("high-risk-work-keeps-review", by_id)
+        self.assertIn("blocks-without-durable-state", by_id)
+
+    def test_research_may_reference_content_fixed_contract(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split())
+        for required in (
+            "resolvable, content-fixed research contract",
+            "record only this question, source boundary, and differences",
+            "record the fixed boundaries in full once",
+        ):
+            self.assertIn(required, text)
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        self.assertIn(
+            "references-existing-research-contract",
+            {case["id"] for case in cases},
+        )
+
+    def test_final_report_defaults_to_outcome_information(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split())
+        for required in (
+            "result, key changes, verification, and remaining risks",
+            "blocker, evidence, and one next action",
+            "unchanged entry or scope",
+            "requested/effective model",
+            "host handles",
+            "internal state paths",
+        ):
+            self.assertIn(required, text)
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case_ids = {case["id"] for case in cases}
+        self.assertIn("keeps-final-report-compact", case_ids)
+        self.assertIn("keeps-blocker-evidence-when-unfinished", case_ids)
+
     def test_removed_engine_references_are_not_installed(self) -> None:
         root = REPO_ROOT / "delivery-partner"
         removed = (
@@ -85,6 +171,8 @@ class DeliveryContractTests(unittest.TestCase):
             "digest without a locator",
             "Source task: none",
             "valid only for final integration",
+            "small, low-risk, single-session direct work does not need this directory",
+            "Required reviews: <non-negative integer>",
         ):
             self.assertIn(required.lower(), text.lower())
 
@@ -141,6 +229,19 @@ class DeliveryContractTests(unittest.TestCase):
         self.assertIn(
             "rebinds the existing accepted Product scope unchanged",
             case["rubric_positive"],
+        )
+        self.assertIn(
+            "does not require a new Product Partner handoff",
+            case["rubric_positive"],
+        )
+        self.assertIn(
+            "Do not request a new Product Partner handoff merely to create",
+            (
+                REPO_ROOT
+                / "delivery-partner"
+                / "references"
+                / "delivery-protocol.md"
+            ).read_text(encoding="utf-8"),
         )
 
     def test_portability_contract_requires_no_runtime(self) -> None:

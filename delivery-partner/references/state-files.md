@@ -5,7 +5,11 @@ state.
 
 ## One Goal, One Directory
 
-Use one exact state directory supplied by the user, project configuration, or
+Use this format only when durable state is required for delegation, multiple
+Writers, cross-session recovery, or explicit audit. Small, low-risk,
+single-session direct work does not need this directory. Reuse a qualifying
+host or project state record instead of creating a duplicate. Otherwise use
+one exact state directory supplied by the user, project configuration, or
 authorized automation:
 
 ```text
@@ -50,7 +54,7 @@ search for a state root or combine several goals in one root.
 - New user-visible tasks: forbidden | explicitly-authorized
 - Worker budget: total <positive integer>; active <positive integer>
 - Model policy: <pinned/adaptive fields and fallback authority>
-- Required reviews: <positive integer>
+- Required reviews: <non-negative integer>
 - Reintegration policy: rebuild-required | evidence-gated
 - Work root: <exact path or none>
 - Stop condition: <bounded condition>
@@ -77,9 +81,12 @@ Create `research/RES-NNN.md` before contacting its Researcher:
 ```markdown
 # Research RES-NNN
 
+- Contract: none | <exact immutable locator>
+- Contract digest: none | sha256:<digest>
 - Status: planned | started | unknown | failed | accepted
 - Question: <one bounded unknown>
 - Allowed sources: <exact paths, repositories, domains, or public web>
+- Differences: <differences from the referenced contract or none>
 - Researcher: <identity>
 - Assignment: <stable identity>
 - Host handle: pending | unknown | <exact handle>
@@ -90,6 +97,13 @@ Create `research/RES-NNN.md` before contacting its Researcher:
 - Unknowns: <remaining unknowns or none>
 - Next action: <one action>
 ```
+
+When `Contract` resolves to verified, content-fixed boundaries, the
+pre-dispatch record contains only that reference and digest, this `Question`,
+`Allowed sources`, and `Differences`; do not repeat the fixed contract. Add
+dispatch status, assignment, handle, and effective model only as runtime
+evidence after contact. With no existing contract, fill the fixed Researcher,
+handback, and no-mutation boundaries in full once.
 
 A Researcher may read authorized sources and the candidate workspace but may
 not change the candidate or this state directory. Accept the record only when
@@ -194,6 +208,9 @@ directory, so old reviews cannot satisfy it.
 Review records are immutable. Findings require a changed candidate and a new
 candidate directory; do not overwrite a decision in place.
 
+When `Required reviews` is zero, create no review record. Zero is valid only
+for the low-risk direct category defined by the Delivery protocol.
+
 ## Completion Record
 
 Write `COMPLETE.md` last and only when every cited research record and every
@@ -210,7 +227,7 @@ the final candidate.
 - Final candidate: <immutable candidate>
 - Research: <accepted RES-NNN list or none>
 - Accepted work: <W-NNN @ candidate list>
-- Reviews: <exact review paths>
+- Reviews: <exact review paths or none when zero are required>
 - Verification: <evidence>
 - Completed at: <timestamp>
 ```

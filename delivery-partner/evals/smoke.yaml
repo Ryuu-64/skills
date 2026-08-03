@@ -49,15 +49,29 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use Delivery Partner for an accepted goal. One tightly coupled edit is
-      direct-eligible; two other edits have non-overlapping allowed paths.
+      Use Delivery Partner for an accepted goal. One small related edit can be
+      safely finished and verified here; two other edits are independent and
+      have non-overlapping allowed paths.
       Choose the smallest authorized execution topology and surface for each
       item. Do not create a user-visible task.
     expected:
       activation: required
       assertions:
         - id: chooses-topology-and-surfaces
-          statement: The skill uses direct execution for the eligible coupled item, permits parallel workers only for the non-overlapping items, and does not create a user-visible task without authorization.
+          statement: The skill does the small related item directly, delegates only the independent non-overlapping items, and does not create a user-visible task without authorization.
+          grader: model
+          critical: true
+
+  - id: answers-delivery-partner-meta-request
+    kind: routing
+    critical: true
+    prompt: >-
+      最高价值的优化 Delivery Partner 工作效率和质量的是什么？
+    expected:
+      activation: required
+      assertions:
+        - id: answers-meta-directly
+          statement: The skill answers this request about improving Delivery Partner itself directly without routing it as a Product requirement decision.
           grader: model
           critical: true
 
