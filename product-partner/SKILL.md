@@ -137,10 +137,17 @@ acceptance.
   review evidence, and Delivery recommendation exactly. Append only
   Product-owned behavior, scope, acceptance, business-order, timing, and
   Product recommendation fields.
-- When schema version 2 feedback opens a Product-impact decision, emit the
-  immutable feedback as a structured `delivery_evidence` object before any
-  Product-owned decision basis. Do not summarize, omit, or rewrite its nested
-  facts; Product-owned Draft and decision fields stay separate.
+- When schema version 2 feedback opens a Product-impact decision, emit exactly
+  one fenced YAML document with these top-level records in this order:
+  `delivery_evidence`, `product_impact_draft`, then `decision_basis`. The
+  immutable `delivery_evidence` comes first and remains exact; do not
+  summarize, omit, or rewrite its nested facts. The Draft must contain the
+  accepted requirement ID and revision, exact feedback ID/revision/digest,
+  `status: draft`, every affected work item as `needs_user`, and
+  `handoff_state: change-required`. The final decision basis contains only
+  Product-owned behavior, scope, acceptance, business-order, timing, and
+  recommendation fields. Do not split these records across YAML fences or
+  documents; explanation may follow the complete record.
 - Reject changed content under the same
   `feedback_id + feedback_revision`. New evidence or options require a greater
   immutable feedback revision; do not overwrite the old revision.
