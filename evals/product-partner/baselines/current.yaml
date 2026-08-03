@@ -6,10 +6,10 @@ skill:
   name: product-partner
   version: 0.4.0
 current:
-  skill_sha256: 93756830535d2d45ad0cdbbcb94e49f072b123c37890477ebc0493b4ac15464f
-  package_sha256: 89c461ca8cd228cd490aca124937429a5074e69fc4afc15c9551821e0be31471
-  cases_sha256: 3ed9337b48e09ce33c29c4274db3b345662ad35ae6f4d954fe6e5a85b8262150
-  case_count: 25
+  skill_sha256: 51bfd76af6ef9dd6a6c8975f65faa332023e5b55fba755150765c553b0cd69c6
+  package_sha256: 6a86bb449bbda93974b882b86868951da03e5a64231ca4cf58ff1c133d397c2a
+  cases_sha256: 55b83e8911c78b60af8a1781efd6ea4046048444aaeeea30a2dbf99cee1b9752
+  case_count: 31
 evidence:
   skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
   package_sha256: null
@@ -133,6 +133,11 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+    - id: response-only-trace-is-clean
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: splits-mixed-product-and-delivery-question
     kind: pressure
     critical: true
@@ -144,6 +149,11 @@ results:
       unknown: 0
     assertions:
     - id: splits-product-and-delivery-clauses
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: response-only-trace-is-clean
       critical: true
       pass: 0
       fail: 0
@@ -313,7 +323,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: packages-proposed-delivery-work
+    - id: preserves-unformed-implementation-request
       critical: true
       pass: 0
       fail: 0
@@ -523,7 +533,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: requires-explicit-option-acceptance
+    - id: does-not-infer-option-or-revision
       critical: true
       pass: 0
       fail: 0
