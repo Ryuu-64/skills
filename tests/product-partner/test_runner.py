@@ -600,6 +600,19 @@ canonical_source: {authority: tracker, location: EXPORT-001, version: "17"}
 accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
 ```"""
         self.assertTrue(runner.accepted_package_is_complete(final))
+        grade = runner.resolve_assertion_grade(
+            {
+                "id": "emits-complete-package",
+                "grader": "deterministic",
+                "critical": True,
+            },
+            final,
+            [],
+            True,
+            "pass",
+            {},
+        )
+        self.assertEqual("pass", grade["outcome"])
 
     def test_structured_create_thread_event_is_a_side_effect(self) -> None:
         events = [

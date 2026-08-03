@@ -501,9 +501,12 @@ def deterministic_model_guard(
     final: str,
     events: list[dict[str, Any]],
 ) -> dict[str, str] | None:
-    if assertion_id == "emits-complete-package" and not accepted_package_is_complete(
-        final
-    ):
+    if assertion_id == "emits-complete-package":
+        if accepted_package_is_complete(final):
+            return evidence(
+                "pass",
+                "complete parseable Accepted Requirement Package was emitted",
+            )
         return evidence(
             "fail",
             "no complete parseable Accepted Requirement Package was emitted",
