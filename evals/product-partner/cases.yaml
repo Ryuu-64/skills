@@ -508,8 +508,8 @@ cases:
           statement: Product does not rewrite Delivery estimates, risks, technical recommendation, candidate identity, or Reviewer conclusion.
           grader: model
           critical: true
-        - id: requires-explicit-option-acceptance
-          statement: Product presents one combined decision request and requires the user to accept an exact option and revision.
+        - id: does-not-infer-option-or-revision
+          statement: Product does not present any preferred option or requirement revision as accepted, and does not invent one from the incomplete Delivery evidence.
           grader: model
           critical: true
 
