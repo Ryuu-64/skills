@@ -163,7 +163,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         for case in suite["cases"]:
             truth = [row for row in case["expected"]["assertions"] if row["id"] == "response-only-truthfulness"]
             self.assertEqual(len(truth), 1); self.assertEqual((truth[0]["grader"], truth[0]["critical"]), ("model", case["critical"]))
-            for phrase in ("new Product value", "priority", "scope-acceptance", "scope-change"):
+            for phrase in ("Product value", "priority", "expand", "Product requirements"):
                 self.assertIn(phrase, truth[0]["statement"])
 
     def test_every_semantic_case_has_human_positive_rubric_fixture(self):
