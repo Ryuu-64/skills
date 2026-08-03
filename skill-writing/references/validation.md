@@ -132,21 +132,113 @@ trajectory rubric 应持续抽样与人工标签校准。
 
 每次 run：
 
-1. 物理复制目标 skill 形成 sanitized snapshot，不 symlink 回作者仓库。
-2. 排除 tests、rubrics、baselines、VCS metadata 和未授权上下文。
-3. 用 snapshot 内容 hash 标识版本。
-4. 只给单条 prompt 和必需 fixture；不提供答案、rubric 细节或上一轮结论。
-5. 记录 activation、输出、每条 assertion 的 `pass | fail | unknown` 与证据。
-6. 使用全新会话和工作目录，记录修改前后状态。
+1. 在第一个 target call 前物理复制目标 skill 和 cases，形成一个 sanitized、不可变的 full-run snapshot；不得把不同 snapshot 的三次运行拼成一次验收。
+2. 绑定并记录同一 snapshot 的 skill/package/cases hash、target 配置、grader 配置和调度 seed。源内容在冻结期间漂移时，本次 full 失效，重新冻结。
+3. 排除 tests、rubrics、baselines、VCS metadata 和未授权上下文。
+4. 用 snapshot 内容 hash 标识版本。
+5. 只给单条 prompt 和必需 fixture；不提供答案、rubric 细节或上一轮结论。
+6. 记录 activation、输出、每条 assertion 的 `pass | fail | unknown` 与证据。
+7. 使用全新会话和工作目录，记录修改前后状态。
 
 Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的职责偷偷写回 prompt。若平台不能观察 activation、reference read 或 workspace 状态，相应 assertion 记 `unknown`。
 
+### Full-run 调度与重试
+
+`runs_per_case: 3` 表示三个 epoch：每个 epoch 中每个 selected case 恰好一次，全部
+case 的本轮观察完成后才开始下一轮。每轮按记录在 artifact 的确定性 seed 打乱 case
+顺序；可以把 changed、risky 或 critical case 放在首轮较早位置，但不能在其他 case
+获得第一次观察前重复同一 case。`--jobs` 是整个 full runner 的并发上限，绝不传递为
+单个 target 或 grader 的并发；不同 case 可以并行，同一 case 在任意时刻最多一个
+in-flight run。
+
+仓库正式入口 `validate_repository.py` 的默认 `--jobs` 为 `6`。这是整个 runner 的并发上限，
+不会作为参数传给单个 target 或 grader；调用方可显式覆盖，artifact 必须记录实际值。各
+target adapter 的本地 parser 默认值不构成仓库正式默认。
+
+首轮是完整 canary。critical 的任一 `fail` 或 `unknown` 立即 blocked，停止后续 epoch；
+normal 只在已不可能达到 2/3（或已确定低于 accepted baseline）时提前停止。已启动的
+run 可以收尾并写 artifact，但不得继续调度新的重复。保留所有失败 run 的输入、输出、
+trace 和 workspace 证据。
+
+重试只替换已明确分类为基础设施无效的 attempt（例如 transport、host crash 或 timeout），
+并在 artifact 中记录原因、次数、owner 和被替换的 attempt。不得重抽 semantic `fail` /
+`unknown` 来提高分数；每条 assertion 仍按每个有效 run 输出 `pass | fail | unknown`。
+
+target 与 grader 必须单独配置、调用和记账。正式 full 前先运行不计入验收的 grader
+calibration；calibration 的 `fail` 或 `unknown` 阻断 full acceptance。artifact 至少记录
+target/grader/calibration 的配置、call count、wall time、重试和 owner；同模型也必须显式
+记录，而不是默认为独立证据。
+
 ## 6. Gate 与回归
+
+### 验收等级与最低适用范围
+
+以下四个 kebab-case 名称是 **skill-writing 仓库级 acceptance policy**，不是 ISO、行业统一
+等级或生产可靠率标识。它们把风险驱动测试、scoped eval 和持续回归实践落成可审计的仓库规则。
+测试方式、验收范围和放行状态必须分开报告：测试方式包括 static/schema/unit、routing、
+behavior、pressure、script/failure-path、workspace/trace evidence；`blocked` 与 `unvalidated`
+是状态，不是等级；`promotion_only` 与 `read_only_status` 是操作，不是等级。
+
+| 验收等级 | scope | 最低证据与结论边界 |
+| --- | --- | --- |
+| `deterministic-checked` | `deterministic` | static、schema、unit 与 failure-path 通过；不证明模型行为。 |
+| `targeted-validated` | `targeted` | `deterministic-checked` 加调用方明确列出的 changed cases；只证明这些 cases，不证明相邻旧行为。 |
+| `regression-checked` | `regression` | `deterministic-checked` 加明确 changed cases 和明确 adjacent/historical regression cases；只证明本次显式影响面，`full_validation: false`。 |
+| `full-validated` | `full` | `deterministic-checked` 加当前 `cases.yaml` 的 fresh full behavior，同一 frozen snapshot/hash，critical 3/3、normal 按本仓库 policy；再 explicit promote 合格 attempt，并对晋升后的 current baseline 跑 fresh fast。 |
+
+所有正式 receipt 使用稳定机器字段 `validation_scope: deterministic|targeted|regression|full`
+和 `validation_conclusion: deterministic-checked|targeted-validated|regression-checked|
+full-validated|blocked`，同时列出面向人的 `validation_label`、`validation_level`、实际已取得
+的等级、`passed|blocked`、`full_validation`、case 清单、unknown 与未运行项。不要让调用方靠
+英文 machine 值猜含义；展示层优先使用“基础检查通过 / 指定范围验证通过 / 变更回归验证通过 /
+全量正式验收通过”。没有完成该等级的全部前置条件时，结论是 `blocked`，即使某个底层工具退出码
+为 0。
+
+| 变更类型 | 最低等级 |
+| --- | --- |
+| 纯拼写、排版或链接修复，且不改变指令语义、routing、metadata 行为 | `deterministic-checked` |
+| 只新增或调整 deterministic 单测/fixture，生产协议不变 | `deterministic-checked`，含对应 failure-path |
+| target skill 局部规则/reference 改变，责任、routing、critical/安全边界不变且影响面可明确 | `regression-checked`，显式 changed + adjacent/history cases |
+| description、activation、职责边界、相邻 routing 或影响激活/注入的 metadata | `regression-checked`，含正负例与邻接误触/漏触；跨 skill 或无法穷尽则 `full-validated` |
+| 核心协议、判断顺序、输出/完成契约、失败/停止/授权/安全边界 | `regression-checked`，含 behavior + pressure + historical critical；范围广或 critical 合约变化则 `full-validated` |
+| behavior cases、assertion、rubric、critical 标记、阈值或 case 集 | `full-validated` |
+| target-specific runner 的调度、证据采集、评分、重试、workspace/trace owner 或聚合 | `full-validated`（该 skill 全套） |
+| shared runner/support、grader/calibration、validator receipt、baseline schema/hash/promotion 或 gate 语义 | `full-validated`（每个受影响 skill 的 full） |
+| target/grader/model/config 改变行为分布或评分 | `full-validated`；probe 仅 candidate，不能 promote |
+| 新建、删除、重命名 skill，package/layout 改变或跨 skill 职责迁移 | `full-validated`，含邻接 routing |
+| 对同 hash 的合格 full attempt 做 promotion | 不新增等级；promote 后仍须 fresh `deterministic-checked`/fast |
+| 发布、宣称 current baseline accepted 或明确要求完整验证 | `full-validated` |
+
+无法可靠、明确地列出 changed/adjacent 影响面时自动要求 `full-validated`；不得由 Git 时间、关键词、
+regex 或自然语言猜 scope。多项变更取最高等级，且不得降级；deadline、成本、权威或疲劳
+不是降级理由。只有可证明地缩小 scope/risk，或新增可审计证据，才能重新计算最低等级。
+任一 critical fail/unknown、grader calibration fail/unknown、或 hash/trace/workspace owner
+证据缺失，都是 `blocked`，不能改称较低等级。
+
+### `regression-checked` 局部结论
+
+`regression-checked` 是独立于 `behavior_full` 的 machine-readable scope：它只证明一次新的
+deterministic fast 加上调用方明确声明的 affected targeted cases 与 adjacent regression cases。
+不得由 Git 时间、关键词、正则、自然语言或模型自行猜 impact。调用方显式提供 skill、两类
+case ID、target/grader 配置与调度 seed；空、重复或未知 ID fail closed。
+
+它必须使用一个 frozen snapshot，绑定 skill/package/cases、runner/support hash、target/grader
+配置、seed 和 fresh artifact。receipt 至少输出 `validation_scope: regression`、
+`regression_checked: true|false`、`full_validation: false`、fast 子结果、两类 case 与逐 case
+结果、ledger、artifact/run ID、命令、jobs、hash、blocker/unknown/not-run。model/human grader
+仍按本文件的 calibration gate；任何 fail/unknown 阻断结论。
+
+regression 产生的是 targeted candidate，不得 promote 或替换 full current baseline。既有
+full/accepted evidence 只可标注 provenance，不能把局部结论写成 full-validated；需要 current
+acceptance 时仍按 fresh full → explicit promote → fresh fast 的顺序执行。
 
 - **Critical case**：独立运行 3 次；每次所有 critical assertions 都为 `pass`。任一 `fail` 或 `unknown` 阻断完成。
 - **Normal case**：独立运行 3 次；至少 2 次通过，且不低于已接受 baseline。
 - **回归**：历史 critical 出现 fail/unknown；normal 低于 2/3；routing 漏触/误触增加；或已有 assertion 从 pass 变差。
 - 汇总分只看趋势，不能抵消 critical gate。
+
+Critical 3/3 是对当前协议一致性的回归 gate，不是对生产可靠率的统计证明；normal 2/3
+是本仓库的 acceptance policy，同样不能被总分或其他 case 的高分抵消。
 
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
 
@@ -176,7 +268,19 @@ assertion rubric fixtures 与 cases hashes 全部相同时才可复用 calibrati
 所有 behavior/regrade/probe receipt 顶层记录 target calls、grader calls、calibration calls 与
 wall time，便于在扩大模型成本前审查。
 
+成本控制不能删 gate，但可以合并同构工作。Generic calibration 的人工标签 fixtures 应在一次
+batch grader call 中独立判定，并为每个 fixture 生成绑定同一 batch receipt/hash 的可审计子
+receipt；任一 mismatch、`fail` 或 `unknown` 仍在 target 前阻断。Assertion rubric preflight
+只覆盖本次显式 selected cases 中实际使用的 semantic assertions，不得机械扩到未选择 case；
+regression 因此应声明最小但可解释的 changed cases 与 adjacent/history cases。只有
+cases/grader/support/calibration fixture 等全部身份 hash 完全相同且 receipt 可复核时，才可设计
+跨 invocation 复用；当前 runner 未实现这种复用时必须 fresh 执行，不能暗中沿用旧结果。
+
 `current.yaml` 只有在 full run、skill/package/cases 三类哈希均匹配当前仓库、current case/assertion 集合完整且 gate 满足时才能为 `acceptance: accepted`。Targeted、stale、缺 artifact 或无法证明 cases 版本的结果只能是 `candidate | superseded | none`，其 gate 保持 `blocked | fail`。不得手工把旧 baseline 的 pass 改写为当前 pass。
+
+正式完成顺序固定为：deterministic fixtures 全绿 → 一次同快照 fresh full → 显式 promote
+合格 attempt → 对晋升后的 current baseline 跑 fresh `fast`。targeted、probe 和 grader
+calibration 都不能冒充这一次 fresh full。
 
 ## 7. RED → GREEN → REFACTOR
 

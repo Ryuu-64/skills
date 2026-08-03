@@ -35,10 +35,13 @@ from runner_support import (  # noqa: E402
     file_sha256_or_none,
     kill_process_tree,
     popen_start_kwargs,
+    sha256_file,
+    sha256_tree,
 )
 
 
 RECEIPT_SCHEMA_VERSION = 1
+DEFAULT_JOBS = 6
 CONTRACTED_BEHAVIOR_RUNNERS = (
     "article-writing",
     "browser-qa",
@@ -71,7 +74,93 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "verification-before-completion",
     "zoom-out",
 )
-COMMANDS = {"fast", "status", "behavior", "promote"}
+COMMANDS = {"fast", "status", "behavior", "regression", "promote"}
+VALIDATION_LEVELS = {
+    "deterministic-checked": 1,
+    "targeted-validated": 2,
+    "regression-checked": 3,
+    "full-validated": 4,
+}
+SCOPE_LEVELS = {
+    "deterministic": ("deterministic-checked", "deterministic-checked"),
+    "targeted": ("targeted-validated", "targeted-validated"),
+    "regression": ("regression-checked", "regression-checked"),
+    "full": ("full-validated", "full-validated"),
+}
+CONCLUSION_LABELS = {
+    "deterministic-checked": "基础检查通过",
+    "targeted-validated": "指定范围验证通过",
+    "regression-checked": "变更回归验证通过",
+    "full-validated": "全量正式验收通过",
+    "blocked": "阻断（尚未达到所需验收）",
+    "none": "不构成验收结论",
+}
+CHANGE_MINIMUM_LEVELS = {
+    "copy_edit": "deterministic-checked",
+    "deterministic_fixture": "deterministic-checked",
+    "target_rule": "regression-checked",
+    "routing": "regression-checked",
+    "core_protocol": "regression-checked",
+    "case_contract": "full-validated",
+    "target_runner": "full-validated",
+    "shared_runner": "full-validated",
+    "grader_or_calibration": "full-validated",
+    "validator_or_baseline_contract": "full-validated",
+    "model_config": "full-validated",
+    "skill_layout": "full-validated",
+    "release_or_current_acceptance": "full-validated",
+}
+
+
+def minimum_validation_level(change_types: Sequence[str]) -> str:
+    """Return the repository-policy floor; unknown change classes fail closed."""
+
+    if not change_types:
+        raise ValueError("at least one change type is required")
+    levels = []
+    for change_type in change_types:
+        try:
+            levels.append(CHANGE_MINIMUM_LEVELS[change_type])
+        except KeyError as exc:
+            raise ValueError(f"unknown change type: {change_type}") from exc
+    return max(levels, key=lambda level: VALIDATION_LEVELS[level])
+
+
+def validation_metadata(
+    scope: str,
+    *,
+    passed: bool,
+    required_level: str | None = None,
+    finalizable: bool = True,
+) -> dict[str, str | bool]:
+    """Keep scope, achieved evidence and repository-policy floor distinct."""
+
+    if scope not in SCOPE_LEVELS:
+        return {
+            "level": "none",
+            "attained_level": "none",
+            "conclusion": "none",
+            "label": CONCLUSION_LABELS["none"],
+            "passed": False,
+        }
+    attained, conclusion = SCOPE_LEVELS[scope]
+    required = required_level or attained
+    if required not in VALIDATION_LEVELS:
+        raise ValueError(f"unknown validation level: {required}")
+    effective = max((attained, required), key=lambda level: VALIDATION_LEVELS[level])
+    is_conclusive = (
+        passed
+        and finalizable
+        and VALIDATION_LEVELS[attained] >= VALIDATION_LEVELS[required]
+    )
+    resolved_conclusion = conclusion if is_conclusive else "blocked"
+    return {
+        "level": effective,
+        "attained_level": attained,
+        "conclusion": resolved_conclusion,
+        "label": CONCLUSION_LABELS[resolved_conclusion],
+        "passed": is_conclusive,
+    }
 
 
 def positive_number(value: str) -> float:
@@ -125,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
     behavior.add_argument("--model")
     behavior.add_argument("--grader-model")
     behavior.add_argument("--runs", type=positive_integer, default=3)
-    behavior.add_argument("--jobs", type=positive_integer, default=2)
+    behavior.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
     behavior.add_argument("--timeout", type=positive_number, default=900.0)
     behavior.add_argument(
         "--process-timeout",
@@ -135,6 +224,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     behavior.add_argument("--case-id", action="append", default=[])
     behavior.add_argument("--artifact-root", type=Path)
+
+    regression = subparsers.add_parser(
+        "regression",
+        help="run deterministic fast plus an explicit affected/adjacent behavior set",
+    )
+    add_common_arguments(regression)
+    regression.add_argument("--skill", required=True)
+    regression.add_argument("--allow-llm", action="store_true")
+    regression.add_argument("--model")
+    regression.add_argument("--grader-model")
+    regression.add_argument("--schedule-seed", type=positive_integer)
+    regression.add_argument("--runs", type=positive_integer, default=3)
+    regression.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
+    regression.add_argument("--timeout", type=positive_number, default=900.0)
+    regression.add_argument("--process-timeout", type=positive_number, default=7200.0)
+    regression.add_argument("--affected-case-id", action="append", default=[])
+    regression.add_argument("--adjacent-case-id", action="append", default=[])
+    regression.add_argument("--artifact-root", type=Path)
 
     promote = subparsers.add_parser(
         "promote",
@@ -439,6 +546,7 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
         if "timeout" in check_statuses
         else "pass"
     )
+    validation = validation_metadata("deterministic", passed=status == "pass")
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
@@ -473,6 +581,11 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
             "note": "Behavior/LLM runners are inventoried only and never executed here.",
         },
         "validation_scope": "deterministic",
+        "validation_level": validation["level"],
+        "attained_validation_level": validation["attained_level"],
+        "validation_conclusion": validation["conclusion"],
+        "validation_label": validation["label"],
+        "acceptance_status": "passed" if validation["passed"] else "blocked",
         "full_validation": False,
         "next_action": "fix failed deterministic checks"
         if failures
@@ -557,6 +670,11 @@ def status_report(repo_root: Path) -> dict[str, Any]:
         "skills": statuses,
         "behavior": {"status": "not_run"},
         "validation_scope": "read_only_status",
+        "validation_level": "none",
+        "attained_validation_level": "none",
+        "validation_conclusion": "none",
+        "validation_label": "只读状态（不构成验收）",
+        "acceptance_status": "blocked",
         "full_validation": False,
         "next_action": "fix invalid current baseline records"
         if invalid
@@ -589,9 +707,287 @@ def behavior_failure(
         "behavior": {"status": "not_run"},
         "errors": [{"code": code, "message": message}],
         "validation_scope": "behavior",
+        "validation_level": "none",
+        "attained_validation_level": "none",
+        "validation_conclusion": "blocked",
+        "validation_label": "阻断（尚未达到所需验收）",
+        "acceptance_status": "blocked",
         "full_validation": False,
         "next_action": message,
     }
+
+
+def regression_failure(
+    repo_root: Path,
+    skill: str,
+    *,
+    code: str,
+    message: str,
+    affected_case_ids: list[str],
+    adjacent_case_ids: list[str],
+    fast: dict[str, Any] | None = None,
+    required_level: str = "regression-checked",
+) -> dict[str, Any]:
+    validation = validation_metadata(
+        "regression", passed=False, required_level=required_level
+    )
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "fail",
+        "mode": "regression",
+        "tool_execution": {"status": "not_run"},
+        "gate": {"status": "blocked", "blockers": [message]},
+        "scope": "regression",
+        "repo_root": str(repo_root.resolve()),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root.resolve()),
+        "platform": platform_receipt(),
+        "model": None,
+        "artifact": None,
+        "baseline": {"status": "not_written", "acceptance": "none"},
+        "fast": fast or {"status": "not_run"},
+        "regression": {
+            "affected_case_ids": affected_case_ids,
+            "adjacent_case_ids": adjacent_case_ids,
+            "case_results": [],
+            "targeted_behavior": "not_run",
+        },
+        "behavior": {"status": "not_run"},
+        "regression_checked": False,
+        "errors": [{"code": code, "message": message}],
+        "validation_scope": "regression",
+        "validation_level": validation["level"],
+        "attained_validation_level": validation["attained_level"],
+        "validation_conclusion": validation["conclusion"],
+        "validation_label": validation["label"],
+        "acceptance_status": "blocked",
+        "full_validation": False,
+        "next_action": message,
+    }
+
+
+def regression_case_sets(
+    repo_root: Path,
+    skill: str,
+    affected_case_ids: Sequence[str],
+    adjacent_case_ids: Sequence[str],
+) -> tuple[dict[str, list[str]], list[dict[str, str]]]:
+    """Validate caller-declared regression coverage without inferring impact."""
+
+    errors: list[dict[str, str]] = []
+    affected = list(affected_case_ids)
+    adjacent = list(adjacent_case_ids)
+    if not affected and not adjacent:
+        errors.append(
+            {
+                "code": "regression.case_set_empty",
+                "message": "provide explicit --affected-case-id and/or --adjacent-case-id values",
+            }
+        )
+    all_ids = affected + adjacent
+    duplicates = sorted({case_id for case_id in all_ids if all_ids.count(case_id) > 1})
+    if duplicates:
+        errors.append(
+            {
+                "code": "regression.case_duplicate",
+                "message": "case IDs must occur once across affected and adjacent sets: "
+                + ", ".join(duplicates),
+            }
+        )
+    try:
+        suite = yaml_module().safe_load(
+            (repo_root / "evals" / skill / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+        cases = suite.get("cases") if isinstance(suite, dict) else None
+        if not isinstance(cases, list):
+            raise ValueError("cases.yaml has no cases list")
+        known = {row.get("id") for row in cases if isinstance(row, dict)}
+    except (OSError, UnicodeError, ValueError, AttributeError, TypeError) as exc:
+        errors.append(
+            {
+                "code": "regression.case_schema",
+                "message": f"cannot load declared regression cases: {exc}",
+            }
+        )
+        known = set()
+    unknown = sorted(case_id for case_id in set(all_ids) if case_id not in known)
+    if unknown:
+        errors.append(
+            {
+                "code": "regression.case_unknown",
+                "message": "unknown explicit regression case IDs: " + ", ".join(unknown),
+            }
+        )
+    return {"affected": affected, "adjacent": adjacent}, errors
+
+
+def regression_artifact_errors(
+    artifact_root: Path,
+    attempt: dict[str, Any] | None,
+    *,
+    repo_root: Path,
+    skill: str,
+    target_model: str,
+    grader_model: str,
+    schedule_seed: int,
+    selected_case_ids: set[str],
+) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    """Require the artifact-only evidence that a regression receipt summarizes."""
+
+    errors: list[dict[str, str]] = []
+    raw_report_path = artifact_root / "raw-report.yaml"
+    raw: dict[str, Any] = {}
+    try:
+        loaded = yaml_module().safe_load(raw_report_path.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise ValueError("raw report must be a mapping")
+        raw = loaded
+    except (OSError, UnicodeError, ValueError) as exc:
+        return (
+            [{"code": "regression.artifact_missing", "message": str(exc)}],
+            raw,
+        )
+    snapshot = raw.get("snapshot")
+    runner = raw.get("runner")
+    ledger = raw.get("execution_ledger")
+    schedule = raw.get("schedule")
+    if not isinstance(snapshot, dict) or not isinstance(runner, dict):
+        errors.append(
+            {
+                "code": "regression.snapshot_contract",
+                "message": "raw report needs snapshot and runner mappings",
+            }
+        )
+    else:
+        for key in ("path", "sha256", "skill_md_sha256", "package_sha256", "cases_sha256", "freeze_manifest"):
+            if not isinstance(snapshot.get(key), str) or not snapshot[key]:
+                errors.append(
+                    {
+                        "code": "regression.snapshot_contract",
+                        "message": f"raw snapshot is missing {key}",
+                    }
+                )
+        for key, expected in (
+            ("target_model", target_model),
+            ("grader_model", grader_model),
+            ("schedule_seed", schedule_seed),
+        ):
+            if runner.get(key) != expected:
+                errors.append(
+                    {
+                        "code": "regression.runner_config",
+                        "message": f"runner.{key} does not match the explicit regression input",
+                    }
+                )
+        for key in ("command", "jobs", "runs_per_case", "source_sha256", "runner_support_sha256"):
+            if runner.get(key) in {None, ""}:
+                errors.append(
+                    {
+                        "code": "regression.runner_config",
+                        "message": f"runner is missing {key}",
+                    }
+                )
+        snapshot_path = Path(str(snapshot.get("path", "")))
+        manifest_path = Path(str(snapshot.get("freeze_manifest", "")))
+        try:
+            artifact_root.resolve().relative_to(repo_root.resolve())
+            snapshot_path.resolve().relative_to(artifact_root.resolve())
+            manifest_path.resolve().relative_to(snapshot_path.resolve())
+            if sha256_tree(snapshot_path) != snapshot.get("sha256"):
+                raise ValueError("frozen snapshot hash does not match its artifact contents")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict):
+                raise ValueError("freeze manifest must be a mapping")
+            for key in ("skill_md_sha256", "package_sha256", "cases_sha256"):
+                if manifest.get(key) != snapshot.get(key):
+                    raise ValueError(f"freeze manifest {key} does not match snapshot")
+            if (
+                manifest.get("target_model") != target_model
+                or manifest.get("grader_model") != grader_model
+                or manifest.get("schedule_seed") != schedule_seed
+            ):
+                raise ValueError("freeze manifest config does not match regression input")
+            if (
+                manifest.get("runner_source_sha256") != runner.get("source_sha256")
+                or manifest.get("runner_support_sha256") != runner.get("runner_support_sha256")
+            ):
+                raise ValueError("freeze manifest runner/support hashes do not match raw runner")
+            context = current_context(repo_root, skill)
+            for key, expected in (
+                ("skill_md_sha256", context.skill_sha256),
+                ("package_sha256", context.package_sha256),
+                ("cases_sha256", context.cases_sha256),
+            ):
+                if snapshot.get(key) != expected:
+                    raise ValueError(f"frozen snapshot {key} drifted from the current repository")
+            if runner.get("source_sha256") != context.runner_sha256:
+                raise ValueError("runner source hash drifted from the current repository")
+            if runner.get("runner_support_sha256") != sha256_file(
+                repo_root / "evals" / "runner_support.py"
+            ):
+                raise ValueError("runner support hash drifted from the current repository")
+        except (OSError, UnicodeError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
+            errors.append({"code": "regression.freeze_manifest", "message": str(exc)})
+    if not isinstance(ledger, dict):
+        errors.append(
+            {
+                "code": "regression.ledger_missing",
+                "message": "raw report is missing target/grader/calibration ledger",
+            }
+        )
+    else:
+        for role in ("target", "grader", "calibration"):
+            row = ledger.get(role)
+            if not isinstance(row, dict) or any(
+                key not in row for key in ("calls", "wall_seconds", "retries", "retry_owner")
+            ):
+                errors.append(
+                    {
+                        "code": "regression.ledger_missing",
+                        "message": f"execution ledger is missing {role} accounting",
+                    }
+                )
+        calibration = ledger.get("calibration")
+        if (
+            isinstance(calibration, dict)
+            and calibration.get("required") is True
+            and calibration.get("status") != "pass"
+        ):
+            errors.append(
+                {
+                    "code": "regression.calibration_failed",
+                    "message": "grader calibration must pass before a regression receipt can be checked",
+                }
+            )
+    if not isinstance(schedule, dict) or schedule.get("seed") != schedule_seed:
+        errors.append(
+            {
+                "code": "regression.schedule_contract",
+                "message": "raw report must bind the requested deterministic schedule seed",
+            }
+        )
+    if not isinstance(attempt, dict) or attempt.get("baseline_kind") != "targeted":
+        errors.append(
+            {
+                "code": "regression.scope_mismatch",
+                "message": "regression behavior evidence must remain targeted, never full",
+            }
+        )
+    else:
+        results = attempt.get("results", {}).get("cases", [])
+        actual_case_ids = {
+            row.get("id") for row in results if isinstance(row, dict)
+        }
+        if actual_case_ids != selected_case_ids:
+            errors.append(
+                {
+                    "code": "regression.case_result_set",
+                    "message": "targeted attempt does not report exactly the declared regression cases",
+                }
+            )
+    return errors, raw
 
 
 def artifact_errors(
@@ -871,16 +1267,16 @@ def artifact_errors(
             and str(case.get("id")) in model_assertions_by_case
             and isinstance(case.get("runs"), dict)
         )
-        calibration_calls = (
+        generic_calibration_calls = (
             len(expected_calibration) if expected_grader_model is not None else 0
         )
         preflight_calls = 1 if model_run_calls else 0
-        expected_grader_calls = calibration_calls + preflight_calls + model_run_calls
+        expected_calibration_calls = generic_calibration_calls + preflight_calls
         if (
             not isinstance(usage, dict)
             or usage.get("target_calls") != declared_target_calls
-            or usage.get("grader_calls") != expected_grader_calls
-            or usage.get("calibration_calls") != (1 if expected_grader_model is not None else 0)
+            or usage.get("grader_calls") != model_run_calls
+            or usage.get("calibration_calls") != expected_calibration_calls
             or not isinstance(usage.get("wall_time_seconds"), (int, float))
             or usage.get("wall_time_seconds", 0) <= 0
         ):
@@ -1422,6 +1818,11 @@ def assess_behavior_result(
         next_action = "review the accepted attempt, then run promote explicitly"
     else:
         next_action = "resolve the blocked behavior gate"
+    validation = validation_metadata(
+        expected_scope,
+        passed=behavior_status == "pass",
+        finalizable=False,
+    )
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "pass" if not errors and behavior_status == "pass" else "fail",
@@ -1453,7 +1854,12 @@ def assess_behavior_result(
             "full_gate": full_behavior_gate,
         },
         "errors": errors,
-        "validation_scope": f"behavior_{expected_scope}",
+        "validation_scope": expected_scope,
+        "validation_level": validation["level"],
+        "attained_validation_level": validation["attained_level"],
+        "validation_conclusion": validation["conclusion"],
+        "validation_label": validation["label"],
+        "acceptance_status": "passed" if validation["passed"] else "blocked",
         "full_validation": False,
         "next_action": next_action,
     }
@@ -1702,8 +2108,10 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         str(attempt_path),
         "--json",
     ]
-    if args.grader_model:
+    if getattr(args, "grader_model", None):
         command.extend(["--grader-model", args.grader_model])
+    if skill == "skill-writing" and getattr(args, "schedule_seed", None) is not None:
+        command.extend(["--schedule-seed", str(args.schedule_seed)])
     for case_id in args.case_id:
         command.extend(["--case-id", case_id])
     process = run_process(
@@ -1738,6 +2146,176 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         process=process,
         expected_case_ids=args.case_id,
     )
+
+
+def regression_report(args: argparse.Namespace) -> dict[str, Any]:
+    """Run a declared regression slice; it is intentionally never a full gate."""
+
+    repo_root = args.repo_root.resolve()
+    skill = args.skill
+    declared, case_errors = regression_case_sets(
+        repo_root,
+        skill,
+        args.affected_case_id,
+        args.adjacent_case_id,
+    )
+    if not args.allow_llm:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.authorization_required",
+            message="pass --allow-llm only after confirming the declared regression scope and cost",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if not args.model or not args.grader_model:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.model_required",
+            message="regression requires explicit, separately recorded --model and --grader-model",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if args.schedule_seed is None:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.seed_required",
+            message="regression requires an explicit --schedule-seed",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if case_errors:
+        required_level = (
+            "full-validated"
+            if any(error["code"] == "regression.case_set_empty" for error in case_errors)
+            else "regression-checked"
+        )
+        return regression_failure(
+            repo_root,
+            skill,
+            code=case_errors[0]["code"],
+            message=case_errors[0]["message"],
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+            required_level=required_level,
+        )
+    fast = fast_report(repo_root, unit_timeout=300.0)
+    if fast["status"] != "pass":
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.fast_failed",
+            message="deterministic fast must pass before regression behavior runs",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+            fast=fast,
+        )
+    selected = declared["affected"] + declared["adjacent"]
+    behavior_args = argparse.Namespace(**vars(args), case_id=selected)
+    behavior = behavior_report(behavior_args)
+    attempt: dict[str, Any] | None = None
+    attempt_path_text = behavior.get("baseline", {}).get("attempt")
+    if isinstance(attempt_path_text, str):
+        try:
+            loaded = yaml_module().safe_load(
+                Path(attempt_path_text).read_text(encoding="utf-8")
+            )
+            if isinstance(loaded, dict):
+                attempt = loaded
+        except (OSError, UnicodeError):
+            pass
+    artifact = behavior.get("artifact")
+    artifact_path = artifact.get("path") if isinstance(artifact, dict) else None
+    artifact_root = Path(artifact_path) if isinstance(artifact_path, str) else None
+    contract_errors: list[dict[str, str]] = []
+    raw: dict[str, Any] = {}
+    if artifact_root is None:
+        contract_errors.append(
+            {
+                "code": "regression.artifact_missing",
+                "message": "targeted behavior did not produce a fresh artifact root",
+            }
+        )
+    else:
+        contract_errors, raw = regression_artifact_errors(
+            artifact_root,
+            attempt,
+            repo_root=repo_root,
+            skill=skill,
+            target_model=args.model,
+            grader_model=args.grader_model,
+            schedule_seed=args.schedule_seed,
+            selected_case_ids=set(selected),
+        )
+    behavior_errors = behavior.get("errors", [])
+    errors = [
+        *(
+            [
+                {
+                    "code": "regression.targeted_behavior_failed",
+                    "message": "declared targeted behavior gate did not pass",
+                }
+            ]
+            if behavior.get("status") != "pass"
+            else []
+        ),
+        *contract_errors,
+    ]
+    results = (
+        attempt.get("results", {}).get("cases", []) if isinstance(attempt, dict) else []
+    )
+    checked = not errors and bool(results)
+    validation = validation_metadata("regression", passed=checked)
+    ledger = raw.get("execution_ledger") if isinstance(raw, dict) else None
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "pass" if checked else "fail",
+        "mode": "regression",
+        "tool_execution": behavior.get("tool_execution", {"status": "not_run"}),
+        "gate": {
+            "status": "pass" if checked else "blocked",
+            "blockers": [error["message"] for error in errors],
+        },
+        "scope": "regression",
+        "repo_root": str(repo_root),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": {"target": args.model, "grader": args.grader_model},
+        "artifact": behavior.get("artifact"),
+        "baseline": {
+            "status": "provenance_only",
+            "acceptance": behavior.get("baseline", {}).get("acceptance", "invalid"),
+            "attempt": attempt_path_text,
+        },
+        "fast": fast,
+        "regression": {
+            "affected_case_ids": declared["affected"],
+            "adjacent_case_ids": declared["adjacent"],
+            "case_results": results,
+            "targeted_behavior": behavior.get("behavior", {}).get("status", "unknown"),
+            "execution_ledger": ledger,
+            "snapshot": raw.get("snapshot") if isinstance(raw, dict) else None,
+            "runner": raw.get("runner") if isinstance(raw, dict) else None,
+            "schedule": raw.get("schedule") if isinstance(raw, dict) else None,
+        },
+        "behavior": behavior.get("behavior", {"status": "unknown"}),
+        "regression_checked": checked,
+        "errors": errors,
+        "upstream_behavior_errors": behavior_errors,
+        "validation_scope": "regression",
+        "validation_level": validation["level"],
+        "attained_validation_level": validation["attained_level"],
+        "validation_conclusion": validation["conclusion"],
+        "validation_label": validation["label"],
+        "acceptance_status": "passed" if validation["passed"] else "blocked",
+        "full_validation": False,
+        "next_action": "promote is forbidden for regression; run a fresh full gate for current acceptance"
+        if checked
+        else "resolve every regression blocker and create a fresh targeted artifact",
+    }
 
 
 def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
@@ -1777,6 +2355,11 @@ def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
         },
         "errors": errors,
         "validation_scope": "promotion_only",
+        "validation_level": "none",
+        "attained_validation_level": "none",
+        "validation_conclusion": "none",
+        "validation_label": "仅晋升记录（不构成验收）",
+        "acceptance_status": "blocked",
         "full_validation": False,
         "next_action": next_action,
     }
@@ -1829,6 +2412,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = status_report(args.repo_root)
     elif args.mode == "behavior":
         report = behavior_report(args)
+    elif args.mode == "regression":
+        report = regression_report(args)
     else:
         report = promote_report(args.repo_root, args.skill)
     emit(report, args.json)

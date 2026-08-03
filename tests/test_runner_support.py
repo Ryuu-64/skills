@@ -132,6 +132,65 @@ class RunnerSupportTests(unittest.TestCase):
 
         self.assertEqual(runner_support.case_result(case, runs), "pass")
 
+    def test_run_staged_uses_seeded_case_rounds_without_duplicate_case_runs(self):
+        cases = [
+            {"id": "alpha", "critical": False},
+            {"id": "beta", "critical": False},
+            {"id": "gamma", "critical": False},
+        ]
+
+        def execute(case, run_number):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "activation": "pass",
+                "assertions": [{"critical": False, "outcome": "pass"}],
+            }
+
+        first, first_receipt = runner_support.run_staged(
+            cases, runs=3, jobs=3, seed=1729, execute=execute
+        )
+        second, second_receipt = runner_support.run_staged(
+            cases, runs=3, jobs=3, seed=1729, execute=execute
+        )
+
+        self.assertEqual(first_receipt["epochs"], second_receipt["epochs"])
+        self.assertEqual(first_receipt["seed"], 1729)
+        self.assertEqual(len(first_receipt["epochs"]), 3)
+        for epoch, scheduled in enumerate(first_receipt["epochs"], 1):
+            self.assertEqual(sorted(scheduled), ["alpha", "beta", "gamma"])
+            self.assertEqual(
+                sorted(run["case"] for runs in first.values() for run in runs if run["epoch"] == epoch),
+                ["alpha", "beta", "gamma"],
+            )
+        self.assertEqual(
+            [[run["run"] for run in first[index]] for index in range(3)],
+            [[1, 2, 3], [1, 2, 3], [1, 2, 3]],
+        )
+        self.assertEqual(
+            [[run["run"] for run in second[index]] for index in range(3)],
+            [[1, 2, 3], [1, 2, 3], [1, 2, 3]],
+        )
+
+    def test_run_staged_stops_after_normal_gate_becomes_impossible(self):
+        cases = [{"id": "normal", "critical": False}]
+
+        def execute(case, run_number):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "activation": "fail",
+                "assertions": [{"critical": False, "outcome": "fail"}],
+            }
+
+        grouped, receipt = runner_support.run_staged(
+            cases, runs=3, jobs=1, seed=9, execute=execute
+        )
+
+        self.assertEqual([run["run"] for run in grouped[0]], [1, 2])
+        self.assertEqual(receipt["stopped_reason"], "normal_gate_impossible")
+        self.assertEqual(receipt["completed_runs"], 2)
+
     def test_canonical_baseline_path_is_shared_by_runners(self):
         root = Path("/repo")
 

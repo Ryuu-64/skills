@@ -6,6 +6,7 @@
 <python> skill-writing/scripts/validate_repository.py [fast] --repo-root .
 <python> skill-writing/scripts/validate_repository.py status --repo-root .
 <python> skill-writing/scripts/validate_repository.py behavior --repo-root . --skill <name> --allow-llm --model <model> [--grader-model <model>]
+<python> skill-writing/scripts/validate_repository.py regression --repo-root . --skill <name> --allow-llm --model <target-model> --grader-model <grader-model> --schedule-seed <integer> --affected-case-id <id> --adjacent-case-id <id>
 <python> skill-writing/scripts/validate_repository.py promote --repo-root . --skill <name>
 ```
 
@@ -44,6 +45,9 @@
 - 每个正式 targeted/full invocation fresh calibration 且只校准一次，不能把不同 hash/version 的 targeted 结果拼成 full；
 - `--runs`、`--jobs`、`--timeout` 可显式固定运行成本和单 run 超时。
 
+正式验证统一从 `validate_repository.py` 进入，`--jobs` 默认是 `6`；它只限制整个 runner
+同时在途的 case 数，不会传给单个 target/grader，artifact 仍记录本次实际值。
+
 Acceptance runner 只能写 `evals/<skill>/baselines/latest-attempt.yaml` 和 `evals/<skill>/artifacts/<run-id>/`；probe/regrade 只能写 fresh artifact，不能改 attempt/current。共享契约会记录并校验：
 
 - tool execution 与退出码；
@@ -79,6 +83,17 @@ skill-writing 的 diagnostic/acceptance 命令仍复用现有 behavior runner：
 
 `--regrade-baseline` 会重新验证保存的 final/trace hash 并使用 live calibrated grader；结果只写 fresh diagnostic artifact。当前最小安全实现不跨 invocation 复用 calibration receipt，因此不会误用 stale grader/model/config/support/fixture 组合。Probe 和 regrade 即使 diagnostic pass 也不写 `latest-attempt.yaml`，更不能晋升 `current.yaml`。
 
+### `regression`
+
+`regression` 不是 `full` 的别名。它组合一次 fresh deterministic `fast`、调用方显式列出的
+affected cases 和显式列出的 adjacent/historical cases。入口不会用 Git 时间、关键词、正则
+或自然语言猜范围；空、重复或未知 case ID 都 fail closed。
+
+运行时必须显式提供 target/grader model、scheduler seed 和两组 case IDs。统一 receipt 固定
+标注 `validation_scope: regression`、`regression_checked` 与 `full_validation: false`，并记录
+fast 子结果、逐 case 结果、target/grader/calibration 分账、命令、jobs、hash 和 fresh artifact。
+它只证明声明的局部影响面，不能 promotion，不能替换 current full baseline。
+
 ### `promote`
 
 只读取 `latest-attempt.yaml`。只有 schema 有效、`acceptance: accepted`、full scope、当前哈希一致、case/assertion 集完整且 gate pass 的 attempt 才能原子晋升为 `current.yaml`。Promotion 不运行行为，也不把 `full_validation` 改成 true；晋升后仍要重新运行 `fast` 并绑定最终候选审查。
@@ -95,6 +110,12 @@ skill-writing 的 diagnostic/acceptance 命令仍复用现有 behavior runner：
 - `validation_scope`、`full_validation`、`next_action`。
 
 这些字段故意分开：工具成功、确定性 gate、行为 gate、baseline acceptance 和完整验证不是一回事。
+
+## 验收名称速览
+
+四个验收范围直接使用 kebab-case：`deterministic-checked`、`targeted-validated`、
+`regression-checked`、`full-validated`。它们是本仓库的 acceptance policy，不是行业或 ISO
+等级。`blocked`/`unvalidated` 是状态，`promotion_only`/`read_only_status` 是操作。
 
 ## 平台边界
 

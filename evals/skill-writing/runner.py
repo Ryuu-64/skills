@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
 import json
 import os
 import platform
+import secrets
 import shutil
 import subprocess
 import sys
@@ -38,6 +38,7 @@ from runner_support import (  # noqa: E402
     popen_start_kwargs,
     read_text,
     regex_any,
+    run_staged,
     sha256_file,
     sha256_tree,
     write_canonical_baseline,
@@ -67,6 +68,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--model", help="Explicit target model; omitted only for grader-only regrade")
     parser.add_argument("--grader-model", required=True, help="Explicit semantic grader model")
+    parser.add_argument(
+        "--schedule-seed",
+        type=int,
+        help="Deterministic epoch scheduler seed; generated and recorded when omitted",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -89,7 +95,11 @@ def adjacent_skill_source(name: str) -> Path | None:
     return None
 
 
-def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Path]:
+def prepare_snapshots(
+    artifact_root: Path,
+    target_skill: Path,
+    eval_file: Path,
+) -> tuple[Path, Path, Path]:
     snapshot_root = artifact_root / "snapshot"
     skills_snapshot = snapshot_root / "skills"
     if snapshot_root.exists():
@@ -97,11 +107,14 @@ def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Pa
     skills_snapshot.mkdir(parents=True)
     target_snapshot = skills_snapshot / target_skill.name
     copy_snapshot(target_skill, target_snapshot)
+    cases_snapshot = snapshot_root / "evals" / target_skill.name / "cases.yaml"
+    cases_snapshot.parent.mkdir(parents=True)
+    shutil.copy2(eval_file, cases_snapshot)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
         if source is not None:
             copy_snapshot(source, skills_snapshot / name)
-    return snapshot_root, target_snapshot
+    return snapshot_root, target_snapshot, cases_snapshot
 
 
 def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
@@ -899,6 +912,8 @@ def run_one(
     after_hash = sha256_tree(workspace)
     events, trace_parse_error = parse_jsonl(trace_path)
     final = read_text(final_path)
+    target_finished = time.time()
+    grader_started = time.time()
     model_rows, model_grade_path = grade_model_assertions(
         codex_prefix,
         case,
@@ -908,6 +923,7 @@ def run_one(
         timeout,
         grader_model,
     )
+    grader_finished = time.time()
     activated = observed_skill_read(events, skill_name)
     expected_activation = case["expected"]["activation"]
     if timed_out or exit_code != 0 or trace_parse_error:
@@ -958,6 +974,8 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
+        "target_wall_seconds": round(target_finished - started, 2),
+        "grader_wall_seconds": round(grader_finished - grader_started, 2),
         "expected_activation": expected_activation,
         "target_skill_read": activated,
         "activation": activation,
@@ -1038,36 +1056,52 @@ def run_calibration(
 ) -> dict[str, Any]:
     root = artifact_root / "grader-calibration"
     root.mkdir(parents=True, exist_ok=True)
+    fixtures = [
+        {
+            "id": row["id"],
+            "category": row["category"],
+            "user_request": row["prompt"],
+            "assistant_response": row["response"],
+            "assertion": row["assertion"]["statement"],
+        }
+        for row in calibration["cases"]
+    ]
+    grades, batch_receipt = grade_model_fixture_batch(
+        codex_prefix,
+        fixtures,
+        root,
+        timeout,
+        grader_model,
+    )
+    batch_data = json.loads(batch_receipt.read_text(encoding="utf-8"))
     results = []
     for row in calibration["cases"]:
-        assertion = row["assertion"]
-        synthetic_case = {
-            "id": row["id"],
-            "prompt": row["prompt"],
-            "expected": {
-                "assertions": [
-                    {
-                        "id": assertion["id"],
-                        "statement": assertion["statement"],
-                        "grader": "model",
-                    }
-                ]
-            },
-        }
         case_root = root / row["id"]
-        case_root.mkdir()
-        grades, receipt = grade_model_assertions(
-            codex_prefix,
-            synthetic_case,
-            row["response"],
-            case_root,
-            1,
-            timeout,
-            grader_model,
+        receipt = case_root / "model-grader" / "model-grade.json"
+        receipt.parent.mkdir(parents=True)
+        observed_row = grades.get(
+            row["id"], evidence("unknown", "calibration batch grade missing")
         )
-        observed = grades.get(
-            assertion["id"], evidence("unknown", "calibration grade missing")
-        )["outcome"]
+        receipt.write_text(
+            json.dumps(
+                {
+                    "case": row["id"],
+                    "run": 1,
+                    "model": grader_model,
+                    "duration_seconds": batch_data.get("duration_seconds", 0),
+                    "exit_code": batch_data.get("exit_code"),
+                    "timed_out": batch_data.get("timed_out"),
+                    "parse_error": batch_data.get("parse_error"),
+                    "assertions": {row["assertion"]["id"]: observed_row},
+                    "batch_receipt": str(batch_receipt),
+                    "batch_receipt_sha256": sha256_file(batch_receipt),
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        observed = observed_row["outcome"]
         results.append(
             {
                 "id": row["id"],
@@ -1085,6 +1119,9 @@ def run_calibration(
         "human_label_owner": calibration["human_label_owner"],
         "model": grader_model,
         "fixture_sha256": sha256_file(DEFAULT_CALIBRATION),
+        "model_calls": 1,
+        "batch_receipt": str(batch_receipt),
+        "batch_receipt_sha256": sha256_file(batch_receipt),
         "status": "pass" if all(row["match"] for row in results) else "fail",
         "results": results,
     }
@@ -1560,8 +1597,32 @@ def main() -> int:
         else:
             print(f"DIAGNOSTIC {report['diagnostic']['status'].upper()}: {artifact_root}")
         return 0 if report["diagnostic"]["status"] == "pass" else 1
-    snapshot_root, target_snapshot = prepare_snapshots(artifact_root, skill_path)
+    calibration_finished = time.time()
+    schedule_seed = getattr(args, "schedule_seed", None) or secrets.randbits(63) or 1
+    snapshot_root, target_snapshot, cases_snapshot = prepare_snapshots(
+        artifact_root,
+        skill_path,
+        args.eval_file.resolve(),
+    )
     contract_hashes = current_contract_hashes(REPO_ROOT, SKILL_NAME)
+    runner_source_sha256 = sha256_file(Path(__file__))
+    runner_support_sha256 = sha256_file(REPO_ROOT / "evals" / "runner_support.py")
+    freeze_manifest = snapshot_root / "freeze-manifest.json"
+    freeze_manifest.write_text(
+        json.dumps(
+            {
+                **contract_hashes,
+                "target_model": args.model,
+                "grader_model": args.grader_model,
+                "schedule_seed": schedule_seed,
+                "runner_source_sha256": runner_source_sha256,
+                "runner_support_sha256": runner_support_sha256,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     scope = "probe" if args.runs == 1 else ("targeted" if args.case_id else "full")
     report: dict[str, Any] = {
         "schema_version": 1,
@@ -1573,6 +1634,8 @@ def main() -> int:
             "path": str(snapshot_root),
             "sha256": sha256_tree(snapshot_root),
             "target_path": str(target_snapshot),
+            "cases_path": str(cases_snapshot),
+            "freeze_manifest": str(freeze_manifest),
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
             "package_sha256": contract_hashes["package_sha256"],
             "cases_sha256": contract_hashes["cases_sha256"],
@@ -1583,14 +1646,15 @@ def main() -> int:
             "platform": f"{platform.system().lower()}-{platform.release()}",
             "runtime": f"python-{platform.python_version()}",
             "model": args.model,
+            "target_model": args.model,
             "grader_model": args.grader_model,
+            "schedule_seed": schedule_seed,
+            "source_sha256": runner_source_sha256,
             "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
             "model_grader_support_sha256": sha256_file(
                 REPO_ROOT / "evals" / "model_grader_support.py"
             ),
-            "runner_support_sha256": sha256_file(
-                REPO_ROOT / "evals" / "runner_support.py"
-            ),
+            "runner_support_sha256": runner_support_sha256,
             "command": format_command(
                 codex_prefix
                 + [
@@ -1621,52 +1685,51 @@ def main() -> int:
         },
         "cases": [],
     }
-    futures = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        for case_index, case in enumerate(suite["cases"]):
-            for run_number in range(1, args.runs + 1):
-                futures[
-                    executor.submit(
-                        run_one,
-                        case,
-                        run_number,
-                        artifact_root,
-                        snapshot_root,
-                        skill_name,
-                        args.timeout,
-                        codex_prefix,
-                        args.model,
-                        args.grader_model,
-                    )
-                ] = (case_index, case)
-        grouped: dict[int, list[dict[str, Any]]] = {
-            index: [] for index in range(len(suite["cases"]))
-        }
-        for future in concurrent.futures.as_completed(futures):
-            case_index, case = futures[future]
-            try:
-                grouped[case_index].append(future.result())
-            except Exception as exc:  # pragma: no cover - defensive artifact path
-                grouped[case_index].append(
+    target_started = time.time()
+
+    def execute_case(case: dict[str, Any], run_number: int) -> dict[str, Any]:
+        try:
+            return run_one(
+                case,
+                run_number,
+                artifact_root,
+                snapshot_root,
+                skill_name,
+                args.timeout,
+                codex_prefix,
+                args.model,
+                args.grader_model,
+            )
+        except Exception as exc:  # pragma: no cover - defensive artifact path
+            return {
+                "case": case["id"],
+                "kind": case["kind"],
+                "critical": bool(case["critical"]),
+                "run": run_number,
+                "exit_code": None,
+                "activation": "unknown",
+                "assertions": [
                     {
-                        "case": case["id"],
-                        "kind": case["kind"],
-                        "critical": bool(case["critical"]),
-                        "run": None,
-                        "exit_code": None,
-                        "activation": "unknown",
-                        "assertions": [
-                            {
-                                "id": assertion["id"],
-                                "critical": bool(assertion["critical"]),
-                                "grader": assertion["grader"],
-                                "outcome": "unknown",
-                                "evidence": f"runner exception: {exc}",
-                            }
-                            for assertion in case["expected"]["assertions"]
-                        ],
+                        "id": assertion["id"],
+                        "critical": bool(assertion["critical"]),
+                        "grader": assertion["grader"],
+                        "outcome": "unknown",
+                        "evidence": f"runner exception: {exc}",
                     }
-                )
+                    for assertion in case["expected"]["assertions"]
+                ],
+                "target_wall_seconds": 0.0,
+                "grader_wall_seconds": 0.0,
+            }
+
+    grouped, schedule = run_staged(
+        suite["cases"],
+        runs=args.runs,
+        jobs=args.jobs,
+        seed=schedule_seed,
+        execute=execute_case,
+    )
+    report["schedule"] = schedule
     for case_index, case in enumerate(suite["cases"]):
         runs = sorted(grouped[case_index], key=lambda item: item.get("run") or 0)
         report["cases"].append(
@@ -1694,18 +1757,53 @@ def main() -> int:
             )
         ),
     }
+    completed_runs = [run for runs in grouped.values() for run in runs]
     semantic_grader_calls = sum(
-        args.runs
-        for case in suite["cases"]
-        if any(assertion["grader"] == "model" for assertion in case["expected"]["assertions"])
+        1
+        for run in completed_runs
+        if any(assertion.get("grader") == "model" for assertion in run.get("assertions", []))
     )
+    calibration_work_units = len(calibration_report["results"]) + rubric_preflight.get(
+        "grader_calls", 0
+    )
+    calibration_calls = calibration_report.get(
+        "model_calls", len(calibration_report["results"])
+    ) + rubric_preflight.get("grader_calls", 0)
+    target_wall_seconds = sum(float(run.get("target_wall_seconds", 0)) for run in completed_runs)
+    grader_wall_seconds = sum(float(run.get("grader_wall_seconds", 0)) for run in completed_runs)
+    calibration_wall_seconds = calibration_finished - started
     report["usage"] = {
-        "target_calls": len(suite["cases"]) * args.runs,
-        "grader_calls": len(calibration_report["results"])
-        + rubric_preflight.get("grader_calls", 0)
-        + semantic_grader_calls,
-        "calibration_calls": 1,
+        "target_calls": len(completed_runs),
+        "grader_calls": semantic_grader_calls,
+        "calibration_calls": calibration_work_units,
         "wall_time_seconds": round(time.time() - started, 2),
+    }
+    report["execution_ledger"] = {
+        "target": {
+            "calls": len(completed_runs),
+            "wall_seconds": round(target_wall_seconds, 2),
+            "retries": 0,
+            "retry_owner": "runner",
+        },
+        "grader": {
+            "calls": semantic_grader_calls,
+            "wall_seconds": round(grader_wall_seconds, 2),
+            "retries": 0,
+            "retry_owner": "model-grader-support",
+        },
+        "calibration": {
+            "required": True,
+            "status": (
+                "pass"
+                if calibration_report.get("status") == "pass"
+                and rubric_preflight.get("status") == "pass"
+                else "fail"
+            ),
+            "calls": calibration_calls,
+            "wall_seconds": round(calibration_wall_seconds, 2),
+            "retries": 0,
+            "retry_owner": "model-grader-support",
+        },
     }
     if scope == "probe":
         write_diagnostic_report(report, artifact_root)

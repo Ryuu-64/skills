@@ -145,7 +145,9 @@ class LanguageGraderTests(unittest.TestCase):
             ) as calibrate, patch.object(
                 RUNNER, "run_rubric_preflight", return_value=preflight
             ) as rubric_preflight, patch.object(
-                RUNNER, "prepare_snapshots", return_value=(snapshot, target)
+                RUNNER,
+                "prepare_snapshots",
+                return_value=(snapshot, target, root / "cases.yaml"),
             ), patch.object(
                 RUNNER,
                 "current_contract_hashes",
@@ -174,6 +176,12 @@ class LanguageGraderTests(unittest.TestCase):
         self.assertEqual(report["runner"]["grader_calibration_sha256"], RUNNER.sha256_file(RUNNER.DEFAULT_CALIBRATION))
         self.assertEqual(report["snapshot"]["package_sha256"], "a" * 64)
         self.assertEqual(report["snapshot"]["cases_sha256"], "b" * 64)
+        self.assertEqual(report["usage"]["target_calls"], 6)
+        self.assertEqual(report["usage"]["grader_calls"], 6)
+        self.assertEqual(report["usage"]["calibration_calls"], 1)
+        self.assertEqual(report["execution_ledger"]["target"]["calls"], 6)
+        self.assertEqual(report["execution_ledger"]["grader"]["calls"], 6)
+        self.assertEqual(report["execution_ledger"]["calibration"]["calls"], 1)
 
     def test_any_selected_fail_or_unknown_blocks_the_combined_targeted_gate(self):
         for outcome in ("fail", "unknown"):
@@ -473,23 +481,79 @@ class LanguageGraderTests(unittest.TestCase):
     def test_calibration_must_match_every_human_label(self):
         calibration = RUNNER.load_calibration()
 
-        def fake_grade(_prefix, case, _final, run_root, _run, _timeout, _model):
-            source = next(row for row in calibration["cases"] if row["id"] == case["id"])
-            assertion_id = source["assertion"]["id"]
-            receipt = run_root / "model-grade.json"
-            receipt.write_text(json.dumps({"case": case["id"]}), encoding="utf-8")
+        def fake_batch(_prefix, fixtures, root, _timeout, _model):
+            receipt = root / "model-grader" / "fixture-batch-grade.json"
+            receipt.parent.mkdir(parents=True)
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "duration_seconds": 1.0,
+                        "exit_code": 0,
+                        "timed_out": False,
+                        "parse_error": None,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            labels = {row["id"]: row["human_label"] for row in calibration["cases"]}
             return {
-                assertion_id: RUNNER.evidence(source["human_label"], "fixture")
+                fixture["id"]: RUNNER.evidence(labels[fixture["id"]], "fixture")
+                for fixture in fixtures
             }, receipt
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(
-            RUNNER, "grade_model_assertions", side_effect=fake_grade
+            RUNNER, "grade_model_fixture_batch", side_effect=fake_batch
+        ) as batch:
+            report = RUNNER.run_calibration(
+                ["codex"], Path(tmp), 1.0, "grader-model", calibration
+            )
+            for row in calibration["cases"]:
+                self.assertTrue(
+                    (
+                        Path(tmp)
+                        / "grader-calibration"
+                        / row["id"]
+                        / "model-grader"
+                        / "model-grade.json"
+                    ).is_file()
+                )
+        batch.assert_called_once()
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["model_calls"], 1)
+        self.assertTrue(all(row["match"] for row in report["results"]))
+
+    def test_batched_calibration_unknown_still_blocks(self):
+        calibration = RUNNER.load_calibration()
+
+        def fake_batch(_prefix, fixtures, root, _timeout, _model):
+            receipt = root / "model-grader" / "fixture-batch-grade.json"
+            receipt.parent.mkdir(parents=True)
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "duration_seconds": 1.0,
+                        "exit_code": 0,
+                        "timed_out": False,
+                        "parse_error": None,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            return {
+                fixture["id"]: RUNNER.evidence("unknown", "missing evidence")
+                for fixture in fixtures
+            }, receipt
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            RUNNER, "grade_model_fixture_batch", side_effect=fake_batch
         ):
             report = RUNNER.run_calibration(
                 ["codex"], Path(tmp), 1.0, "grader-model", calibration
             )
-        self.assertEqual(report["status"], "pass")
-        self.assertTrue(all(row["match"] for row in report["results"]))
+
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["model_calls"], 1)
+        self.assertTrue(any(not row["match"] for row in report["results"]))
 
     def test_completed_grader_turn_tolerates_recovered_transport_error(self):
         events = [

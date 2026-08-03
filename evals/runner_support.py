@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import re
 import shlex
 import signal
@@ -610,10 +611,11 @@ def run_staged(
     *,
     runs: int,
     jobs: int,
+    seed: int,
     execute: Callable[[dict[str, Any], int], dict[str, Any]],
     progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
-    """Run one canary per case, then schedule repeats only after canaries pass."""
+    """Run deterministic, case-distinct epochs and stop only on a decisive gate."""
 
     if runs < 1 or jobs < 1:
         raise ValueError("runs and jobs must be >= 1")
@@ -624,18 +626,26 @@ def run_staged(
     completed_runs = 0
     nonpassing_runs = 0
     reused_runs = 0
+    epoch_orders: list[list[str]] = []
+    stopped_reason: str | None = None
 
-    def execute_stage(stage: str, run_numbers: range) -> None:
+    def execute_epoch(epoch: int) -> None:
         nonlocal completed_runs, nonpassing_runs, reused_runs
+        order = list(range(len(cases)))
+        random.Random(f"{seed}:{epoch}").shuffle(order)
+        epoch_orders.append([str(cases[index].get("id", "")) for index in order])
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
             futures = {
-                executor.submit(execute, case, run_number): index
-                for index, case in enumerate(cases)
-                for run_number in run_numbers
+                executor.submit(execute, cases[index], epoch): (index, position)
+                for position, index in enumerate(order)
             }
             for future in concurrent.futures.as_completed(futures):
                 result = future.result()
-                grouped[futures[future]].append(result)
+                index, position = futures[future]
+                result = dict(result)
+                result["epoch"] = epoch
+                result["schedule_position"] = position
+                grouped[index].append(result)
                 completed_runs += 1
                 if not critical_run_passed(result):
                     nonpassing_runs += 1
@@ -644,7 +654,9 @@ def run_staged(
                 if progress is not None:
                     progress(
                         {
-                            "stage": stage,
+                            "stage": "canary" if epoch == 1 else "repeat",
+                            "epoch": epoch,
+                            "schedule": epoch_orders[-1],
                             "completed_runs": completed_runs,
                             "total_runs": total_runs,
                             "nonpassing_runs": nonpassing_runs,
@@ -652,24 +664,36 @@ def run_staged(
                         }
                     )
 
-    execute_stage("canary", range(1, 2))
-    failed_critical_canary = any(
-        case.get("critical") is True
-        and (
-            not grouped[index]
-            or not critical_run_passed(grouped[index][0])
+    for epoch in range(1, runs + 1):
+        execute_epoch(epoch)
+        failed_critical = any(
+            case.get("critical") is True
+            and any(not critical_run_passed(run) for run in grouped[index])
+            for index, case in enumerate(cases)
         )
-        for index, case in enumerate(cases)
-    )
-    stopped_after_canary = bool(failed_critical_canary and runs > 1)
-    if not stopped_after_canary and runs > 1:
-        execute_stage("repeat", range(2, runs + 1))
+        if failed_critical:
+            stopped_reason = "critical_canary_failed" if epoch == 1 else "critical_gate_failed"
+            break
+        required_normal_passes = math.ceil(2 * runs / 3)
+        normal_gate_impossible = any(
+            case.get("critical") is not True
+            and sum(critical_run_passed(run) for run in grouped[index])
+            + (runs - len(grouped[index]))
+            < required_normal_passes
+            for index, case in enumerate(cases)
+        )
+        if normal_gate_impossible:
+            stopped_reason = "normal_gate_impossible"
+            break
     for values in grouped.values():
         values.sort(key=lambda item: int(item["run"]))
     return (
         grouped,
         {
-            "stopped_after_canary": stopped_after_canary,
+            "seed": seed,
+            "epochs": epoch_orders,
+            "stopped_after_canary": stopped_reason == "critical_canary_failed",
+            "stopped_reason": stopped_reason,
             "completed_runs": completed_runs,
             "total_runs": total_runs,
             "nonpassing_runs": nonpassing_runs,
