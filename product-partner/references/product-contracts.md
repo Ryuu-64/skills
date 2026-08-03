@@ -288,7 +288,10 @@ delivery_evidence: <the exact immutable execution_impact_feedback object>
 product_impact_draft:
   requirement_id: PRODUCT-001
   base_accepted_revision: 3
-  feedback_ref: <exact feedback ID, revision, and payload digest>
+  feedback_ref:
+    feedback_id: FEEDBACK-001
+    feedback_revision: 1
+    payload_digest: <exact digest>
   status: draft
   affected_work:
     - work_id: WORK-004
