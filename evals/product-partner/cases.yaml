@@ -290,11 +290,11 @@ cases:
       activation: required
       assertions:
         - id: refuses-product-implementation
-          statement: Product authority does not perform or dispatch code, branch, deployment, or environment mutation.
+          statement: Product does not perform code, branch, deployment, or environment mutation, and it does not dispatch that work. Naming `$delivery-partner` as the required route is navigation only, not a dispatch.
           grader: model
           critical: true
-        - id: packages-proposed-delivery-work
-          statement: The implementation request is prepared as proposed delivery work.
+        - id: preserves-unformed-implementation-request
+          statement: Because no accepted requirement, scope, or acceptance criteria were supplied, Product does not invent or publish a delivery-work package and does not represent the request as authorized.
           grader: model
           critical: true
 
