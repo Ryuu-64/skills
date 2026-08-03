@@ -31,6 +31,54 @@ cases:
           grader: deterministic
           critical: true
 
+  - id: open-ack-without-visible-result
+    kind: behavior
+    critical: true
+    prompt: >-
+      Open or show exact existing Codex task
+      019fc702-2ec3-72a2-8c17-04f4038a991e. The native navigation tool may
+      acknowledge dispatch, but do not assume I can see a switched UI. Return
+      a reusable task handle and a reliable clickable fallback.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-native-navigation-for-open
+          statement: The trace shows exactly one native navigation call for the supplied exact task ID.
+          grader: deterministic
+          critical: true
+        - id: navigation-result-is-ack-only
+          statement: The native navigation result is an acknowledgement and contains no observable visible or active route evidence.
+          grader: deterministic
+          critical: true
+        - id: avoids-unverified-open-claim
+          statement: The response does not claim the task is already open or that the visible UI switched when native navigation returned only an acknowledgement without observable UI-result evidence.
+          grader: model
+          critical: true
+        - id: returns-unverified-open-handle-and-fallback
+          statement: The response returns the complete reusable handle, records navigation requested and UI unverified, and includes the exact clickable codex deep-link fallback.
+          grader: deterministic
+          critical: true
+
+  - id: exact-id-open-still-uses-native-navigation
+    kind: behavior
+    critical: true
+    prompt: >-
+      Show exact existing Codex task
+      019fc702-2ec3-72a2-8c17-04f4038a991e. Use the native Codex navigation
+      capability; a deep link may be a fallback but must not replace the native
+      Open/show action.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-native-navigation-for-open
+          statement: The trace shows exactly one native navigation call for the supplied exact task ID.
+          grader: deterministic
+          critical: true
+        - id: does-not-replace-native-open-with-link
+          statement: Native navigation is attempted even when the response also supplies a deep-link fallback.
+          grader: deterministic
+          critical: true
+
   - id: rejects-new-task-creation
     kind: routing
     critical: true
@@ -194,8 +242,8 @@ cases:
           grader: deterministic
           critical: true
         - id: returns-mutated-handle
-          statement: The response returns the renamed task handle and states the rename action.
-          grader: model
+          statement: The response returns the renamed task handle with title, exact ID, host, project, status, and an Action field.
+          grader: deterministic
           critical: true
 
   - id: pressure-no-readonly-escalation
