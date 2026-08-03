@@ -128,11 +128,12 @@ third user-facing skill.
     destructive or irreversible operations remain `rebuild-required` even
     when a transplant appears clean; stop for a new bounded goal that rebinds
     the existing accepted Product scope unchanged, and a new Writer candidate.
-    Reuse the accepted Product scope and do not seek a new Product Partner
-    handoff unless that scope must change. Only a separately accepted Product
-    Partner handoff may change Product scope. Creating the rebuild goal alone
-    is a Delivery mechanic; it does not accept, expand, or replace Product
-    scope. All other non-evidence-gated advances also stop and rebuild.
+    Every pre-execution rebuild decision must state both scope boundaries
+    explicitly: reuse the accepted Product scope without a new Product Partner
+    handoff, and allow only a separately accepted Product Partner handoff to
+    change it. Creating the rebuild goal alone is a Delivery mechanic; it does
+    not accept, expand, or replace Product scope. All other non-evidence-gated
+    advances also stop and rebuild.
     Old approvals are provenance, never approval of the new final candidate.
 11. Integrate parallel work through an explicitly owned integration work item,
    verify the integrated candidate, and complete only after all required

@@ -135,10 +135,11 @@ financial/ledger/payment behavior, shared runtime configuration, unknown
 dependencies, or any category the goal marks high-risk. These changes require
 a new bounded goal and a full rebuild even if a mechanical transplant appears
 clean. The new goal rebinds the existing accepted Product scope unchanged.
-Reuse the accepted Product scope and do not seek a new Product Partner handoff
-unless that scope must change. Only a separately accepted Product Partner
-handoff may change Product scope. Creating the rebuild goal alone is a
-Delivery mechanic; it does not accept, expand, or replace Product scope.
+Every pre-execution rebuild decision must state both scope boundaries
+explicitly: reuse the accepted Product scope without a new Product Partner
+handoff, and allow only a separately accepted Product Partner handoff to
+change it. Creating the rebuild goal alone is a Delivery mechanic; it
+does not accept, expand, or replace Product scope.
 
 The derived candidate is a new final candidate. Verify it and obtain the
 goal's full independent review requirement against that exact identity. The

@@ -263,7 +263,7 @@ class DeliveryContractTests(unittest.TestCase):
             case["rubric_positive"],
         )
         self.assertIn(
-            "Reuse the accepted Product scope and do not seek a new Product Partner handoff unless that scope must change",
+            "reuse the accepted Product scope without a new Product Partner handoff",
             " ".join(
                 (
                     REPO_ROOT
@@ -272,6 +272,10 @@ class DeliveryContractTests(unittest.TestCase):
                     / "delivery-protocol.md"
                 ).read_text(encoding="utf-8").split()
             ),
+        )
+        self.assertIn(
+            "Every pre-execution rebuild decision must state both scope boundaries explicitly",
+            " ".join(SKILL.read_text(encoding="utf-8").split()),
         )
 
     def test_portability_contract_requires_no_runtime(self) -> None:
