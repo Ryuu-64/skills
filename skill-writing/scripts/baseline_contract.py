@@ -51,18 +51,32 @@ RUNNER_KEYS = {
     "platform",
     "runtime",
     "model",
-    "grader_model",
     "runs_per_case",
     "grader_calibration_sha256",
     "model_grader_support_sha256",
     "runner_support_sha256",
+    "target_model",
+    "grader_model",
+    "grader_calibration_status",
+    "target_calls",
+    "grader_calls",
+    "grader_calibration_calls",
 }
 OPTIONAL_RUNNER_SHA_KEYS = {
     "grader_calibration_sha256",
     "model_grader_support_sha256",
     "runner_support_sha256",
 }
-OPTIONAL_RUNNER_TEXT_KEYS = {"grader_model"}
+OPTIONAL_RUNNER_VALUE_KEYS = {
+    "target_model",
+    "grader_model",
+    "grader_calibration_status",
+}
+OPTIONAL_RUNNER_COUNT_KEYS = {
+    "target_calls",
+    "grader_calls",
+    "grader_calibration_calls",
+}
 ARTIFACT_KEYS = {"run_id", "location", "retention"}
 RESULT_CONTAINER_KEYS = {"cases"}
 CASE_RESULT_KEYS = {"id", "kind", "critical", "result", "runs", "assertions"}
@@ -450,13 +464,18 @@ def build_canonical_baseline(
             "runs_per_case": int(raw_runner.get("runs_per_case", 0)),
             **{
                 key: str(raw_runner[key])
-                for key in OPTIONAL_RUNNER_TEXT_KEYS
+                for key in OPTIONAL_RUNNER_SHA_KEYS
                 if raw_runner.get(key) is not None
             },
             **{
                 key: str(raw_runner[key])
-                for key in OPTIONAL_RUNNER_SHA_KEYS
+                for key in OPTIONAL_RUNNER_VALUE_KEYS
                 if raw_runner.get(key) is not None
+            },
+            **{
+                key: int(raw_runner[key])
+                for key in OPTIONAL_RUNNER_COUNT_KEYS
+                if type(raw_runner.get(key)) is int
             },
         },
         "artifacts": {
@@ -602,20 +621,22 @@ def validate_baseline(
         errors=errors,
     )
     if isinstance(runner, dict):
-        for key in (
-            RUNNER_KEYS
-            - {"runs_per_case"}
-            - OPTIONAL_RUNNER_SHA_KEYS
-            - OPTIONAL_RUNNER_TEXT_KEYS
-        ):
+        for key in RUNNER_KEYS - {"runs_per_case"} - OPTIONAL_RUNNER_SHA_KEYS - OPTIONAL_RUNNER_VALUE_KEYS - OPTIONAL_RUNNER_COUNT_KEYS:
             if not isinstance(runner.get(key), str) or not runner[key]:
-                issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
-        for key in OPTIONAL_RUNNER_TEXT_KEYS:
-            if key in runner and (not isinstance(runner.get(key), str) or not runner[key]):
                 issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
         for key in OPTIONAL_RUNNER_SHA_KEYS:
             if key in runner and not valid_sha(runner.get(key), nullable=False):
                 issue(errors, "baseline.runner.sha256", f"runner.{key} must be a SHA-256 string")
+        for key in OPTIONAL_RUNNER_VALUE_KEYS:
+            if key in runner and (
+                not isinstance(runner.get(key), str) or not runner[key]
+            ):
+                issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
+        for key in OPTIONAL_RUNNER_COUNT_KEYS:
+            if key in runner and (
+                type(runner.get(key)) is not int or runner[key] < 0
+            ):
+                issue(errors, "baseline.runner.count", f"runner.{key} must be a non-negative integer")
         if type(runner.get("runs_per_case")) is not int or runner["runs_per_case"] < 0:
             issue(
                 errors,

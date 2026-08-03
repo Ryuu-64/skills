@@ -196,6 +196,11 @@ required and must match every `scope_ref` field plus its `contract_digest`. A
 bare ID/version or an unbound external path is not enough to recover allowed
 paths or dependency authority.
 
+An `accepted_requirement` and an `accepted_requirement_handoff` are separate
+YAML root documents. Their `schema_version`, `kind`, and contract fields must
+be at the document root; do not wrap either one below a label such as
+`accepted_requirement:` or `accepted_requirement_handoff:`.
+
 ## Handoff Receipt
 
 Only this receipt acknowledges exact delivery:
@@ -277,9 +282,26 @@ the stored revision. New evidence or a material option change requires a
 monotonically greater `feedback_revision`; the prior revision remains
 immutable and becomes `superseded`.
 
-Product appends, but does not rewrite, this decision basis:
+For a schema version 2 Product-impacting decision, emit exactly one fenced YAML
+document. It has exactly one top-level `delivery_evidence`, exactly one
+`product_impact_draft`, and exactly one `decision_basis`, in that order. Do not
+split those records across fences or YAML documents. Product appends, but does
+not rewrite, this decision basis:
 
 ```yaml
+delivery_evidence: <the exact immutable execution_impact_feedback object>
+product_impact_draft:
+  requirement_id: PRODUCT-001
+  base_accepted_revision: 3
+  feedback_ref:
+    feedback_id: FEEDBACK-001
+    feedback_revision: 1
+    payload_digest: <exact digest>
+  status: draft
+  affected_work:
+    - work_id: WORK-004
+      state: needs_user
+  handoff_state: change-required
 decision_basis:
   execution_feedback:
     feedback_id: FEEDBACK-001
@@ -294,6 +316,15 @@ decision_basis:
     delivery_timing: <estimate and confidence>
   product_recommendation: <option ID and product rationale>
 ```
+
+The `delivery_evidence` value is a machine-interface copy, not a prose
+summary: options, costs, risks, reversibility, recommendation, candidate,
+review, and immutable identities must remain nested and unchanged. The Draft
+uses the literal field names and shapes shown above; aliases such as
+`accepted_revision`, flat feedback fields, or `affected_work_items` are not
+interchangeable. It records the affected work as `needs_user` until explicit
+acceptance and a new exact handoff receipt. Explanation may follow the complete
+YAML document.
 
 Product may create a Draft requirement revision from this basis. The Draft
 must remain unaccepted until the user explicitly chooses an exact option for

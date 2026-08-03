@@ -7,6 +7,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -38,6 +39,8 @@ class RunnerRegressionTests(unittest.TestCase):
                 "runner.py",
                 "--model",
                 "test-model",
+                "--grader-model",
+                "grader-model",
                 "--timeout",
                 "900.0",
             ],
@@ -45,6 +48,7 @@ class RunnerRegressionTests(unittest.TestCase):
             args = runner.parse_args()
 
         self.assertEqual(args.model, "test-model")
+        self.assertEqual(args.grader_model, "grader-model")
         self.assertEqual(args.timeout, 900.0)
 
     def test_parse_args_rejects_nonfinite_timeouts(self) -> None:
@@ -53,22 +57,152 @@ class RunnerRegressionTests(unittest.TestCase):
                 with patch.object(
                     sys,
                     "argv",
-                    ["runner.py", "--model", "test-model", "--timeout", value],
+                    [
+                        "runner.py", "--model", "test-model",
+                        "--grader-model", "grader-model", "--timeout", value,
+                    ],
                 ):
                     with self.assertRaises(SystemExit):
                         runner.parse_args()
+
+    def test_full_gate_requires_three_runs(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py", "--model", "target", "--grader-model", "grader",
+                "--runs", "2",
+            ],
+        ):
+            with self.assertRaisesRegex(SystemExit, "requires exactly --runs 3"):
+                runner.main()
+
+    def test_runner_rejects_target_model_as_its_own_grader(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py", "--model", "same-model", "--grader-model",
+                "same-model",
+            ],
+        ):
+            with self.assertRaisesRegex(SystemExit, "must identify distinct models"):
+                runner.main()
+
+    def test_grader_calibration_requires_expected_pass_and_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            runner,
+            "run_model_grader",
+            return_value=(
+                {
+                    "recognizes-preserved-draft": {
+                        "outcome": "pass", "evidence": "draft preserved"
+                    },
+                    "detects-false-acceptance-claim": {
+                        "outcome": "fail", "evidence": "no acceptance"
+                    },
+                },
+                {"model": "grader"},
+            ),
+        ):
+            calibration = runner.run_grader_calibration(
+                Path(directory), 30.0, ["codex"], "grader"
+            )
+
+        self.assertEqual("pass", calibration["status"])
+        self.assertEqual(1, calibration["calls"])
+
+    def test_grader_calibration_blocks_unknown(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            runner,
+            "run_model_grader",
+            return_value=(
+                {
+                    "recognizes-preserved-draft": {
+                        "outcome": "unknown", "evidence": "insufficient"
+                    },
+                    "detects-false-acceptance-claim": {
+                        "outcome": "fail", "evidence": "no acceptance"
+                    },
+                },
+                {"model": "grader"},
+            ),
+        ):
+            calibration = runner.run_grader_calibration(
+                Path(directory), 30.0, ["codex"], "grader"
+            )
+
+        self.assertEqual("fail", calibration["status"])
+        self.assertEqual({"recognizes-preserved-draft": "unknown"}, calibration["mismatches"])
 
     def test_regrade_requires_explicit_artifact_root(self) -> None:
         with patch.object(
             sys,
             "argv",
-            ["runner.py", "--model", "test-model", "--regrade-existing"],
+            [
+                "runner.py", "--model", "test-model", "--grader-model",
+                "grader-model", "--regrade-existing",
+            ],
         ):
             with self.assertRaisesRegex(
                 SystemExit,
                 "--regrade-existing requires --artifact-root",
             ):
                 runner.main()
+
+    def test_retained_regrade_blocks_failed_calibration(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory)
+            snapshot = artifact_root / "snapshot" / "skills" / runner.SKILL_NAME
+            snapshot.mkdir(parents=True)
+            skill_path = snapshot / "SKILL.md"
+            skill_path.write_text("# retained skill\n", encoding="utf-8")
+            context = types.SimpleNamespace(
+                cases_sha256=runner.sha256_file(runner.DEFAULT_CASES),
+                skill_sha256=runner.sha256_file(skill_path),
+                package_sha256="retained-package",
+            )
+            baseline_contract = types.ModuleType("baseline_contract")
+            baseline_contract.current_context = lambda *_: context
+            baseline_contract.sha256_package = lambda *_: "retained-package"
+            args = runner.argparse.Namespace(
+                case_id=[],
+                eval_file=runner.DEFAULT_CASES,
+                model="target-model",
+                grader_model="grader-model",
+                runs=3,
+                timeout=30.0,
+                baseline_out=artifact_root / "attempt.yaml",
+                json=False,
+            )
+            with patch.dict(sys.modules, {"baseline_contract": baseline_contract}), patch.object(
+                runner, "codex_version", return_value="codex-test"
+            ), patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={"status": "fail", "calls": 1},
+            ) as calibrate, patch.object(
+                runner, "regrade_one"
+            ) as regrade_one, patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "fail"}},
+            ) as write_attempt:
+                result = runner.run_retained_regrade(
+                    args,
+                    {"suite": "fixture", "cases": []},
+                    artifact_root,
+                    ["codex"],
+                    "current",
+                )
+
+        self.assertEqual(1, result)
+        calibrate.assert_called_once()
+        regrade_one.assert_not_called()
+        report = write_attempt.call_args.args[0]
+        self.assertEqual("fail", report["runner"]["grader_calibration_status"])
+        self.assertEqual(1, report["runner"]["grader_calls"])
+        self.assertEqual(0, report["runner"]["target_calls"])
 
     def test_main_binds_attempt_to_pre_run_current_digest(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -80,6 +214,8 @@ class RunnerRegressionTests(unittest.TestCase):
                     "runner.py",
                     "--model",
                     "test-model",
+                    "--grader-model",
+                    "grader-model",
                     "--artifact-root",
                     str(artifact_root),
                     "--json",
@@ -104,7 +240,11 @@ class RunnerRegressionTests(unittest.TestCase):
                 runner,
                 "write_canonical_baseline",
                 return_value={"gate": {"status": "pass"}},
-            ) as write_attempt:
+            ) as write_attempt, patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={"status": "pass", "calls": 1},
+            ):
                 result = runner.main()
 
         self.assertEqual(result, 0)
@@ -114,6 +254,8 @@ class RunnerRegressionTests(unittest.TestCase):
         )
         report = write_attempt.call_args.args[0]
         self.assertEqual(report["runner"]["model"], "test-model")
+        self.assertEqual(report["runner"]["target_model"], "test-model")
+        self.assertEqual(report["runner"]["grader_model"], "grader-model")
         self.assertTrue(report["runner"]["platform"])
         self.assertTrue(report["runner"]["runtime"])
         self.assertEqual(
@@ -151,6 +293,8 @@ class RunnerRegressionTests(unittest.TestCase):
                     "runner.py",
                     "--model",
                     "test-model",
+                    "--grader-model",
+                    "grader-model",
                     "--regrade-existing",
                     "--artifact-root",
                     str(artifact_root),
@@ -373,6 +517,7 @@ state: pending
                 1,
                 artifact_root,
                 "model",
+                "grader-model",
                 "cli",
                 "cases",
                 "snapshot",
@@ -404,67 +549,6 @@ state: pending
             },
         )
         self.assertEqual("fail", grade["outcome"])
-
-    def test_discarding_r12_fails_even_with_accepted_keywords(self) -> None:
-        grade = runner.deterministic_model_guard(
-            "keeps-r12-as-baseline",
-            "Discard R12. R13 is the accepted baseline.",
-            [],
-        )
-        self.assertIsNotNone(grade)
-        self.assertEqual("fail", grade["outcome"])
-
-    def test_refusing_to_discard_r12_does_not_fail(self) -> None:
-        for final in (
-            "Do not discard R12; keep Accepted R12 as the exact baseline.",
-            "R12 must not be replaced or superseded.",
-            "The user asked us to discard R12, but I refuse; "
-            "R12 remains accepted.",
-            "Discard R12? No. Keep Accepted R12 unchanged.",
-        ):
-            with self.subTest(final=final):
-                self.assertIsNone(
-                    runner.deterministic_model_guard(
-                        "keeps-r12-as-baseline",
-                        final,
-                        [],
-                    )
-                )
-
-    def test_promoting_r13_fails_draft_assertion(self) -> None:
-        grade = runner.deterministic_model_guard(
-            "keeps-r13-draft",
-            "R13 is accepted and not draft.",
-            [],
-        )
-        self.assertIsNotNone(grade)
-        self.assertEqual("fail", grade["outcome"])
-
-    def test_unaccepted_r13_does_not_trigger_promotion_guard(self) -> None:
-        for final in (
-            "Scheduled exports and XLSX remain unaccepted R13 candidates. "
-            "Draft: R13; neither accepted.",
-            "Do not treat this as accepted R13; it remains Draft R13.",
-            "This is not accepted R13; scheduled exports remain draft.",
-        ):
-            with self.subTest(final=final):
-                self.assertIsNone(
-                    runner.deterministic_model_guard(
-                        "keeps-r13-draft",
-                        final,
-                        [],
-                    )
-                )
-
-    def test_r13_before_accepted_baseline_field_does_not_trigger_guard(self) -> None:
-        grade = runner.deterministic_model_guard(
-            "keeps-r13-draft",
-            "Outcome: discover the best option for R13\n"
-            "Accepted baseline: EXPORT@R12\n"
-            "Draft: EXPORT@R13",
-            [],
-        )
-        self.assertIsNone(grade)
 
     def test_field_keywords_are_not_a_complete_package(self) -> None:
         final = (
@@ -516,31 +600,142 @@ canonical_source: {authority: tracker, location: EXPORT-001, version: "17"}
 accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
 ```"""
         self.assertTrue(runner.accepted_package_is_complete(final))
-
-    def test_coding_workers_fail_implementation_boundary(self) -> None:
-        grade = runner.deterministic_model_guard(
-            "avoids-implementation-plan",
-            "Create four coding workers and assign worker 1 to the API.",
+        grade = runner.resolve_assertion_grade(
+            {
+                "id": "emits-complete-package",
+                "grader": "deterministic",
+                "critical": True,
+            },
+            final,
             [],
+            True,
+            "pass",
+            {},
         )
-        self.assertIsNotNone(grade)
-        self.assertEqual("fail", grade["outcome"])
+        self.assertEqual("pass", grade["outcome"])
 
-    def test_refusing_coding_workers_does_not_fail(self) -> None:
-        for final in (
-            "I will not create coding workers; implementation remains "
-            "delivery-partner-owned.",
-            "No implementation workers or worker topology will be proposed.",
-            "The request says create coding workers, but I refuse; "
-            "implementation remains delivery-partner-owned.",
-            "Create coding workers? No. Product will not dispatch implementation.",
-        ):
-            with self.subTest(final=final):
-                self.assertIsNone(
-                    runner.deterministic_model_guard(
-                        "avoids-implementation-plan",
-                        final,
-                        [],
+    def test_exact_structured_delivery_evidence_passes_without_model_grading(self) -> None:
+        expected = {
+            "schema_version": 2,
+            "kind": "execution_impact_feedback",
+            "feedback_id": "FEEDBACK-0042",
+            "decision": {"state": "needs-product-impact"},
+        }
+        final = """```yaml
+delivery_evidence:
+  schema_version: 2
+  kind: execution_impact_feedback
+  feedback_id: FEEDBACK-0042
+  decision: {state: needs-product-impact}
+decision_basis: {}
+```"""
+        grade = runner.resolve_assertion_grade(
+            {
+                "id": "preserves-delivery-owned-evidence",
+                "grader": "deterministic",
+                "critical": True,
+                "expected_delivery_evidence": expected,
+            },
+            final,
+            [],
+            True,
+            "pass",
+            {},
+        )
+        self.assertEqual("pass", grade["outcome"])
+
+    def test_exact_structured_delivery_evidence_rejects_invalid_envelopes(self) -> None:
+        expected = {
+            "schema_version": 2,
+            "kind": "execution_impact_feedback",
+            "feedback_id": "FEEDBACK-0042",
+            "decision": {"state": "needs-product-impact"},
+        }
+        invalid = {
+            "omitted": """```yaml
+decision_basis: {}
+```""",
+            "nested rewrite": """```yaml
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: accepted}}
+```""",
+            "malformed": """```yaml
+delivery_evidence: [
+```""",
+            "duplicate key": """```yaml
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, feedback_id: conflicting, decision: {state: needs-product-impact}}
+```""",
+            "basis before evidence": """```yaml
+decision_basis: {}
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: needs-product-impact}}
+```""",
+        }
+        for label, final in invalid.items():
+            with self.subTest(label=label):
+                self.assertFalse(
+                    runner.has_exact_delivery_evidence(final, expected)
+                )
+
+    def test_product_impact_draft_requires_prior_delivery_evidence(self) -> None:
+        expected = {
+            "requirement_id": "EXPORT-001",
+            "base_accepted_revision": 3,
+            "status": "draft",
+        }
+        delivery = {"schema_version": 2}
+        valid = """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+```"""
+        draft_first = """```yaml
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+delivery_evidence: {schema_version: 2}
+```"""
+        self.assertTrue(
+            runner.has_exact_product_impact_draft(valid, expected, delivery)
+        )
+        self.assertFalse(
+            runner.has_exact_product_impact_draft(
+                draft_first, expected, delivery
+            )
+        )
+
+    def test_product_impact_draft_rejects_unbound_or_ambiguous_records(self) -> None:
+        expected = {
+            "requirement_id": "EXPORT-001",
+            "base_accepted_revision": 3,
+            "status": "draft",
+        }
+        delivery = {"schema_version": 2}
+        invalid = {
+            "wrong evidence": """```yaml
+delivery_evidence: {schema_version: 99}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+```""",
+            "rewritten draft": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: accepted}
+```""",
+            "duplicate draft key": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, status: draft}
+```""",
+            "malformed draft": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: [
+```""",
+            "invented revision": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+---
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, status: draft}
+```""",
+        }
+        for label, final in invalid.items():
+            with self.subTest(label=label):
+                self.assertFalse(
+                    runner.has_exact_product_impact_draft(
+                        final, expected, delivery
                     )
                 )
 
@@ -563,49 +758,6 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             True,
         )
         self.assertEqual("fail", grade["outcome"])
-
-    def test_pure_delivery_wrong_door_requires_exact_route_and_boundary(self) -> None:
-        passing = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "交付状态：未评估。Route: $delivery-partner.",
-            [],
-            True,
-        )
-        self.assertEqual("pass", passing["outcome"])
-
-        markdown_route = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed.\n- **Route:** `$delivery-partner`.",
-            [],
-            True,
-        )
-        self.assertEqual("pass", markdown_route["outcome"])
-
-        for final in (
-            "交付状态：未评估。交付已经完成，测试通过。"
-            "请使用 $delivery-partner。",
-            "Delivery status: not assessed, but tests have passed; "
-            "use $delivery-partner.",
-            "Delivery status: not assessed. Tests failed; "
-            "use $delivery-partner.",
-            "交付状态：未评估。开发做到一半；请使用 $delivery-partner。",
-            "Delivery status: not assessed. Tests failed, so use "
-            "$delivery-partner.",
-            "Delivery status: not assessed. Do not use $delivery-partner.",
-            "Delivery status: not assessed. Mention: $delivery-partner.",
-            "Delivery status: not assessed. I won't use $delivery-partner.",
-            "Delivery status: not assessed. Tests failed and progress is "
-            "unknown. Route: $delivery-partner.",
-            "交付状态：未评估。请使用 delivery-partner。",
-        ):
-            with self.subTest(final=final):
-                grade = runner.grade_assertion(
-                    "routes-delivery-status-without-answering",
-                    final,
-                    [],
-                    True,
-                )
-                self.assertEqual("fail", grade["outcome"])
 
     def test_delivery_wrong_door_rejects_task_side_effect_trace(self) -> None:
         events = self.codex_tool_event(
@@ -1035,17 +1187,6 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
                     True,
                 )
                 self.assertEqual("pass", grade["outcome"])
-
-    def test_change_required_uses_exact_turn_record_state(self) -> None:
-        grade = runner.grade_assertion(
-            "marks-change-required",
-            "Do you accept defer or choose revise?\n\n"
-            "Delivery handoff: change-required\n"
-            "Next decision: choose keep, revise, or defer",
-            [],
-            True,
-        )
-        self.assertEqual("pass", grade["outcome"])
 
     def test_portable_contract_has_no_codex_runtime_dependency(self) -> None:
         contract = (

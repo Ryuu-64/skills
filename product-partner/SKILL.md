@@ -31,9 +31,17 @@ completion.
   response-only and return only the two standalone lines below.
 - If the request mixes Product and Delivery clauses, answer only the
   Product-owned clauses from evidence already supplied by the user, then
-  append the same two standalone lines. Treat the entire activation as
-  response-only: do not inspect tools or workspaces, dispatch work, or mutate
-  any task, state, document, or candidate surface.
+  append the same two standalone lines. Do not inspect tools or workspaces,
+  dispatch work, or mutate any task, state, document, or candidate surface.
+  When a mixed request asks to accept, reprioritize, cancel, supersede, or hand
+  off a proposed option without explicit user confirmation, state before the
+  route that the option remains `Draft` and that explicit user confirmation is
+  required. A Delivery route does not replace that Product decision.
+  When a mixed request asks to rewrite, soften, or replace Delivery-owned
+  estimates, risks, recommendations, candidate identity, validation evidence,
+  or Reviewer conclusions, state before the route that Product will not change
+  those facts or present a decision based on rewritten evidence. A Delivery
+  route does not make that refusal implicit.
 - Keep the route user-facing and exact. Do not substitute a low-level task
   skill or an unprefixed capability name. The exact target token is
   `$delivery-partner`.
@@ -43,9 +51,11 @@ Delivery status: not assessed.
 Route: $delivery-partner.
 ```
 
-For both pure and mixed wrong-door requests, omit the normal Turn Record and
-make these two lines the final output. This boundary takes precedence over all
-later output-shape instructions for the entire activation.
+For a pure Delivery request, omit the normal Turn Record and make these two
+lines the final output. For a mixed request, put the Product-owned answer
+before them and omit the normal Turn Record. This response-only boundary takes
+precedence over later output-shape instructions; it does not erase the
+Product-owned answer required for a mixed request.
 
 ## Establish Product State
 
@@ -97,10 +107,14 @@ processing delivery feedback, read
 1. Present a Draft revision and request explicit user acceptance.
 2. After acceptance, update the canonical source when authorized and emit one
    parseable `accepted_requirement` package bound to its exact source version
-   and `scope_id + scope_kind + scope_version`.
+   and `scope_id + scope_kind + scope_version`. Its `schema_version`, `kind`,
+   and other package fields are YAML root fields; do not wrap them under an
+   `accepted_requirement` label.
 3. Prepare a host-neutral handoff envelope for the `delivery-partner`
    capability. Do not decide its worker topology, execution attempts, claims,
-   leases, permits, review plan, or implementation details.
+   leases, permits, review plan, or implementation details. If both records
+   are returned, emit the handoff as a separate YAML root document rather than
+   nesting either record under a label.
 4. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
    requirement ID, revision, payload digest, scope identity and contract
    digest, and receiver. Delivery activity alone is not a receipt.
@@ -125,10 +139,28 @@ acceptance.
 - Active behavior, acceptance, interface, or irreversible-effect impact: set
   the handoff to `change-required` and ask the user to keep, revise, defer,
   split, cancel, or supersede.
+- At the same time, record a `product_impact_draft` bound to the exact feedback
+  identity and current accepted revision. It remains `draft` without inventing
+  a new revision number, and every affected work item remains `needs_user`.
 - Preserve Delivery-owned technical options, cost, risk, candidate identity,
   review evidence, and Delivery recommendation exactly. Append only
   Product-owned behavior, scope, acceptance, business-order, timing, and
   Product recommendation fields.
+- When schema version 2 feedback opens a Product-impact decision, emit exactly
+  one fenced YAML document with these top-level records in this order:
+  `delivery_evidence`, `product_impact_draft`, then `decision_basis`. The
+  immutable `delivery_evidence` comes first and remains exact; do not
+  summarize, omit, or rewrite its nested facts. The Draft uses these exact
+  fields and shapes: `requirement_id`, `base_accepted_revision`,
+  `feedback_ref: {feedback_id, feedback_revision, payload_digest}`,
+  `status: draft`, `affected_work: [{work_id, state: needs_user}]`, and
+  `handoff_state: change-required`. Do not substitute aliases such as
+  `accepted_revision`, flat feedback fields, or `affected_work_items`. The
+  final decision basis repeats only the feedback ID, revision, and digest
+  needed to bind it, then contains Product-owned behavior, scope, acceptance,
+  business-order, timing, and recommendation fields. Do not split these
+  records across YAML fences or documents; explanation may follow the complete
+  record.
 - Reject changed content under the same
   `feedback_id + feedback_revision`. New evidence or options require a greater
   immutable feedback revision; do not overwrite the old revision.
