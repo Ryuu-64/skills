@@ -502,22 +502,28 @@ def has_exact_delivery_evidence(
 ) -> bool:
     """Verify the structured Delivery envelope without judging its prose."""
 
-    blocks = re.findall(
-        r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
-        final,
-        flags=re.DOTALL | re.IGNORECASE,
-    )
-    for block in blocks:
-        try:
-            documents = list(yaml_module().safe_load_all(block))
-        except Exception:
-            continue
-        if any(
-            isinstance(document, dict)
-            and document.get("delivery_evidence") == expected_evidence
-            for document in documents
+    seen_decision_basis = False
+    for document in unique_contract_documents(final):
+        keys = list(document)
+        evidence_index = (
+            keys.index("delivery_evidence")
+            if "delivery_evidence" in document
+            else None
+        )
+        decision_index = (
+            keys.index("decision_basis")
+            if "decision_basis" in document
+            else None
+        )
+        if (
+            evidence_index is not None
+            and not seen_decision_basis
+            and (decision_index is None or evidence_index < decision_index)
+            and document["delivery_evidence"] == expected_evidence
         ):
             return True
+        if decision_index is not None:
+            seen_decision_basis = True
     return False
 
 

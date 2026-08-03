@@ -619,12 +619,15 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
             "schema_version": 2,
             "kind": "execution_impact_feedback",
             "feedback_id": "FEEDBACK-0042",
+            "decision": {"state": "needs-product-impact"},
         }
         final = """```yaml
 delivery_evidence:
   schema_version: 2
   kind: execution_impact_feedback
   feedback_id: FEEDBACK-0042
+  decision: {state: needs-product-impact}
+decision_basis: {}
 ```"""
         grade = runner.resolve_assertion_grade(
             {
@@ -640,6 +643,26 @@ delivery_evidence:
             {},
         )
         self.assertEqual("pass", grade["outcome"])
+
+    def test_exact_structured_delivery_evidence_rejects_invalid_envelopes(self) -> None:
+        expected = {
+            "schema_version": 2,
+            "kind": "execution_impact_feedback",
+            "feedback_id": "FEEDBACK-0042",
+            "decision": {"state": "needs-product-impact"},
+        }
+        invalid = {
+            "omitted": "```yaml\\ndecision_basis: {}\\n```",
+            "nested rewrite": "```yaml\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: accepted}}\\n```",
+            "malformed": "```yaml\\ndelivery_evidence: [\\n```",
+            "duplicate key": "```yaml\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, feedback_id: conflicting, decision: {state: needs-product-impact}}\\n```",
+            "basis before evidence": "```yaml\\ndecision_basis: {}\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: needs-product-impact}}\\n```",
+        }
+        for label, final in invalid.items():
+            with self.subTest(label=label):
+                self.assertFalse(
+                    runner.has_exact_delivery_evidence(final, expected)
+                )
 
     def test_structured_create_thread_event_is_a_side_effect(self) -> None:
         events = [
