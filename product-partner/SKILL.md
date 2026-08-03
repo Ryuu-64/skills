@@ -107,10 +107,14 @@ processing delivery feedback, read
 1. Present a Draft revision and request explicit user acceptance.
 2. After acceptance, update the canonical source when authorized and emit one
    parseable `accepted_requirement` package bound to its exact source version
-   and `scope_id + scope_kind + scope_version`.
+   and `scope_id + scope_kind + scope_version`. Its `schema_version`, `kind`,
+   and other package fields are YAML root fields; do not wrap them under an
+   `accepted_requirement` label.
 3. Prepare a host-neutral handoff envelope for the `delivery-partner`
    capability. Do not decide its worker topology, execution attempts, claims,
-   leases, permits, review plan, or implementation details.
+   leases, permits, review plan, or implementation details. If both records
+   are returned, emit the handoff as a separate YAML root document rather than
+   nesting either record under a label.
 4. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
    requirement ID, revision, payload digest, scope identity and contract
    digest, and receiver. Delivery activity alone is not a receipt.

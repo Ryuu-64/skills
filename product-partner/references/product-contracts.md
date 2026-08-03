@@ -196,6 +196,11 @@ required and must match every `scope_ref` field plus its `contract_digest`. A
 bare ID/version or an unbound external path is not enough to recover allowed
 paths or dependency authority.
 
+An `accepted_requirement` and an `accepted_requirement_handoff` are separate
+YAML root documents. Their `schema_version`, `kind`, and contract fields must
+be at the document root; do not wrap either one below a label such as
+`accepted_requirement:` or `accepted_requirement_handoff:`.
+
 ## Handoff Receipt
 
 Only this receipt acknowledges exact delivery:
