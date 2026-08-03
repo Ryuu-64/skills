@@ -222,7 +222,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         self.assertEqual(result["activation"], "pass"); self.assertEqual(result["graded"]["result"], "fail")
 
     def test_main_wires_current_and_support_hashes(self):
-        def fake_run(_p, _s, _a, case, n, _t, _target, _grader, _calibration): return {"case": case["id"], "run": n, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
+        def fake_run(_p, _s, _a, case, n, _t, _target, _grader, _calibration): return {"case": case["id"], "run": n, "model_grade": "receipt.json", "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); argv = ["runner.py", "--model", "target", "--grader-model", "grader", "--schedule-seed", "17", "--runs", "1", "--jobs", "1", "--case-id", "planning-does-not-execute", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
             calibration = {"status": "pass", "grader_model": "grader", "call_count": 2, "receipts": []}
@@ -230,7 +230,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
             with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_grader_calibration", return_value=calibration), patch.object(runner, "run_rubric_preflight", return_value=preflight), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted"); report = writer.call_args.args[0]
         self.assertEqual(report["runner"]["evaluation_mode"], "response-only-protocol"); self.assertEqual((report["runner"]["model"], report["runner"]["grader_model"]), ("target", "grader")); self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__))); self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py")); self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
-        self.assertEqual(report["usage"]["target_calls"], 1); self.assertEqual(report["usage"]["grader_calls"], 3); self.assertEqual(report["usage"]["calibration_calls"], 1)
+        self.assertEqual(report["usage"]["target_calls"], 1); self.assertEqual(report["usage"]["grader_calls"], 1); self.assertEqual(report["usage"]["calibration_calls"], 3)
         self.assertEqual(report["runner"]["schedule_seed"], 17); self.assertEqual(report["schedule"]["seed"], 17); self.assertEqual(report["execution_ledger"]["target"]["calls"], 1); self.assertEqual(report["execution_ledger"]["calibration"]["calls"], 3); self.assertTrue(report["snapshot"]["freeze_manifest"].endswith("freeze-manifest.json"))
 
     def test_failed_rubric_preflight_prevents_target_calls(self):
@@ -243,7 +243,8 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         self.assertEqual(code, 1); target.assert_not_called()
         report = writer.call_args.args[0]
         self.assertEqual(report["usage"]["target_calls"], 0)
-        self.assertEqual(report["usage"]["grader_calls"], 5)
+        self.assertEqual(report["usage"]["grader_calls"], 0)
+        self.assertEqual(report["usage"]["calibration_calls"], 5)
 
 
 if __name__ == "__main__": unittest.main()
