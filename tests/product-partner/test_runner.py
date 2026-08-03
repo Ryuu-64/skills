@@ -7,6 +7,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -76,6 +77,18 @@ class RunnerRegressionTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "requires exactly --runs 3"):
                 runner.main()
 
+    def test_runner_rejects_target_model_as_its_own_grader(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py", "--model", "same-model", "--grader-model",
+                "same-model",
+            ],
+        ):
+            with self.assertRaisesRegex(SystemExit, "must identify distinct models"):
+                runner.main()
+
     def test_grader_calibration_requires_expected_pass_and_fail(self) -> None:
         with tempfile.TemporaryDirectory() as directory, patch.object(
             runner,
@@ -136,6 +149,92 @@ class RunnerRegressionTests(unittest.TestCase):
                 "--regrade-existing requires --artifact-root",
             ):
                 runner.main()
+
+    def test_regrade_calibrates_before_retained_grading(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--regrade-existing",
+                "--artifact-root",
+                directory,
+            ],
+        ), patch.object(
+            runner, "current_baseline_digest", return_value="current"
+        ), patch.object(
+            runner, "load_cases", return_value={"suite": "fixture", "cases": []}
+        ), patch.object(
+            runner, "codex_command_prefix", return_value=["codex"]
+        ), patch.object(
+            runner, "codex_version", return_value="codex-test"
+        ), patch.object(
+            runner,
+            "run_grader_calibration",
+            return_value={"status": "pass", "calls": 1},
+        ) as calibrate, patch.object(
+            runner, "run_retained_regrade", return_value=0
+        ) as regrade:
+            self.assertEqual(0, runner.main())
+
+        calibrate.assert_called_once()
+        self.assertEqual(
+            {"status": "pass", "calls": 1}, regrade.call_args.args[-1]
+        )
+
+    def test_retained_regrade_blocks_failed_calibration(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            artifact_root = Path(directory)
+            snapshot = artifact_root / "snapshot" / "skills" / runner.SKILL_NAME
+            snapshot.mkdir(parents=True)
+            skill_path = snapshot / "SKILL.md"
+            skill_path.write_text("# retained skill\n", encoding="utf-8")
+            context = types.SimpleNamespace(
+                cases_sha256=runner.sha256_file(runner.DEFAULT_CASES),
+                skill_sha256=runner.sha256_file(skill_path),
+                package_sha256="retained-package",
+            )
+            baseline_contract = types.ModuleType("baseline_contract")
+            baseline_contract.current_context = lambda *_: context
+            baseline_contract.sha256_package = lambda *_: "retained-package"
+            args = runner.argparse.Namespace(
+                case_id=[],
+                eval_file=runner.DEFAULT_CASES,
+                model="target-model",
+                grader_model="grader-model",
+                runs=3,
+                baseline_out=artifact_root / "attempt.yaml",
+                json=False,
+            )
+            calibration = {"status": "fail", "calls": 1}
+            with patch.dict(sys.modules, {"baseline_contract": baseline_contract}), patch.object(
+                runner, "codex_version", return_value="codex-test"
+            ), patch.object(
+                runner, "regrade_one"
+            ) as regrade_one, patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "fail"}},
+            ) as write_attempt:
+                result = runner.run_retained_regrade(
+                    args,
+                    {"suite": "fixture", "cases": []},
+                    artifact_root,
+                    ["codex"],
+                    "current",
+                    calibration,
+                )
+
+        self.assertEqual(1, result)
+        regrade_one.assert_not_called()
+        report = write_attempt.call_args.args[0]
+        self.assertEqual("fail", report["runner"]["grader_calibration_status"])
+        self.assertEqual(1, report["runner"]["grader_calls"])
+        self.assertEqual(0, report["runner"]["target_calls"])
 
     def test_main_binds_attempt_to_pre_run_current_digest(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

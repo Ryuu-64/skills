@@ -1465,6 +1465,7 @@ def run_retained_regrade(
     artifact_root: Path,
     codex_prefix: list[str],
     current_before: str | None,
+    calibration: dict[str, Any],
 ) -> int:
     if args.case_id:
         raise SystemExit("--regrade-existing requires the full case set")
@@ -1523,9 +1524,34 @@ def run_retained_regrade(
             "grader_model": args.grader_model,
             "runs_per_case": args.runs,
             "regraded": True,
+            "grader_calibration": calibration,
+            "grader_calibration_status": calibration["status"],
+            "grader_calibration_calls": calibration["calls"],
+            "target_calls": 0,
+            "grader_calls": calibration["calls"],
         },
         "cases": [],
     }
+    if calibration["status"] != "pass":
+        report["gate"] = {
+            "status": "fail",
+            "reason": "model grader calibration failed or returned unknown",
+        }
+        baseline = write_canonical_baseline(
+            report,
+            repo_root=REPO_ROOT,
+            skill_name=SKILL_NAME,
+            artifact_root=artifact_root,
+            baseline_out=args.baseline_out,
+            scope="full",
+            expected_current_sha256=current_before,
+        )
+        if args.json:
+            print(json.dumps(baseline, ensure_ascii=False, indent=2))
+        else:
+            print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
+            print(f"artifacts: {artifact_root}")
+        return 1
     for case in suite["cases"]:
         runs = [
             regrade_one(
@@ -1553,6 +1579,13 @@ def run_retained_regrade(
             }
         )
     failing = [case for case in report["cases"] if case["result"] != "pass"]
+    report["runner"]["target_calls"] = 0
+    report["runner"]["grader_calls"] = calibration["calls"] + sum(
+        1
+        for case in report["cases"]
+        for run in case["runs"]
+        if run.get("model_grader") is not None
+    )
     report["gate"] = {
         "status": "pass" if not failing else "fail",
         "reason": (
@@ -1583,6 +1616,8 @@ def main() -> int:
     current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
+    if args.model == args.grader_model:
+        raise SystemExit("--model and --grader-model must identify distinct models")
     if not args.case_id and args.runs != 3:
         raise SystemExit("a full gate requires exactly --runs 3 for critical 3/3")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
@@ -1595,6 +1630,12 @@ def main() -> int:
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
     resolved_codex_version = codex_version(codex_prefix)
+    calibration = run_grader_calibration(
+        artifact_root,
+        args.timeout,
+        codex_prefix,
+        args.grader_model,
+    )
     if args.regrade_existing:
         return run_retained_regrade(
             args,
@@ -1602,6 +1643,7 @@ def main() -> int:
             artifact_root,
             codex_prefix,
             current_before,
+            calibration,
         )
     snapshot_root, target_snapshot = prepare_snapshots(
         artifact_root,
@@ -1657,12 +1699,6 @@ def main() -> int:
         },
         "cases": [],
     }
-    calibration = run_grader_calibration(
-        artifact_root,
-        args.timeout,
-        codex_prefix,
-        args.grader_model,
-    )
     report["runner"].update(
         {
             "grader_calibration": calibration,
