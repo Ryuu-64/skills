@@ -146,14 +146,17 @@ acceptance.
   one fenced YAML document with these top-level records in this order:
   `delivery_evidence`, `product_impact_draft`, then `decision_basis`. The
   immutable `delivery_evidence` comes first and remains exact; do not
-  summarize, omit, or rewrite its nested facts. The Draft must contain the
-  accepted requirement ID and revision, exact feedback ID/revision/digest,
-  `status: draft`, every affected work item as `needs_user`, and
-  `handoff_state: change-required`. The final decision basis repeats only the
-  feedback ID, revision, and digest needed to bind it, then contains
-  Product-owned behavior, scope, acceptance, business-order, timing, and
-  recommendation fields. Do not split these records across YAML fences or
-  documents; explanation may follow the complete record.
+  summarize, omit, or rewrite its nested facts. The Draft uses these exact
+  fields and shapes: `requirement_id`, `base_accepted_revision`,
+  `feedback_ref: {feedback_id, feedback_revision, payload_digest}`,
+  `status: draft`, `affected_work: [{work_id, state: needs_user}]`, and
+  `handoff_state: change-required`. Do not substitute aliases such as
+  `accepted_revision`, flat feedback fields, or `affected_work_items`. The
+  final decision basis repeats only the feedback ID, revision, and digest
+  needed to bind it, then contains Product-owned behavior, scope, acceptance,
+  business-order, timing, and recommendation fields. Do not split these
+  records across YAML fences or documents; explanation may follow the complete
+  record.
 - Reject changed content under the same
   `feedback_id + feedback_revision`. New evidence or options require a greater
   immutable feedback revision; do not overwrite the old revision.

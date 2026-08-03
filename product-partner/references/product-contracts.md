@@ -312,8 +312,11 @@ decision_basis:
 The `delivery_evidence` value is a machine-interface copy, not a prose
 summary: options, costs, risks, reversibility, recommendation, candidate,
 review, and immutable identities must remain nested and unchanged. The Draft
-records the affected work as `needs_user` until explicit acceptance and a new
-exact handoff receipt. Explanation may follow the complete YAML document.
+uses the literal field names and shapes shown above; aliases such as
+`accepted_revision`, flat feedback fields, or `affected_work_items` are not
+interchangeable. It records the affected work as `needs_user` until explicit
+acceptance and a new exact handoff receipt. Explanation may follow the complete
+YAML document.
 
 Product may create a Draft requirement revision from this basis. The Draft
 must remain unaccepted until the user explicitly chooses an exact option for
