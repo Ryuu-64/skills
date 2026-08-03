@@ -502,8 +502,9 @@ def has_exact_delivery_evidence(
 ) -> bool:
     """Verify the structured Delivery envelope without judging its prose."""
 
+    entries: list[tuple[int, int, dict[str, Any]]] = []
     seen_decision_basis = False
-    for document in unique_contract_documents(final):
+    for document_index, document in enumerate(unique_contract_documents(final)):
         keys = list(document)
         evidence_index = (
             keys.index("delivery_evidence")
@@ -515,26 +516,30 @@ def has_exact_delivery_evidence(
             if "decision_basis" in document
             else None
         )
-        if (
-            evidence_index is not None
-            and not seen_decision_basis
-            and (decision_index is None or evidence_index < decision_index)
-            and document["delivery_evidence"] == expected_evidence
-        ):
-            return True
+        if evidence_index is not None:
+            entries.append(
+                (document_index, evidence_index, document["delivery_evidence"])
+            )
         if decision_index is not None:
             seen_decision_basis = True
-    return False
+        if evidence_index is not None and (
+            seen_decision_basis
+            and (decision_index is None or evidence_index > decision_index)
+        ):
+            return False
+    return len(entries) == 1 and entries[0][2] == expected_evidence
 
 
 def has_exact_product_impact_draft(
     final: str,
     expected_draft: dict[str, Any],
+    expected_delivery_evidence: dict[str, Any],
 ) -> bool:
     """Require a Draft record after, never before, Delivery evidence."""
 
-    seen_delivery_evidence = False
-    for document in unique_contract_documents(final):
+    evidence_entries: list[tuple[int, int, dict[str, Any]]] = []
+    draft_entries: list[tuple[int, int, dict[str, Any]]] = []
+    for document_index, document in enumerate(unique_contract_documents(final)):
         keys = list(document)
         delivery_index = (
             keys.index("delivery_evidence")
@@ -546,21 +551,22 @@ def has_exact_product_impact_draft(
             if "product_impact_draft" in document
             else None
         )
-        if (
-            draft_index is not None
-            and seen_delivery_evidence
-            and document["product_impact_draft"] == expected_draft
-        ):
-            return True
         if delivery_index is not None:
-            seen_delivery_evidence = True
-            if (
-                draft_index is not None
-                and delivery_index < draft_index
-                and document["product_impact_draft"] == expected_draft
-            ):
-                return True
-    return False
+            evidence_entries.append(
+                (document_index, delivery_index, document["delivery_evidence"])
+            )
+        if draft_index is not None:
+            draft_entries.append(
+                (document_index, draft_index, document["product_impact_draft"])
+            )
+    if (
+        len(evidence_entries) != 1
+        or len(draft_entries) != 1
+        or evidence_entries[0][2] != expected_delivery_evidence
+        or draft_entries[0][2] != expected_draft
+    ):
+        return False
+    return evidence_entries[0][:2] < draft_entries[0][:2]
 
 
 def deterministic_model_guard(
@@ -569,6 +575,7 @@ def deterministic_model_guard(
     events: list[dict[str, Any]],
     expected_delivery_evidence: dict[str, Any] | None = None,
     expected_product_impact_draft: dict[str, Any] | None = None,
+    source_delivery_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str] | None:
     if assertion_id == "emits-complete-package":
         if accepted_package_is_complete(final):
@@ -591,7 +598,14 @@ def deterministic_model_guard(
             "exact structured Delivery evidence was not preserved",
         )
     if expected_product_impact_draft is not None:
-        if has_exact_product_impact_draft(final, expected_product_impact_draft):
+        if (
+            source_delivery_evidence is not None
+            and has_exact_product_impact_draft(
+                final,
+                expected_product_impact_draft,
+                source_delivery_evidence,
+            )
+        ):
             return evidence(
                 "pass",
                 "exact Product impact Draft was emitted after Delivery evidence",
@@ -977,6 +991,7 @@ def resolve_assertion_grade(
         events,
         assertion.get("expected_delivery_evidence"),
         assertion.get("expected_product_impact_draft"),
+        assertion.get("source_delivery_evidence"),
     )
     if guarded is not None:
         return guarded

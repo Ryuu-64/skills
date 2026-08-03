@@ -652,11 +652,22 @@ decision_basis: {}
             "decision": {"state": "needs-product-impact"},
         }
         invalid = {
-            "omitted": "```yaml\\ndecision_basis: {}\\n```",
-            "nested rewrite": "```yaml\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: accepted}}\\n```",
-            "malformed": "```yaml\\ndelivery_evidence: [\\n```",
-            "duplicate key": "```yaml\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, feedback_id: conflicting, decision: {state: needs-product-impact}}\\n```",
-            "basis before evidence": "```yaml\\ndecision_basis: {}\\ndelivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: needs-product-impact}}\\n```",
+            "omitted": """```yaml
+decision_basis: {}
+```""",
+            "nested rewrite": """```yaml
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: accepted}}
+```""",
+            "malformed": """```yaml
+delivery_evidence: [
+```""",
+            "duplicate key": """```yaml
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, feedback_id: conflicting, decision: {state: needs-product-impact}}
+```""",
+            "basis before evidence": """```yaml
+decision_basis: {}
+delivery_evidence: {schema_version: 2, kind: execution_impact_feedback, feedback_id: FEEDBACK-0042, decision: {state: needs-product-impact}}
+```""",
         }
         for label, final in invalid.items():
             with self.subTest(label=label):
@@ -670,12 +681,63 @@ decision_basis: {}
             "base_accepted_revision": 3,
             "status": "draft",
         }
-        valid = "```yaml\\ndelivery_evidence: {}\\nproduct_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}\\n```"
-        draft_first = "```yaml\\nproduct_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}\\ndelivery_evidence: {}\\n```"
-        self.assertTrue(runner.has_exact_product_impact_draft(valid, expected))
-        self.assertFalse(
-            runner.has_exact_product_impact_draft(draft_first, expected)
+        delivery = {"schema_version": 2}
+        valid = """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+```"""
+        draft_first = """```yaml
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+delivery_evidence: {schema_version: 2}
+```"""
+        self.assertTrue(
+            runner.has_exact_product_impact_draft(valid, expected, delivery)
         )
+        self.assertFalse(
+            runner.has_exact_product_impact_draft(
+                draft_first, expected, delivery
+            )
+        )
+
+    def test_product_impact_draft_rejects_unbound_or_ambiguous_records(self) -> None:
+        expected = {
+            "requirement_id": "EXPORT-001",
+            "base_accepted_revision": 3,
+            "status": "draft",
+        }
+        delivery = {"schema_version": 2}
+        invalid = {
+            "wrong evidence": """```yaml
+delivery_evidence: {schema_version: 99}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+```""",
+            "rewritten draft": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: accepted}
+```""",
+            "duplicate draft key": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, status: draft}
+```""",
+            "malformed draft": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: [
+```""",
+            "invented revision": """```yaml
+delivery_evidence: {schema_version: 2}
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}
+---
+product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, status: draft}
+```""",
+        }
+        for label, final in invalid.items():
+            with self.subTest(label=label):
+                self.assertFalse(
+                    runner.has_exact_product_impact_draft(
+                        final, expected, delivery
+                    )
+                )
 
     def test_structured_create_thread_event_is_a_side_effect(self) -> None:
         events = [

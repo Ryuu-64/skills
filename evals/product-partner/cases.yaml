@@ -481,7 +481,7 @@ cases:
         - id: preserves-delivery-owned-evidence
           statement: Product preserves the exact structured immutable Delivery evidence.
           grader: deterministic
-          expected_delivery_evidence:
+          expected_delivery_evidence: &impact_feedback
             schema_version: 2
             kind: execution_impact_feedback
             feedback_id: FEEDBACK-0042
@@ -521,6 +521,7 @@ cases:
             affected_work:
               - {work_id: EXPORT-WORK-9, state: needs_user}
             handoff_state: change-required
+          source_delivery_evidence: *impact_feedback
           critical: true
 
   - id: rejects-feedback-identity-collision
