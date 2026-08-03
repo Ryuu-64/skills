@@ -129,6 +129,10 @@ acceptance.
   review evidence, and Delivery recommendation exactly. Append only
   Product-owned behavior, scope, acceptance, business-order, timing, and
   Product recommendation fields.
+- When schema version 2 feedback opens a Product-impact decision, emit the
+  immutable feedback as a structured `delivery_evidence` object before any
+  Product-owned decision basis. Do not summarize, omit, or rewrite its nested
+  facts; Product-owned Draft and decision fields stay separate.
 - Reject changed content under the same
   `feedback_id + feedback_revision`. New evidence or options require a greater
   immutable feedback revision; do not overwrite the old revision.

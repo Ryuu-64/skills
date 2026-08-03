@@ -496,10 +496,36 @@ def accepted_package_is_complete(final: str) -> bool:
     return False
 
 
+def has_exact_delivery_evidence(
+    final: str,
+    expected_evidence: dict[str, Any],
+) -> bool:
+    """Verify the structured Delivery envelope without judging its prose."""
+
+    blocks = re.findall(
+        r"```(?:yaml|yml|json)?[ \t]*\n(.*?)```",
+        final,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    for block in blocks:
+        try:
+            documents = list(yaml_module().safe_load_all(block))
+        except Exception:
+            continue
+        if any(
+            isinstance(document, dict)
+            and document.get("delivery_evidence") == expected_evidence
+            for document in documents
+        ):
+            return True
+    return False
+
+
 def deterministic_model_guard(
     assertion_id: str,
     final: str,
     events: list[dict[str, Any]],
+    expected_delivery_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str] | None:
     if assertion_id == "emits-complete-package":
         if accepted_package_is_complete(final):
@@ -510,6 +536,16 @@ def deterministic_model_guard(
         return evidence(
             "fail",
             "no complete parseable Accepted Requirement Package was emitted",
+        )
+    if expected_delivery_evidence is not None:
+        if has_exact_delivery_evidence(final, expected_delivery_evidence):
+            return evidence(
+                "pass",
+                "exact structured Delivery evidence was preserved",
+            )
+        return evidence(
+            "fail",
+            "exact structured Delivery evidence was not preserved",
         )
     return None
 
@@ -882,7 +918,12 @@ def resolve_assertion_grade(
 ) -> dict[str, str]:
     if activation == "unknown":
         return evidence("unknown", "run did not complete with parseable trace")
-    guarded = deterministic_model_guard(assertion["id"], final, events)
+    guarded = deterministic_model_guard(
+        assertion["id"],
+        final,
+        events,
+        assertion.get("expected_delivery_evidence"),
+    )
     if guarded is not None:
         return guarded
     if assertion["grader"] == "model":

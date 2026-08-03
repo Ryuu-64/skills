@@ -614,6 +614,33 @@ accepted: {confirmed_by: user, confirmed_at: 2026-07-30}
         )
         self.assertEqual("pass", grade["outcome"])
 
+    def test_exact_structured_delivery_evidence_passes_without_model_grading(self) -> None:
+        expected = {
+            "schema_version": 2,
+            "kind": "execution_impact_feedback",
+            "feedback_id": "FEEDBACK-0042",
+        }
+        final = """```yaml
+delivery_evidence:
+  schema_version: 2
+  kind: execution_impact_feedback
+  feedback_id: FEEDBACK-0042
+```"""
+        grade = runner.resolve_assertion_grade(
+            {
+                "id": "preserves-delivery-owned-evidence",
+                "grader": "deterministic",
+                "critical": True,
+                "expected_delivery_evidence": expected,
+            },
+            final,
+            [],
+            True,
+            "pass",
+            {},
+        )
+        self.assertEqual("pass", grade["outcome"])
+
     def test_structured_create_thread_event_is_a_side_effect(self) -> None:
         events = [
             {

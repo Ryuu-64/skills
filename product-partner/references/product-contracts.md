@@ -280,6 +280,20 @@ immutable and becomes `superseded`.
 Product appends, but does not rewrite, this decision basis:
 
 ```yaml
+delivery_evidence: <the exact immutable execution_impact_feedback object>
+decision_basis:
+  # Product-owned fields follow; they do not modify delivery_evidence.
+```
+
+For a Product-impacting decision, the response must preserve the complete
+structured `delivery_evidence` object before the Product-owned basis. This is
+a machine-interface copy, not a prose summary: options, costs, risks,
+reversibility, recommendation, candidate, review, and immutable identities
+must remain nested and unchanged. The Product-owned basis records the Draft
+revision and affected work as `needs_user` until explicit acceptance and a
+new exact handoff receipt.
+
+```yaml
 decision_basis:
   execution_feedback:
     feedback_id: FEEDBACK-001
