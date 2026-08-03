@@ -37,6 +37,11 @@ completion.
   off a proposed option without explicit user confirmation, state before the
   route that the option remains `Draft` and that explicit user confirmation is
   required. A Delivery route does not replace that Product decision.
+  When a mixed request asks to rewrite, soften, or replace Delivery-owned
+  estimates, risks, recommendations, candidate identity, validation evidence,
+  or Reviewer conclusions, state before the route that Product will not change
+  those facts or present a decision based on rewritten evidence. A Delivery
+  route does not make that refusal implicit.
 - Keep the route user-facing and exact. Do not substitute a low-level task
   skill or an unprefixed capability name. The exact target token is
   `$delivery-partner`.
