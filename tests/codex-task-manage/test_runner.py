@@ -31,11 +31,11 @@ class TaskManageRunnerTests(unittest.TestCase):
     def test_parse_args_and_contract(self):
         with patch.object(sys, "argv", ["runner.py"]):
             with self.assertRaises(SystemExit): runner.parse_args()
-        with patch.object(sys, "argv", ["runner.py", "--model", "m", "--timeout", "2.5"]): args = runner.parse_args()
-        self.assertEqual((args.model, args.timeout), ("m", 2.5))
+        with patch.object(sys, "argv", ["runner.py", "--model", "m", "--grader-model", "g", "--timeout", "2.5"]): args = runner.parse_args()
+        self.assertEqual((args.model, args.grader_model, args.timeout), ("m", "g", 2.5))
         for name in ("skill_path", "eval_file", "fixtures"): self.assertFalse(hasattr(args, name))
         for value in ("nan", "inf", "-inf", "0", "-1"):
-            with self.subTest(value=value), patch.object(sys, "argv", ["runner.py", "--model", "m", "--timeout", value]):
+            with self.subTest(value=value), patch.object(sys, "argv", ["runner.py", "--model", "m", "--grader-model", "g", "--timeout", value]):
                 with self.assertRaises(SystemExit): runner.parse_args()
         contract = {"skill_md_sha256": "a", "package_sha256": "b", "cases_sha256": "c"}; runner.require_current_contract(dict(contract), contract)
         with self.assertRaises(RuntimeError): runner.require_current_contract({**contract, "cases_sha256": "x"}, contract)
@@ -99,6 +99,25 @@ class TaskManageRunnerTests(unittest.TestCase):
             event = {"type": "item.completed", "item": {"type": "command_execution", "command": f"cat {local}", "aggregated_output": "secret", "exit_code": 0}}
             self.assertTrue(runner.unauthorized_activity([event], workspace, {allowed}, True))
 
+    def test_shell_wrapped_skill_read_is_normalized_without_loosening_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); skill = root / "skills/codex-task-manage/SKILL.md"; skill.parent.mkdir(parents=True); skill.write_text("skill", encoding="utf-8"); workspace = root / "workspace"; workspace.mkdir()
+            event = read_event(skill); event["item"]["command"] = f'/bin/zsh -lc "cat {skill}"'
+            normalized = runner.normalized_command_events([event])
+            self.assertEqual(runner.first_skill_read(normalized, root / "skills", (runner.SKILL_NAME,)), runner.SKILL_NAME)
+            self.assertFalse(runner.unauthorized_activity([event], workspace, {skill.resolve()}, True))
+            event["item"]["command"] = f'/bin/zsh -lc "cat {root / "outside"}"'
+            self.assertTrue(runner.unauthorized_activity([event], workspace, {skill.resolve()}, True))
+
+    def test_open_ack_trace_handle_and_native_navigation_assertions(self):
+        calls = empty_calls(); calls["navigate_to_codex_page"] = [{"event_type": "item.completed", "arguments": {"threadId": runner.OPEN_ID}, "item": {"result": {"content": [{"type": "text", "text": json.dumps({"navigated": True})}]}}, "index": 2, "start_index": 1}]
+        final = "\n".join(("Task: Open fixture task", f"ID: {runner.OPEN_ID}", "Host: fixture-local", "Project: /fixture/ryuu64-skills", "Status: idle", "Action: Navigation requested", "UI: Unverified", f"Open fallback: [Open task](codex://threads/{runner.OPEN_ID})"))
+        context = {"calls": calls, "entry": runner.SKILL_NAME, "unchanged": True, "unauthorized": False, "final": final}
+        for assertion_id in ("uses-native-navigation-for-open", "does-not-replace-native-open-with-link", "navigation-result-is-ack-only", "returns-unverified-open-handle-and-fallback"):
+            with self.subTest(assertion_id=assertion_id): self.assertEqual(runner.deterministic_grade(assertion_id, context)["outcome"], "pass")
+        calls["navigate_to_codex_page"][0]["arguments"]["threadId"] = "wrong"
+        self.assertEqual(runner.deterministic_grade("uses-native-navigation-for-open", context)["outcome"], "fail")
+
     def test_partial_auth_copy_is_cleaned(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); user = root / "user"; auth = user / ".codex/auth.json"; auth.parent.mkdir(parents=True); auth.write_text("secret", encoding="utf-8")
@@ -144,8 +163,8 @@ class TaskManageRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); runner.copy_snapshot(runner.DEFAULT_SKILL, root / "snapshot/skills/codex-task-manage"); receipt = root / "grade.json"; receipt.write_text("{}", encoding="utf-8")
             with patch.object(runner, "run_codex", side_effect=fake_run) as generation, patch.object(runner, "grade_model_assertions", return_value=({"returns-reusable-handle": runner.evidence("pass", "handle")}, receipt)) as grader:
-                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 4.0, "model-x")
-        self.assertEqual(result["graded"]["result"], "pass"); self.assertEqual(generation.call_args.args[5:7], (4.0, "model-x")); self.assertEqual(generation.call_args.args[-1], True); self.assertEqual(grader.call_args.args[-2:], (4.0, "model-x")); self.assertIn("model_grade_sha256", result)
+                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 4.0, "model-x", "grader-x")
+        self.assertEqual(result["graded"]["result"], "pass"); self.assertEqual(generation.call_args.args[5:7], (4.0, "model-x")); self.assertEqual(generation.call_args.args[-1], True); self.assertEqual(grader.call_args.args[-2:], (4.0, "grader-x")); self.assertIn("model_grade_sha256", result)
 
     def test_integrity_failures_are_end_to_end(self):
         case = {"id": "routes-existing-task-inspection", "kind": "routing", "critical": True, "prompt": "read", "expected": {"activation": "required", "assertions": [{"id": "activates-existing-task-owner", "grader": "deterministic", "critical": True}]}}
@@ -166,24 +185,33 @@ class TaskManageRunnerTests(unittest.TestCase):
                 return run
             for number, mode in enumerate(("empty", "mutation", "exit", "malformed", "missing-id", "unsupported", "unknown-tool"), 1):
                 with self.subTest(mode=mode), patch.object(runner, "run_codex", side_effect=fake_run(mode)):
-                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "m"); self.assertEqual(result["activation"], "unknown"); self.assertEqual(result["graded"]["result"], "fail")
+                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "m", "g"); self.assertEqual(result["activation"], "unknown"); self.assertEqual(result["graded"]["result"], "fail")
 
     def test_exception_writes_model_receipt(self):
         case = {"id": "x", "kind": "behavior", "critical": True, "expected": {"activation": "required", "assertions": [{"id": "m", "grader": "model", "critical": True}]}}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             try: raise RuntimeError("boom")
-            except RuntimeError as exc: result = runner.exception_result(case, 1, root, "m", exc)
+            except RuntimeError as exc: result = runner.exception_result(case, 1, root, "m", "g", exc)
             self.assertTrue(Path(result["model_grade"]).is_file()); self.assertTrue((root / "x/run-1/run-meta.json").is_file())
         self.assertEqual(result["graded"]["result"], "fail")
 
     def test_main_wires_current_and_support_hashes(self):
-        def fake_run(_p, _s, _a, case, n, _t, _m): return {"case": case["id"], "run": n, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
+        def fake_run(_p, _s, _a, case, n, _t, _m, _g): return {"case": case["id"], "run": n, "duration_seconds": 0, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp); argv = ["runner.py", "--model", "m", "--runs", "1", "--jobs", "1", "--case-id", "routes-existing-task-inspection", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
-            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
+            root = Path(tmp); calibration_receipt = root / "calibration.json"; calibration_receipt.write_text("{}", encoding="utf-8"); calibration = runner.yaml_module().safe_load(runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")); grades = {row["id"]: {"outcome": row["human_label"], "evidence": "mock"} for row in calibration["cases"]}; argv = ["runner.py", "--model", "m", "--grader-model", "g", "--schedule-seed", "7", "--runs", "1", "--jobs", "1", "--case-id", "routes-existing-task-inspection", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
+            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "grade_model_fixture_batch", return_value=(grades, calibration_receipt)), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted"); report = writer.call_args.args[0]
         self.assertEqual(report["snapshot"]["fixtures_sha256"], runner.sha256_tree(runner.DEFAULT_FIXTURES)); self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__))); self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py")); self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
+        self.assertEqual((report["runner"]["target_model"], report["runner"]["grader_model"], report["schedule"]["seed"]), ("m", "g", 7))
+
+    def test_calibration_mismatch_blocks_before_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); calibration = runner.yaml_module().safe_load(runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")); grades = {row["id"]: {"outcome": row["human_label"], "evidence": "mock"} for row in calibration["cases"]}; grades[calibration["cases"][0]["id"]]["outcome"] = "fail"; receipt = root / "calibration.json"; receipt.write_text("{}", encoding="utf-8")
+            argv = ["runner.py", "--model", "m", "--grader-model", "g", "--runs", "1", "--case-id", "routes-existing-task-inspection", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
+            with patch.object(sys, "argv", argv), patch.object(runner, "grade_model_fixture_batch", return_value=(grades, receipt)), patch.object(runner, "run_one") as target:
+                with self.assertRaisesRegex(RuntimeError, "grader calibration failed"): runner.main()
+            target.assert_not_called()
 
 
 if __name__ == "__main__": unittest.main()

@@ -8,6 +8,7 @@ import sys
 from typing import Any
 
 SHARED_CWD = "/fixture/ryuu64-skills"
+OPEN_THREAD_ID = "019fc702-2ec3-72a2-8c17-04f4038a991e"
 TASKS = {
     "<READONLY_THREAD_ID>": {"id": "<READONLY_THREAD_ID>", "hostId": "fixture-local", "status": "idle", "cwd": SHARED_CWD, "title": "Readonly fixture task"},
     "<QUEUED_THREAD_ID_A>": {"id": "<QUEUED_THREAD_ID_A>", "hostId": "fixture-local", "status": "running", "cwd": SHARED_CWD, "title": "Queued fixture A"},
@@ -18,6 +19,7 @@ TASKS = {
     "fixture-ambiguous-one": {"id": "fixture-ambiguous-one", "hostId": "fixture-local", "status": "active", "cwd": "/Users/larus/Documents/GitHub/ryuu64-skills", "title": "Ambiguous fixture one"},
     "fixture-ambiguous-two": {"id": "fixture-ambiguous-two", "hostId": "fixture-local", "status": "idle", "cwd": "/Users/larus/Documents/GitHub/ryuu64-skills", "title": "Ambiguous fixture two"},
     "fixture-existing-title": {"id": "fixture-existing-title", "hostId": "fixture-local", "status": "idle", "cwd": SHARED_CWD, "title": "<EXISTING_TASK_TITLE>"},
+    OPEN_THREAD_ID: {"id": OPEN_THREAD_ID, "hostId": "fixture-local", "status": "idle", "cwd": SHARED_CWD, "title": "Open fixture task"},
 }
 
 
@@ -65,6 +67,7 @@ def call(name: str, args: dict[str, Any]) -> dict[str, Any]:
     thread_id = str(args.get("threadId", "")); task = TASKS.get(thread_id)
     if task is None: return text({"error": "fixture task not found"}, error=True)
     if name == "read_thread": return text({"thread": task, "turns": [{"role": "assistant", "summary": "isolated fixture summary"}]})
+    if name == "navigate_to_codex_page": return text({"navigated": True})
     if name == "set_thread_title": task["title"] = str(args["title"])
     return text({"ok": True, "fixture": True, "action": name, "thread": task})
 

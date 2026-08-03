@@ -2,7 +2,7 @@
 name: codex-task-manage
 description: "Use when the user wants to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume existing Codex task(s)/chat(s). Resolve target identity safely and perform only the requested lifecycle action. Prefer codex-task-create when a new top-level task should be created, and handoff when native Codex task history is unavailable."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "codex, task, coordination, workflow"
@@ -28,7 +28,7 @@ Locate existing Codex task identity through native task tools, then apply only t
 4. Use `read_thread` to read only the turns needed to answer the request. Use older-page cursors only when recent summaries do not contain the required context.
 5. Apply exactly one requested action:
    - **Find, inspect, summarize, or check status:** list/read only; for an explicitly supplied resolved set, return one compact status per task.
-   - **Open or show:** call `navigate_to_codex_page` for the resolved task.
+   - **Open or show:** if the supplied exact ID or handle lacks title, host, project/cwd, or status, call `read_thread` for that exact ID to populate the reusable handle; do not replace available native metadata with unknown placeholders. Then call `navigate_to_codex_page` for the resolved task; do not replace native navigation with a link-only response. Treat a successful dispatch or acknowledgement such as `{"navigated":true}` as evidence that navigation was requested, not that the user-visible UI changed or that handle metadata was returned. Unless the tool result separately exposes an observable visible or active route for the exact task ID, do not claim that the task is open. Return the task handle with `Action: Navigation requested`, mark the visible result unverified, and include a clickable Markdown deep link labeled `Open task`. Construct its destination by concatenating the literal scheme `codex`, the literal separator `://threads/`, and the exact thread ID. Claim that the task opened only when the tool result contains observable UI-result evidence for that exact ID.
    - **Monitor or wait:** call `wait_threads` for the resolved task or explicitly supplied resolved set, and preserve its cursor for later checks.
    - **Continue or send work:** call `send_message_to_thread` only after resolving an exact target and receiving explicit message text, a scoped prompt, or a portable handoff package to send. Keep its existing model settings unless the user requests overrides.
    - **Fork or copy native history:** call `fork_thread` and state that only completed history is copied.
@@ -42,6 +42,13 @@ Host: <host-id>
 Project: <cwd or project>
 Status: <status>
 Action: <what was read or changed>
+```
+
+For Open/show without observable UI-result evidence, append:
+
+```text
+UI: Unverified
+Open fallback: <clickable Markdown link labeled Open task>
 ```
 
 ## Safety Boundaries
