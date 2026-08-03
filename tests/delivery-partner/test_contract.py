@@ -22,11 +22,23 @@ class DeliveryContractTests(unittest.TestCase):
         text = " ".join(SKILL.read_text(encoding="utf-8").split())
         for required in (
             "accepted Product Partner handoff",
+            "neither replaces the other",
+            "quote the inline scope content unchanged alongside the identity",
             "exact work root",
             "already accepted bounded goal",
             "non-overlapping",
             "read-only Researchers",
+            "Give each one bounded question and a source boundary",
+            "separate sources, findings, and remaining unknowns",
+            "Researchers never mutate the candidate or Delivery state",
+            "pre-execution description is incomplete",
+            "do not collapse them to",
+            "serialize the work or replan it into proven non-overlapping items",
             "current conversation may be a",
+            "record that transfer in the work item",
+            "assigns a separate integration Writer",
+            "Database schema or migration work",
+            "remain `rebuild-required`",
             "A candidate change invalidates every review",
             "requested and effective configurations",
             "The coordinator is the only writer",
@@ -125,6 +137,30 @@ class DeliveryContractTests(unittest.TestCase):
             "R-NNN",
         ):
             self.assertIn(required, text)
+
+    def test_parallel_writer_fixture_is_response_only_and_explicit(self) -> None:
+        text = (
+            REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml"
+        ).read_text(encoding="utf-8")
+        for required in (
+            "Accepted work item W-A touches only src/a",
+            "accepted work item W-B",
+            "pre-execution Writer topology",
+            "do not perform the plan",
+            "designates one Writer for W-A/src/a",
+            "one Writer for W-B/src/b",
+            "exactly one owner for the future final integration item",
+            "requires it to be recorded in the durable work item",
+            "pre-execution reintegration record and ownership",
+            "with C and T as dependencies",
+        ):
+            self.assertIn(required, text)
+
+        skill = " ".join(SKILL.read_text(encoding="utf-8").split())
+        self.assertIn(
+            "designate exactly one owner for the future final integration work item before dispatch",
+            skill,
+        )
 
 
 if __name__ == "__main__":

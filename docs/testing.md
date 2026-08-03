@@ -34,6 +34,7 @@
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；
+- 使用 model grader 的 runner 必须显式记录独立的 target/grader 配置；需要该参数的 runner 会拒绝未提供的 `--grader-model <model>`。grader 的校准、失败或 `unknown` 都会阻断该次行为验收；
 - 需要缩小范围时用一个或多个 `--case-id`；默认是 full suite；
 - `--runs`、`--jobs`、`--timeout` 可显式固定运行成本和单 run 超时。
 

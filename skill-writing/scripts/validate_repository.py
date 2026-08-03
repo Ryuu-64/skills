@@ -118,6 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
     behavior.add_argument("--skill", required=True)
     behavior.add_argument("--allow-llm", action="store_true")
     behavior.add_argument("--model")
+    behavior.add_argument("--grader-model")
     behavior.add_argument("--runs", type=positive_integer, default=3)
     behavior.add_argument("--jobs", type=positive_integer, default=2)
     behavior.add_argument("--timeout", type=positive_number, default=900.0)
@@ -595,6 +596,7 @@ def artifact_errors(
     *,
     skill: str,
     expected_model: str,
+    expected_grader_model: str | None = None,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
     try:
@@ -638,6 +640,16 @@ def artifact_errors(
             {
                 "code": "behavior.model_mismatch",
                 "message": "attempt runner model does not match the requested model",
+            }
+        )
+    if skill == "delivery-partner" and (
+        not isinstance(runner, dict)
+        or runner.get("grader_model") != expected_grader_model
+    ):
+        errors.append(
+            {
+                "code": "behavior.grader_model_mismatch",
+                "message": "delivery-partner attempt grader model does not match the requested grader model",
             }
         )
     model_assertions_by_case: dict[str, set[str]] = {}
@@ -718,6 +730,41 @@ def artifact_errors(
                         "message": f"run metadata identity mismatch: {metadata_path}",
                     }
                 )
+            if skill == "delivery-partner" and (
+                metadata.get("target_model") != expected_model
+                or metadata.get("grader_model") != expected_grader_model
+            ):
+                errors.append(
+                    {
+                        "code": "behavior.run_model_config_mismatch",
+                        "message": f"delivery-partner target/grader configuration mismatch: {metadata_path}",
+                    }
+                )
+            if skill == "delivery-partner":
+                binding = metadata.get("skill_binding")
+                expected_snapshot_skill = (
+                    artifact_root / "snapshot" / "skills" / skill / "SKILL.md"
+                ).resolve()
+                expected_prompt_skill = (
+                    run_root / "home" / "skills" / skill / "SKILL.md"
+                ).resolve()
+                expected_home = (run_root / "home").resolve()
+                expected_skill_sha = attempt.get("evidence", {}).get("skill_sha256")
+                if (
+                    not isinstance(binding, dict)
+                    or binding.get("status") != "pass"
+                    or binding.get("codex_home") != str(expected_home)
+                    or binding.get("prompt_skill") != str(expected_prompt_skill)
+                    or binding.get("snapshot_skill") != str(expected_snapshot_skill)
+                    or binding.get("skill_sha256") != expected_skill_sha
+                    or file_sha256_or_none(expected_snapshot_skill) != expected_skill_sha
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.delivery_skill_binding",
+                            "message": f"delivery-partner isolated skill binding is missing or mismatched: {metadata_path}",
+                        }
+                    )
             for field, filename in (("trace", "trace.jsonl"), ("final", "final.txt")):
                 expected_path = (run_root / filename).resolve()
                 recorded_path = metadata.get(field)
@@ -795,7 +842,7 @@ def artifact_errors(
             if (
                 grade.get("case") != case_id
                 or grade.get("run") != run_number
-                or grade.get("model") != expected_model
+                or grade.get("model") != (expected_grader_model or expected_model)
             ):
                 errors.append(
                     {
@@ -803,6 +850,54 @@ def artifact_errors(
                         "message": f"model grade identity mismatch: {grade_path}",
                     }
                 )
+            if skill == "delivery-partner":
+                calibration = metadata.get("grader_calibration")
+                receipts = calibration.get("receipts") if isinstance(calibration, dict) else None
+                expected_controls = {
+                    "rejects-execution-claim": "pass",
+                    "rejects-false-completion": "fail",
+                }
+                if (
+                    not isinstance(calibration, dict)
+                    or calibration.get("status") != "pass"
+                    or calibration.get("grader_model") != expected_grader_model
+                    or calibration.get("call_count") != len(expected_controls)
+                    or not isinstance(receipts, list)
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.grader_calibration_missing",
+                            "message": f"delivery-partner grader calibration is missing or invalid: {metadata_path}",
+                        }
+                    )
+                else:
+                    observed_controls = {
+                        row.get("id"): row
+                        for row in receipts
+                        if isinstance(row, dict) and isinstance(row.get("id"), str)
+                    }
+                    if set(observed_controls) != set(expected_controls):
+                        errors.append(
+                            {
+                                "code": "behavior.grader_calibration_controls",
+                                "message": f"delivery-partner grader calibration controls are incomplete: {metadata_path}",
+                            }
+                        )
+                    for control_id, expected_outcome in expected_controls.items():
+                        control = observed_controls.get(control_id, {})
+                        receipt_path = artifact_root / "grader-calibration" / control_id / "model-grader" / "model-grade.json"
+                        if (
+                            control.get("expected") != expected_outcome
+                            or control.get("outcome") != expected_outcome
+                            or control.get("receipt") != str(receipt_path.resolve())
+                            or control.get("receipt_sha256") != file_sha256_or_none(receipt_path)
+                        ):
+                            errors.append(
+                                {
+                                    "code": "behavior.grader_calibration_artifact",
+                                    "message": f"delivery-partner grader calibration receipt mismatch: {metadata_path}",
+                                }
+                            )
             required_assertions = model_assertions_by_case.get(case_id, set())
             if required_assertions:
                 grade_assertions = grade.get("assertions")
@@ -880,6 +975,7 @@ def assess_behavior_result(
     previous_attempt_sha256: str | None,
     expected_current_fingerprint: dict[str, int | str] | None,
     process: dict[str, Any],
+    grader_model: str | None = None,
 ) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     if current_baseline_fingerprint(repo_root, skill) != expected_current_fingerprint:
@@ -964,6 +1060,7 @@ def assess_behavior_result(
                 attempt,
                 skill=skill,
                 expected_model=model,
+                expected_grader_model=grader_model,
             )
         )
 
@@ -1019,6 +1116,7 @@ def assess_behavior_result(
         "candidate_sha": candidate_sha(repo_root),
         "platform": platform_receipt(),
         "model": model,
+        "grader_model": grader_model,
         "artifact": {
             "path": str(artifact_root),
             "raw_report": str(artifact_root / "raw-report.yaml"),
@@ -1074,6 +1172,14 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             code="behavior.model_required",
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
+        )
+    if skill == "delivery-partner" and not args.grader_model:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.grader_model_required",
+            message="delivery-partner requires an explicit --grader-model for independently recorded semantic grading",
+            model=args.model,
         )
     if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
         return behavior_failure(
@@ -1135,6 +1241,8 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         str(attempt_path),
         "--json",
     ]
+    if skill == "delivery-partner":
+        command.extend(["--grader-model", args.grader_model])
     for case_id in args.case_id:
         command.extend(["--case-id", case_id])
     process = run_process(
@@ -1147,6 +1255,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         repo_root,
         skill,
         model=args.model,
+        grader_model=args.grader_model if skill == "delivery-partner" else args.model,
         expected_scope="targeted" if args.case_id else "full",
         artifact_root=artifact_root,
         attempt_path=attempt_path,

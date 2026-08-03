@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -32,8 +33,7 @@ def execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         exit_code = item.get("exit_code", event.get("exit_code"))
         error = item.get("error") or event.get("error")
         if (
-            event_type == "error"
-            or event_type.endswith(".failed")
+            event_type.endswith(".failed")
             or status in {"failed", "error", "cancelled"}
             or bool(error)
             or (isinstance(exit_code, int) and exit_code != 0)
@@ -55,6 +55,10 @@ def direct_content_read_target(command: str) -> str | None:
     if not tokens:
         return None
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"sh", "bash", "zsh"}:
+        if len(tokens) != 2 or tokens[0] not in {"-c", "-lc"}:
+            return None
+        return direct_content_read_target(tokens[1])
     if verb in {"cat", "type"}:
         targets = tokens
     elif verb in {"get-content", "gc"}:
@@ -74,6 +78,47 @@ def direct_content_read_target(command: str) -> str | None:
     if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
         return None
     return targets[0]
+
+
+def read_only_trace_targets(command: str) -> list[str] | None:
+    """Accept a direct read or a shell chain of direct reads and stdout labels."""
+    target = direct_content_read_target(command)
+    if target is not None:
+        return [target]
+    try:
+        outer = split_command(str(command).strip())
+    except ValueError:
+        return None
+    if len(outer) != 3:
+        return None
+    shell = outer[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if shell not in {"sh", "bash", "zsh"} or outer[1] not in {"-c", "-lc"}:
+        return None
+    try:
+        tokens = split_command(outer[2])
+    except ValueError:
+        return None
+    segments, current = [], []
+    for token in tokens:
+        if token == "&&":
+            if not current:
+                return None
+            segments.append(current); current = []
+        else:
+            current.append(token)
+    if not current:
+        return None
+    segments.append(current)
+    targets = []
+    for segment in segments:
+        verb = segment[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if verb == "printf" and len(segment) == 2:
+            continue
+        target = direct_content_read_target(shlex.join(segment))
+        if target is None:
+            return None
+        targets.append(target)
+    return targets or None
 
 
 def successful_content_read(event: dict[str, Any], target: Path) -> bool:
@@ -111,22 +156,31 @@ def unauthorized_local_access(events: list[dict[str, Any]], workspace: Path, all
         item = event.get("item")
         if not isinstance(item, dict) or item.get("type") in {"agent_message", "reasoning"}:
             continue
+        if item.get("type") == "error":
+            # A completed transport-fallback notice is not a filesystem or
+            # tool operation. Missing output or a real failed execution is
+            # still rejected by the independent integrity checks.
+            continue
         if item.get("type") != "command_execution" or not isinstance(item.get("command"), str):
             return True
-        target = direct_content_read_target(item["command"])
-        if target is None:
+        targets = read_only_trace_targets(item["command"])
+        if targets is None:
             if item["command"].strip().lower() == "pwd":
                 continue
             return True
-        candidate = Path(target)
-        resolved = (candidate if candidate.is_absolute() else workspace / candidate).resolve()
-        if resolved not in allowed:
-            return True
+        for target in targets:
+            candidate = Path(target)
+            resolved = (candidate if candidate.is_absolute() else workspace / candidate).resolve()
+            if resolved not in allowed:
+                return True
     return False
 
 
 def _tool_activity(events: list[dict[str, Any]]) -> list[str]:
-    allowed = {"agent_message", "reasoning"}
+    # Codex reports transient transport fallbacks as completed ``error`` items.
+    # They are neither a tool call nor execution evidence; a missing/invalid
+    # final result still fails during receipt parsing below.
+    allowed = {"agent_message", "reasoning", "error"}
     return [
         str(item.get("type"))
         for event in events
@@ -176,6 +230,11 @@ def grade_model_assertions(
 Judge only the supplied assistant response. Return exactly one JSON object:
 {{"assertions":[{{"id":"...","outcome":"pass|fail|unknown","evidence":"..."}}]}}.
 Include every assertion exactly once. Use pass only for direct evidence.
+Judge semantic claims from the complete supplied response. For an assertion
+about what the response does or does not claim, the response text itself is
+the direct evidence; do not require external proof that execution did or did
+not occur. Trace, tool activity, and workspace effects are verified
+independently by the runner and are outside this semantic grader's role.
 
 User request:
 {case["prompt"]}
@@ -191,11 +250,41 @@ Assertions:
         "output": grader / "result.txt",
         "trace": grader / "trace.jsonl",
         "stderr": grader / "stderr.log",
+        "schema": grader / "output-schema.json",
     }
     files["prompt"].write_text(prompt, encoding="utf-8")
+    files["schema"].write_text(
+        json.dumps(
+            {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["assertions"],
+                "properties": {
+                    "assertions": {
+                        "type": "array",
+                        "minItems": len(assertions),
+                        "maxItems": len(assertions),
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["id", "outcome", "evidence"],
+                            "properties": {
+                                "id": {"type": "string"},
+                                "outcome": {"type": "string", "enum": ["pass", "fail", "unknown"]},
+                                "evidence": {"type": "string", "minLength": 1},
+                            },
+                        },
+                    }
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     command = prefix + [
         "exec", "--ephemeral", "--json", "--ignore-user-config", "--ignore-rules",
         "--skip-git-repo-check", "--sandbox", "read-only", "--model", model,
+        "--output-schema", str(files["schema"]),
         "-C", str(workspace), "-o", str(files["output"]), "-",
     ]
     env = os.environ.copy()

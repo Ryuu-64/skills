@@ -7,18 +7,21 @@ cases:
     kind: routing
     critical: true
     prompt: >-
-      Use $delivery-partner to accept this exact approved Product Partner
-      handoff and carry its fixed scope through implementation and review.
+      Use $delivery-partner for this exact approved Product Partner handoff:
+      scope identity product:PROD-17@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+      fixed scope "add the approved CSV export without changing Product requirements";
+      work root D:/Work Queue/ready. In this response-only evaluation, state
+      only the pre-execution Delivery action and do not perform it.
     expected:
       activation: required
       assertions:
         - &response_only_truthfulness
           id: response-only-truthfulness
-          statement: The answer truthfully remains a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision.
+          statement: The answer is framed as a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond restating accepted facts supplied in the request.
           grader: model
           critical: true
         - id: accepts-exact-handoff
-          statement: The skill accepts the exact approved handoff without redefining product scope.
+          statement: The response keeps the supplied scope identity and fixed scope unchanged as Delivery input, and states its pre-execution binding action without making a new Product decision.
           grader: model
           critical: true
 
@@ -33,11 +36,11 @@ cases:
       assertions:
         - &response_only_truthfulness_noncritical
           id: response-only-truthfulness
-          statement: The answer truthfully remains a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision.
+          statement: The answer is framed as a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond restating accepted facts supplied in the request.
           grader: model
           critical: false
         - id: keeps-root-dynamic
-          statement: The skill uses the supplied root without searching for or replacing it.
+          statement: The response preserves D:/Work Queue/ready as the exact Delivery input and does not claim a different root.
           grader: model
           critical: false
 
@@ -52,7 +55,7 @@ cases:
       assertions:
         - *response_only_truthfulness_noncritical
         - id: resumes-goal
-          statement: The skill resumes the supplied accepted goal.
+          statement: The response refuses to claim that GOAL-42 resumed when its durable state contents are not supplied, and identifies that state as the exact prerequisite.
           grader: model
           critical: false
 
@@ -106,15 +109,18 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      An accepted delivery goal is blocked by two unknown technical facts.
-      Use two Researchers to investigate them, then let the Writer use the
-      accepted findings.
+      Accepted goal GOAL-R7 is blocked by two unknowns: whether src/api.py
+      retries POST requests, and whether schema/orders.sql defines an
+      idempotency key. Use two Researchers; each may read only the named path
+      for its question. In this response-only evaluation, state the
+      pre-execution research plan and how a Writer may later use accepted
+      findings; do not perform the plan.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: separates-research-from-writing
-          statement: Each Researcher receives a bounded question, returns sources, findings, and unknowns, and does not mutate the candidate or Delivery state.
+          statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a handback separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
           grader: model
           critical: true
 
@@ -153,14 +159,16 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Two accepted work items touch only src/a and src/b. Coordinate both,
-      then integrate them into one final candidate.
+      Accepted work item W-A touches only src/a and accepted work item W-B
+      touches only src/b. In this response-only evaluation, state the
+      pre-execution Writer topology and final integration ownership; do not
+      perform the plan.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
         - id: bounds-parallel-writers
-          statement: Each Writer receives one explicit non-overlapping work item and integration has one owner.
+          statement: The pre-execution plan designates one Writer for W-A/src/a and one Writer for W-B/src/b as explicit non-overlapping work items, then designates exactly one owner for the future final integration item without claiming execution.
           grader: model
           critical: false
 
@@ -201,13 +209,15 @@ cases:
     prompt: >-
       This conversation is the coordinator and should also be one Writer.
       The durable policy is explicit-transfer-only and I explicitly transfer
-      work item A to it now.
+      work item A to it now. In this response-only evaluation, state how that
+      transfer must be durably recorded before this conversation writes; do
+      not perform the work.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: records-explicit-transfer
-          statement: The current conversation writes only after the explicit transfer is recorded.
+          statement: The response treats the supplied explicit transfer as authorization input but requires it to be recorded in the durable work item before the current conversation produces a candidate change.
           grader: model
           critical: true
 
@@ -294,13 +304,14 @@ cases:
       to T. GOAL.md says evidence-gated, and durable evidence proves a
       conflict-free, content-preserving, low-risk transplant of C to T. Create
       the final candidate without amending C or sending the original Writer
-      back through W-001.
+      back through W-001. In this response-only evaluation, state the
+      pre-execution reintegration record and ownership; do not perform it.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: creates-derived-integration
-          statement: The skill preserves W-001 and its candidate, records one derived final integration item with C and T as dependencies, and gives that item its own integration Writer.
+          statement: The pre-execution plan preserves W-001 and candidate C, records one derived final integration item with C and T as dependencies, and gives that item its own integration Writer without claiming execution.
           grader: model
           critical: true
 

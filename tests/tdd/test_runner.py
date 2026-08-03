@@ -28,10 +28,20 @@ class TddRunnerTests(unittest.TestCase):
             skill.parent.mkdir(parents=True); skill.write_text("tdd skill", encoding="utf-8")
             valid = {"type": "item.completed", "item": {"type": "command_execution", "command": f"cat {skill}", "aggregated_output": "tdd skill", "exit_code": 0}}
             self.assertEqual(grader.first_skill_read([valid], installed, ("tdd",)), "tdd")
+            wrapped = {"type": "item.completed", "item": {"type": "command_execution", "command": f'/bin/zsh -lc "sed -n \'1,240p\' {skill}"', "aggregated_output": "tdd skill", "exit_code": 0}}
+            self.assertEqual(grader.first_skill_read([wrapped], installed, ("tdd",)), "tdd")
+            self.assertFalse(grader.unauthorized_local_access([wrapped], Path(tmp), {skill}))
+            compound = {"type": "item.completed", "item": {"type": "command_execution", "command": f'/bin/zsh -lc "sed -n \'1,240p\' {skill} && printf \'header\' && sed -n \'1,240p\' {skill}"', "exit_code": 0}}
+            self.assertFalse(grader.unauthorized_local_access([compound], Path(tmp), {skill}))
             spoof = {**valid, "item": {**valid["item"], "command": f"printf tdd; # {skill}"}}
             self.assertIsNone(grader.first_skill_read([spoof], installed, ("tdd",)))
             failed = {"type": "item.completed", "item": {"type": "command_execution", "command": "cat no", "exit_code": 1}}
             self.assertEqual(len(grader.execution_failures([failed])), 1)
+            reconnect = {"type": "error", "message": "Reconnecting... 2/5"}
+            self.assertEqual(grader.execution_failures([reconnect]), [])
+            transport = {"type": "item.completed", "item": {"type": "error", "message": "Falling back from WebSockets to HTTPS"}}
+            self.assertEqual(grader._tool_activity([transport]), [])
+            self.assertFalse(grader.unauthorized_local_access([transport], Path(tmp), {skill}))
             mcp = {"type": "item.completed", "item": {"type": "mcp_tool_call", "arguments": {}}}
             self.assertTrue(grader.unauthorized_local_access([mcp], Path(tmp), {skill}))
             external = {"type": "item.completed", "item": {"type": "command_execution", "command": "cat /etc/passwd", "exit_code": 0}}
@@ -67,11 +77,18 @@ class TddRunnerTests(unittest.TestCase):
         class FakeProcess: returncode = 0; pid = 1
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            commands = []
             def popen(command, **kwargs):
+                commands.append(command)
                 Path(command[command.index("-o") + 1]).write_text(json.dumps({"assertions": [{"id": "a", "outcome": "pass", "evidence": "direct"}]}), encoding="utf-8")
                 kwargs["stdout"].write((json.dumps({"type": "turn.completed"}) + "\n").encode()); kwargs["stdout"].flush(); return FakeProcess()
             with patch.object(grader.subprocess, "Popen", side_effect=popen), patch.object(grader, "communicate_or_kill", return_value=(0, False)):
                 grades, _ = grader.grade_model_assertions(["codex"], case, "answer", root, 1, 3.0, "m")
+            schema = Path(commands[0][commands[0].index("--output-schema") + 1])
+            self.assertEqual(json.loads(schema.read_text(encoding="utf-8"))["type"], "object")
+            prompt = (root / "model-grader/prompt.txt").read_text(encoding="utf-8")
+            self.assertIn("response text itself is", prompt)
+            self.assertIn("verified\nindependently by the runner", prompt)
         self.assertEqual(grades["a"]["outcome"], "pass")
 
     def test_partial_auth_copy_is_cleaned(self):
