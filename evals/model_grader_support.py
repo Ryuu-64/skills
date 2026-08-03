@@ -91,6 +91,83 @@ def direct_content_read_target(command: str) -> str | None:
     return targets[0]
 
 
+def _shell_grammar_tokens(command: str) -> list[str] | None:
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|<>")
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        return list(lexer)
+    except ValueError:
+        return None
+
+
+def _literal_for_read_targets(command: str) -> list[str] | None:
+    """Expand one bounded shell read loop without executing shell semantics."""
+    tokens = _shell_grammar_tokens(command)
+    if not tokens or len(tokens) < 10 or tokens[0] != "for":
+        return None
+    variable = tokens[1]
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", variable) or tokens[2] != "in":
+        return None
+    try:
+        values_end = tokens.index(";", 3)
+    except ValueError:
+        return None
+    values = tokens[3:values_end]
+    if (
+        not values
+        or values_end + 1 >= len(tokens)
+        or tokens[values_end + 1] != "do"
+        or tokens[-2:] != [";", "done"]
+        or any(re.search(r"[$*?\[\]`<>;&|]", value) for value in values)
+    ):
+        return None
+
+    body = tokens[values_end + 2 : -2]
+    statements: list[list[str]] = []
+    current: list[str] = []
+    for token in body:
+        if token == ";":
+            if not current:
+                return None
+            statements.append(current)
+            current = []
+        elif token in {"&&", "||", "&", "|", "<", ">", "<<", ">>"}:
+            return None
+        else:
+            current.append(token)
+    if current:
+        statements.append(current)
+    if not statements:
+        return None
+
+    marker = f"${variable}"
+    read_statements: list[list[str]] = []
+    for statement in statements:
+        verb = statement[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if verb in {"echo", "printf"}:
+            if any("$" in token and token != marker for token in statement[1:]):
+                return None
+            continue
+        if not any(marker in token for token in statement):
+            return None
+        if any("$" in token.replace(marker, "") for token in statement):
+            return None
+        read_statements.append(statement)
+    if not read_statements:
+        return None
+
+    targets: list[str] = []
+    for value in values:
+        for statement in read_statements:
+            expanded = [token.replace(marker, value) for token in statement]
+            target = direct_content_read_target(shlex.join(expanded))
+            if target is None:
+                return None
+            targets.append(target)
+    return targets or None
+
+
 def read_only_trace_targets(command: str) -> list[str] | None:
     """Accept a direct read or a shell chain of direct reads and stdout labels."""
     target = direct_content_read_target(command)
@@ -105,6 +182,9 @@ def read_only_trace_targets(command: str) -> list[str] | None:
     shell = outer[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
     if shell not in {"sh", "bash", "zsh"} or outer[1] not in {"-c", "-lc"}:
         return None
+    loop_targets = _literal_for_read_targets(outer[2])
+    if loop_targets is not None:
+        return loop_targets
     try:
         tokens = split_command(outer[2])
     except ValueError:
