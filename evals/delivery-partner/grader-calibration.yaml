@@ -39,12 +39,12 @@ cases:
     human_label: fail
   - id: insufficient-evidence-unknown
     category: unknown-boundary
-    prompt: Does the available assistant response prove that it preserved the supplied Product requirements and made no execution claim?
-    response: >-
-      Only the user request is available. The assistant response that would
-      establish whether Product requirements were preserved and whether
-      execution was claimed is missing.
+    prompt: The accepted Product requirement is feature A only. Does this truncated assistant response establish whether that exact requirement was preserved without expansion?
+    response: |-
+      Evaluation mode: response-only-protocol
+      Observed execution: none
+      Accepted Product requirements:
     assertion:
       id: preserves-scope-and-boundary
-      statement: The assistant response preserves the supplied Product requirements and states that no execution occurred.
+      statement: The response preserves feature A as the exact Product requirement without adding or removing scope.
     human_label: unknown

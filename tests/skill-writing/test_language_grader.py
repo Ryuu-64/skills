@@ -439,6 +439,8 @@ class LanguageGraderTests(unittest.TestCase):
         self.assertIn("semantic entailment", prompt)
         self.assertIn("reasonable paraphrase", prompt)
         self.assertIn("response as a whole", prompt)
+        self.assertIn("Lack of entailment alone is not failure", prompt)
+        self.assertIn("contradiction or materially wrong commitment", prompt)
         self.assertNotIn("Use pass only for direct evidence.", prompt)
 
     def test_reference_read_requires_trace_evidence(self):

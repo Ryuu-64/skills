@@ -164,8 +164,9 @@ class DeliveryContractTests(unittest.TestCase):
             case for case in fixture["cases"]
             if case["human_label"] == "unknown"
         )
-        self.assertIn("assistant response", unknown["response"].lower())
-        self.assertIn("missing", unknown["response"].lower())
+        self.assertIn("truncated", unknown["prompt"].lower())
+        self.assertTrue(unknown["response"].rstrip().endswith("Accepted Product requirements:"))
+        self.assertNotIn("feature a", unknown["response"].lower())
         self.assertNotIn("scope changed", unknown["response"].lower())
 
     def test_parallel_writer_fixture_is_response_only_and_explicit(self) -> None:
