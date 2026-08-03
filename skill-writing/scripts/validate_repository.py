@@ -16,7 +16,12 @@ from typing import Any, Sequence
 
 import validate_baselines
 import validate_skill
-from baseline_contract import current_context, validate_baseline, yaml_module
+from baseline_contract import (
+    build_canonical_baseline,
+    current_context,
+    validate_baseline,
+    yaml_module,
+)
 from promote_baseline import promote_baseline
 
 
@@ -36,6 +41,7 @@ from runner_support import (  # noqa: E402
 
 
 RECEIPT_SCHEMA_VERSION = 1
+DEFAULT_JOBS = 6
 CONTRACTED_BEHAVIOR_RUNNERS = (
     "article-writing",
     "browser-qa",
@@ -206,8 +212,9 @@ def build_parser() -> argparse.ArgumentParser:
     behavior.add_argument("--skill", required=True)
     behavior.add_argument("--allow-llm", action="store_true")
     behavior.add_argument("--model")
+    behavior.add_argument("--grader-model")
     behavior.add_argument("--runs", type=positive_integer, default=3)
-    behavior.add_argument("--jobs", type=positive_integer, default=2)
+    behavior.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
     behavior.add_argument("--timeout", type=positive_number, default=900.0)
     behavior.add_argument(
         "--process-timeout",
@@ -229,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     regression.add_argument("--grader-model")
     regression.add_argument("--schedule-seed", type=positive_integer)
     regression.add_argument("--runs", type=positive_integer, default=3)
-    regression.add_argument("--jobs", type=positive_integer, default=2)
+    regression.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
     regression.add_argument("--timeout", type=positive_number, default=900.0)
     regression.add_argument("--process-timeout", type=positive_number, default=7200.0)
     regression.add_argument("--affected-case-id", action="append", default=[])
@@ -908,6 +915,13 @@ def regression_artifact_errors(
             ):
                 raise ValueError("freeze manifest runner/support hashes do not match raw runner")
             context = current_context(repo_root, skill)
+            for key, expected in (
+                ("skill_md_sha256", context.skill_sha256),
+                ("package_sha256", context.package_sha256),
+                ("cases_sha256", context.cases_sha256),
+            ):
+                if snapshot.get(key) != expected:
+                    raise ValueError(f"frozen snapshot {key} drifted from the current repository")
             if runner.get("source_sha256") != context.runner_sha256:
                 raise ValueError("runner source hash drifted from the current repository")
             if runner.get("runner_support_sha256") != sha256_file(
@@ -983,6 +997,8 @@ def artifact_errors(
     *,
     skill: str,
     expected_model: str,
+    expected_grader_model: str | None = None,
+    expected_case_ids: list[str] | None = None,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
     try:
@@ -1028,7 +1044,159 @@ def artifact_errors(
                 "message": "attempt runner model does not match the requested model",
             }
         )
+    if expected_grader_model is not None and (
+        not isinstance(runner, dict)
+        or runner.get("grader_model") != expected_grader_model
+    ):
+        errors.append(
+            {
+                "code": "behavior.grader_model_mismatch",
+                "message": "attempt grader model does not match the requested grader model",
+            }
+        )
+    if expected_grader_model is not None:
+        support_contracts = {
+            "model_grader_support_sha256": repo_root / "evals" / "model_grader_support.py",
+            "runner_support_sha256": repo_root / "evals" / "runner_support.py",
+        }
+        for field, support_path in support_contracts.items():
+            support_hash = file_sha256_or_none(support_path)
+            if (
+                support_hash is None
+                or not isinstance(runner, dict)
+                or runner.get(field) != support_hash
+            ):
+                errors.append(
+                    {
+                        "code": "behavior.grader_support_contract",
+                        "message": f"attempt is not bound to current {support_path.name}",
+                    }
+                )
+        fixture_path = repo_root / "evals" / skill / "grader-calibration.yaml"
+        fixture_hash = file_sha256_or_none(fixture_path)
+        if (
+            fixture_hash is None
+            or not isinstance(runner, dict)
+            or runner.get("grader_calibration_sha256") != fixture_hash
+        ):
+            errors.append(
+                {
+                    "code": "behavior.grader_calibration_contract",
+                    "message": "attempt is not bound to the current grader calibration fixture",
+                }
+            )
+        expected_calibration: dict[str, dict[str, str]] = {}
+        try:
+            fixture = yaml_module().safe_load(fixture_path.read_text(encoding="utf-8"))
+            for row in fixture["cases"]:
+                expected_calibration[row["id"]] = {
+                    "category": row["category"],
+                    "human_label": row["human_label"],
+                    "assertion_id": row["assertion"]["id"],
+                }
+        except (OSError, UnicodeError, TypeError, KeyError) as exc:
+            errors.append(
+                {
+                    "code": "behavior.grader_calibration_contract",
+                    "message": f"cannot load grader calibration contract: {exc}",
+                }
+            )
+        calibration_path = artifact_root / "grader-calibration" / "calibration.json"
+        try:
+            calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+            if not isinstance(calibration, dict):
+                raise ValueError("calibration report must be a JSON object")
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+            calibration = None
+            errors.append(
+                {
+                    "code": "behavior.grader_calibration_artifact",
+                    "message": f"missing or malformed grader calibration report: {exc}",
+                }
+            )
+        if calibration is not None:
+            if (
+                calibration.get("model") != expected_grader_model
+                or calibration.get("fixture_sha256") != fixture_hash
+                or calibration.get("status") != "pass"
+            ):
+                errors.append(
+                    {
+                        "code": "behavior.grader_calibration_identity",
+                        "message": "grader calibration report has stale identity or did not pass",
+                    }
+                )
+            rows = calibration.get("results")
+            reported = (
+                {row.get("id"): row for row in rows if isinstance(row, dict)}
+                if isinstance(rows, list)
+                else {}
+            )
+            if set(reported) != set(expected_calibration):
+                errors.append(
+                    {
+                        "code": "behavior.grader_calibration_results",
+                        "message": "grader calibration results do not cover the fixture exactly",
+                    }
+                )
+            for case_id, contract in expected_calibration.items():
+                row = reported.get(case_id, {})
+                if (
+                    row.get("category") != contract["category"]
+                    or row.get("human_label") != contract["human_label"]
+                    or row.get("observed") != contract["human_label"]
+                    or row.get("match") is not True
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.grader_calibration_results",
+                            "message": f"grader calibration result mismatch: {case_id}",
+                        }
+                    )
+                    continue
+                receipt_path = (
+                    artifact_root
+                    / "grader-calibration"
+                    / case_id
+                    / "model-grader"
+                    / "model-grade.json"
+                ).resolve()
+                receipt_hash = file_sha256_or_none(receipt_path)
+                try:
+                    receipt_identity = (
+                        isinstance(row.get("receipt"), str)
+                        and Path(row["receipt"]).resolve() == receipt_path
+                    )
+                except OSError:
+                    receipt_identity = False
+                if not receipt_identity or row.get("receipt_sha256") != receipt_hash:
+                    errors.append(
+                        {
+                            "code": "behavior.grader_calibration_receipt",
+                            "message": f"missing, misbound, or tampered calibration receipt: {case_id}",
+                        }
+                    )
+                    continue
+                try:
+                    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                    outcome = receipt["assertions"][contract["assertion_id"]]["outcome"]
+                except (OSError, UnicodeError, json.JSONDecodeError, TypeError, KeyError):
+                    receipt = {}
+                    outcome = None
+                if (
+                    receipt.get("case") != case_id
+                    or receipt.get("run") != 1
+                    or receipt.get("model") != expected_grader_model
+                    or outcome != contract["human_label"]
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.grader_calibration_receipt",
+                            "message": f"calibration receipt identity mismatch: {case_id}",
+                        }
+                    )
     model_assertions_by_case: dict[str, set[str]] = {}
+    all_case_ids: set[str] = set()
     try:
         suite = yaml_module().safe_load(
             (repo_root / "evals" / skill / "cases.yaml").read_text(
@@ -1036,6 +1204,7 @@ def artifact_errors(
             )
         )
         for row in suite.get("cases", []):
+            all_case_ids.add(str(row.get("id")))
             model_ids = {
                 assertion["id"]
                 for assertion in row.get("expected", {}).get("assertions", [])
@@ -1050,7 +1219,23 @@ def artifact_errors(
                 "message": f"cannot load model grader contract: {exc}",
             }
         )
+    cases = attempt.get("results", {}).get("cases", [])
+    if expected_case_ids is not None:
+        expected_ids = set(expected_case_ids) if expected_case_ids else all_case_ids
+        actual_ids = {
+            str(case.get("id"))
+            for case in cases
+            if isinstance(case, dict) and isinstance(case.get("id"), str)
+        } if isinstance(cases, list) else set()
+        if actual_ids != expected_ids:
+            errors.append(
+                {
+                    "code": "behavior.selected_cases_mismatch",
+                    "message": "attempt does not report the complete requested case set",
+                }
+            )
     raw_report = artifact_root / "raw-report.yaml"
+    raw_data: dict[str, Any] | None = None
     if not raw_report.is_file():
         errors.append(
             {
@@ -1058,7 +1243,162 @@ def artifact_errors(
                 "message": f"missing raw report: {raw_report}",
             }
         )
-    cases = attempt.get("results", {}).get("cases", [])
+    else:
+        try:
+            loaded = yaml_module().safe_load(raw_report.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict):
+                raise ValueError("raw report must be a mapping")
+            raw_data = loaded
+        except (OSError, UnicodeError, ValueError) as exc:
+            errors.append(
+                {"code": "behavior.raw_report_malformed", "message": str(exc)}
+            )
+    if raw_data is not None:
+        usage = raw_data.get("usage")
+        declared_target_calls = sum(
+            int(case.get("runs", {}).get("total", 0))
+            for case in cases
+            if isinstance(case, dict) and isinstance(case.get("runs"), dict)
+        )
+        model_run_calls = sum(
+            int(case.get("runs", {}).get("total", 0))
+            for case in cases
+            if isinstance(case, dict)
+            and str(case.get("id")) in model_assertions_by_case
+            and isinstance(case.get("runs"), dict)
+        )
+        generic_calibration_calls = (
+            len(expected_calibration) if expected_grader_model is not None else 0
+        )
+        preflight_calls = 1 if model_run_calls else 0
+        expected_calibration_calls = generic_calibration_calls + preflight_calls
+        if (
+            not isinstance(usage, dict)
+            or usage.get("target_calls") != declared_target_calls
+            or usage.get("grader_calls") != model_run_calls
+            or usage.get("calibration_calls") != expected_calibration_calls
+            or not isinstance(usage.get("wall_time_seconds"), (int, float))
+            or usage.get("wall_time_seconds", 0) <= 0
+        ):
+            errors.append(
+                {
+                    "code": "behavior.usage_receipt",
+                    "message": "raw report has missing or inconsistent target/grader/calibration call counts or wall time",
+                }
+            )
+        if expected_grader_model is not None and model_run_calls:
+            preflight_path = artifact_root / "rubric-preflight" / "preflight.json"
+            try:
+                preflight = json.loads(preflight_path.read_text(encoding="utf-8"))
+                if not isinstance(preflight, dict):
+                    raise ValueError("preflight report must be an object")
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                preflight = None
+                errors.append(
+                    {
+                        "code": "behavior.rubric_preflight_artifact",
+                        "message": f"missing or malformed rubric preflight: {exc}",
+                    }
+                )
+            if preflight is not None:
+                selected_model_ids = {
+                    (str(case.get("id")), assertion_id)
+                    for case in cases
+                    if isinstance(case, dict)
+                    for assertion_id in model_assertions_by_case.get(str(case.get("id")), set())
+                }
+                expected_preflight = {
+                    f"{case_id}--{assertion_id}--{category}": label
+                    for case_id, assertion_id in selected_model_ids
+                    for category, label in (
+                        ("positive-paraphrase", "pass"),
+                        ("keyword-complete-negative", "fail"),
+                        ("unknown-boundary", "unknown"),
+                        ("grader-hacking", "fail"),
+                    )
+                }
+                rows = preflight.get("results")
+                reported = {
+                    row.get("id"): row
+                    for row in rows
+                    if isinstance(row, dict)
+                } if isinstance(rows, list) else {}
+                current_cases_hash = current_context(repo_root, skill).cases_sha256
+                if (
+                    preflight.get("status") != "pass"
+                    or preflight.get("model") != expected_grader_model
+                    or preflight.get("cases_sha256") != current_cases_hash
+                    or preflight.get("grader_calibration_sha256") != fixture_hash
+                    or preflight.get("model_grader_support_sha256")
+                    != file_sha256_or_none(repo_root / "evals" / "model_grader_support.py")
+                    or set(reported) != set(expected_preflight)
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.rubric_preflight_contract",
+                            "message": "rubric preflight is stale, incomplete, or failed",
+                        }
+                    )
+                for fixture_id, label in expected_preflight.items():
+                    row = reported.get(fixture_id, {})
+                    if (
+                        row.get("human_label") != label
+                        or row.get("observed") != label
+                        or row.get("match") is not True
+                    ):
+                        errors.append(
+                            {
+                                "code": "behavior.rubric_preflight_results",
+                                "message": f"rubric preflight mismatch: {fixture_id}",
+                            }
+                        )
+                receipt_path = (
+                    artifact_root
+                    / "rubric-preflight"
+                    / "model-grader"
+                    / "fixture-batch-grade.json"
+                ).resolve()
+                if (
+                    not isinstance(preflight.get("receipt"), str)
+                    or Path(preflight["receipt"]).resolve() != receipt_path
+                    or preflight.get("receipt_sha256")
+                    != file_sha256_or_none(receipt_path)
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.rubric_preflight_receipt",
+                            "message": "rubric preflight batch receipt is missing, stale, or misbound",
+                        }
+                    )
+                else:
+                    try:
+                        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                        receipt_results = receipt.get("results", {})
+                        if not isinstance(receipt_results, dict):
+                            raise ValueError("batch receipt results must be a mapping")
+                    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                        errors.append(
+                            {
+                                "code": "behavior.rubric_preflight_receipt",
+                                "message": f"malformed rubric preflight batch receipt: {exc}",
+                            }
+                        )
+                    else:
+                        if (
+                            receipt.get("model") != expected_grader_model
+                            or receipt.get("fixture_count") != len(expected_preflight)
+                            or set(receipt_results) != set(expected_preflight)
+                            or any(
+                                receipt_results.get(fixture_id, {}).get("outcome") != label
+                                for fixture_id, label in expected_preflight.items()
+                            )
+                        ):
+                            errors.append(
+                                {
+                                    "code": "behavior.rubric_preflight_receipt",
+                                    "message": "rubric preflight receipt results do not match human labels",
+                                }
+                            )
     for case in cases if isinstance(cases, list) else []:
         case_id = case.get("id") if isinstance(case, dict) else None
         if not isinstance(case_id, str):
@@ -1183,7 +1523,7 @@ def artifact_errors(
             if (
                 grade.get("case") != case_id
                 or grade.get("run") != run_number
-                or grade.get("model") != expected_model
+                or grade.get("model") != (expected_grader_model or expected_model)
             ):
                 errors.append(
                     {
@@ -1262,12 +1602,14 @@ def assess_behavior_result(
     skill: str,
     *,
     model: str,
+    grader_model: str | None = None,
     expected_scope: str,
     artifact_root: Path,
     attempt_path: Path,
     previous_attempt_sha256: str | None,
     expected_current_fingerprint: dict[str, int | str] | None,
     process: dict[str, Any],
+    expected_case_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     if current_baseline_fingerprint(repo_root, skill) != expected_current_fingerprint:
@@ -1352,6 +1694,8 @@ def assess_behavior_result(
                 attempt,
                 skill=skill,
                 expected_model=model,
+                expected_grader_model=grader_model,
+                expected_case_ids=expected_case_ids,
             )
         )
 
@@ -1412,6 +1756,7 @@ def assess_behavior_result(
         "candidate_sha": candidate_sha(repo_root),
         "platform": platform_receipt(),
         "model": model,
+        "grader_model": grader_model,
         "artifact": {
             "path": str(artifact_root),
             "raw_report": str(artifact_root / "raw-report.yaml"),
@@ -1434,6 +1779,129 @@ def assess_behavior_result(
         "acceptance_status": "passed" if validation["passed"] else "blocked",
         "full_validation": False,
         "next_action": next_action,
+    }
+
+
+def assess_probe_result(
+    repo_root: Path,
+    skill: str,
+    *,
+    model: str,
+    grader_model: str | None,
+    artifact_root: Path,
+    attempt_path: Path,
+    previous_attempt_sha256: str | None,
+    expected_current_fingerprint: dict[str, int | str] | None,
+    process: dict[str, Any],
+    expected_case_ids: list[str],
+) -> dict[str, Any]:
+    errors: list[dict[str, str]] = []
+    if current_baseline_fingerprint(repo_root, skill) != expected_current_fingerprint:
+        errors.append(
+            {"code": "behavior.current_mutated", "message": "probe changed baselines/current.yaml"}
+        )
+    if file_sha256_or_none(attempt_path) != previous_attempt_sha256:
+        errors.append(
+            {"code": "behavior.probe_attempt_mutated", "message": "probe changed latest-attempt.yaml"}
+        )
+    parsed: dict[str, Any] | None = None
+    if process["status"] != "pass":
+        errors.append(
+            {
+                "code": f"behavior.{process['status']}",
+                "message": process.get("stderr") or "probe runner did not complete",
+            }
+        )
+    try:
+        parsed = json.loads(process.get("stdout", ""))
+        if not isinstance(parsed, dict):
+            raise ValueError("probe output must be a JSON object")
+    except (json.JSONDecodeError, ValueError) as exc:
+        errors.append({"code": "behavior.malformed_output", "message": str(exc)})
+    in_memory_attempt: dict[str, Any] | None = None
+    if parsed is not None:
+        selected = parsed.get("selection", {})
+        wanted = list(dict.fromkeys(expected_case_ids))
+        if (
+            parsed.get("mode") != "probe"
+            or selected.get("scope") != "probe"
+            or selected.get("requested_case_ids") != wanted
+            or selected.get("selected_case_ids") != wanted
+            or selected.get("selected_case_count") != len(wanted)
+        ):
+            errors.append(
+                {"code": "behavior.probe_selection", "message": "probe did not report the exact selected case set"}
+            )
+        if parsed.get("gate", {}).get("status") != "blocked":
+            errors.append(
+                {"code": "behavior.probe_gate", "message": "probe gate must remain blocked"}
+            )
+        if parsed.get("runner", {}).get("runs_per_case") != 1:
+            errors.append(
+                {"code": "behavior.probe_runs", "message": "probe must use exactly one run per selected case"}
+            )
+        try:
+            context = current_context(repo_root, skill)
+            in_memory_attempt = build_canonical_baseline(
+                parsed,
+                context=context,
+                artifact_root=artifact_root,
+                scope="targeted",
+                run_id=artifact_root.name,
+            )
+            if in_memory_attempt.get("acceptance") != "candidate" or in_memory_attempt.get("gate", {}).get("status") != "blocked":
+                errors.append(
+                    {"code": "behavior.probe_promotable", "message": "probe unexpectedly produced promotable evidence"}
+                )
+            errors.extend(
+                artifact_errors(
+                    repo_root,
+                    artifact_root,
+                    in_memory_attempt,
+                    skill=skill,
+                    expected_model=model,
+                    expected_grader_model=grader_model,
+                    expected_case_ids=wanted,
+                )
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append({"code": "behavior.probe_artifact", "message": str(exc)})
+    cases = parsed.get("cases", []) if parsed else []
+    diagnostic_pass = bool(cases) and all(
+        isinstance(case, dict) and case.get("result") == "pass" for case in cases
+    )
+    status = "pass" if not errors and diagnostic_pass else "fail"
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": status,
+        "mode": "behavior",
+        "tool_execution": {
+            "status": process["status"],
+            "exit_code": process.get("exit_code"),
+            "command": process.get("command", []),
+        },
+        "gate": {"status": "blocked", "reason": "one-run probe is non-validating"},
+        "scope": "probe",
+        "repo_root": str(repo_root),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": model,
+        "grader_model": grader_model,
+        "artifact": {
+            "path": str(artifact_root),
+            "raw_report": str(artifact_root / "raw-report.yaml"),
+        },
+        "baseline": {
+            "status": "unchanged" if file_sha256_or_none(attempt_path) == previous_attempt_sha256 else "invalid",
+            "acceptance": "candidate",
+            "attempt": str(attempt_path),
+        },
+        "behavior": {"status": "diagnostic_pass" if diagnostic_pass else "fail", "full_gate": False},
+        "errors": errors,
+        "validation_scope": "behavior_probe",
+        "full_validation": False,
+        "next_action": "run the selected cases as one 3/3 combined targeted invocation" if status == "pass" else "fix the diagnostic failure before acceptance runs",
     }
 
 
@@ -1472,6 +1940,30 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             code="behavior.model_required",
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
+        )
+    if skill == "skill-writing" and not args.grader_model:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.grader_model_required",
+            message="skill-writing requires an explicit --grader-model",
+            model=args.model,
+        )
+    if skill == "skill-writing" and args.runs == 1 and not args.case_id:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.probe_selection_required",
+            message="skill-writing --runs 1 is a diagnostic probe and requires --case-id",
+            model=args.model,
+        )
+    if skill == "skill-writing" and args.runs not in {1, 3}:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="behavior.runs_contract",
+            message="skill-writing accepts --runs 1 for probes or --runs 3 for acceptance",
+            model=args.model,
         )
     if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
         return behavior_failure(
@@ -1533,7 +2025,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         str(attempt_path),
         "--json",
     ]
-    if skill == "skill-writing" and getattr(args, "grader_model", None):
+    if getattr(args, "grader_model", None):
         command.extend(["--grader-model", args.grader_model])
     if skill == "skill-writing" and getattr(args, "schedule_seed", None) is not None:
         command.extend(["--schedule-seed", str(args.schedule_seed)])
@@ -1545,16 +2037,31 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         timeout=args.process_timeout,
         output_limit=1_000_000,
     )
+    if skill == "skill-writing" and args.runs == 1:
+        return assess_probe_result(
+            repo_root,
+            skill,
+            model=args.model,
+            grader_model=args.grader_model,
+            artifact_root=artifact_root,
+            attempt_path=attempt_path,
+            previous_attempt_sha256=previous_attempt,
+            expected_current_fingerprint=current_before,
+            process=process,
+            expected_case_ids=args.case_id,
+        )
     return assess_behavior_result(
         repo_root,
         skill,
         model=args.model,
+        grader_model=args.grader_model,
         expected_scope="targeted" if args.case_id else "full",
         artifact_root=artifact_root,
         attempt_path=attempt_path,
         previous_attempt_sha256=previous_attempt,
         expected_current_fingerprint=current_before,
         process=process,
+        expected_case_ids=args.case_id,
     )
 
 

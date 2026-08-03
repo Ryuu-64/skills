@@ -163,6 +163,37 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["results"]["cases"][0]["runs"]["pass"], 3)
         self.assertEqual(validate_baseline(baseline, context=context), [])
 
+    def test_one_run_full_report_cannot_be_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["runner"]["runs_per_case"] = 1
+            for case in report["cases"]:
+                case["runs"] = case["runs"][:1]
+            report["snapshot"].update(
+                {
+                    "skill_md_sha256": context.skill_sha256,
+                    "package_sha256": context.package_sha256,
+                    "cases_sha256": context.cases_sha256,
+                }
+            )
+            baseline = build_canonical_baseline(
+                report,
+                context=context,
+                artifact_root=root / "evals" / "demo" / "artifacts" / "probe",
+                scope="full",
+                run_id="probe",
+            )
+
+        self.assertEqual(baseline["acceptance"], "candidate")
+        self.assertEqual(baseline["gate"]["status"], "blocked")
+        self.assertIn(
+            "acceptance requires exactly 3 runs per case",
+            baseline["gate"]["blockers"],
+        )
+
     def test_canonical_baseline_preserves_optional_support_hashes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -176,12 +207,16 @@ class BaselineContractTests(unittest.TestCase):
             })
             report["runner"]["model_grader_support_sha256"] = "a" * 64
             report["runner"]["runner_support_sha256"] = "b" * 64
+            report["runner"]["grader_model"] = "grader-model"
+            report["runner"]["grader_calibration_sha256"] = "c" * 64
             baseline = build_canonical_baseline(
                 report, context=context,
                 artifact_root=root / "evals/demo/artifacts/run", scope="full", run_id="run",
             )
         self.assertEqual(baseline["runner"]["model_grader_support_sha256"], "a" * 64)
         self.assertEqual(baseline["runner"]["runner_support_sha256"], "b" * 64)
+        self.assertEqual(baseline["runner"]["grader_model"], "grader-model")
+        self.assertEqual(baseline["runner"]["grader_calibration_sha256"], "c" * 64)
         self.assertEqual(validate_baseline(baseline, context=context), [])
 
     def test_canonical_baseline_binds_fixture_and_runner_identity(self) -> None:

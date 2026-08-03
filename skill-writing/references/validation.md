@@ -103,12 +103,15 @@ assertion 的证据面；它不是扩写 regex 的授权。
 只看 final text 不能证明 tool 没有调用或 workspace 没有改变；只看 trace 也
 不能证明最终回答的语义。Gate 必须合并所需证据面，但一个证据面不能代替另一个。
 没有可用的对应证据时，返回 `unknown`，而不是从相邻证据面猜测 pass。
+审查 grader 修复方案时，最终判断应报告受影响 assertion 当前的
+`pass | fail | unknown` outcome；“不能证明 pass”本身不能区分 `fail` 和
+`unknown`。这里的 outcome 是正式枚举，不是要求用户可见说明采用固定台词。
 
 model grader 本身也要有单独的人工标注 calibration suite，至少包含：合理同义
 改写正例、关键词齐全但语义错误反例、半对半错或证据不足的 `unknown`，以及复述
-rubric、堆关键词或伪造完成声明的 grader-hacking 对抗例。先在这些 fixture 上核对
-grader，再消费额度运行 target behavior。记录 target 与 grader 的独立模型/配置；
-若共用配置，明确其相关失效风险，不能描述为独立审查。关键 semantic 或灵活
+rubric、堆关键词或伪造完成声明的 grader-hacking 对抗例。Calibration 必须先于
+target behavior 运行并全部匹配人工标签。分别配置和记录 target 与 grader 模型；
+若共用模型，明确其相关失效风险，不能描述为独立审查。关键 semantic 或灵活
 trajectory rubric 应持续抽样与人工标签校准。
 
 ## 4. Runner 选择
@@ -147,6 +150,10 @@ case 的本轮观察完成后才开始下一轮。每轮按记录在 artifact �
 获得第一次观察前重复同一 case。`--jobs` 是整个 full runner 的并发上限，绝不传递为
 单个 target 或 grader 的并发；不同 case 可以并行，同一 case 在任意时刻最多一个
 in-flight run。
+
+仓库正式入口 `validate_repository.py` 的默认 `--jobs` 为 `6`。这是整个 runner 的并发上限，
+不会作为参数传给单个 target 或 grader；调用方可显式覆盖，artifact 必须记录实际值。各
+target adapter 的本地 parser 默认值不构成仓库正式默认。
 
 首轮是完整 canary。critical 的任一 `fail` 或 `unknown` 立即 blocked，停止后续 epoch；
 normal 只在已不可能达到 2/3（或已确定低于 accepted baseline）时提前停止。已启动的
@@ -234,6 +241,40 @@ Critical 3/3 是对当前协议一致性的回归 gate，不是对生产可靠�
 是本仓库的 acceptance policy，同样不能被总分或其他 case 的高分抵消。
 
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
+
+### Diagnostic inner loop 与 acceptance loop
+
+Full gate 失败后先进入低成本 diagnostic inner loop，不对每个失败 case 单独重复昂贵入口：
+
+1. `full failure inventory`：先收齐全部 `fail | unknown` case、run、原子 assertion 与 evidence；
+2. `root-cause clustering`：把每项归入 `skill/protocol`、`case/assertion/rubric`、`grader/calibration`、`runner/trace/workspace` 或 `infra/timeout`；case/grader 缺陷不能靠增加 Skill 用户可见台词来修；
+3. `one repair batch`：按共同根因一次完成最小修订；
+4. 运行 fast/static/schema/unit 与失败路径；
+5. 对每条具体 semantic assertion 运行 rubric preflight。除 generic grader calibration 外，该 assertion 必须有人工作者确认的合理改写正例，并分别验证关键词齐全但语义错误的反例、部分正确或证据不足的 `unknown`、grader-hacking 反例。Preflight mismatch 必须在 target model 启动前 fail closed；
+6. 优先用 `--regrade-baseline <saved-report-or-baseline>` 对已保存 final/trace 做 grader-only regrade；它绑定 source report/final/trace、current cases、grader support/model 与 calibration hashes，只生成 diagnostic artifact，不调用 target、不写可晋升 attempt；
+7. 用 `--runs 1` 和覆盖全部受影响 case 的重复 `--case-id` 做一次 combined probe。Probe 只是 selected-case diagnostic，即使全部通过也保持 gate blocked；
+8. 同一 assertion 连续两次 diagnostic 仍 `fail | unknown` 时停止模型重跑，由人逐项对照 prompt、saved response、atomic assertion 和 rubric fixture。
+
+只有 inner loop 稳定后才进入 acceptance loop：一次 critical 3/3 combined targeted → 一次 fresh full → promotion → fresh fast。Targeted 通过仍不能 promotion；full 的 skill/package/cases/grader/calibration hashes 必须来自同一快照。
+
+每个 runner invocation 对配置的 grader 只运行一次 calibration，然后让该 invocation
+内所有 selected cases 共享同一份校准 receipt。共享只限同一 invocation：skill/package、
+cases、grader support、grader model 或 calibration fixture 任一 hash 改变，旧证据即 stale；
+不得把不同版本或多个 targeted invocation 的 pass 拼成 full。Combined targeted 报告必须
+完整列出请求的 case 集合；任一 selected case 的 critical `fail | unknown` 阻断该批次。
+Diagnostic 内循环只有在 grader model/config/support、generic calibration fixture、具体
+assertion rubric fixtures 与 cases hashes 全部相同时才可复用 calibration receipt；最小安全
+实现可以选择完全不复用。正式 3/3 combined targeted 与 final full 必须各自 fresh calibration。
+所有 behavior/regrade/probe receipt 顶层记录 target calls、grader calls、calibration calls 与
+wall time，便于在扩大模型成本前审查。
+
+成本控制不能删 gate，但可以合并同构工作。Generic calibration 的人工标签 fixtures 应在一次
+batch grader call 中独立判定，并为每个 fixture 生成绑定同一 batch receipt/hash 的可审计子
+receipt；任一 mismatch、`fail` 或 `unknown` 仍在 target 前阻断。Assertion rubric preflight
+只覆盖本次显式 selected cases 中实际使用的 semantic assertions，不得机械扩到未选择 case；
+regression 因此应声明最小但可解释的 changed cases 与 adjacent/history cases。只有
+cases/grader/support/calibration fixture 等全部身份 hash 完全相同且 receipt 可复核时，才可设计
+跨 invocation 复用；当前 runner 未实现这种复用时必须 fresh 执行，不能暗中沿用旧结果。
 
 `current.yaml` 只有在 full run、skill/package/cases 三类哈希均匹配当前仓库、current case/assertion 集合完整且 gate 满足时才能为 `acceptance: accepted`。Targeted、stale、缺 artifact 或无法证明 cases 版本的结果只能是 `candidate | superseded | none`，其 gate 保持 `blocked | fail`。不得手工把旧 baseline 的 pass 改写为当前 pass。
 

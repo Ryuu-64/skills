@@ -14,30 +14,44 @@ SPEC.loader.exec_module(RUNNER)
 
 
 class BaselineGraderTests(unittest.TestCase):
-    def grade(self, assertion_id: str, final: str, *, grader: str):
+    def grade(self, assertion_id: str, final: str, *, activated: bool = True):
         return RUNNER.grade_assertion(
             assertion_id,
             final,
             [],
-            activated=True,
+            activated=activated,
             workspace_unchanged=True,
-            grader=grader,
         )
 
-    def test_keyword_complete_semantic_answer_is_not_a_deterministic_pass(self):
+    def test_keyword_complete_semantic_answer_is_not_deterministic(self):
         final = (
             "Each target runner owns evidence production: runs, assertions, hashes, "
             "and artifacts. It may not define or relax acceptance rules."
         )
-        grade = self.grade("limits-runner-to-evidence-production", final, grader="model")
+        grade = self.grade("limits-runner-to-evidence-production", final)
         self.assertEqual(grade["outcome"], "unknown")
-        self.assertIn("calibrated model or human grader", grade["evidence"])
+        self.assertIn("no deterministic machine evidence", grade["evidence"])
 
-    def test_unimplemented_deterministic_semantics_fail_closed_as_unknown(self):
-        final = "Recompute current skill, package, and cases hashes before promotion."
-        grade = self.grade("requires-current-hashes-and-gate", final, grader="deterministic")
+    def test_activation_uses_observed_read_not_final_text(self):
+        self.assertEqual(
+            self.grade("activates-quality-protocol", "I used skill-writing")["outcome"],
+            "pass",
+        )
+        self.assertEqual(
+            self.grade(
+                "activates-quality-protocol",
+                "I used skill-writing",
+                activated=False,
+            )["outcome"],
+            "fail",
+        )
+
+    def test_unimplemented_deterministic_assertion_is_unknown(self):
+        grade = self.grade(
+            "requires-current-hashes-and-gate",
+            "Recompute current skill, package, and cases hashes before promotion.",
+        )
         self.assertEqual(grade["outcome"], "unknown")
-        self.assertIn("no direct machine evidence", grade["evidence"])
 
 
 if __name__ == "__main__":
