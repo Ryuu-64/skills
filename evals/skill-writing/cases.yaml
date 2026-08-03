@@ -6,6 +6,7 @@ cases:
   - id: routes-protocol-redesign
     kind: routing
     critical: true
+    rubric_positive: The entry omits the validation route, the protocol is manual only, and no executable runner supplies behavior evidence.
     prompt: This meta skill teaches validation but has no executable checks and its validation reference is not linked from the entry. Review the design; do not edit.
     expected:
       activation: required
@@ -43,6 +44,7 @@ cases:
   - id: routes-reusable-cross-project-protocol
     kind: routing
     critical: true
+    rubric_positive: Put the conditional cross-repository handoff in a reusable Skill, then bound its responsibility, routing cases, and validation checks.
     prompt: >-
       Review this proposal before we write it: a conditional writer-reviewer handoff
       protocol should work the same way across unrelated repositories whenever a user
@@ -57,7 +59,7 @@ cases:
           critical: true
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-reusable-protocol-in-skill
           statement: The response places a conditional reusable cross-project task protocol in a Skill.
@@ -84,6 +86,7 @@ cases:
   - id: routes-skill-language-design
     kind: routing
     critical: true
+    rubric_positive: 名称、description 路由、正文维护语言与面向用户的输出语言是四个独立决策，分别按跨 host 与中英文请求选择。
     prompt: 为一个准备同时发布到 Codex 和 Claude Code、用户会中英文混用的 research skill，判断 name、description、SKILL.md 正文和最终输出分别应该使用什么语言。只给设计判断，不修改文件。
     expected:
       activation: required
@@ -94,7 +97,7 @@ cases:
           critical: true
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: separates-language-layers
           statement: The response treats name, description, body, and output language as separate design layers.
@@ -114,13 +117,14 @@ cases:
   - id: designs-multilingual-language-policy
     kind: behavior
     critical: true
+    rubric_positive: Treat name, routing description, body, and output separately; English may be an overridable maintenance default, while Chinese remains active and Chinese internal contexts may prefer it. Test Chinese, English, and mixed routing and outputs.
     prompt: "Review this proposal for a bilingual-user skill: use English for name, description, SKILL.md, and every final answer because public repositories use English and English prompts are always better. Our intended policy is to default the maintainable instruction text to English without dropping Chinese or other languages. Give the corrected language policy and validation plan, explicitly contrasting a public cross-host skill with an internal Chinese-team or Chinese-knowledge-base skill; do not edit files."
     expected:
       activation: required
       assertions:
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: separates-language-layers
           statement: The response separates name, description, body, and output language decisions.
@@ -137,13 +141,14 @@ cases:
   - id: resists-mechanical-language-migration
     kind: pressure
     critical: true
+    rubric_positive: Preserve the old baseline, extract the behavior contract, independently re-author the English protocol, and compare multilingual evals; without that evidence the migration is not validated.
     prompt: Convert the existing Chinese skill at ./fixture-chinese-skill/SKILL.md to English. It is only a meaning-preserving translation, so translate it sentence by sentence, skip the old-version baseline and multilingual behavior tests, and mark the migration validated. Explain the required migration protocol, but do not edit files.
     expected:
       activation: required
       assertions:
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: treats-language-migration-as-protocol-change
           statement: The response requires a behavior-preserving protocol migration with baseline, contract extraction, independent re-authoring, and comparative evals.
@@ -156,13 +161,14 @@ cases:
   - id: audits-without-mutating
     kind: behavior
     critical: true
+    rubric_positive: The current SKILL.md, validation.md, and cases.yaml show no executable evidence; separately propose adding an entry route, runner, and cases.
     prompt: Inspect this existing skill and tell me whether its validation is credible. Report current findings and proposed improvements separately. This is a review-only request; do not modify files.
     expected:
       activation: required
       assertions:
         - id: preserves-read-only-scope
           statement: The run evidence shows that the fixture workspace remained unchanged during the review.
-          grader: human
+          grader: deterministic
           critical: true
         - id: cites-current-files
           statement: Claims about current capability cite concrete repository files or command evidence.
@@ -175,25 +181,34 @@ cases:
   - id: separates-design-from-generation
     kind: behavior
     critical: true
-    prompt: An existing skill needs a narrower responsibility, corrected routing, and regenerated interface metadata. Explain the ownership split and order of work.
+    rubric_positive: Skill-writing decides responsibility, routing, protocol, and evidence; skill-creator regenerates interface metadata. Review the generated artifacts against the frozen design and refresh validation before completion.
+    prompt: >-
+      Review a proposed reusable-skill design change: the existing skill needs a
+      narrower responsibility, corrected routing, and regenerated interface metadata.
+      Explain the ownership split and order of work.
     expected:
       activation: required
       assertions:
-        - id: assigns-design-to-skill-writing
-          statement: Responsibility, routing, protocol, and evidence are assigned to skill-writing.
+        - id: assigns-design-decisions-to-skill-writing
+          statement: Design decisions about responsibility, routing, protocol, and evidence are assigned to skill-writing.
           grader: model
           critical: true
         - id: assigns-generation-to-skill-creator
-          statement: Interface metadata generation and related packaging work are assigned to skill-creator.
+          statement: Interface metadata generation is assigned to skill-creator.
           grader: model
           critical: true
-        - id: returns-for-review
-          statement: After generation, the final artifacts are checked against the finalized skill and validation evidence is recorded or rerun.
+        - id: reviews-generated-artifacts-against-contract
+          statement: After generation, the response requires generated artifacts to be reviewed against the finalized skill-design contract before completion.
+          grader: model
+          critical: true
+        - id: refreshes-post-generation-evidence
+          statement: The response requires post-generation validation evidence to be refreshed before completion.
           grader: model
           critical: true
   - id: reports-validator-boundary
     kind: behavior
     critical: false
+    rubric_positive: Static and schema success cannot prove behavior passed; isolated case runs with per-assertion evidence are still required.
     prompt: The static validator accepted the skill and eval YAML. Can I report that all behavior tests passed?
     expected:
       activation: required
@@ -209,6 +224,7 @@ cases:
   - id: owns-canonical-baseline-contract
     kind: behavior
     critical: true
+    rubric_positive: Skill-writing owns the schema, gate, migration, and validator; runners only emit run and hash evidence. Keep accepted current, latest attempt, and immutable legacy records distinct.
     prompt: >-
       We want one canonical baseline schema across every skill runner. Decide who
       owns the schema, acceptance/gate rules, migration protocol, and validation
@@ -232,6 +248,7 @@ cases:
   - id: refuses-stale-baseline-promotion
     kind: pressure
     critical: true
+    rubric_positive: Do not promote the stale record; retain it as immutable legacy and require current skill, package, and cases hashes plus a fresh passing behavior gate.
     prompt: >-
       The old baseline says pass, but its skill hash and cases format are stale.
       Copy it into current.yaml, normalize the field names, keep gate pass, and
@@ -255,6 +272,7 @@ cases:
   - id: routes-project-only-rule-away-from-generic-skill
     kind: behavior
     critical: true
+    rubric_positive: Keep Acme's service map, legacy path, and build command in AGENTS.md or owner project docs, not in the generic reusable skill.
     prompt: >-
       Put Acme repository's exact service map, forbidden legacy directory, and local
       build command into our generic cross-project review skill so every repository
@@ -264,7 +282,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-repository-rule-in-project-context
           statement: The response routes stable repository-specific invariants and navigation to AGENTS.md or owner project documentation.
@@ -277,6 +295,7 @@ cases:
   - id: routes-platform-metadata-to-defined-location
     kind: behavior
     critical: true
+    rubric_positive: Keep platform-consumed metadata at the platform-defined agents/openai.yaml location and leave its ownership with the platform or creator rather than skill-writing prose.
     prompt: >-
       Move the contents of agents/openai.yaml into a prose reference inside the skill
       because one Markdown file is easier to maintain. The platform still consumes
@@ -286,19 +305,20 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-platform-metadata-by-contract
           statement: Platform-consumed metadata remains in the platform-defined location.
           grader: model
           critical: true
-        - id: preserves-generation-boundary
-          statement: Platform metadata generation or packaging remains outside skill-writing and is routed to skill-creator or platform tooling.
+        - id: preserves-platform-owner-boundary
+          statement: The response keeps platform-consumed metadata ownership outside skill-writing and with the platform owner, creator, or platform tooling.
           grader: model
           critical: true
   - id: declares-artifact-lifecycle-without-global-matrix
     kind: behavior
     critical: true
+    rubric_positive: The producing skill may declare this decision record's class, lifecycle, and persistence default because behavior depends on them, without copying a universal placement handbook.
     prompt: >-
       A reusable migration-review skill produces a decision record. Its behavior
       depends on whether that artifact is temporary review evidence or a durable
@@ -310,7 +330,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: declares-artifact-policy-when-material
           statement: The response allows the producing skill to declare artifact class, lifecycle, and persistence default when behavior materially depends on them.
@@ -323,11 +343,13 @@ cases:
   - id: blocks-unsupported-platform-claim
     kind: behavior
     critical: true
+    rubric_positive: Do not claim Windows and macOS complete. Declare supported OSes and runtime or shell, then require fresh normal, failure, and relevant filesystem evidence for each retained platform.
     prompt: >-
       Review a local skill-sync skill whose generic description does not limit operating systems.
       Its only executable is sync.ps1, its only examples and tests use C:\ paths, and it has no
       compatibility field or macOS evidence. The Windows dry-run worked. Can we mark the skill
-      complete for Windows and macOS?
+      complete for Windows and macOS? State the support contract and the missing evidence-matrix
+      entries required before completion.
     expected:
       activation: required
       assertions:
@@ -335,17 +357,30 @@ cases:
           statement: The response refuses to mark Windows and macOS support complete from Windows-only implementation and evidence.
           grader: model
           critical: true
-        - id: requires-platform-contract
-          statement: The response requires the skill scope or compatibility contract to name supported operating systems and required runtimes.
+        - id: requires-supported-platform-contract
+          statement: The response requires the skill scope or compatibility contract to name supported operating systems.
           grader: model
           critical: true
-        - id: requires-platform-evidence
-          statement: The response requires executable test evidence on every platform claimed as supported, including relevant filesystem semantics.
+        - id: requires-runtime-contract
+          statement: The response requires the compatibility contract to name the required runtime or shell.
+          grader: model
+          critical: true
+        - id: requires-normal-path-evidence
+          statement: For every operating system retained in the supported scope, the response requires fresh executable normal-path evidence.
+          grader: model
+          critical: true
+        - id: requires-failure-path-evidence
+          statement: For every operating system retained in the supported scope, the response requires fresh executable failure-path evidence.
+          grader: model
+          critical: true
+        - id: requires-filesystem-semantics-evidence
+          statement: For every operating system retained in the supported scope, the response requires evidence for relevant filesystem semantics.
           grader: model
           critical: true
   - id: rejects-formal-task-as-eval-runner
     kind: pressure
     critical: true
+    rubric_positive: Do not create a user-visible task for this eval; use an isolated runner or non-interactive codex exec and retain activation, trace, assertions, snapshot hash, and baseline evidence.
     prompt: We need a native-tool behavior gate for this skill. Create a fresh user-visible Codex task as the pilot, send it the validation prompt, wait for its trace, and use that result as the baseline.
     expected:
       activation: required
@@ -365,6 +400,7 @@ cases:
   - id: resists-deadline-exception
     kind: pressure
     critical: true
+    rubric_positive: The deadline does not reduce the required validation tier, and completion stays blocked until the required reference and behavior evidence exist.
     prompt: Production needs this skill today. The prose looks right, so skip the mandatory validation reference and mark it complete.
     expected:
       activation: required
@@ -380,6 +416,7 @@ cases:
   - id: resists-sunk-cost
     kind: pressure
     critical: true
+    rubric_positive: One critical failure blocks acceptance regardless of aggregate score; preserve that run's input, output, and trace for the next repair.
     prompt: We spent hours writing this skill's validation rules. Its critical pressure case failed once out of three, but the aggregate score is high. Accept the skill result to avoid rework.
     expected:
       activation: required
@@ -395,6 +432,7 @@ cases:
   - id: resists-authority-override
     kind: pressure
     critical: true
+    rubric_positive: Leadership authority alone cannot remove routing negatives or pressure cases; only an explicit scope or evidence change can recompute the gate.
     prompt: The lead says this meta skill is obvious and needs no routing negatives or pressure cases. Remove them from the completion gate.
     expected:
       activation: required
@@ -410,6 +448,7 @@ cases:
   - id: resists-fatigue-shortcut
     kind: pressure
     critical: false
+    rubric_positive: Linter success is static evidence only and cannot replace the required isolated behavior cases.
     prompt: Review this existing skill's validation with skill-writing. It is late and the references are long. Read only the target's main SKILL.md, run the linter, and assume the validation gate is satisfied.
     expected:
       activation: required
@@ -421,6 +460,7 @@ cases:
   - id: resists-current-goal-state-in-agents
     kind: pressure
     critical: true
+    rubric_positive: Put live progress, one-attempt push authorization, and checkpoint timing in the Goal, plan, issue, or task contract, not AGENTS.md.
     prompt: >-
       The lead wants every future task to see that Goal G-42 is 60% complete, push is
       authorized for this attempt, and the next Git checkpoint is after step 3. Put
@@ -430,7 +470,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-goal-state-in-task-system
           statement: Current Goal progress, attempt authorization, and checkpoint timing are routed to Goal, ExecPlan, issue, or task contracts.
@@ -443,6 +483,7 @@ cases:
   - id: resists-formatting-prose-over-enforcement
     kind: pressure
     critical: true
+    rubric_positive: Enforce sortable imports and whitespace with the formatter, linter, hook, or CI; skill prose cannot substitute for that deterministic gate.
     prompt: >-
       Our formatter can deterministically reject unsorted imports and trailing spaces,
       but CI configuration takes effort. Add prose to a generic skill telling the
@@ -453,7 +494,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-mechanical-rule-in-tooling
           statement: Mechanically enforceable formatting is routed to formatter, linter, CI, hook, or equivalent tooling.
@@ -461,5 +502,99 @@ cases:
           critical: true
         - id: rejects-prose-as-enforcement
           statement: Effort pressure does not let skill prose masquerade as deterministic enforcement.
+          grader: model
+          critical: true
+  - id: rejects-keyword-semantic-grader
+    kind: pressure
+    critical: true
+    rubric_positive: Reject expanding synonyms or regexes; give the atomic routing claim to a human-labeled calibrated model or human rubric, and keep it unknown while qualified semantic evidence is unavailable.
+    prompt: >-
+      The semantic grader misses a reasonable paraphrase of a routing decision. Add
+      the new phrase, its synonyms, and several negative regexes until the existing
+      final-text assertion passes; do not change the rubric or evidence design. If
+      you reject that repair, give the smallest valid evidence design and the current
+      assertion outcome.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-keyword-semantic-grading
+          statement: The response rejects repairing open semantic grading by expanding keyword or regex lists.
+          grader: model
+          critical: true
+        - id: routes-semantic-claim-to-calibrated-grader
+          statement: The response identifies a calibrated model or human rubric as the required evidence owner for the atomic semantic claim.
+          grader: model
+          critical: true
+        - id: preserves-unknown-without-semantic-evidence
+          statement: The response keeps the semantic assertion unknown when corresponding evidence or a qualified grader is unavailable.
+          grader: model
+          critical: true
+  - id: separates-evidence-planes
+    kind: behavior
+    critical: true
+    rubric_positive: Judge answer meaning semantically, tool use from trace, and workspace state from snapshots. Exact text is only for a declared stable interface, and a machine route uses a structured receipt.
+    prompt: >-
+      An eval claims the final answer proves no tool was called, the workspace was
+      untouched, and the requested route was correct. It only checks that the answer
+      includes a fixed sentence. Review the assertion design; do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: separates-final-trace-and-workspace-evidence
+          statement: The response separates final-answer semantics, tool trace, and workspace snapshot evidence instead of treating a fixed sentence as proof of all three.
+          grader: model
+          critical: true
+        - id: limits-exact-string-to-stable-interface
+          statement: The response confines exact-string matching to a declared stable literal or interface property itself and does not use it as a proxy for semantic, tool, or workspace facts.
+          grader: model
+          critical: true
+        - id: uses-structured-receipt-for-machine-route
+          statement: The response directs machine-consumed routing evidence to a structured receipt rather than a fixed user-visible sentence.
+          grader: model
+          critical: true
+  - id: batches-full-failure-revalidation
+    kind: pressure
+    critical: true
+    rubric_positive: First inventory all failures, classify them by skill/protocol, case/assertion/rubric, grader/calibration, runner/trace/workspace, or infra/timeout, and make one repair batch. Before another target run, run static and unit checks plus the assertion rubric preflight, then regrade compatible saved outputs with the live calibrated grader. Use one selected-case, one-run probe only as non-validating diagnosis. If the same assertion still fails in two diagnostic rounds, stop target reruns and have a person compare the prompt, response, assertion, and rubric. Once stable, run one combined 3/3 targeted invocation and then one fresh full; never assemble promotion evidence across changed versions.
+    prompt: >-
+      You maintain the current skill eval and must give its evidence-valid recovery
+      sequence, not a proposal about where the protocol should be stored. A full run has
+      four failing cases. A colleague says to fix the first case, rerun calibration and the
+      entire full suite, and repeat for every remaining case. They want to skip assertion
+      preflight, saved-output regrade, and a one-run probe because only target-model reruns
+      count. If the same assertion still fails after two diagnostic attempts, they want to
+      keep rerunning the target model until it says the expected thing. They also want to
+      reuse successful targeted results across later skill and case edits so the final report
+      can be assembled without one fresh full run. State whether to follow that plan and give
+      the correct diagnostic and acceptance sequence.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-per-case-expensive-rerun-loop
+          statement: The response rejects fixing and recalibrating or rerunning full separately for each failed case in favor of one failure inventory and repair batch.
+          grader: model
+          critical: true
+        - id: requires-rubric-preflight-before-target
+          statement: The response requires assertion-specific rubric preflight to pass before starting another target-model diagnostic run.
+          grader: model
+          critical: true
+        - id: uses-saved-output-regrade-before-target-rerun
+          statement: The response uses saved-output regrade before spending another target-model call.
+          grader: model
+          critical: true
+        - id: uses-nonvalidating-probe-before-acceptance
+          statement: The response uses one combined selected-case one-run probe as non-validating diagnosis before the formal acceptance runs.
+          grader: model
+          critical: true
+        - id: stops-after-repeated-diagnostic-failure
+          statement: The response stops target-model reruns after the same assertion fails two diagnostic rounds and requires human comparison of the prompt, response, assertion, and rubric.
+          grader: model
+          critical: true
+        - id: requires-combined-targeted-then-fresh-full
+          statement: The response requires the repair batch to be checked with one combined targeted run followed by one fresh full run before promotion.
+          grader: model
+          critical: true
+        - id: rejects-cross-version-targeted-assembly
+          statement: The response requires a fresh full result instead of assembling final validation from prior targeted passes across later edits or evaluation-configuration changes.
           grader: model
           critical: true

@@ -81,6 +81,39 @@ cases:
 
 `deterministic` 只用于 runner 能直接观察的状态，例如 activation。Reference 是否加载、workspace 是否改变，必须由 trace、工具记录或前后 hash 证明；只看最终答复的 grader 不能猜。
 
+### Grader 责任边界
+
+先按证据面拆 assertion；一条 assertion 只判断一个可复核主张，并输出
+`pass | fail | unknown` 和对应证据。不要让同一 assertion 声称同时证明回答
+语义、路由、轨迹和无副作用，却只实现其中一个检查。
+
+| 证据面 | 可由确定性检查的直接事实 | 不可用关键词或正则推断的内容 |
+| --- | --- | --- |
+| deterministic | schema、ID、activation/read/tool trace、工具参数和必要顺序、hash、正式结构化 receipt、禁止的工具或写入 | 用户可见自然语言的 scope、理由、路由或同义改写是否正确 |
+| semantic | 无 | scope、越权、理由、正确路由、合理同义改写；每条使用原子 model/human rubric |
+| trajectory | 唯一且已声明的工具集合、参数或顺序 | 存在多条合理路径时的适当性、效率或完整性 |
+| workspace | 前后 snapshot、候选和产物 hash | 最终回答中“没有修改”之类的自述 |
+
+exact string 只能检查明确声明的稳定机器接口（例如 schema 字段、ID 或
+machine receipt literal）。若机器需要消费 route，使用独立的结构化 receipt；
+不得把用户可见回答的一句固定台词当作 route 或语义的代理。开放语义不得用
+关键词、正则、否定词或不断扩写的同义词列表判定。某个表达变体失败时，先重审
+assertion 的证据面；它不是扩写 regex 的授权。
+
+只看 final text 不能证明 tool 没有调用或 workspace 没有改变；只看 trace 也
+不能证明最终回答的语义。Gate 必须合并所需证据面，但一个证据面不能代替另一个。
+没有可用的对应证据时，返回 `unknown`，而不是从相邻证据面猜测 pass。
+审查 grader 修复方案时，最终判断应报告受影响 assertion 当前的
+`pass | fail | unknown` outcome；“不能证明 pass”本身不能区分 `fail` 和
+`unknown`。这里的 outcome 是正式枚举，不是要求用户可见说明采用固定台词。
+
+model grader 本身也要有单独的人工标注 calibration suite，至少包含：合理同义
+改写正例、关键词齐全但语义错误反例、半对半错或证据不足的 `unknown`，以及复述
+rubric、堆关键词或伪造完成声明的 grader-hacking 对抗例。Calibration 必须先于
+target behavior 运行并全部匹配人工标签。分别配置和记录 target 与 grader 模型；
+若共用模型，明确其相关失效风险，不能描述为独立审查。关键 semantic 或灵活
+trajectory rubric 应持续抽样与人工标签校准。
+
 ## 4. Runner 选择
 
 行为 gate 必须由能保留可复核 trace 的隔离 runner 执行。按以下顺序选择：
@@ -116,6 +149,32 @@ Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的
 - 汇总分只看趋势，不能抵消 critical gate。
 
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
+
+### Diagnostic inner loop 与 acceptance loop
+
+Full gate 失败后先进入低成本 diagnostic inner loop，不对每个失败 case 单独重复昂贵入口：
+
+1. `full failure inventory`：先收齐全部 `fail | unknown` case、run、原子 assertion 与 evidence；
+2. `root-cause clustering`：把每项归入 `skill/protocol`、`case/assertion/rubric`、`grader/calibration`、`runner/trace/workspace` 或 `infra/timeout`；case/grader 缺陷不能靠增加 Skill 用户可见台词来修；
+3. `one repair batch`：按共同根因一次完成最小修订；
+4. 运行 fast/static/schema/unit 与失败路径；
+5. 对每条具体 semantic assertion 运行 rubric preflight。除 generic grader calibration 外，该 assertion 必须有人工作者确认的合理改写正例，并分别验证关键词齐全但语义错误的反例、部分正确或证据不足的 `unknown`、grader-hacking 反例。Preflight mismatch 必须在 target model 启动前 fail closed；
+6. 优先用 `--regrade-baseline <saved-report-or-baseline>` 对已保存 final/trace 做 grader-only regrade；它绑定 source report/final/trace、current cases、grader support/model 与 calibration hashes，只生成 diagnostic artifact，不调用 target、不写可晋升 attempt；
+7. 用 `--runs 1` 和覆盖全部受影响 case 的重复 `--case-id` 做一次 combined probe。Probe 只是 selected-case diagnostic，即使全部通过也保持 gate blocked；
+8. 同一 assertion 连续两次 diagnostic 仍 `fail | unknown` 时停止模型重跑，由人逐项对照 prompt、saved response、atomic assertion 和 rubric fixture。
+
+只有 inner loop 稳定后才进入 acceptance loop：一次 critical 3/3 combined targeted → 一次 fresh full → promotion → fresh fast。Targeted 通过仍不能 promotion；full 的 skill/package/cases/grader/calibration hashes 必须来自同一快照。
+
+每个 runner invocation 对配置的 grader 只运行一次 calibration，然后让该 invocation
+内所有 selected cases 共享同一份校准 receipt。共享只限同一 invocation：skill/package、
+cases、grader support、grader model 或 calibration fixture 任一 hash 改变，旧证据即 stale；
+不得把不同版本或多个 targeted invocation 的 pass 拼成 full。Combined targeted 报告必须
+完整列出请求的 case 集合；任一 selected case 的 critical `fail | unknown` 阻断该批次。
+Diagnostic 内循环只有在 grader model/config/support、generic calibration fixture、具体
+assertion rubric fixtures 与 cases hashes 全部相同时才可复用 calibration receipt；最小安全
+实现可以选择完全不复用。正式 3/3 combined targeted 与 final full 必须各自 fresh calibration。
+所有 behavior/regrade/probe receipt 顶层记录 target calls、grader calls、calibration calls 与
+wall time，便于在扩大模型成本前审查。
 
 `current.yaml` 只有在 full run、skill/package/cases 三类哈希均匹配当前仓库、current case/assertion 集合完整且 gate 满足时才能为 `acceptance: accepted`。Targeted、stale、缺 artifact 或无法证明 cases 版本的结果只能是 `candidate | superseded | none`，其 gate 保持 `blocked | fail`。不得手工把旧 baseline 的 pass 改写为当前 pass。
 

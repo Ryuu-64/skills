@@ -50,7 +50,9 @@ runner:
   platform: "darwin"
   runtime: "python-3.9.6"
   model: "resolved model or explicit unknown"
+  grader_model: "separately configured grader model when used"
   runs_per_case: 3
+  grader_calibration_sha256: "<64 hex when a calibrated model grader is used>"
 artifacts:
   run_id: "stable-run-id"
   location: "evals/example-skill/artifacts/stable-run-id"
@@ -88,6 +90,7 @@ legacy_source: null
 5. critical case 独立运行至少 3 次，每次 critical assertion 都 pass；
 6. normal case 至少 2/3 pass，且不低于 accepted baseline；
 7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。
+8. 使用 model grader 时分别记录 target/grader 配置；若协议要求 calibration，绑定其 fixture hash 和详细 artifact。
 
 缺一项就降为 `candidate | superseded | none`，gate 为 `blocked | fail`。`unknown` 不能被总分抵消。
 

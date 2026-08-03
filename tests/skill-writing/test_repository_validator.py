@@ -17,6 +17,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from validate_repository import (  # noqa: E402
     assess_behavior_result,
+    assess_probe_result,
     behavior_inventory,
     current_baseline_fingerprint,
     discover_skills,
@@ -666,7 +667,16 @@ cases:
         self, artifact_root: Path, *, grader: str = "deterministic"
     ) -> None:
         artifact_root.mkdir(parents=True, exist_ok=True)
-        (artifact_root / "raw-report.yaml").write_text("report: true\n", encoding="utf-8")
+        (artifact_root / "raw-report.yaml").write_text(
+            """report: true
+usage:
+  target_calls: 3
+  grader_calls: 0
+  calibration_calls: 0
+  wall_time_seconds: 1.0
+""",
+            encoding="utf-8",
+        )
         for run_number in range(1, 4):
             run_root = artifact_root / "routes-fixture" / f"run-{run_number}"
             run_root.mkdir(parents=True)
@@ -742,6 +752,8 @@ cases:
         previous_attempt_sha256: str | None = None,
         expected_current_fingerprint: dict[str, int | str] | None = None,
         process_status: str = "pass",
+        grader_model: str | None = None,
+        expected_case_ids: list[str] | None = None,
     ) -> dict:
         if expected_current_fingerprint is None:
             expected_current_fingerprint = current_baseline_fingerprint(
@@ -752,6 +764,7 @@ cases:
             root,
             "skill-writing",
             model="test-model",
+            grader_model=grader_model,
             expected_scope=expected_scope,
             artifact_root=artifact_root,
             attempt_path=attempt_path,
@@ -764,6 +777,7 @@ cases:
                 "stdout": json.dumps(attempt) if stdout is None else stdout,
                 "stderr": "",
             },
+            expected_case_ids=expected_case_ids,
         )
 
     def error_codes(self, report: dict) -> set[str]:
@@ -861,6 +875,19 @@ cases:
             report = self.assess(root, attempt_path, artifact_root, attempt)
 
         self.assertIn("behavior.run_artifact_hash", self.error_codes(report))
+
+    def test_behavior_artifact_requires_cost_and_timing_receipt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            (artifact_root / "raw-report.yaml").write_text(
+                "report: true\n", encoding="utf-8"
+            )
+
+            report = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertIn("behavior.usage_receipt", self.error_codes(report))
 
     def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -964,6 +991,35 @@ cases:
 
         self.assertIn("behavior.model_mismatch", self.error_codes(report))
 
+    def test_requested_grader_requires_calibration_artifact(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            fixture = root / "evals" / "skill-writing" / "grader-calibration.yaml"
+            fixture.write_text("schema_version: 1\ncases: []\n", encoding="utf-8")
+            attempt["runner"]["grader_model"] = "test-grader"
+            attempt["runner"]["grader_calibration_sha256"] = file_sha256_or_none(
+                fixture
+            )
+            attempt_path.write_text(
+                yaml_module().safe_dump(attempt, sort_keys=False),
+                encoding="utf-8",
+            )
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                grader_model="test-grader",
+            )
+
+        self.assertIn(
+            "behavior.grader_calibration_artifact", self.error_codes(report)
+        )
+        self.assertIn("behavior.grader_support_contract", self.error_codes(report))
+
     def test_missing_attempt_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1004,6 +1060,113 @@ cases:
             )
 
         self.assertIn("behavior.scope_mismatch", self.error_codes(report))
+
+    def test_combined_targeted_report_must_cover_every_requested_case(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+
+            report = self.assess(
+                root,
+                attempt_path,
+                artifact_root,
+                attempt,
+                expected_case_ids=["routes-fixture", "missing-selected-case"],
+            )
+
+        self.assertIn("behavior.selected_cases_mismatch", self.error_codes(report))
+
+    def test_probe_is_valid_diagnostic_but_cannot_mutate_or_promote(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, _attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            context = current_context(root, "skill-writing")
+            run = {
+                "run": 1,
+                "activation": "pass",
+                "assertions": [
+                    {
+                        "id": "activates-fixture",
+                        "critical": True,
+                        "grader": "deterministic",
+                        "outcome": "pass",
+                    }
+                ],
+            }
+            probe = {
+                "schema_version": 1,
+                "suite": "fixture-suite",
+                "skill": "skill-writing",
+                "mode": "probe",
+                "snapshot": {
+                    "skill_md_sha256": context.skill_sha256,
+                    "package_sha256": context.package_sha256,
+                    "cases_sha256": context.cases_sha256,
+                },
+                "runner": {
+                    "name": "fake-runner",
+                    "version": "1",
+                    "command": "fake",
+                    "platform": "test",
+                    "runtime": "python-test",
+                    "model": "test-model",
+                    "runs_per_case": 1,
+                },
+                "selection": {
+                    "scope": "probe",
+                    "requested_case_ids": ["routes-fixture"],
+                    "selected_case_ids": ["routes-fixture"],
+                    "selected_case_count": 1,
+                },
+                "cases": [
+                    {
+                        "id": "routes-fixture",
+                        "kind": "routing",
+                        "critical": True,
+                        "result": "pass",
+                        "runs": [run],
+                    }
+                ],
+                "diagnostic": {"status": "pass"},
+                "gate": {"status": "blocked"},
+                "usage": {
+                    "target_calls": 1,
+                    "grader_calls": 0,
+                    "calibration_calls": 0,
+                    "wall_time_seconds": 1.0,
+                },
+            }
+            (artifact_root / "raw-report.yaml").write_text(
+                yaml_module().safe_dump(probe, sort_keys=False), encoding="utf-8"
+            )
+            previous = file_sha256_or_none(attempt_path)
+            current_before = current_baseline_fingerprint(root, "skill-writing")
+            report = assess_probe_result(
+                root,
+                "skill-writing",
+                model="test-model",
+                grader_model=None,
+                artifact_root=artifact_root,
+                attempt_path=attempt_path,
+                previous_attempt_sha256=previous,
+                expected_current_fingerprint=current_before,
+                process={
+                    "status": "pass",
+                    "exit_code": 0,
+                    "command": ["fake"],
+                    "stdout": json.dumps(probe),
+                    "stderr": "",
+                },
+                expected_case_ids=["routes-fixture"],
+            )
+
+        self.assertEqual(report["status"], "pass", report["errors"])
+        self.assertEqual(report["scope"], "probe")
+        self.assertEqual(report["gate"]["status"], "blocked")
+        self.assertEqual(report["baseline"]["status"], "unchanged")
+        self.assertFalse(report["behavior"]["full_gate"])
 
     def test_current_baseline_mutation_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

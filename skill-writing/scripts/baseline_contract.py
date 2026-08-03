@@ -51,11 +51,18 @@ RUNNER_KEYS = {
     "platform",
     "runtime",
     "model",
+    "grader_model",
     "runs_per_case",
+    "grader_calibration_sha256",
     "model_grader_support_sha256",
     "runner_support_sha256",
 }
-OPTIONAL_RUNNER_SHA_KEYS = {"model_grader_support_sha256", "runner_support_sha256"}
+OPTIONAL_RUNNER_SHA_KEYS = {
+    "grader_calibration_sha256",
+    "model_grader_support_sha256",
+    "runner_support_sha256",
+}
+OPTIONAL_RUNNER_TEXT_KEYS = {"grader_model"}
 ARTIFACT_KEYS = {"run_id", "location", "retention"}
 RESULT_CONTAINER_KEYS = {"cases"}
 CASE_RESULT_KEYS = {"id", "kind", "critical", "result", "runs", "assertions"}
@@ -380,6 +387,7 @@ def build_canonical_baseline(
     all_current_cases = selected_ids == current_ids
     all_cases_pass = bool(results) and all(case["result"] == "pass" for case in results)
     raw_gate_pass = normalize_gate(report) == "pass"
+    acceptance_runs = raw_runner.get("runs_per_case") == 3
 
     blockers = []
     if scope != "full":
@@ -392,6 +400,8 @@ def build_canonical_baseline(
         blockers.append("run package snapshot does not match the current package")
     if not cases_are_current:
         blockers.append("run cases snapshot does not match the current cases")
+    if not acceptance_runs:
+        blockers.append("acceptance requires exactly 3 runs per case")
     if snapshot.get("fixtures_sha256") is not None and evidence_fixtures_sha != context.fixtures_sha256:
         blockers.append("run fixtures snapshot does not match the current fixtures")
     if raw_runner.get("source_sha256") is not None and evidence_runner_sha != context.runner_sha256:
@@ -438,6 +448,11 @@ def build_canonical_baseline(
             ),
             "model": str(raw_runner.get("model", "unknown")),
             "runs_per_case": int(raw_runner.get("runs_per_case", 0)),
+            **{
+                key: str(raw_runner[key])
+                for key in OPTIONAL_RUNNER_TEXT_KEYS
+                if raw_runner.get(key) is not None
+            },
             **{
                 key: str(raw_runner[key])
                 for key in OPTIONAL_RUNNER_SHA_KEYS
@@ -587,8 +602,16 @@ def validate_baseline(
         errors=errors,
     )
     if isinstance(runner, dict):
-        for key in RUNNER_KEYS - {"runs_per_case"} - OPTIONAL_RUNNER_SHA_KEYS:
+        for key in (
+            RUNNER_KEYS
+            - {"runs_per_case"}
+            - OPTIONAL_RUNNER_SHA_KEYS
+            - OPTIONAL_RUNNER_TEXT_KEYS
+        ):
             if not isinstance(runner.get(key), str) or not runner[key]:
+                issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
+        for key in OPTIONAL_RUNNER_TEXT_KEYS:
+            if key in runner and (not isinstance(runner.get(key), str) or not runner[key]):
                 issue(errors, "baseline.runner.value", f"runner.{key} must be a non-empty string")
         for key in OPTIONAL_RUNNER_SHA_KEYS:
             if key in runner and not valid_sha(runner.get(key), nullable=False):
@@ -598,6 +621,12 @@ def validate_baseline(
                 errors,
                 "baseline.runner.runs_per_case",
                 "runner.runs_per_case must be a non-negative integer",
+            )
+        if baseline.get("acceptance") == "accepted" and runner.get("runs_per_case") != 3:
+            issue(
+                errors,
+                "baseline.acceptance.runs_per_case",
+                "accepted behavior evidence requires exactly 3 runs per case",
             )
 
     artifacts = baseline.get("artifacts")

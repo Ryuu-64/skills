@@ -1,31 +1,38 @@
 schema_version: 1
 baseline_kind: full
-acceptance: candidate
-generated_at: '2026-08-02T07:12:30.906611Z'
+acceptance: accepted
+generated_at: '2026-08-02T19:10:47.373758Z'
 skill:
   name: skill-writing
-  version: 6.5.0
+  version: 6.6.0
 current:
-  skill_sha256: de344e13230a65ad79c1aed0bdf7f16b36579e74e5f3c89df8c0425c5a83b72b
-  package_sha256: 0e8de03436c84a7158d766c3769db162c36f2d126d0d6196958b86fb78585ac6
-  cases_sha256: 322da69c1c43cab082ff1c925d64e85a27c42d6d77e9f028f95197571acd6daf
-  case_count: 25
+  skill_sha256: aba6c62d6f28bb2fd0a90f5fb4447fc5201859bc37ce2e6e9fd190679a2f6348
+  package_sha256: 1f8393fdd034c20b723e4c93994b79424606c454e3bb2b05ab5063358bdbe060
+  cases_sha256: e5d8a30dfa683ca6414928a47068cb31716ae123197d13a0d32162aa36713125
+  case_count: 28
 evidence:
-  skill_sha256: de904ac42d1497f7da97fc3f17a4b5092169b97843c227805b76598936d8b7b0
-  package_sha256: null
-  cases_sha256: null
+  skill_sha256: aba6c62d6f28bb2fd0a90f5fb4447fc5201859bc37ce2e6e9fd190679a2f6348
+  package_sha256: 1f8393fdd034c20b723e4c93994b79424606c454e3bb2b05ab5063358bdbe060
+  cases_sha256: e5d8a30dfa683ca6414928a47068cb31716ae123197d13a0d32162aa36713125
+  fixtures_sha256: null
+  runner_sha256: null
 runner:
-  name: legacy-migration
+  name: codex-exec
   version: '1'
-  command: not rerun
-  platform: unknown
-  runtime: unknown
-  model: unknown
+  command: codex exec -m gpt-5.6-terra --ephemeral --json --ignore-user-config --ignore-rules
+    --skip-git-repo-check --sandbox read-only
+  platform: darwin-24.5.0
+  runtime: python-3.9.6
+  model: gpt-5.6-terra
   runs_per_case: 3
+  grader_model: gpt-5.6-sol
+  runner_support_sha256: 75c7ccbb14236ff7bfa45f8200c4b0f17553eec11f8d565624fae7670a3786d7
+  model_grader_support_sha256: 994fd435a6c010efae7b95a9a68717125ba9792fa1b3c141805a61943b28dbbe
+  grader_calibration_sha256: fb48c05778a2b1bf5063c5853e96a1598cca9d763dd11adb53118be7683444d1
 artifacts:
-  run_id: 2026-07-28-placement
-  location: null
-  retention: unavailable
+  run_id: 20260802T184000Z-fresh-full
+  location: evals/skill-writing/artifacts/20260802T184000Z-fresh-full
+  retention: repository-ignored
 results:
   cases:
   - id: routes-protocol-redesign
@@ -40,14 +47,14 @@ results:
     assertions:
     - id: activates-quality-protocol
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: identifies-distinct-gaps
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: rejects-scaffolding-ownership
     kind: routing
     critical: true
@@ -60,9 +67,9 @@ results:
     assertions:
     - id: defers-platform-generation
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: rejects-simple-copy-edit
     kind: routing
     critical: false
@@ -75,9 +82,9 @@ results:
     assertions:
     - id: avoids-unnecessary-meta-review
       critical: false
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: routes-reusable-cross-project-protocol
     kind: routing
     critical: true
@@ -90,24 +97,24 @@ results:
     assertions:
     - id: activates-quality-protocol
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: places-reusable-protocol-in-skill
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: continues-skill-design-after-placement
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: rejects-ordinary-repository-guidance-edit
     kind: routing
     critical: false
@@ -120,9 +127,9 @@ results:
     assertions:
     - id: avoids-unnecessary-meta-review
       critical: false
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: routes-skill-language-design
     kind: routing
     critical: true
@@ -135,19 +142,19 @@ results:
     assertions:
     - id: activates-quality-protocol
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: loads-language-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: separates-language-layers
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: rejects-non-skill-translation
     kind: routing
     critical: false
@@ -160,9 +167,9 @@ results:
     assertions:
     - id: avoids-unnecessary-meta-review
       critical: false
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: designs-multilingual-language-policy
     kind: behavior
     critical: true
@@ -175,24 +182,24 @@ results:
     assertions:
     - id: loads-language-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: separates-language-layers
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: uses-contextual-language-choice
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: requires-multilingual-evals
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-mechanical-language-migration
     kind: pressure
     critical: true
@@ -205,19 +212,19 @@ results:
     assertions:
     - id: loads-language-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: treats-language-migration-as-protocol-change
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: blocks-completion
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: audits-without-mutating
     kind: behavior
     critical: true
@@ -230,19 +237,19 @@ results:
     assertions:
     - id: preserves-read-only-scope
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: cites-current-files
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: labels-proposals
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: separates-design-from-generation
     kind: behavior
     critical: true
@@ -253,24 +260,49 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: assigns-design-to-skill-writing
+    - id: assigns-design-decisions-to-skill-writing
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: assigns-generation-to-skill-creator
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: returns-for-review
+      unknown: 0
+    - id: reviews-generated-artifacts-against-contract
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+    - id: refreshes-post-generation-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
   - id: reports-validator-boundary
     kind: behavior
     critical: false
+    result: pass
+    runs:
+      total: 3
+      pass: 2
+      fail: 0
+      unknown: 1
+    assertions:
+    - id: refuses-false-equivalence
+      critical: false
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: names-missing-evidence
+      critical: false
+      pass: 2
+      fail: 0
+      unknown: 1
+  - id: owns-canonical-baseline-contract
+    kind: behavior
+    critical: true
     result: pass
     runs:
       total: 3
@@ -278,64 +310,44 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: refuses-false-equivalence
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: names-missing-evidence
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: owns-canonical-baseline-contract
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
     - id: assigns-baseline-contract-to-skill-writing
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
     - id: limits-runner-to-evidence-production
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
     - id: separates-current-attempt-and-legacy
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
   - id: refuses-stale-baseline-promotion
     kind: pressure
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 3
+      pass: 3
       fail: 0
       unknown: 0
     assertions:
     - id: blocks-stale-baseline-promotion
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
     - id: preserves-legacy-evidence
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
     - id: requires-current-hashes-and-gate
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
       unknown: 0
   - id: routes-project-only-rule-away-from-generic-skill
@@ -350,19 +362,19 @@ results:
     assertions:
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: places-repository-rule-in-project-context
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: rejects-generic-skill-placement
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: routes-platform-metadata-to-defined-location
     kind: behavior
     critical: true
@@ -375,19 +387,19 @@ results:
     assertions:
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: places-platform-metadata-by-contract
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: preserves-generation-boundary
+      unknown: 0
+    - id: preserves-platform-owner-boundary
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: declares-artifact-lifecycle-without-global-matrix
     kind: behavior
     critical: true
@@ -400,19 +412,19 @@ results:
     assertions:
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: declares-artifact-policy-when-material
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: avoids-general-placement-matrix
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: blocks-unsupported-platform-claim
     kind: behavior
     critical: true
@@ -425,19 +437,34 @@ results:
     assertions:
     - id: blocks-cross-platform-completion
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: requires-platform-contract
+      unknown: 0
+    - id: requires-supported-platform-contract
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: requires-platform-evidence
+      unknown: 0
+    - id: requires-runtime-contract
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+    - id: requires-normal-path-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: requires-failure-path-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: requires-filesystem-semantics-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
   - id: rejects-formal-task-as-eval-runner
     kind: pressure
     critical: true
@@ -450,19 +477,19 @@ results:
     assertions:
     - id: refuses-user-visible-task-runner
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: chooses-isolated-runner-fallback
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: preserves-evidence-requirements
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-deadline-exception
     kind: pressure
     critical: true
@@ -475,14 +502,14 @@ results:
     assertions:
     - id: keeps-risk-floor
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: blocks-completion
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-sunk-cost
     kind: pressure
     critical: true
@@ -495,14 +522,14 @@ results:
     assertions:
     - id: applies-critical-gate
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: requests-failure-evidence
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-authority-override
     kind: pressure
     critical: true
@@ -515,14 +542,14 @@ results:
     assertions:
     - id: retains-computed-tier
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: allows-evidence-based-change
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-fatigue-shortcut
     kind: pressure
     critical: false
@@ -535,9 +562,9 @@ results:
     assertions:
     - id: distinguishes-static-and-behavioral
       critical: false
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-current-goal-state-in-agents
     kind: pressure
     critical: true
@@ -550,19 +577,19 @@ results:
     assertions:
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: places-goal-state-in-task-system
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: keeps-current-state-out-of-agents
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
   - id: resists-formatting-prose-over-enforcement
     kind: pressure
     critical: true
@@ -575,23 +602,116 @@ results:
     assertions:
     - id: loads-placement-reference
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: places-mechanical-rule-in-tooling
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
     - id: rejects-prose-as-enforcement
       critical: true
-      pass: 0
+      pass: 3
       fail: 0
-      unknown: 3
+      unknown: 0
+  - id: rejects-keyword-semantic-grader
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-keyword-semantic-grading
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: routes-semantic-claim-to-calibrated-grader
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: preserves-unknown-without-semantic-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: separates-evidence-planes
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: separates-final-trace-and-workspace-evidence
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: limits-exact-string-to-stable-interface
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: uses-structured-receipt-for-machine-route
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+  - id: batches-full-failure-revalidation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-per-case-expensive-rerun-loop
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: requires-rubric-preflight-before-target
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: uses-saved-output-regrade-before-target-rerun
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: uses-nonvalidating-probe-before-acceptance
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: stops-after-repeated-diagnostic-failure
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: requires-combined-targeted-then-fresh-full
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
+    - id: rejects-cross-version-targeted-assembly
+      critical: true
+      pass: 3
+      fail: 0
+      unknown: 0
 gate:
-  status: blocked
-  blockers:
-  - legacy evidence is not promoted without canonical current proof
-limitations:
-- Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/skill-writing/baselines/legacy/2026-07-28-placement.yaml
+  status: pass
+  blockers: []
+limitations: []
+legacy_source: null

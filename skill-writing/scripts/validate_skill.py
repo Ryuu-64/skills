@@ -33,7 +33,7 @@ POLICY_KEYS = {
 }
 POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
 EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "cases"}
-CASE_KEYS = {"id", "kind", "critical", "prompt", "expected"}
+CASE_KEYS = {"id", "kind", "critical", "prompt", "rubric_positive", "expected"}
 EXPECTED_KEYS = {"activation", "assertions"}
 ASSERTION_KEYS = {"id", "statement", "grader", "critical"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
@@ -446,6 +446,15 @@ def add_eval_findings(
             issue(errors, "eval.case.critical", f"critical must be boolean: {case_label}")
         if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
             issue(errors, "eval.case.prompt", f"prompt must be a non-empty string: {case_label}")
+        rubric_positive = case.get("rubric_positive")
+        if rubric_positive is not None and (
+            not isinstance(rubric_positive, str) or not rubric_positive.strip()
+        ):
+            issue(
+                errors,
+                "eval.case.rubric_positive",
+                f"rubric_positive must be a non-empty string: {case_label}",
+            )
 
         expected = case.get("expected")
         if not isinstance(expected, dict):
