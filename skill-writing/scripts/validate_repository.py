@@ -2110,7 +2110,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     ]
     if getattr(args, "grader_model", None):
         command.extend(["--grader-model", args.grader_model])
-    if skill == "skill-writing" and getattr(args, "schedule_seed", None) is not None:
+    if skill in {"skill-writing", "delivery-partner"} and getattr(args, "schedule_seed", None) is not None:
         command.extend(["--schedule-seed", str(args.schedule_seed)])
     for case_id in args.case_id:
         command.extend(["--case-id", case_id])
