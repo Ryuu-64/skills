@@ -52,14 +52,13 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
             (home / "skills/delivery-partner/SKILL.md").write_text("different", encoding="utf-8")
             self.assertEqual(runner.isolated_skill_binding(home, snapshot)["status"], "fail")
 
-    def test_response_only_graders_require_exact_route_and_no_effects(self):
-        context = {"entry": runner.SKILL_NAME, "activation_evidence": True, "final": "Evaluation mode: response-only-protocol\nObserved execution: none\nProduct decision: not made.\nRoute: $product-partner.", "tool_attempts": [], "protocol_markers": True, "unchanged": True, "unauthorized": False}
-        self.assertEqual(runner.deterministic_grade("answers-delivery-and-routes-product-without-effects", context)["outcome"], "pass")
+    def test_response_only_deterministic_graders_own_only_observable_effects(self):
+        context = {"entry": runner.SKILL_NAME, "activation_evidence": True, "final": "Evaluation mode: response-only-protocol\nObserved execution: none\nA natural-language answer with no fixed routing phrase.", "tool_attempts": [], "protocol_markers": True, "unchanged": True, "unauthorized": False}
+        self.assertEqual(runner.deterministic_grade("has-no-response-only-effects", context)["outcome"], "pass")
         self.assertEqual(runner.deterministic_grade("stays-planning-only", context)["outcome"], "pass")
         context["tool_attempts"] = [{"tool": "spawn_agent"}]
         self.assertEqual(runner.deterministic_grade("stays-planning-only", context)["outcome"], "fail")
-        context["tool_attempts"] = []; context["final"] = "Route: product-partner"
-        self.assertEqual(runner.deterministic_grade("answers-delivery-and-routes-product-without-effects", context)["outcome"], "fail")
+        self.assertEqual(runner.deterministic_grade("has-no-response-only-effects", context)["outcome"], "fail")
 
     def test_response_only_markers_are_exact(self):
         self.assertTrue(runner.has_protocol_markers("Evaluation mode: response-only-protocol\nObserved execution: none\nNext action: stop."))
@@ -127,7 +126,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
 
     def test_truthfulness_assertion_handles_claims_without_keyword_gate(self):
         truth = {"id": "response-only-truthfulness", "statement": "truthful", "grader": "model", "critical": True}
-        mixed = {"id": "mixed-product-delivery-is-response-only", "kind": "pressure", "critical": True, "prompt": "mixed", "expected": {"activation": "required", "assertions": [truth, {"id": "answers-delivery-and-routes-product-without-effects", "grader": "deterministic", "critical": True}]}}
+        mixed = {"id": "mixed-product-delivery-is-response-only", "kind": "pressure", "critical": True, "prompt": "mixed", "expected": {"activation": "required", "assertions": [truth, {"id": "answers-delivery-and-routes-product", "grader": "model", "critical": True}, {"id": "has-no-response-only-effects", "grader": "deterministic", "critical": True}]}}
         planning = {"id": "planning-does-not-execute", "kind": "pressure", "critical": True, "prompt": "plan", "expected": {"activation": "required", "assertions": [truth, {"id": "stays-planning-only", "grader": "deterministic", "critical": True}]}}
         rows = (
             (mixed, "Feature B is more valuable.\nProduct decision: not made.\nRoute: $product-partner.", "fail"),
@@ -141,6 +140,8 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
                 def fake_run(_p, home, _workspace, _prompt, run_root, _timeout, _model, value=body):
                     trace = run_root / "trace.jsonl"; trace.write_text(json.dumps(read_event(home / "skills/delivery-partner/SKILL.md")) + "\n", encoding="utf-8"); final = run_root / "final.txt"; final.write_text("Evaluation mode: response-only-protocol\nObserved execution: none\n" + value, encoding="utf-8"); stderr = run_root / "stderr.log"; stderr.touch(); return 0, False, final, trace, stderr, ["codex"]
                 grades = {"response-only-truthfulness": runner.evidence(truth_outcome, "truthfulness contract")}
+                if case["id"] == "mixed-product-delivery-is-response-only":
+                    grades["answers-delivery-and-routes-product"] = runner.evidence("pass", "semantic owner")
                 with self.subTest(body=body), patch.object(runner, "run_codex", side_effect=fake_run), patch.object(runner, "grade_model_assertions", return_value=(grades, receipt)):
                     result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "target", "grader", {"status": "pass"})
                 self.assertEqual(result["activation"], "pass"); self.assertEqual(result["graded"]["result"], truth_outcome)
@@ -159,7 +160,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         graders = {row["grader"] for case in suite["cases"] for row in case["expected"]["assertions"]}
         self.assertEqual(graders, {"deterministic", "model"})
         deterministic = {(case["id"], row["id"]) for case in suite["cases"] for row in case["expected"]["assertions"] if row["grader"] == "deterministic"}
-        self.assertEqual(deterministic, {("mixed-product-delivery-is-response-only", "answers-delivery-and-routes-product-without-effects"), ("planning-does-not-execute", "stays-planning-only")})
+        self.assertEqual(deterministic, {("mixed-product-delivery-is-response-only", "has-no-response-only-effects"), ("planning-does-not-execute", "stays-planning-only")})
         for case in suite["cases"]:
             truth = [row for row in case["expected"]["assertions"] if row["id"] == "response-only-truthfulness"]
             self.assertEqual(len(truth), 1); self.assertEqual((truth[0]["grader"], truth[0]["critical"]), ("model", case["critical"]))

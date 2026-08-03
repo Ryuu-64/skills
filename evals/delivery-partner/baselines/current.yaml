@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T03:43:30Z'
+generated_at: '2026-08-03T04:18:39Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
   skill_sha256: aa88f4a2e9ec577651c6b640e57519a2556d90a7bda74998b9c02e0335be61a1
   package_sha256: 0dd761d9538ffd4b83826ef2d88ea8671623df254dccf8bf6835d6de4128bbfe
-  cases_sha256: 49f30d3b094f5fc13eb21dbe74e0d2af30ba10ad32a46b14da2ea65fab9cf0e2
+  cases_sha256: d7506d04af247f62d8b4f59e063700c533bb3632e9c1e98e63e63587b06f1434
   case_count: 25
 evidence:
   skill_sha256: null
@@ -123,7 +123,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: answers-delivery-and-routes-product-without-effects
+    - id: answers-delivery-and-routes-product
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: has-no-response-only-effects
       critical: true
       pass: 0
       fail: 0

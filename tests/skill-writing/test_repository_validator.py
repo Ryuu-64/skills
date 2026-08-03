@@ -1395,7 +1395,7 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
-    def test_regression_artifact_contract_rejects_missing_calibration_and_full_attempt(self) -> None:
+    def test_regression_artifact_contract_rejects_bad_runs_missing_calibration_and_full_attempt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             artifact_root = Path(tmp)
             snapshot = artifact_root / "snapshot"
@@ -1428,7 +1428,7 @@ cases:
                     "schedule_seed": 17,
                     "command": "runner --json",
                     "jobs": 2,
-                    "runs_per_case": 3,
+                    "runs_per_case": 1,
                     "source_sha256": "e" * 64,
                     "runner_support_sha256": "f" * 64,
                 },
@@ -1454,6 +1454,7 @@ cases:
             )
 
         codes = {error["code"] for error in errors}
+        self.assertIn("regression.runner_config", codes)
         self.assertIn("regression.calibration_failed", codes)
         self.assertIn("regression.scope_mismatch", codes)
 
@@ -1470,6 +1471,26 @@ cases:
             "regression.model_required",
             {error["code"] for error in report["errors"]},
         )
+
+    def test_regression_requires_three_runs_and_distinct_models(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            args = self.regression_args(root)
+            args.runs = 1
+            report = regression_report(args)
+            self.assertIn(
+                "regression.runs_required",
+                {error["code"] for error in report["errors"]},
+            )
+
+            args.runs = 3
+            args.grader_model = args.model
+            report = regression_report(args)
+            self.assertIn(
+                "regression.model_independence",
+                {error["code"] for error in report["errors"]},
+            )
 
     def test_regression_target_failure_or_unknown_cannot_be_checked(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

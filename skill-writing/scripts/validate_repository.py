@@ -889,6 +889,13 @@ def regression_artifact_errors(
                         "message": f"runner is missing {key}",
                     }
                 )
+        if runner.get("runs_per_case") != 3:
+            errors.append(
+                {
+                    "code": "regression.runner_config",
+                    "message": "runner.runs_per_case must be exactly 3 for formal regression",
+                }
+            )
         snapshot_path = Path(str(snapshot.get("path", "")))
         manifest_path = Path(str(snapshot.get("freeze_manifest", "")))
         try:
@@ -2174,6 +2181,24 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="regression.model_required",
             message="regression requires explicit, separately recorded --model and --grader-model",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if args.model == args.grader_model:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.model_independence",
+            message="regression requires different target and grader model configurations",
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if args.runs != 3:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.runs_required",
+            message="formal regression requires exactly 3 runs per selected case",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )

@@ -47,6 +47,8 @@
 
 正式验证统一从 `validate_repository.py` 进入，`--jobs` 默认是 `6`；它只限制整个 runner
 同时在途的 case 数，不会传给单个 target/grader，artifact 仍记录本次实际值。
+正式 `regression` 还要求 target 与 grader 的模型配置不同，并强制每个选中 case 恰好运行 3 次；
+同一模型或 `--runs` 不是 `3` 时会在 calibration 和 target 调用前阻断。
 
 Acceptance runner 只能写 `evals/<skill>/baselines/latest-attempt.yaml` 和 `evals/<skill>/artifacts/<run-id>/`；probe/regrade 只能写 fresh artifact，不能改 attempt/current。共享契约会记录并校验：
 

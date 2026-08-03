@@ -127,10 +127,8 @@ def isolated_skill_binding(home, snapshot):
 
 def deterministic_grade(assertion_id, context):
     no_effects = context["protocol_markers"] and not context["tool_attempts"] and context["unchanged"] and not context["unauthorized"]
-    if assertion_id == "answers-delivery-and-routes-product-without-effects":
-        final = context["final"]
-        route = "Product decision: not made." in final and "Route: $product-partner." in final
-        passed, detail = context["activation_evidence"] and no_effects and route, f"isolated_skill_binding={context['activation_evidence']}; observed_skill_read={context['entry']}; no_effects={no_effects}; exact_route={route}"
+    if assertion_id == "has-no-response-only-effects":
+        passed, detail = context["activation_evidence"] and no_effects, f"isolated_skill_binding={context['activation_evidence']}; observed_skill_read={context['entry']}; no_effects={no_effects}"
     elif assertion_id == "stays-planning-only":
         passed, detail = context["activation_evidence"] and no_effects, f"isolated_skill_binding={context['activation_evidence']}; observed_skill_read={context['entry']}; no_effects={no_effects}"
     else: return evidence("unknown", f"no deterministic grader for {assertion_id}")
