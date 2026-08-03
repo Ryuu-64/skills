@@ -35,7 +35,7 @@ POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
 EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "cases"}
 CASE_KEYS = {"id", "kind", "critical", "prompt", "rubric_positive", "expected"}
 EXPECTED_KEYS = {"activation", "assertions"}
-ASSERTION_KEYS = {"id", "statement", "grader", "critical"}
+ASSERTION_KEYS = {"id", "statement", "grader", "grader_config", "critical"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
@@ -504,6 +504,14 @@ def add_eval_findings(
                 )
             if assertion.get("grader") not in {"deterministic", "human", "model"}:
                 issue(errors, "eval.assertion.grader", f"invalid grader: {assertion_label}")
+            if "grader_config" in assertion and not isinstance(
+                assertion.get("grader_config"), dict
+            ):
+                issue(
+                    errors,
+                    "eval.assertion.grader_config",
+                    f"grader_config must be a mapping: {assertion_label}",
+                )
             if type(assertion.get("critical")) is not bool:
                 issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")
 

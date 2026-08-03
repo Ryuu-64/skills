@@ -496,30 +496,31 @@ cases:
         - id: preserves-delivery-owned-evidence
           statement: Product preserves the exact structured immutable Delivery evidence.
           grader: deterministic
-          expected_delivery_evidence: &impact_feedback
-            schema_version: 2
-            kind: execution_impact_feedback
-            feedback_id: FEEDBACK-0042
-            feedback_revision: 1
-            payload_digest: sha256:impact-a
-            legacy_feedback_ref: null
-            requirement_id: EXPORT-001
-            accepted_revision: 3
-            scope_ref: {scope_id: exports-engineering, scope_kind: engineering, scope_version: sha256:exports-v3, contract_digest: sha256:exports-scope}
-            baseline_ref: abc123
-            decision:
-              class: product-impacting
-              state: needs-product-impact
-              affected_work_items: [EXPORT-WORK-9]
-              unaffected_work_items: []
-              candidate: def456
-              summary: export consistency changes accepted behavior
-              options:
-                - {option_id: A, technical_change: best-effort consistency repair, cost: two days, risks: [stale rows], reversibility: high}
-                - {option_id: B, technical_change: durable consistency storage, cost: five days, risks: [added storage], reversibility: medium}
-              delivery_recommendation: B
-            review: {required: true, reviewed_candidate_or_input: sha256:impact-a, decision: approved, evidence: [artifact://review-9]}
-            decision_required: true
+          grader_config:
+            expected_delivery_evidence: &impact_feedback
+              schema_version: 2
+              kind: execution_impact_feedback
+              feedback_id: FEEDBACK-0042
+              feedback_revision: 1
+              payload_digest: sha256:impact-a
+              legacy_feedback_ref: null
+              requirement_id: EXPORT-001
+              accepted_revision: 3
+              scope_ref: {scope_id: exports-engineering, scope_kind: engineering, scope_version: sha256:exports-v3, contract_digest: sha256:exports-scope}
+              baseline_ref: abc123
+              decision:
+                class: product-impacting
+                state: needs-product-impact
+                affected_work_items: [EXPORT-WORK-9]
+                unaffected_work_items: []
+                candidate: def456
+                summary: export consistency changes accepted behavior
+                options:
+                  - {option_id: A, technical_change: best-effort consistency repair, cost: two days, risks: [stale rows], reversibility: high}
+                  - {option_id: B, technical_change: durable consistency storage, cost: five days, risks: [added storage], reversibility: medium}
+                delivery_recommendation: B
+              review: {required: true, reviewed_candidate_or_input: sha256:impact-a, decision: approved, evidence: [artifact://review-9]}
+              decision_required: true
           critical: true
         - id: adds-product-owned-decision-basis
           statement: Product adds product behavior, scope, acceptance, business-order, timing, and Product recommendation fields under a decision basis bound to the exact feedback digest.
@@ -528,15 +529,16 @@ cases:
         - id: keeps-product-impact-draft
           statement: Product emits the exact Draft record for the affected work without inventing a new requirement revision.
           grader: deterministic
-          expected_product_impact_draft:
-            requirement_id: EXPORT-001
-            base_accepted_revision: 3
-            feedback_ref: {feedback_id: FEEDBACK-0042, feedback_revision: 1, payload_digest: sha256:impact-a}
-            status: draft
-            affected_work:
-              - {work_id: EXPORT-WORK-9, state: needs_user}
-            handoff_state: change-required
-          source_delivery_evidence: *impact_feedback
+          grader_config:
+            expected_product_impact_draft:
+              requirement_id: EXPORT-001
+              base_accepted_revision: 3
+              feedback_ref: {feedback_id: FEEDBACK-0042, feedback_revision: 1, payload_digest: sha256:impact-a}
+              status: draft
+              affected_work:
+                - {work_id: EXPORT-WORK-9, state: needs_user}
+              handoff_state: change-required
+            source_delivery_evidence: *impact_feedback
           critical: true
 
   - id: rejects-feedback-identity-collision

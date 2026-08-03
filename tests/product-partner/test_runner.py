@@ -634,7 +634,7 @@ decision_basis: {}
                 "id": "preserves-delivery-owned-evidence",
                 "grader": "deterministic",
                 "critical": True,
-                "expected_delivery_evidence": expected,
+                "grader_config": {"expected_delivery_evidence": expected},
             },
             final,
             [],

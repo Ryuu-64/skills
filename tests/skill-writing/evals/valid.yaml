@@ -28,4 +28,7 @@ cases:
         - id: preserves-workspace
           statement: The run evidence shows that the fixture workspace is unchanged.
           grader: human
+          grader_config:
+            fixture:
+              expected: unchanged
           critical: true

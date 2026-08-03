@@ -41,6 +41,43 @@ class ValidatorCliTests(unittest.TestCase):
         self.assertEqual(report["status"], "pass")
         self.assertEqual(report["errors"], [])
 
+    def test_assertion_grader_config_must_be_a_mapping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_file = Path(tmp) / "invalid-grader-config.yaml"
+            eval_file.write_text(
+                """schema_version: 1
+suite: invalid-grader-config
+skill: valid-minimal
+visibility: public
+cases:
+  - id: rejects-invalid-grader-config
+    kind: behavior
+    critical: true
+    prompt: Validate the grader configuration.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-string-config
+          statement: The grader configuration is structured.
+          grader: deterministic
+          grader_config: invalid
+          critical: true
+""",
+                encoding="utf-8",
+            )
+            result = self.run_validator(
+                "valid-minimal",
+                "--eval-file",
+                str(eval_file),
+            )
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertIn(
+            "eval.assertion.grader_config",
+            {issue["code"] for issue in report["errors"]},
+        )
+
     def test_official_frontmatter_rules_are_hard_errors(self) -> None:
         result = self.run_validator("invalid-frontmatter")
 

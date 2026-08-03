@@ -985,13 +985,16 @@ def resolve_assertion_grade(
 ) -> dict[str, str]:
     if activation == "unknown":
         return evidence("unknown", "run did not complete with parseable trace")
+    grader_config = assertion.get("grader_config")
+    if not isinstance(grader_config, dict):
+        grader_config = {}
     guarded = deterministic_model_guard(
         assertion["id"],
         final,
         events,
-        assertion.get("expected_delivery_evidence"),
-        assertion.get("expected_product_impact_draft"),
-        assertion.get("source_delivery_evidence"),
+        grader_config.get("expected_delivery_evidence"),
+        grader_config.get("expected_product_impact_draft"),
+        grader_config.get("source_delivery_evidence"),
     )
     if guarded is not None:
         return guarded

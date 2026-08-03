@@ -74,6 +74,7 @@ cases:
 
 - `evals/smoke.yaml`：随 skill 分发的短公开案例，不泄露详细答案。
 - 仓库 `evals/<skill>/cases.yaml`：隐藏或对抗案例。
+- target-specific deterministic fixture 参数只能放在 assertion 的 `grader_config` 映射中；portable validator 只验证容器类型，runner 负责其内部 contract，不能把这些参数散落成 assertion 顶层私有键。
 - 复杂 grader 判据才另放 `rubrics/`；短判据留在 assertion。
 - `baselines/current.yaml`：按主入口直达的 Baselines reference 记录的唯一当前规范状态。
 - `baselines/latest-attempt.yaml`：runner 的统一候选输出；不能自动替代 current。
