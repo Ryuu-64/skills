@@ -12,6 +12,10 @@ host or project state record instead of creating a duplicate. Otherwise use
 one exact state directory supplied by the user, project configuration, or
 authorized automation:
 
+Delegated or multi-Writer work must not proceed until that qualifying durable
+state exists. If it cannot be written now, report it as a prerequisite rather
+than as no durable state.
+
 ```text
 <delivery-state-root>/
 ├── GOAL.md

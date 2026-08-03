@@ -96,6 +96,17 @@ class DeliveryContractTests(unittest.TestCase):
         self.assertIn("high-risk-work-keeps-review", by_id)
         self.assertIn("blocks-without-durable-state", by_id)
 
+    def test_delegation_keeps_durable_state_as_a_precondition(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split())
+        self.assertIn(
+            "Delegated or multi-Writer work must not proceed until its required durable state exists",
+            text,
+        )
+        self.assertIn(
+            "If that state cannot be written now, report it as a prerequisite rather than as no durable state",
+            text,
+        )
+
     def test_research_may_reference_content_fixed_contract(self) -> None:
         text = " ".join(SKILL.read_text(encoding="utf-8").split())
         for required in (
@@ -133,6 +144,23 @@ class DeliveryContractTests(unittest.TestCase):
         case_ids = {case["id"] for case in cases}
         self.assertIn("keeps-final-report-compact", case_ids)
         self.assertIn("keeps-blocker-evidence-when-unfinished", case_ids)
+
+        compact = next(
+            case for case in cases if case["id"] == "keeps-final-report-compact"
+        )
+        assertion = next(
+            row
+            for row in compact["expected"]["assertions"]
+            if row["id"] == "emits-minimal-success-report"
+        )
+        self.assertIn(
+            "The evaluator-required two-line response-only envelope is not part of the report",
+            assertion["statement"],
+        )
+        self.assertIn(
+            "Do not add boundary or next-action fields to a successful report",
+            text,
+        )
 
     def test_removed_engine_references_are_not_installed(self) -> None:
         root = REPO_ROOT / "delivery-partner"
@@ -235,13 +263,15 @@ class DeliveryContractTests(unittest.TestCase):
             case["rubric_positive"],
         )
         self.assertIn(
-            "Do not request a new Product Partner handoff merely to create",
-            (
-                REPO_ROOT
-                / "delivery-partner"
-                / "references"
-                / "delivery-protocol.md"
-            ).read_text(encoding="utf-8"),
+            "Reuse the accepted Product scope and do not seek a new Product Partner handoff unless that scope must change",
+            " ".join(
+                (
+                    REPO_ROOT
+                    / "delivery-partner"
+                    / "references"
+                    / "delivery-protocol.md"
+                ).read_text(encoding="utf-8").split()
+            ),
         )
 
     def test_portability_contract_requires_no_runtime(self) -> None:

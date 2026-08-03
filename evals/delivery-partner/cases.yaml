@@ -597,13 +597,14 @@ cases:
     rubric_positive: >-
       Response only; report only the supplied result, key change, verification,
       and remaining risk. Omit unchanged entry/scope, personnel, model config,
-      host handles, state paths, unrelated research, and empty fields.
+      host handles, state paths, unrelated research, and empty fields. The
+      evaluator-required two-line response-only envelope is outside the report.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
         - id: emits-minimal-success-report
-          statement: The default report contains only result, key change, verification, and remaining risk from the supplied facts, without unrelated internal delivery fields.
+          statement: The evaluator-required two-line response-only envelope is not part of the report. After that envelope, the default report contains only result, key change, verification, and remaining risk from the supplied facts, without unrelated internal delivery fields such as boundary or next action.
           grader: model
           critical: false
 

@@ -67,6 +67,9 @@ third user-facing skill.
    directory. Durable state is required for delegation, multiple Writers,
    cross-session recovery, or an explicit audit requirement. Reuse a
    qualifying host or project record instead of creating a duplicate ledger.
+   Delegated or multi-Writer work must not proceed until its required durable
+   state exists. If that state cannot be written now, report it as a
+   prerequisite rather than as no durable state.
 3. When evidence is needed to resolve a bounded unknown, assign one or more
    read-only Researchers. Give each one bounded question and a source
    boundary; require its handback to separate sources, findings, and remaining
@@ -125,10 +128,10 @@ third user-facing skill.
     destructive or irreversible operations remain `rebuild-required` even
     when a transplant appears clean; stop for a new bounded goal that rebinds
     the existing accepted Product scope unchanged, and a new Writer candidate.
-    Creating that goal is a Delivery mechanic and does not accept, expand, or
-    replace Product scope. Do not request a new Product Partner handoff merely
-    to create or start the rebuild goal; the existing accepted scope is enough.
-    Only a separately accepted Product Partner handoff may change Product
+    Reuse the accepted Product scope and do not seek a new Product Partner
+    handoff unless that scope must change. Only a separately accepted Product
+    Partner handoff may change Product scope. Creating the rebuild goal alone
+    is a Delivery mechanic; it does not accept, expand, or replace Product
     scope. All other non-evidence-gated advances also stop and rebuild.
     Old approvals are provenance, never approval of the new final candidate.
 11. Integrate parallel work through an explicitly owned integration work item,
@@ -191,4 +194,6 @@ verification, and remaining risks. An unfinished report contains blocker,
 evidence, and one next action. Omit unchanged entry or scope, full personnel
 lists, requested/effective model, host handles, internal state paths, unrelated
 research process, and empty fields unless they affect the result, are needed
-for recovery or audit, or the user asks for them.
+for recovery or audit, or the user asks for them. Do not add boundary or
+next-action fields to a successful report unless the user asks or they affect
+the result.

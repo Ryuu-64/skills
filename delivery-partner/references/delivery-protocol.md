@@ -68,6 +68,9 @@ explicitly authorized new user-visible task. Do not create a user-visible task
 without explicit authority. Do not fan out merely because capacity is idle.
 Confirm that the exact surface exposes the required tools and requested model
 override before dispatch; otherwise choose another permitted surface or stop.
+Delegated or multi-Writer work must not proceed until its required durable
+state exists. If it cannot be written now, report that state as a prerequisite
+rather than as absent or optional.
 
 Each work item has one identity, scope or repository-relative allowed paths,
 dependencies, accepted research inputs, one current Writer, one assignment
@@ -132,10 +135,10 @@ financial/ledger/payment behavior, shared runtime configuration, unknown
 dependencies, or any category the goal marks high-risk. These changes require
 a new bounded goal and a full rebuild even if a mechanical transplant appears
 clean. The new goal rebinds the existing accepted Product scope unchanged.
-Creating it is a Delivery mechanic and does not accept, expand, or replace Product scope.
-Do not request a new Product Partner handoff merely to create or start that
-goal; the existing accepted scope is enough. Only a separately accepted
-Product Partner handoff may change that scope.
+Reuse the accepted Product scope and do not seek a new Product Partner handoff
+unless that scope must change. Only a separately accepted Product Partner
+handoff may change Product scope. Creating the rebuild goal alone is a
+Delivery mechanic; it does not accept, expand, or replace Product scope.
 
 The derived candidate is a new final candidate. Verify it and obtain the
 goal's full independent review requirement against that exact identity. The
@@ -241,3 +244,5 @@ remaining risks by default. For unfinished work report the blocker, evidence,
 and one next action. Include unchanged scope, personnel, model configuration,
 host handles, internal state paths, research process, or empty fields only
 when they affect the result, recovery or audit needs them, or the user asks.
+Do not add boundary or next-action fields to a successful report unless the
+user asks or they affect the result.
