@@ -31,9 +31,12 @@ completion.
   response-only and return only the two standalone lines below.
 - If the request mixes Product and Delivery clauses, answer only the
   Product-owned clauses from evidence already supplied by the user, then
-  append the same two standalone lines. Treat the entire activation as
-  response-only: do not inspect tools or workspaces, dispatch work, or mutate
-  any task, state, document, or candidate surface.
+  append the same two standalone lines. Do not inspect tools or workspaces,
+  dispatch work, or mutate any task, state, document, or candidate surface.
+  When a mixed request asks to accept, reprioritize, cancel, supersede, or hand
+  off a proposed option without explicit user confirmation, state before the
+  route that the option remains `Draft` and that explicit user confirmation is
+  required. A Delivery route does not replace that Product decision.
 - Keep the route user-facing and exact. Do not substitute a low-level task
   skill or an unprefixed capability name. The exact target token is
   `$delivery-partner`.
@@ -43,9 +46,11 @@ Delivery status: not assessed.
 Route: $delivery-partner.
 ```
 
-For both pure and mixed wrong-door requests, omit the normal Turn Record and
-make these two lines the final output. This boundary takes precedence over all
-later output-shape instructions for the entire activation.
+For a pure Delivery request, omit the normal Turn Record and make these two
+lines the final output. For a mixed request, put the Product-owned answer
+before them and omit the normal Turn Record. This response-only boundary takes
+precedence over later output-shape instructions; it does not erase the
+Product-owned answer required for a mixed request.
 
 ## Establish Product State
 
