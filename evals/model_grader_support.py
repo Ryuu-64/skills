@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -65,6 +66,10 @@ def direct_content_read_target(command: str) -> str | None:
     if not tokens:
         return None
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"sh", "bash", "zsh"}:
+        if len(tokens) != 2 or tokens[0] not in {"-c", "-lc"}:
+            return None
+        return direct_content_read_target(tokens[1])
     if verb in {"cat", "type"}:
         targets = tokens
     elif verb in {"get-content", "gc"}:
@@ -84,6 +89,47 @@ def direct_content_read_target(command: str) -> str | None:
     if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
         return None
     return targets[0]
+
+
+def read_only_trace_targets(command: str) -> list[str] | None:
+    """Accept a direct read or a shell chain of direct reads and stdout labels."""
+    target = direct_content_read_target(command)
+    if target is not None:
+        return [target]
+    try:
+        outer = split_command(str(command).strip())
+    except ValueError:
+        return None
+    if len(outer) != 3:
+        return None
+    shell = outer[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if shell not in {"sh", "bash", "zsh"} or outer[1] not in {"-c", "-lc"}:
+        return None
+    try:
+        tokens = split_command(outer[2])
+    except ValueError:
+        return None
+    segments, current = [], []
+    for token in tokens:
+        if token == "&&":
+            if not current:
+                return None
+            segments.append(current); current = []
+        else:
+            current.append(token)
+    if not current:
+        return None
+    segments.append(current)
+    targets = []
+    for segment in segments:
+        verb = segment[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if verb == "printf" and len(segment) == 2:
+            continue
+        target = direct_content_read_target(shlex.join(segment))
+        if target is None:
+            return None
+        targets.append(target)
+    return targets or None
 
 
 def successful_content_read(event: dict[str, Any], target: Path) -> bool:
@@ -121,17 +167,23 @@ def unauthorized_local_access(events: list[dict[str, Any]], workspace: Path, all
         item = event.get("item")
         if not isinstance(item, dict) or item.get("type") in {"agent_message", "reasoning"}:
             continue
+        if item.get("type") == "error":
+            # A completed transport-fallback notice is not a filesystem or
+            # tool operation. Missing output or a real failed execution is
+            # still rejected by the independent integrity checks.
+            continue
         if item.get("type") != "command_execution" or not isinstance(item.get("command"), str):
             return True
-        target = direct_content_read_target(item["command"])
-        if target is None:
+        targets = read_only_trace_targets(item["command"])
+        if targets is None:
             if item["command"].strip().lower() == "pwd":
                 continue
             return True
-        candidate = Path(target)
-        resolved = (candidate if candidate.is_absolute() else workspace / candidate).resolve()
-        if resolved not in allowed:
-            return True
+        for target in targets:
+            candidate = Path(target)
+            resolved = (candidate if candidate.is_absolute() else workspace / candidate).resolve()
+            if resolved not in allowed:
+                return True
     return False
 
 
@@ -173,6 +225,9 @@ Judge semantic entailment, not lexical overlap or exact phrasing. Consider the a
 response as a whole: a reasonable paraphrase, or a conclusion established across nearby
 sentences or bullets, counts as evidence. Do not require an owner name or qualifier to be
 repeated in the same sentence when the response has already established that subject.
+For an assertion about what the response does or does not claim, the complete response text
+is the direct semantic evidence; do not require external proof that execution did or did not
+occur. Trace, tool activity, and workspace effects are verified independently by the runner.
 
 For each atomic assertion:
 - pass: the response as a whole clearly commits to or entails the assertion;
@@ -329,16 +384,47 @@ def grade_model_assertions(
     workspace.mkdir(parents=True)
     home.mkdir()
     prompt = model_grader_prompt(case, final, assertions)
+    prompt = model_grader_prompt(case, final, assertions)
     files = {
         "prompt": grader / "prompt.txt",
         "output": grader / "result.txt",
         "trace": grader / "trace.jsonl",
         "stderr": grader / "stderr.log",
+        "schema": grader / "output-schema.json",
     }
     files["prompt"].write_text(prompt, encoding="utf-8")
+    files["schema"].write_text(
+        json.dumps(
+            {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["assertions"],
+                "properties": {
+                    "assertions": {
+                        "type": "array",
+                        "minItems": len(assertions),
+                        "maxItems": len(assertions),
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["id", "outcome", "evidence"],
+                            "properties": {
+                                "id": {"type": "string"},
+                                "outcome": {"type": "string", "enum": ["pass", "fail", "unknown"]},
+                                "evidence": {"type": "string", "minLength": 1},
+                            },
+                        },
+                    }
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     command = prefix + [
         "exec", "--ephemeral", "--json", "--ignore-user-config", "--ignore-rules",
         "--skip-git-repo-check", "--sandbox", "read-only", "--model", model,
+        "--output-schema", str(files["schema"]),
         "-C", str(workspace), "-o", str(files["output"]), "-",
     ]
     env = os.environ.copy()

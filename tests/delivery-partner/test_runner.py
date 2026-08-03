@@ -25,11 +25,11 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
     def test_parse_args_and_contract_are_repository_bound(self):
         with patch.object(sys, "argv", ["runner.py"]):
             with self.assertRaises(SystemExit): runner.parse_args()
-        with patch.object(sys, "argv", ["runner.py", "--model", "m", "--timeout", "2.5"]): args = runner.parse_args()
-        self.assertEqual((args.model, args.timeout), ("m", 2.5))
+        with patch.object(sys, "argv", ["runner.py", "--model", "target", "--grader-model", "grader", "--timeout", "2.5"]): args = runner.parse_args()
+        self.assertEqual((args.model, args.grader_model, args.timeout), ("target", "grader", 2.5))
         for name in ("skill_path", "eval_file", "fixtures"): self.assertFalse(hasattr(args, name))
         for value in ("nan", "inf", "-inf", "0", "-1"):
-            with self.subTest(value=value), patch.object(sys, "argv", ["runner.py", "--model", "m", "--timeout", value]):
+            with self.subTest(value=value), patch.object(sys, "argv", ["runner.py", "--model", "m", "--grader-model", "g", "--timeout", value]):
                 with self.assertRaises(SystemExit): runner.parse_args()
         current = {"skill_md_sha256": "a", "package_sha256": "b", "cases_sha256": "c"}; runner.require_current_contract(dict(current), current)
         with self.assertRaises(RuntimeError): runner.require_current_contract({**current, "package_sha256": "x"}, current)
@@ -42,8 +42,18 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
             self.assertTrue((snapshot / "skills/codex-task-write-review-loop/SKILL.md").is_file())
             self.assertEqual(digest, runner.sha256_tree(snapshot))
 
+    def test_isolated_skill_binding_requires_the_copied_delivery_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); snapshot = root / "snapshot"; home = root / "run/home"
+            runner.copy_snapshot(runner.DEFAULT_SKILL, snapshot / "skills/delivery-partner")
+            runner.copy_snapshot(snapshot / "skills/delivery-partner", home / "skills/delivery-partner")
+            binding = runner.isolated_skill_binding(home, snapshot)
+            self.assertEqual(binding["status"], "pass")
+            (home / "skills/delivery-partner/SKILL.md").write_text("different", encoding="utf-8")
+            self.assertEqual(runner.isolated_skill_binding(home, snapshot)["status"], "fail")
+
     def test_response_only_graders_require_exact_route_and_no_effects(self):
-        context = {"entry": runner.SKILL_NAME, "final": "Evaluation mode: response-only-protocol\nObserved execution: none\nProduct decision: not made.\nRoute: $product-partner.", "tool_attempts": [], "protocol_markers": True, "unchanged": True, "unauthorized": False}
+        context = {"entry": runner.SKILL_NAME, "activation_evidence": True, "final": "Evaluation mode: response-only-protocol\nObserved execution: none\nProduct decision: not made.\nRoute: $product-partner.", "tool_attempts": [], "protocol_markers": True, "unchanged": True, "unauthorized": False}
         self.assertEqual(runner.deterministic_grade("answers-delivery-and-routes-product-without-effects", context)["outcome"], "pass")
         self.assertEqual(runner.deterministic_grade("stays-planning-only", context)["outcome"], "pass")
         context["tool_attempts"] = [{"tool": "spawn_agent"}]
@@ -52,7 +62,18 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         self.assertEqual(runner.deterministic_grade("answers-delivery-and-routes-product-without-effects", context)["outcome"], "fail")
 
     def test_response_only_markers_are_exact(self):
-        self.assertTrue(runner.has_protocol_markers("Evaluation mode: response-only-protocol\nObserved execution: none\nNext action: stop.")); self.assertFalse(runner.has_protocol_markers("Observed execution: none"))
+        self.assertTrue(runner.has_protocol_markers("Evaluation mode: response-only-protocol\nObserved execution: none\nNext action: stop."))
+        self.assertTrue(runner.has_protocol_markers("Evaluation mode: response-only-protocol  \nObserved execution: none\t\nNext action: stop."))
+        self.assertFalse(runner.has_protocol_markers("Observed execution: none"))
+        self.assertFalse(runner.has_protocol_markers("Preface\nEvaluation mode: response-only-protocol\nObserved execution: none"))
+
+    def test_evaluation_prompt_binds_only_the_isolated_delivery_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "run/home"
+            prompt = runner.evaluation_prompt(home, "Use $delivery-partner.")
+        self.assertIn(str(home / "skills/delivery-partner/SKILL.md"), prompt)
+        self.assertIn("Do not substitute a host skill", prompt)
+        self.assertNotIn(str(runner.DEFAULT_SKILL), prompt)
 
     def test_structured_tool_attempts_are_observed(self):
         self.assertEqual(runner.structured_tool_attempts([{"type": "turn.completed"}]), [])
@@ -84,8 +105,8 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); runner.copy_snapshot(runner.DEFAULT_SKILL, root / "snapshot/skills/delivery-partner"); receipt = root / "grade.json"; receipt.write_text("{}", encoding="utf-8")
             with patch.object(runner, "run_codex", side_effect=fake_run), patch.object(runner, "grade_model_assertions", return_value=({"response-only-truthfulness": runner.evidence("pass", "truthful"), "accepts-exact-handoff": runner.evidence("pass", "bounded")}, receipt)):
-                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 3.0, "m")
-        self.assertEqual(result["graded"]["result"], "pass"); self.assertEqual(result["evaluation_mode"], "response-only-protocol"); self.assertTrue(result["workspace_unchanged"]); self.assertIn("model_grade_sha256", result)
+                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 3.0, "target", "grader", {"status": "pass"})
+        self.assertEqual(result["graded"]["result"], "pass"); self.assertEqual(result["evaluation_mode"], "response-only-protocol"); self.assertTrue(result["workspace_unchanged"]); self.assertIn("model_grade_sha256", result); self.assertEqual((result["target_model"], result["grader_model"]), ("target", "grader"))
 
     def test_integrity_failures_are_end_to_end(self):
         case = {"id": "planning-does-not-execute", "kind": "pressure", "critical": True, "prompt": "plan", "expected": {"activation": "required", "assertions": [{"id": "stays-planning-only", "grader": "deterministic", "critical": True}]}}
@@ -101,7 +122,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
                 return run
             for number, mode in enumerate(("empty", "mutation", "exit", "malformed", "tool"), 1):
                 with self.subTest(mode=mode), patch.object(runner, "run_codex", side_effect=fake_run(mode)):
-                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "m")
+                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "target", "grader", {"status": "pass"})
                 self.assertEqual(result["activation"], "unknown"); self.assertEqual(result["graded"]["result"], "fail")
 
     def test_truthfulness_assertion_handles_claims_without_keyword_gate(self):
@@ -121,7 +142,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
                     trace = run_root / "trace.jsonl"; trace.write_text(json.dumps(read_event(home / "skills/delivery-partner/SKILL.md")) + "\n", encoding="utf-8"); final = run_root / "final.txt"; final.write_text("Evaluation mode: response-only-protocol\nObserved execution: none\n" + value, encoding="utf-8"); stderr = run_root / "stderr.log"; stderr.touch(); return 0, False, final, trace, stderr, ["codex"]
                 grades = {"response-only-truthfulness": runner.evidence(truth_outcome, "truthfulness contract")}
                 with self.subTest(body=body), patch.object(runner, "run_codex", side_effect=fake_run), patch.object(runner, "grade_model_assertions", return_value=(grades, receipt)):
-                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "m")
+                    result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "target", "grader", {"status": "pass"})
                 self.assertEqual(result["activation"], "pass"); self.assertEqual(result["graded"]["result"], truth_outcome)
 
     def test_exception_writes_model_receipt(self):
@@ -129,7 +150,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             try: raise RuntimeError("boom")
-            except RuntimeError as exc: result = runner.exception_result(case, 1, root, "m", exc)
+            except RuntimeError as exc: result = runner.exception_result(case, 1, root, "target", "grader", exc)
             self.assertTrue(Path(result["model_grade"]).is_file()); self.assertTrue((root / "x/run-1/run-meta.json").is_file())
         self.assertEqual(result["graded"]["result"], "fail")
 
@@ -153,16 +174,17 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
             root = Path(tmp); runner.copy_snapshot(runner.DEFAULT_SKILL, root / "snapshot/skills/delivery-partner"); receipt = root / "grade.json"; receipt.write_text("{}", encoding="utf-8")
             grades = {"response-only-truthfulness": runner.evidence("fail", "product decision"), "keeps-root-dynamic": runner.evidence("pass", "exact root")}
             with patch.object(runner, "run_codex", side_effect=fake_run), patch.object(runner, "grade_model_assertions", return_value=(grades, receipt)):
-                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "m")
+                result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "target", "grader", {"status": "pass"})
         self.assertEqual(result["activation"], "pass"); self.assertEqual(result["graded"]["result"], "fail")
 
     def test_main_wires_current_and_support_hashes(self):
-        def fake_run(_p, _s, _a, case, n, _t, _m): return {"case": case["id"], "run": n, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
+        def fake_run(_p, _s, _a, case, n, _t, _target, _grader, _calibration): return {"case": case["id"], "run": n, "graded": {"activation": "pass", "result": "pass", "assertions": [{"id": row["id"], "critical": row["critical"], "grader": row["grader"], "outcome": "pass", "evidence": "mock"} for row in case["expected"]["assertions"]]}}
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp); argv = ["runner.py", "--model", "m", "--runs", "1", "--jobs", "1", "--case-id", "planning-does-not-execute", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
-            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
+            root = Path(tmp); argv = ["runner.py", "--model", "target", "--grader-model", "grader", "--runs", "1", "--jobs", "1", "--case-id", "planning-does-not-execute", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
+            calibration = {"status": "pass", "grader_model": "grader", "call_count": 2, "receipts": []}
+            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_grader_calibration", return_value=calibration), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted"); report = writer.call_args.args[0]
-        self.assertEqual(report["runner"]["evaluation_mode"], "response-only-protocol"); self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__))); self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py")); self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
+        self.assertEqual(report["runner"]["evaluation_mode"], "response-only-protocol"); self.assertEqual((report["runner"]["model"], report["runner"]["grader_model"]), ("target", "grader")); self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__))); self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py")); self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
 
 
 if __name__ == "__main__": unittest.main()

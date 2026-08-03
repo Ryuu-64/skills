@@ -1050,6 +1050,41 @@ def artifact_errors(
                         "message": f"run metadata identity mismatch: {metadata_path}",
                     }
                 )
+            if skill == "delivery-partner" and (
+                metadata.get("target_model") != expected_model
+                or metadata.get("grader_model") != expected_grader_model
+            ):
+                errors.append(
+                    {
+                        "code": "behavior.run_model_config_mismatch",
+                        "message": f"delivery-partner target/grader configuration mismatch: {metadata_path}",
+                    }
+                )
+            if skill == "delivery-partner":
+                binding = metadata.get("skill_binding")
+                expected_snapshot_skill = (
+                    artifact_root / "snapshot" / "skills" / skill / "SKILL.md"
+                ).resolve()
+                expected_prompt_skill = (
+                    run_root / "home" / "skills" / skill / "SKILL.md"
+                ).resolve()
+                expected_home = (run_root / "home").resolve()
+                expected_skill_sha = attempt.get("evidence", {}).get("skill_sha256")
+                if (
+                    not isinstance(binding, dict)
+                    or binding.get("status") != "pass"
+                    or binding.get("codex_home") != str(expected_home)
+                    or binding.get("prompt_skill") != str(expected_prompt_skill)
+                    or binding.get("snapshot_skill") != str(expected_snapshot_skill)
+                    or binding.get("skill_sha256") != expected_skill_sha
+                    or file_sha256_or_none(expected_snapshot_skill) != expected_skill_sha
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.delivery_skill_binding",
+                            "message": f"delivery-partner isolated skill binding is missing or mismatched: {metadata_path}",
+                        }
+                    )
             for field, filename in (("trace", "trace.jsonl"), ("final", "final.txt")):
                 expected_path = (run_root / filename).resolve()
                 recorded_path = metadata.get(field)
@@ -1135,6 +1170,54 @@ def artifact_errors(
                         "message": f"model grade identity mismatch: {grade_path}",
                     }
                 )
+            if skill == "delivery-partner":
+                calibration = metadata.get("grader_calibration")
+                receipts = calibration.get("receipts") if isinstance(calibration, dict) else None
+                expected_controls = {
+                    control_id: contract["human_label"]
+                    for control_id, contract in expected_calibration.items()
+                }
+                if (
+                    not isinstance(calibration, dict)
+                    or calibration.get("status") != "pass"
+                    or calibration.get("grader_model") != expected_grader_model
+                    or calibration.get("call_count") != len(expected_controls)
+                    or not isinstance(receipts, list)
+                ):
+                    errors.append(
+                        {
+                            "code": "behavior.grader_calibration_missing",
+                            "message": f"delivery-partner grader calibration is missing or invalid: {metadata_path}",
+                        }
+                    )
+                else:
+                    observed_controls = {
+                        row.get("id"): row
+                        for row in receipts
+                        if isinstance(row, dict) and isinstance(row.get("id"), str)
+                    }
+                    if set(observed_controls) != set(expected_controls):
+                        errors.append(
+                            {
+                                "code": "behavior.grader_calibration_controls",
+                                "message": f"delivery-partner grader calibration controls are incomplete: {metadata_path}",
+                            }
+                        )
+                    for control_id, expected_outcome in expected_controls.items():
+                        control = observed_controls.get(control_id, {})
+                        receipt_path = artifact_root / "grader-calibration" / control_id / "model-grader" / "model-grade.json"
+                        if (
+                            control.get("expected") != expected_outcome
+                            or control.get("outcome") != expected_outcome
+                            or control.get("receipt") != str(receipt_path.resolve())
+                            or control.get("receipt_sha256") != file_sha256_or_none(receipt_path)
+                        ):
+                            errors.append(
+                                {
+                                    "code": "behavior.grader_calibration_artifact",
+                                    "message": f"delivery-partner grader calibration receipt mismatch: {metadata_path}",
+                                }
+                            )
             required_assertions = model_assertions_by_case.get(case_id, set())
             if required_assertions:
                 grade_assertions = grade.get("assertions")
@@ -1535,12 +1618,12 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
         )
-    if skill == "skill-writing" and not args.grader_model:
+    if skill in {"delivery-partner", "skill-writing"} and not args.grader_model:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.grader_model_required",
-            message="skill-writing requires an explicit --grader-model",
+            message=f"{skill} requires an explicit --grader-model",
             model=args.model,
         )
     if skill == "skill-writing" and args.runs == 1 and not args.case_id:

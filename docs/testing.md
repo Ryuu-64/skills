@@ -34,7 +34,7 @@
 
 - `--allow-llm`：确认本次允许消费模型额度；
 - `--model <model>`：禁止自适应或隐式模型；
-- `--grader-model <model>`：需要独立 model grader 的 runner 显式声明 grader 配置；skill-writing 要求提供且先通过人工标签 calibration；
+- `--grader-model <model>`：需要独立 model grader 的 runner 必须显式声明并记录独立的 target/grader 配置；delivery-partner 和 skill-writing 要求提供。grader 校准、失败或 `unknown` 都会阻断验收，skill-writing 还要求先通过人工标签 calibration；
 - 需要缩小范围时用一个或多个 `--case-id`；默认是 full suite；
 - full 失败时先 inventory 并按 skill/protocol、case/assertion/rubric、grader/calibration、runner/trace/workspace、infra/timeout 聚类，再成批修复；
 - acceptance 前的 diagnostic 顺序是 fast/static/unit → assertion rubric preflight → `--regrade-baseline` saved-output grader-only regrade → `--runs 1` combined probe；同一 assertion 连续两轮 diagnostic 仍失败时停止模型重跑并人工对照 prompt/response/assertion；

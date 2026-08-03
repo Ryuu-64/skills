@@ -31,3 +31,9 @@ Required evidence for a future behavior run:
 - per-run, per-assertion `pass | fail | unknown`;
 - workspace snapshot before and after;
 - platform, runtime, model, and runner identity.
+
+For this runner, pass both `--model` (target) and `--grader-model` explicitly.
+Before any target case runs, the grader must pass a semantic positive and
+negative calibration control. Calibration receipts, target/grader identities,
+tool traces, and workspace hashes are bound to every run; a calibration
+failure or `unknown` blocks the gate.
