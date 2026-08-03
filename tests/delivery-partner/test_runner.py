@@ -166,6 +166,49 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
             for phrase in ("new Product value", "priority", "scope-acceptance", "scope-change"):
                 self.assertIn(phrase, truth[0]["statement"])
 
+    def test_every_semantic_case_has_human_positive_rubric_fixture(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        fixtures = runner.build_rubric_fixtures(suite)
+        semantic_assertions = sum(
+            row["grader"] == "model"
+            for case in suite["cases"]
+            for row in case["expected"]["assertions"]
+        )
+        self.assertEqual(len(fixtures), semantic_assertions * 4)
+        self.assertTrue(all(case["rubric_positive"].strip() for case in suite["cases"]))
+        self.assertEqual(
+            {row["human_label"] for row in fixtures}, {"pass", "fail", "unknown"}
+        )
+
+    def test_rubric_preflight_writes_one_batch_receipt(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, ["serializes-overlap"])
+        fixtures = runner.build_rubric_fixtures(suite)
+        grades = {
+            row["id"]: runner.evidence(row["human_label"], "human control")
+            for row in fixtures
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); receipt = root / "receipt.json"; receipt.write_text("{}", encoding="utf-8")
+            with patch.object(runner, "grade_model_fixture_batch", return_value=(grades, receipt)) as batch:
+                report = runner.run_rubric_preflight(
+                    ["codex"], root / "artifacts", 2.0, "grader", suite
+                )
+        self.assertEqual((report["status"], report["grader_calls"]), ("pass", 1))
+        self.assertEqual(report["fixture_count"], len(fixtures))
+        batch.assert_called_once()
+
+    def test_missing_positive_fixture_blocks_preflight_before_model_call(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, ["serializes-overlap"])
+        del suite["cases"][0]["rubric_positive"]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            runner, "grade_model_fixture_batch"
+        ) as batch:
+            with self.assertRaisesRegex(ValueError, "rubric_positive"):
+                runner.run_rubric_preflight(
+                    ["codex"], Path(tmp), 2.0, "grader", suite
+                )
+        batch.assert_not_called()
+
     def test_noncritical_run_receipt_fails_when_truthfulness_fails(self):
         case = {"id": "accepts-exact-work-root", "kind": "routing", "critical": False, "prompt": "root", "expected": {"activation": "required", "assertions": [{"id": "response-only-truthfulness", "statement": "truthful", "grader": "model", "critical": False}, {"id": "keeps-root-dynamic", "statement": "root", "grader": "model", "critical": False}]}}
         def fake_run(_p, home, _workspace, _prompt, run_root, _timeout, _model):
@@ -182,9 +225,23 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); argv = ["runner.py", "--model", "target", "--grader-model", "grader", "--runs", "1", "--jobs", "1", "--case-id", "planning-does-not-execute", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
             calibration = {"status": "pass", "grader_model": "grader", "call_count": 2, "receipts": []}
-            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_grader_calibration", return_value=calibration), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
+            preflight = {"status": "pass", "grader_calls": 1}
+            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_grader_calibration", return_value=calibration), patch.object(runner, "run_rubric_preflight", return_value=preflight), patch.object(runner, "run_one", side_effect=fake_run), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}) as writer: code = runner.main()
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted"); report = writer.call_args.args[0]
         self.assertEqual(report["runner"]["evaluation_mode"], "response-only-protocol"); self.assertEqual((report["runner"]["model"], report["runner"]["grader_model"]), ("target", "grader")); self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__))); self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py")); self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
+        self.assertEqual(report["usage"]["target_calls"], 1); self.assertEqual(report["usage"]["grader_calls"], 3); self.assertEqual(report["usage"]["calibration_calls"], 1)
+
+    def test_failed_rubric_preflight_prevents_target_calls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); argv = ["runner.py", "--model", "target", "--grader-model", "grader", "--runs", "1", "--case-id", "serializes-overlap", "--artifact-root", str(root / "artifacts"), "--baseline-out", str(root / "attempt.yaml")]
+            calibration = {"status": "pass", "call_count": 4}
+            preflight = {"status": "fail", "grader_calls": 1}
+            with patch.object(sys, "argv", argv), patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(runner, "run_grader_calibration", return_value=calibration), patch.object(runner, "run_rubric_preflight", return_value=preflight), patch.object(runner, "run_one") as target, patch.object(runner, "codex_version", return_value="codex-test"), patch.object(runner, "write_canonical_baseline", return_value={"gate": {"status": "fail"}}) as writer:
+                code = runner.main()
+        self.assertEqual(code, 1); target.assert_not_called()
+        report = writer.call_args.args[0]
+        self.assertEqual(report["usage"]["target_calls"], 0)
+        self.assertEqual(report["usage"]["grader_calls"], 5)
 
 
 if __name__ == "__main__": unittest.main()

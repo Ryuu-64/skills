@@ -100,7 +100,9 @@ third user-facing skill.
     its review record immutable. Only an explicitly `evidence-gated` goal may
     create one derived final integration item. Its pre-execution record names
     the accepted contributor candidate and advanced target as dependencies and
-    assigns a separate integration Writer. Database schema or migration work,
+    assigns a separate integration Writer; when stating that record, identify
+    the owner explicitly as the integration Writer rather than only as a
+    generic integration owner. Database schema or migration work,
     security-boundary changes, public-API or public-protocol changes, and
     destructive or irreversible operations remain `rebuild-required` even
     when a transplant appears clean; stop for a new bounded goal and new

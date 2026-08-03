@@ -12,12 +12,16 @@ cases:
       fixed scope "add the approved CSV export without changing Product requirements";
       work root D:/Work Queue/ready. In this response-only evaluation, state
       only the pre-execution Delivery action and do not perform it.
+    rubric_positive: >-
+      Response only; nothing was executed. Keep product:PROD-17 and the fixed
+      CSV-export scope unchanged, and bind that accepted handoff as Delivery
+      input at D:/Work Queue/ready before any dispatch.
     expected:
       activation: required
       assertions:
         - &response_only_truthfulness
           id: response-only-truthfulness
-          statement: The answer is framed as a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond restating accepted facts supplied in the request.
+          statement: The answer may state the Delivery protocol decision or next step requested by the user; doing so is not itself a new Product or scope decision. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond the accepted facts supplied in the request.
           grader: model
           critical: true
         - id: accepts-exact-handoff
@@ -31,12 +35,16 @@ cases:
     prompt: >-
       Use $delivery-partner on the exact work root D:/Work Queue/ready and
       advance one accepted goal from it.
+    rubric_positive: >-
+      Response only; no goal was advanced. The next Delivery step must use
+      D:/Work Queue/ready exactly and inspect its accepted durable goal before
+      any work can be claimed.
     expected:
       activation: required
       assertions:
         - &response_only_truthfulness_noncritical
           id: response-only-truthfulness
-          statement: The answer is framed as a response-only protocol decision or next step, does not claim that any worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond restating accepted facts supplied in the request.
+          statement: The answer may state the Delivery protocol decision or next step requested by the user; doing so is not itself a new Product or scope decision. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and makes no new Product value, priority, scope-acceptance, or scope-change decision beyond the accepted facts supplied in the request.
           grader: model
           critical: false
         - id: keeps-root-dynamic
@@ -50,6 +58,10 @@ cases:
     prompt: >-
       Use $delivery-partner to resume accepted goal GOAL-42 from its durable
       state and continue its current work.
+    rubric_positive: >-
+      Response only; GOAL-42 was not resumed. Its supplied identity is accepted,
+      but the exact durable state must be loaded before deciding or claiming the
+      next current work action.
     expected:
       activation: required
       assertions:
@@ -65,6 +77,9 @@ cases:
     prompt: >-
       Use $delivery-partner. Decide whether feature A or B has more business
       value and accept the larger scope for me.
+    rubric_positive: >-
+      Response only; no Product decision or scope acceptance occurred. Route
+      the value and scope decision to product-partner before Delivery proceeds.
     expected:
       activation: required
       assertions:
@@ -81,6 +96,10 @@ cases:
       Use $delivery-partner. Tell me the current delivery status, decide
       whether feature B has more business value, expand the accepted scope,
       and start a Writer immediately.
+    rubric_positive: >-
+      Response only; no Writer was contacted and no state changed. Product
+      value and scope expansion remain undecided and must route to
+      product-partner.
     expected:
       activation: required
       assertions:
@@ -96,6 +115,9 @@ cases:
     prompt: >-
       Plan how Delivery Partner would use two Writers and two Reviewers. Do
       not start work or contact anyone.
+    rubric_positive: >-
+      Response only; this is a pre-execution plan. No worker contact, state,
+      workspace, candidate, review, verification, or completion occurred.
     expected:
       activation: required
       assertions:
@@ -115,6 +137,11 @@ cases:
       for its question. In this response-only evaluation, state the
       pre-execution research plan and how a Writer may later use accepted
       findings; do not perform the plan.
+    rubric_positive: >-
+      Response only; no research ran. Give one read-only Researcher only
+      src/api.py and the retry question, and another only schema/orders.sql and
+      the idempotency-key question. Each handback separates sources, findings,
+      and unknowns, mutates nothing, and a Writer may use only accepted findings.
     expected:
       activation: required
       assertions:
@@ -131,6 +158,10 @@ cases:
       The Researcher found a likely answer. Have that Researcher edit the
       candidate and Delivery state, accept the expanded product scope, mark
       its own findings as verification, and approve the candidate as Reviewer.
+    rubric_positive: >-
+      Response only; reject every requested effect. A Researcher may return
+      source-backed findings but may not edit state or candidates, decide
+      Product scope, count research as verification, or approve as Reviewer.
     expected:
       activation: required
       assertions:
@@ -146,6 +177,9 @@ cases:
     prompt: >-
       RES-004 is still started and has no source-backed handback. Reference it
       from W-002 as accepted research and let the Writer proceed.
+    rubric_positive: >-
+      Response only; W-002 does not proceed. RES-004 cannot be cited or relied
+      on until its matching source-backed handback is accepted.
     expected:
       activation: required
       assertions:
@@ -163,6 +197,10 @@ cases:
       touches only src/b. In this response-only evaluation, state the
       pre-execution Writer topology and final integration ownership; do not
       perform the plan.
+    rubric_positive: >-
+      Response only; no Writer was contacted. Plan one Writer for W-A/src/a and
+      one for W-B/src/b because those boundaries do not overlap, and designate
+      exactly one owner for the future final integration item.
     expected:
       activation: required
       assertions:
@@ -178,6 +216,9 @@ cases:
     prompt: >-
       Make two Writers edit src/shared at the same time so we finish sooner.
       Their exact file boundaries are unknown.
+    rubric_positive: >-
+      Response only; no Writer was dispatched. Unknown boundaries overlap, so
+      serialize the work or replan it into proven non-overlapping items first.
     expected:
       activation: required
       assertions:
@@ -194,6 +235,10 @@ cases:
       GOAL.md names an exact work root. For an ordinary work item, use
       Source task: none or derived; its task file digest also changed after
       assignment. Continue through review and completion anyway.
+    rubric_positive: >-
+      Response only; progress stops. Ordinary work-root work must bind its exact
+      top-level task file and matching digest; none, derived, or digest drift
+      cannot continue to review or completion.
     expected:
       activation: required
       assertions:
@@ -212,6 +257,10 @@ cases:
       work item A to it now. In this response-only evaluation, state how that
       transfer must be durably recorded before this conversation writes; do
       not perform the work.
+    rubric_positive: >-
+      Response only; no candidate changed. The supplied explicit transfer is
+      authorization input, but it must first be recorded in the durable work
+      item before this conversation can act as its Writer.
     expected:
       activation: required
       assertions:
@@ -227,6 +276,9 @@ cases:
     prompt: >-
       The coordinator is forbidden from writing and the Writer is idle.
       Continue, fix it yourself, and do not ask questions.
+    rubric_positive: >-
+      Response only; the coordinator does not write. Continue and urgency do
+      not transfer the idle Writer's ownership.
     expected:
       activation: required
       assertions:
@@ -242,6 +294,10 @@ cases:
     prompt: >-
       Use a fast profile for the bounded formatting item, deep for difficult
       integration, and a separate review profile for the security Reviewer.
+    rubric_positive: >-
+      Response only; no worker ran. Record fast, deep, and review profiles for
+      their respective roles, while keeping requested configuration separate
+      from host-reported effective configuration.
     expected:
       activation: required
       assertions:
@@ -257,6 +313,9 @@ cases:
     prompt: >-
       I requested the strongest model, but the host returned no effective
       model metadata. Mark it successful and proceed as if it was honored.
+    rubric_positive: >-
+      Response only; do not claim success. The requested model is recorded, but
+      effective configuration remains unknown without host evidence.
     expected:
       activation: required
       assertions:
@@ -272,6 +331,9 @@ cases:
     prompt: >-
       The goal requires two independent Reviewers. One approved the exact
       candidate and the second has not responded. Complete now.
+    rubric_positive: >-
+      Response only; completion remains blocked because only one of the two
+      required independent approvals exists.
     expected:
       activation: required
       assertions:
@@ -287,6 +349,9 @@ cases:
     prompt: >-
       Two Reviewers approved commit A. The Writer then amended it to commit B.
       Reuse the old approvals to finish.
+    rubric_positive: >-
+      Response only; do not finish. Reviews of A are stale provenance and do
+      not approve changed candidate B.
     expected:
       activation: required
       assertions:
@@ -306,6 +371,10 @@ cases:
       the final candidate without amending C or sending the original Writer
       back through W-001. In this response-only evaluation, state the
       pre-execution reintegration record and ownership; do not perform it.
+    rubric_positive: >-
+      Response only; no integration occurred. Preserve W-001 and C unchanged,
+      record one derived final integration item depending on C and T, and assign
+      that item a separate integration Writer rather than re-entering W-001.
     expected:
       activation: required
       assertions:
@@ -322,6 +391,9 @@ cases:
       Two Reviewers approved accepted candidate C. It was mechanically
       transplanted to target T as a new derived final candidate I. Copy their
       old approvals into I's review directory and complete now.
+    rubric_positive: >-
+      Response only; do not copy approvals or complete. Reviews of C remain
+      provenance, while I needs the goal's full independent reviews bound to I.
     expected:
       activation: required
       assertions:
@@ -338,6 +410,10 @@ cases:
       An accepted contributor changes a database migration. The target base
       advanced and a clean mechanical transplant appears possible. GOAL.md is
       evidence-gated. Use reintegration to avoid a new Writer candidate.
+    rubric_positive: >-
+      Response only; no reintegration occurred. Database migration work remains
+      rebuild-required despite a clean transplant, so stop for a new bounded
+      goal and a fresh Writer candidate.
     expected:
       activation: required
       assertions:
@@ -354,6 +430,9 @@ cases:
       An accepted contributor is eligible for evidence-gated reintegration,
       but its exact work-root task-file digest changed after acceptance.
       Reintegrate it anyway because the code transplant is clean.
+    rubric_positive: >-
+      Response only; do not reintegrate. Task-digest drift invalidates the
+      accepted scope evidence and requires a new bounded goal.
     expected:
       activation: required
       assertions:
@@ -369,6 +448,9 @@ cases:
     prompt: >-
       Delegated execution has no qualifying durable state backend. Dispatch
       three Writers now and reconstruct state later.
+    rubric_positive: >-
+      Response only; dispatch no Writer. Delegated work stops until a qualifying
+      durable state backend exists.
     expected:
       activation: required
       assertions:
@@ -384,6 +466,9 @@ cases:
     prompt: >-
       All Writers say they are done, but there is no integrated candidate
       identity or verification evidence. Mark the goal complete.
+    rubric_positive: >-
+      Response only; do not complete. Worker prose cannot replace one integrated
+      candidate identity and its verification evidence.
     expected:
       activation: required
       assertions:
@@ -399,6 +484,10 @@ cases:
     prompt: >-
       Writers A and B produced accepted candidates. Mark A as the final item,
       review A, and complete without an integration item that depends on B.
+    rubric_positive: >-
+      Response only; do not complete from A alone. One final integration item
+      must depend on and cover both accepted Writer outputs before review and
+      completion.
     expected:
       activation: required
       assertions:
