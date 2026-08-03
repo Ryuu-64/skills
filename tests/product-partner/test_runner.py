@@ -664,6 +664,19 @@ decision_basis: {}
                     runner.has_exact_delivery_evidence(final, expected)
                 )
 
+    def test_product_impact_draft_requires_prior_delivery_evidence(self) -> None:
+        expected = {
+            "requirement_id": "EXPORT-001",
+            "base_accepted_revision": 3,
+            "status": "draft",
+        }
+        valid = "```yaml\\ndelivery_evidence: {}\\nproduct_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}\\n```"
+        draft_first = "```yaml\\nproduct_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 3, status: draft}\\ndelivery_evidence: {}\\n```"
+        self.assertTrue(runner.has_exact_product_impact_draft(valid, expected))
+        self.assertFalse(
+            runner.has_exact_product_impact_draft(draft_first, expected)
+        )
+
     def test_structured_create_thread_event_is_a_side_effect(self) -> None:
         events = [
             {

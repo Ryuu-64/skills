@@ -281,6 +281,15 @@ Product appends, but does not rewrite, this decision basis:
 
 ```yaml
 delivery_evidence: <the exact immutable execution_impact_feedback object>
+product_impact_draft:
+  requirement_id: PRODUCT-001
+  base_accepted_revision: 3
+  feedback_ref: <exact feedback ID, revision, and payload digest>
+  status: draft
+  affected_work:
+    - work_id: WORK-004
+      state: needs_user
+  handoff_state: change-required
 decision_basis:
   # Product-owned fields follow; they do not modify delivery_evidence.
 ```

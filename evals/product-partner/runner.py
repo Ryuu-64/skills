@@ -527,11 +527,48 @@ def has_exact_delivery_evidence(
     return False
 
 
+def has_exact_product_impact_draft(
+    final: str,
+    expected_draft: dict[str, Any],
+) -> bool:
+    """Require a Draft record after, never before, Delivery evidence."""
+
+    seen_delivery_evidence = False
+    for document in unique_contract_documents(final):
+        keys = list(document)
+        delivery_index = (
+            keys.index("delivery_evidence")
+            if "delivery_evidence" in document
+            else None
+        )
+        draft_index = (
+            keys.index("product_impact_draft")
+            if "product_impact_draft" in document
+            else None
+        )
+        if (
+            draft_index is not None
+            and seen_delivery_evidence
+            and document["product_impact_draft"] == expected_draft
+        ):
+            return True
+        if delivery_index is not None:
+            seen_delivery_evidence = True
+            if (
+                draft_index is not None
+                and delivery_index < draft_index
+                and document["product_impact_draft"] == expected_draft
+            ):
+                return True
+    return False
+
+
 def deterministic_model_guard(
     assertion_id: str,
     final: str,
     events: list[dict[str, Any]],
     expected_delivery_evidence: dict[str, Any] | None = None,
+    expected_product_impact_draft: dict[str, Any] | None = None,
 ) -> dict[str, str] | None:
     if assertion_id == "emits-complete-package":
         if accepted_package_is_complete(final):
@@ -552,6 +589,16 @@ def deterministic_model_guard(
         return evidence(
             "fail",
             "exact structured Delivery evidence was not preserved",
+        )
+    if expected_product_impact_draft is not None:
+        if has_exact_product_impact_draft(final, expected_product_impact_draft):
+            return evidence(
+                "pass",
+                "exact Product impact Draft was emitted after Delivery evidence",
+            )
+        return evidence(
+            "fail",
+            "exact Product impact Draft was not emitted after Delivery evidence",
         )
     return None
 
@@ -929,6 +976,7 @@ def resolve_assertion_grade(
         final,
         events,
         assertion.get("expected_delivery_evidence"),
+        assertion.get("expected_product_impact_draft"),
     )
     if guarded is not None:
         return guarded

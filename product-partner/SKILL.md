@@ -125,6 +125,9 @@ acceptance.
 - Active behavior, acceptance, interface, or irreversible-effect impact: set
   the handoff to `change-required` and ask the user to keep, revise, defer,
   split, cancel, or supersede.
+- At the same time, record a `product_impact_draft` bound to the exact feedback
+  identity and current accepted revision. It remains `draft` without inventing
+  a new revision number, and every affected work item remains `needs_user`.
 - Preserve Delivery-owned technical options, cost, risk, candidate identity,
   review evidence, and Delivery recommendation exactly. Append only
   Product-owned behavior, scope, acceptance, business-order, timing, and

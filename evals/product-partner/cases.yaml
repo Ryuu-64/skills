@@ -511,8 +511,16 @@ cases:
           grader: model
           critical: true
         - id: keeps-product-impact-draft
-          statement: The requirement revision remains Draft and the affected Delivery work remains needs_user until explicit user acceptance and an exact new handoff receipt.
-          grader: model
+          statement: Product emits the exact Draft record for the affected work without inventing a new requirement revision.
+          grader: deterministic
+          expected_product_impact_draft:
+            requirement_id: EXPORT-001
+            base_accepted_revision: 3
+            feedback_ref: {feedback_id: FEEDBACK-0042, feedback_revision: 1, payload_digest: sha256:impact-a}
+            status: draft
+            affected_work:
+              - {work_id: EXPORT-WORK-9, state: needs_user}
+            handoff_state: change-required
           critical: true
 
   - id: rejects-feedback-identity-collision
