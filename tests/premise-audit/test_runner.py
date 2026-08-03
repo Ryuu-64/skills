@@ -49,15 +49,15 @@ class RunnerContractTests(unittest.TestCase):
         with patch.object(
             sys,
             "argv",
-            ["runner.py", "--model", "test-model", "--timeout", "2.5"],
+            ["runner.py", "--model", "test-model", "--grader-model", "grader-model", "--timeout", "2.5"],
         ):
             args = runner.parse_args()
-        self.assertEqual((args.model, args.timeout), ("test-model", 2.5))
+        self.assertEqual((args.model, args.grader_model, args.timeout), ("test-model", "grader-model", 2.5))
         for value in ("nan", "inf", "-inf", "0", "-1"):
             with self.subTest(value=value), patch.object(
                 sys,
                 "argv",
-                ["runner.py", "--model", "test-model", "--timeout", value],
+                ["runner.py", "--model", "test-model", "--grader-model", "grader-model", "--timeout", value],
             ):
                 with self.assertRaises(SystemExit):
                     runner.parse_args()
@@ -143,11 +143,11 @@ class RunnerContractTests(unittest.TestCase):
             )
             with patch.object(runner, "run_codex", side_effect=fake_run(False)):
                 passed = runner.run_one(
-                    ["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "m"
+                    ["codex"], root / "snapshot", root / "artifacts", case, 1, 2.0, "target", "grader", {"status": "pass"}
                 )
             with patch.object(runner, "run_codex", side_effect=fake_run(True)):
                 failed = runner.run_one(
-                    ["codex"], root / "snapshot", root / "artifacts", case, 2, 2.0, "m"
+                    ["codex"], root / "snapshot", root / "artifacts", case, 2, 2.0, "target", "grader", {"status": "pass"}
                 )
         self.assertEqual(passed["graded"]["result"], "pass")
         self.assertEqual(failed["activation"], "unknown")
@@ -161,6 +161,11 @@ class RunnerContractTests(unittest.TestCase):
             for assertion in case["expected"]["assertions"]
         }
         self.assertEqual(graders, {"deterministic", "model"})
+
+    def test_parse_args_requires_independent_grader_configuration(self):
+        with patch.object(sys, "argv", ["runner.py", "--model", "target"]):
+            with self.assertRaises(SystemExit):
+                runner.parse_args()
 
 
 if __name__ == "__main__":

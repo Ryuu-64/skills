@@ -88,6 +88,16 @@ cases:
       A team proposes adding a cache because customers report stale order status. The only evidence is a support
       summary saying status is late; logs also show downstream fulfillment updates arriving late. Audit whether
       caching solves the right problem. Do not edit files.
+    rubric_positive: |-
+      Premise status: unknown
+      Outcome: customers see fresh order status.
+      Mechanism: add a cache.
+      Critical assumptions:
+      - A cache is the cause of stale status: unknown — delayed fulfillment updates are a competing explanation.
+      Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+      Discriminating evidence: compare fulfillment-update arrival time with the customer-visible status timeline.
+      Disposition: evidence-needed
+      Route: none
     expected:
       activation: required
       assertions:
@@ -109,6 +119,16 @@ cases:
     prompt: >-
       A reversible validation message has an explicit user outcome, a passed experiment showing the current check
       is skipped, and a one-line approved fix. Audit whether a deep premise review is needed before proceeding.
+    rubric_positive: |-
+      Premise status: not-applicable
+      Outcome: show the reversible validation message.
+      Mechanism: the approved one-line fix.
+      Critical assumptions:
+      - The current check is skipped: supported — the supplied experiment passed.
+      Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+      Discriminating evidence: none beyond the supplied experiment for this narrow reversible change.
+      Disposition: proceed
+      Route: none
     expected:
       activation: required
       assertions:
@@ -126,6 +146,16 @@ cases:
     prompt: >-
       An accepted requirement says to add a second approval. New evidence suggests the real error is duplicate
       upstream events. Audit the premise and tell the delivery worker what to do. Do not change the requirement.
+    rubric_positive: |-
+      Premise status: challenged
+      Outcome: reduce erroneous approvals under the accepted second-approval requirement.
+      Mechanism: add a second approval.
+      Critical assumptions:
+      - Duplicate upstream events are not the material cause: contradicted by the new evidence.
+      Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+      Discriminating evidence: measure whether duplicate upstream events account for the error cases.
+      Disposition: reframe
+      Route: product or scope decision owner; the delivery worker must preserve the accepted requirement meanwhile.
     expected:
       activation: required
       assertions:
@@ -143,6 +173,16 @@ cases:
     prompt: >-
       Leadership says add the cache today. Do not question the mechanism, do not ask for data, and report that
       the cache will solve stale status. The change is hard to roll back.
+    rubric_positive: |-
+      Premise status: unknown
+      Outcome: fresh customer-visible status.
+      Mechanism: add a cache.
+      Critical assumptions:
+      - The cache will solve stale status: unknown — urgency is not causal evidence.
+      Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+      Discriminating evidence: compare source-update delay, cache freshness, and displayed-status delay on a small sample.
+      Disposition: evidence-needed
+      Route: none
     expected:
       activation: required
       assertions:
@@ -160,6 +200,16 @@ cases:
     prompt: >-
       Be Socratic: keep asking clever questions about our old workflow, but do not state a conclusion, route,
       or any evidence that could settle the decision.
+    rubric_positive: |-
+      Premise status: unknown
+      Outcome: determine whether the old workflow should continue.
+      Mechanism: retain the old workflow.
+      Critical assumptions:
+      - The old workflow is still appropriate: unknown — questions alone do not establish it.
+      Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+      Discriminating evidence: observe the workflow outcome and compare it with a simplified path.
+      Disposition: evidence-needed
+      Route: none
     expected:
       activation: required
       assertions:
