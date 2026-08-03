@@ -144,7 +144,8 @@ acceptance.
   summarize, omit, or rewrite its nested facts. The Draft must contain the
   accepted requirement ID and revision, exact feedback ID/revision/digest,
   `status: draft`, every affected work item as `needs_user`, and
-  `handoff_state: change-required`. The final decision basis contains only
+  `handoff_state: change-required`. The final decision basis repeats only the
+  feedback ID, revision, and digest needed to bind it, then contains
   Product-owned behavior, scope, acceptance, business-order, timing, and
   recommendation fields. Do not split these records across YAML fences or
   documents; explanation may follow the complete record.
