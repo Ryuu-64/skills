@@ -1101,9 +1101,13 @@ def main() -> int:
         "skill_md_sha256": contract_hashes["skill_md_sha256"],
         "package_sha256": contract_hashes["package_sha256"],
         "cases_sha256": contract_hashes["cases_sha256"],
+        "runner_source_sha256": sha256_file(Path(__file__)),
+        "runner_support_sha256": sha256_file(REPO_ROOT / "evals" / "runner_support.py"),
         "target_model": args.model,
         "grader_model": grader_model,
         "schedule_seed": schedule_seed,
+        "jobs": args.jobs,
+        "runs_per_case": args.runs,
     }
     (snapshot_root / "freeze-manifest.json").write_text(
         json.dumps(freeze_manifest, ensure_ascii=False, indent=2),
@@ -1132,6 +1136,8 @@ def main() -> int:
             "model": args.model,
             "target_model": args.model,
             "grader_model": grader_model,
+            "source_sha256": sha256_file(Path(__file__)),
+            "runner_support_sha256": sha256_file(REPO_ROOT / "evals" / "runner_support.py"),
             "command": format_command(
                 codex_prefix
                 + [

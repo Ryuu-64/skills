@@ -6,6 +6,7 @@
 <python> skill-writing/scripts/validate_repository.py [fast] --repo-root .
 <python> skill-writing/scripts/validate_repository.py status --repo-root .
 <python> skill-writing/scripts/validate_repository.py behavior --repo-root . --skill <name> --allow-llm --model <model>
+<python> skill-writing/scripts/validate_repository.py regression --repo-root . --skill <name> --allow-llm --model <target-model> --grader-model <grader-model> --schedule-seed <integer> --affected-case-id <id> --adjacent-case-id <id>
 <python> skill-writing/scripts/validate_repository.py promote --repo-root . --skill <name>
 ```
 
@@ -66,6 +67,31 @@ targeted、probe 和 calibration 不是 full 的替代品。
 ### `promote`
 
 只读取 `latest-attempt.yaml`。只有 schema 有效、`acceptance: accepted`、full scope、当前哈希一致、case/assertion 集完整且 gate pass 的 attempt 才能原子晋升为 `current.yaml`。Promotion 不运行行为，也不把 `full_validation` 改成 true；晋升后仍要重新运行 `fast` 并绑定最终候选审查。
+
+### `regression`
+
+`regression` 是可审计的局部回归结论，不是 `full` 的别名。它固定组合一次新的 deterministic
+`fast`、调用方逐项声明的 affected targeted cases，以及逐项声明的 adjacent regression cases。
+调用方必须同时传入 `--skill`、显式 target/grader model、`--schedule-seed` 和 case IDs；入口
+不会读取 Git 时间、关键词、正则或自然语言来猜改动影响面。空、重复或未知 case ID 都 fail closed。
+
+运行器以同一个 frozen snapshot 绑定 skill/package/cases、runner/support hash、target/grader
+配置、seed 和 fresh artifact。model/human grader 先通过不计入验收的 calibration；任何
+calibration、target 或 assertion 的 `fail` / `unknown` 都阻断 regression。receipt 固定标注
+`validation_scope: regression`、`regression_checked` 与 `full_validation: false`，并保留 fast
+子结果、两组 case 的逐项结果、ledger、命令、jobs、hash、artifact/run ID 和 blockers。
+
+regression 只写 targeted candidate evidence，绝不 promotion、绝不替换 `current.yaml`、绝不
+声明 full-validated。旧 full/accepted baseline 只能作为 provenance；要更新 current acceptance
+仍须运行 fresh full 并按 `promote` 流程执行。
+
+## 验收名称速览
+
+四个验收等级直接使用 kebab-case：`deterministic-checked`、`targeted-validated`、
+`regression-checked`、`full-validated`。它们只是本仓库的 acceptance policy，不是行业或 ISO
+等级。机器消费使用 `validation_scope`、`validation_conclusion` 和 `validation_level`；receipt
+同时提供中文 `validation_label` 方便展示。`blocked`/`unvalidated` 是状态，
+`promotion_only`/`read_only_status` 是操作，均不属于上述等级。
 
 ## Receipt 最小语义
 

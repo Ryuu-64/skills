@@ -164,6 +164,67 @@ target/grader/calibration 的配置、call count、wall time、重试和 owner�
 
 ## 6. Gate 与回归
 
+### 验收等级与最低适用范围
+
+以下四个 kebab-case 名称是 **skill-writing 仓库级 acceptance policy**，不是 ISO、行业统一
+等级或生产可靠率标识。它们把风险驱动测试、scoped eval 和持续回归实践落成可审计的仓库规则。
+测试方式、验收范围和放行状态必须分开报告：测试方式包括 static/schema/unit、routing、
+behavior、pressure、script/failure-path、workspace/trace evidence；`blocked` 与 `unvalidated`
+是状态，不是等级；`promotion_only` 与 `read_only_status` 是操作，不是等级。
+
+| 验收等级 | scope | 最低证据与结论边界 |
+| --- | --- | --- |
+| `deterministic-checked` | `deterministic` | static、schema、unit 与 failure-path 通过；不证明模型行为。 |
+| `targeted-validated` | `targeted` | `deterministic-checked` 加调用方明确列出的 changed cases；只证明这些 cases，不证明相邻旧行为。 |
+| `regression-checked` | `regression` | `deterministic-checked` 加明确 changed cases 和明确 adjacent/historical regression cases；只证明本次显式影响面，`full_validation: false`。 |
+| `full-validated` | `full` | `deterministic-checked` 加当前 `cases.yaml` 的 fresh full behavior，同一 frozen snapshot/hash，critical 3/3、normal 按本仓库 policy；再 explicit promote 合格 attempt，并对晋升后的 current baseline 跑 fresh fast。 |
+
+所有正式 receipt 使用稳定机器字段 `validation_scope: deterministic|targeted|regression|full`
+和 `validation_conclusion: deterministic-checked|targeted-validated|regression-checked|
+full-validated|blocked`，同时列出面向人的 `validation_label`、`validation_level`、实际已取得
+的等级、`passed|blocked`、`full_validation`、case 清单、unknown 与未运行项。不要让调用方靠
+英文 machine 值猜含义；展示层优先使用“基础检查通过 / 指定范围验证通过 / 变更回归验证通过 /
+全量正式验收通过”。没有完成该等级的全部前置条件时，结论是 `blocked`，即使某个底层工具退出码
+为 0。
+
+| 变更类型 | 最低等级 |
+| --- | --- |
+| 纯拼写、排版或链接修复，且不改变指令语义、routing、metadata 行为 | `deterministic-checked` |
+| 只新增或调整 deterministic 单测/fixture，生产协议不变 | `deterministic-checked`，含对应 failure-path |
+| target skill 局部规则/reference 改变，责任、routing、critical/安全边界不变且影响面可明确 | `regression-checked`，显式 changed + adjacent/history cases |
+| description、activation、职责边界、相邻 routing 或影响激活/注入的 metadata | `regression-checked`，含正负例与邻接误触/漏触；跨 skill 或无法穷尽则 `full-validated` |
+| 核心协议、判断顺序、输出/完成契约、失败/停止/授权/安全边界 | `regression-checked`，含 behavior + pressure + historical critical；范围广或 critical 合约变化则 `full-validated` |
+| behavior cases、assertion、rubric、critical 标记、阈值或 case 集 | `full-validated` |
+| target-specific runner 的调度、证据采集、评分、重试、workspace/trace owner 或聚合 | `full-validated`（该 skill 全套） |
+| shared runner/support、grader/calibration、validator receipt、baseline schema/hash/promotion 或 gate 语义 | `full-validated`（每个受影响 skill 的 full） |
+| target/grader/model/config 改变行为分布或评分 | `full-validated`；probe 仅 candidate，不能 promote |
+| 新建、删除、重命名 skill，package/layout 改变或跨 skill 职责迁移 | `full-validated`，含邻接 routing |
+| 对同 hash 的合格 full attempt 做 promotion | 不新增等级；promote 后仍须 fresh `deterministic-checked`/fast |
+| 发布、宣称 current baseline accepted 或明确要求完整验证 | `full-validated` |
+
+无法可靠、明确地列出 changed/adjacent 影响面时自动要求 `full-validated`；不得由 Git 时间、关键词、
+regex 或自然语言猜 scope。多项变更取最高等级，且不得降级；deadline、成本、权威或疲劳
+不是降级理由。只有可证明地缩小 scope/risk，或新增可审计证据，才能重新计算最低等级。
+任一 critical fail/unknown、grader calibration fail/unknown、或 hash/trace/workspace owner
+证据缺失，都是 `blocked`，不能改称较低等级。
+
+### `regression-checked` 局部结论
+
+`regression-checked` 是独立于 `behavior_full` 的 machine-readable scope：它只证明一次新的
+deterministic fast 加上调用方明确声明的 affected targeted cases 与 adjacent regression cases。
+不得由 Git 时间、关键词、正则、自然语言或模型自行猜 impact。调用方显式提供 skill、两类
+case ID、target/grader 配置与调度 seed；空、重复或未知 ID fail closed。
+
+它必须使用一个 frozen snapshot，绑定 skill/package/cases、runner/support hash、target/grader
+配置、seed 和 fresh artifact。receipt 至少输出 `validation_scope: regression`、
+`regression_checked: true|false`、`full_validation: false`、fast 子结果、两类 case 与逐 case
+结果、ledger、artifact/run ID、命令、jobs、hash、blocker/unknown/not-run。model/human grader
+仍按本文件的 calibration gate；任何 fail/unknown 阻断结论。
+
+regression 产生的是 targeted candidate，不得 promote 或替换 full current baseline。既有
+full/accepted evidence 只可标注 provenance，不能把局部结论写成 full-validated；需要 current
+acceptance 时仍按 fresh full → explicit promote → fresh fast 的顺序执行。
+
 - **Critical case**：独立运行 3 次；每次所有 critical assertions 都为 `pass`。任一 `fail` 或 `unknown` 阻断完成。
 - **Normal case**：独立运行 3 次；至少 2 次通过，且不低于已接受 baseline。
 - **回归**：历史 critical 出现 fail/unknown；normal 低于 2/3；routing 漏触/误触增加；或已有 assertion 从 pass 变差。

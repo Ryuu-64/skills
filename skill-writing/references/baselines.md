@@ -98,6 +98,11 @@ schema。校验器需要该细节时读取或校验 artifact，而不是把它�
 
 缺一项就降为 `candidate | superseded | none`，gate 为 `blocked | fail`。`unknown` 不能被总分抵消。
 
+`regression-checked` 不属于 canonical baseline 的 acceptance 形态。它的 targeted attempt、
+case results 和 frozen artifact 只证明调用方显式列出的影响范围；不得由 `promote` 写入
+`current.yaml`，也不能和历史 full evidence 拼成 accepted。current baseline 可以在 regression
+receipt 中作为 provenance 被引用，但不改变它的 hash、acceptance 或 gate。
+
 ## Migration
 
 1. 原文件先移入 `legacy/`，不改内容。

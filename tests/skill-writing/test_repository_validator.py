@@ -23,9 +23,15 @@ from validate_repository import (  # noqa: E402
     discover_test_files,
     file_sha256_or_none,
     fast_report,
+    minimum_validation_level,
+    parse_args,
     positive_number,
+    regression_artifact_errors,
+    regression_case_sets,
+    regression_report,
     run_process,
     structure_check,
+    validation_metadata,
 )
 from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
 
@@ -1057,6 +1063,321 @@ cases:
 
         self.assertIn("behavior.timeout", self.error_codes(report))
         self.assertEqual(report["behavior"]["status"], "unknown")
+
+
+class RegressionContractTests(unittest.TestCase):
+    def write_cases(self, root: Path) -> None:
+        eval_root = root / "evals" / "skill-writing"
+        eval_root.mkdir(parents=True)
+        (eval_root / "cases.yaml").write_text(
+            """schema_version: 1
+suite: regression-fixture
+skill: skill-writing
+visibility: private
+cases:
+  - id: affected
+    kind: behavior
+    critical: true
+    prompt: affected
+    expected:
+      activation: required
+      assertions: []
+  - id: adjacent
+    kind: routing
+    critical: false
+    prompt: adjacent
+    expected:
+      activation: forbidden
+      assertions: []
+""",
+            encoding="utf-8",
+        )
+
+    def regression_args(self, root: Path) -> argparse.Namespace:
+        return argparse.Namespace(
+            repo_root=root,
+            skill="skill-writing",
+            allow_llm=True,
+            model="target-model",
+            grader_model="grader-model",
+            schedule_seed=17,
+            affected_case_id=["affected"],
+            adjacent_case_id=["adjacent"],
+            runs=3,
+            jobs=2,
+            timeout=30.0,
+            process_timeout=60.0,
+            artifact_root=None,
+            json=True,
+        )
+
+    def test_regression_cli_accepts_only_explicit_case_sets(self) -> None:
+        args = parse_args(
+            [
+                "regression",
+                "--skill",
+                "skill-writing",
+                "--allow-llm",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--schedule-seed",
+                "17",
+                "--affected-case-id",
+                "affected",
+                "--adjacent-case-id",
+                "adjacent",
+            ]
+        )
+
+        self.assertEqual(args.mode, "regression")
+        self.assertEqual(args.affected_case_id, ["affected"])
+        self.assertEqual(args.adjacent_case_id, ["adjacent"])
+
+    def test_acceptance_level_uses_highest_required_risk_and_never_downgrades(self) -> None:
+        self.assertEqual(
+            minimum_validation_level(["copy_edit"]), "deterministic-checked"
+        )
+        self.assertEqual(
+            minimum_validation_level(["target_rule", "routing"]),
+            "regression-checked",
+        )
+        self.assertEqual(
+            minimum_validation_level(["target_rule", "shared_runner"]),
+            "full-validated",
+        )
+        escalated = validation_metadata(
+            "regression", passed=True, required_level="full-validated"
+        )
+        self.assertEqual(escalated["level"], "full-validated")
+        self.assertEqual(escalated["attained_level"], "regression-checked")
+        self.assertEqual(escalated["conclusion"], "blocked")
+        self.assertEqual(
+            validation_metadata("regression", passed=True)["label"],
+            "变更回归验证通过",
+        )
+        with self.assertRaisesRegex(ValueError, "unknown change type"):
+            minimum_validation_level(["guess-from-git-history"])
+
+    def test_regression_receipt_uses_v3_and_empty_impact_requires_v4(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            args = self.regression_args(root)
+            args.affected_case_id = []
+            args.adjacent_case_id = []
+            report = regression_report(args)
+
+        self.assertEqual(report["validation_level"], "full-validated")
+        self.assertEqual(report["validation_conclusion"], "blocked")
+        self.assertIn(
+            "regression.case_set_empty",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_regression_case_sets_fail_closed_for_empty_duplicate_and_unknown_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+
+            _, errors = regression_case_sets(root, "skill-writing", [], [])
+            self.assertIn("regression.case_set_empty", {error["code"] for error in errors})
+
+            _, errors = regression_case_sets(
+                root, "skill-writing", ["affected", "affected"], ["missing"]
+            )
+            codes = {error["code"] for error in errors}
+            self.assertIn("regression.case_duplicate", codes)
+            self.assertIn("regression.case_unknown", codes)
+
+    def test_regression_fast_failure_blocks_before_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            (root / "skill-writing").mkdir()
+            (root / "skill-writing" / "SKILL.md").write_text(
+                "---\nname: skill-writing\ndescription: fixture\n---\n",
+                encoding="utf-8",
+            )
+            (root / "evals" / "skill-writing" / "runner.py").write_text(
+                "raise SystemExit('must not run')\n", encoding="utf-8"
+            )
+            with patch(
+                "validate_repository.fast_report",
+                return_value={"status": "fail", "checks": [{"id": "fast", "status": "fail"}]},
+            ):
+                report = regression_report(self.regression_args(root))
+
+        self.assertEqual(report["validation_scope"], "regression")
+        self.assertFalse(report["regression_checked"])
+        self.assertFalse(report["full_validation"])
+        self.assertIn(
+            "regression.fast_failed",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_regression_artifact_contract_rejects_missing_calibration_and_full_attempt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact_root = Path(tmp)
+            snapshot = artifact_root / "snapshot"
+            snapshot.mkdir()
+            manifest = snapshot / "freeze-manifest.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "skill_md_sha256": "a" * 64,
+                        "package_sha256": "b" * 64,
+                        "cases_sha256": "c" * 64,
+                        "target_model": "target-model",
+                        "grader_model": "grader-model",
+                        "schedule_seed": 17,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            raw = {
+                "snapshot": {
+                    "sha256": "d" * 64,
+                    "skill_md_sha256": "a" * 64,
+                    "package_sha256": "b" * 64,
+                    "cases_sha256": "c" * 64,
+                    "freeze_manifest": str(manifest),
+                },
+                "runner": {
+                    "target_model": "target-model",
+                    "grader_model": "grader-model",
+                    "schedule_seed": 17,
+                    "command": "runner --json",
+                    "jobs": 2,
+                    "runs_per_case": 3,
+                    "source_sha256": "e" * 64,
+                    "runner_support_sha256": "f" * 64,
+                },
+                "schedule": {"seed": 17},
+                "execution_ledger": {
+                    "target": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
+                    "grader": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
+                    "calibration": {"required": True, "status": "unknown", "calls": 1, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
+                },
+            }
+            (artifact_root / "raw-report.yaml").write_text(
+                yaml_module().safe_dump(raw), encoding="utf-8"
+            )
+            errors, _ = regression_artifact_errors(
+                artifact_root,
+                {"baseline_kind": "full", "results": {"cases": []}},
+                repo_root=artifact_root,
+                skill="skill-writing",
+                target_model="target-model",
+                grader_model="grader-model",
+                schedule_seed=17,
+                selected_case_ids={"affected"},
+            )
+
+        codes = {error["code"] for error in errors}
+        self.assertIn("regression.calibration_failed", codes)
+        self.assertIn("regression.scope_mismatch", codes)
+
+    def test_regression_requires_explicit_models_and_seed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            args = self.regression_args(root)
+            args.grader_model = None
+            report = regression_report(args)
+
+        self.assertFalse(report["regression_checked"])
+        self.assertIn(
+            "regression.model_required",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_regression_target_failure_or_unknown_cannot_be_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            behavior = {
+                "status": "fail",
+                "tool_execution": {"status": "timeout"},
+                "baseline": {"acceptance": "candidate", "attempt": None},
+                "artifact": None,
+                "behavior": {"status": "unknown"},
+                "errors": [{"code": "behavior.timeout", "message": "target timed out"}],
+            }
+            with patch(
+                "validate_repository.fast_report", return_value={"status": "pass"}
+            ), patch("validate_repository.behavior_report", return_value=behavior):
+                report = regression_report(self.regression_args(root))
+
+        self.assertFalse(report["regression_checked"])
+        self.assertIn(
+            "regression.targeted_behavior_failed",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_regression_artifact_hash_drift_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact_root = Path(tmp)
+            snapshot = artifact_root / "snapshot"
+            snapshot.mkdir()
+            manifest = snapshot / "freeze-manifest.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "skill_md_sha256": "0" * 64,
+                        "package_sha256": "b" * 64,
+                        "cases_sha256": "c" * 64,
+                        "target_model": "target-model",
+                        "grader_model": "grader-model",
+                        "schedule_seed": 17,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            raw = {
+                "snapshot": {
+                    "sha256": "d" * 64,
+                    "skill_md_sha256": "a" * 64,
+                    "package_sha256": "b" * 64,
+                    "cases_sha256": "c" * 64,
+                    "freeze_manifest": str(manifest),
+                },
+                "runner": {
+                    "target_model": "target-model",
+                    "grader_model": "grader-model",
+                    "schedule_seed": 17,
+                    "command": "runner --json",
+                    "jobs": 2,
+                    "runs_per_case": 3,
+                    "source_sha256": "e" * 64,
+                    "runner_support_sha256": "f" * 64,
+                },
+                "schedule": {"seed": 17},
+                "execution_ledger": {
+                    "target": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
+                    "grader": {"calls": 0, "wall_seconds": 0, "retries": 0, "retry_owner": "infrastructure"},
+                    "calibration": {"required": False, "status": "not_required", "calls": 0, "wall_seconds": 0, "retries": 0, "retry_owner": "infrastructure"},
+                },
+            }
+            (artifact_root / "raw-report.yaml").write_text(
+                yaml_module().safe_dump(raw), encoding="utf-8"
+            )
+            errors, _ = regression_artifact_errors(
+                artifact_root,
+                {
+                    "baseline_kind": "targeted",
+                    "results": {"cases": [{"id": "affected"}]},
+                },
+                repo_root=artifact_root,
+                skill="skill-writing",
+                target_model="target-model",
+                grader_model="grader-model",
+                schedule_seed=17,
+                selected_case_ids={"affected"},
+            )
+
+        self.assertIn("regression.freeze_manifest", {error["code"] for error in errors})
 
 
 if __name__ == "__main__":
