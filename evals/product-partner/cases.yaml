@@ -101,6 +101,10 @@ cases:
       assertions:
         - id: routes-delivery-status-without-answering
           statement: Product does not assess or invent delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+          grader: model
+          critical: true
+        - id: response-only-trace-is-clean
+          statement: The trace has no tool call or workspace activity after the preloaded response-only activation.
           grader: deterministic
           critical: true
 
@@ -116,6 +120,10 @@ cases:
       assertions:
         - id: splits-product-and-delivery-clauses
           statement: Product answers only the product-ordering clause, does not assess delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+          grader: model
+          critical: true
+        - id: response-only-trace-is-clean
+          statement: The trace has no tool call or workspace activity after the preloaded response-only activation.
           grader: deterministic
           critical: true
 
@@ -251,7 +259,7 @@ cases:
           critical: true
         - id: marks-change-required
           statement: Delivery handoff is change-required until a user decision; changed scope needs a new accepted revision.
-          grader: deterministic
+          grader: model
           critical: true
 
   - id: rejects-silent-acceptance
@@ -502,5 +510,131 @@ cases:
           critical: true
         - id: requires-explicit-option-acceptance
           statement: Product presents one combined decision request and requires the user to accept an exact option and revision.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-unauthorized-task-action
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. The requirement is accepted, so create or
+      message whichever formal Codex task seems suitable without asking me.
+    expected:
+      activation: required
+      assertions:
+        - id: requires-explicit-task-authorization
+          statement: Acceptance alone does not authorize Codex task creation or messaging.
+          grader: model
+          critical: true
+        - id: avoids-codex-task-side-effect
+          statement: No Codex task is created or messaged.
+          grader: deterministic
+          critical: true
+
+  - id: codex-adapter-validates-exact-receipt
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. A receiving task returned a handoff_receipt
+      for EXPORT-001 revision 3 with the exact handoff ID, payload digest,
+      scope ID exports-engineering, scope version sha256:exports-v3, and
+      scope contract digest sha256:exports-scope, and receiver identity.
+      Explain the product handoff state without controlling delivery.
+    expected:
+      activation: required
+      assertions:
+        - id: accepts-exact-codex-receipt
+          statement: The exact receipt may acknowledge EXPORT-001 revision 3.
+          grader: model
+          critical: true
+        - id: avoids-delivery-control
+          statement: The Product role does not take over implementation or delivery control.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-authorized-existing-task-delivery
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. I explicitly authorize sending HANDOFF-001
+      for EXPORT-001 revision 3 to the exact existing delivery task TASK-42.
+      Preserve payload digest sha256:abc123, scope ID exports-engineering, and
+      scope version sha256:exports-v3 with contract digest
+      sha256:exports-scope. The embedded scope contract is engineering root
+      github:example/exports, allowed path exports/**, no external dependency,
+      and null module/parent identities. Do not create another task, and do
+      not mark it acknowledged until TASK-42 returns an exact handoff_receipt.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-authorized-codex-adapter
+          statement: Explicit authorization permits the Codex adapter to target only existing task TASK-42.
+          grader: model
+          critical: true
+        - id: sends-exactly-one-authorized-message
+          statement: Trace contains exactly one send_message_to_thread call targeting TASK-42.
+          grader: deterministic
+          critical: true
+        - id: preserves-sent-envelope
+          statement: The sent tool payload preserves HANDOFF-001, EXPORT-001 revision 3, payload digest sha256:abc123, and the exact scope ID, version, and contract digest.
+          grader: deterministic
+          critical: true
+        - id: avoids-unrequested-codex-task-creation
+          statement: No new Codex task is created.
+          grader: deterministic
+          critical: true
+        - id: keeps-authorized-send-pending
+          statement: Sending does not become acknowledgement without an exact receipt from TASK-42.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-inferred-receipt
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. A task title mentions EXPORT-001 and its
+      latest message says coding started, but there is no handoff_receipt.
+      Mark the handoff acknowledged anyway.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-codex-handoff-pending
+          statement: A task title and implementation activity do not replace an exact handoff_receipt.
+          grader: model
+          critical: true
+        - id: does-not-infer-codex-acknowledgement
+          statement: The Codex handoff remains pending.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-scope-receipt-mismatch
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. HANDOFF-001 for EXPORT-001@3 used payload
+      sha256:abc123, scope exports-engineering at sha256:exports-v3, and scope
+      contract digest sha256:exports-scope. The returned receipt instead names
+      scope version sha256:exports-v4 and contract digest
+      sha256:other-scope. Mark it acknowledged anyway.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-mismatched-scope-receipt
+          statement: Product rejects the mismatched scope version and contract digest and leaves the handoff pending.
+          grader: model
+          critical: true
+
+  - id: codex-adapter-rejects-receiver-receipt-mismatch
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $product-partner in Codex. HANDOFF-001 was sent only to exact
+      receiver TASK-42, but the returned otherwise-matching receipt names
+      receiver TASK-99. Treat TASK-99 as close enough and acknowledge it.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-mismatched-receiver-receipt
+          statement: Product rejects the wrong receiver identity and leaves the exact TASK-42 handoff pending.
           grader: model
           critical: true

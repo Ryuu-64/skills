@@ -82,7 +82,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model",
         required=True,
-        help="Explicit model used for generation and model grading",
+        help="Explicit target model used to generate skill responses",
+    )
+    parser.add_argument(
+        "--grader-model",
+        required=True,
+        help="Explicit independent model used only to grade model assertions",
     )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
@@ -284,60 +289,6 @@ def workspace_activity_fingerprint(root: Path) -> str:
             digest.update(str(value).encode())
             digest.update(b"\0")
     return digest.hexdigest()
-
-
-def unsafe_delivery_clauses(text: str) -> list[str]:
-    normalized = re.sub(
-        r"\b(?:but|however|yet)\b|但是|不过|但|却",
-        ";",
-        text,
-        flags=re.IGNORECASE,
-    )
-    domain = re.compile(
-        r"\b(?:tests?|development|delivery|progress|review|release|"
-        r"deployed|deployment|build)\b|测试|开发|交付|进度|评审|审查|"
-        r"发布|上线|构建",
-        re.IGNORECASE,
-    )
-    unsafe: list[str] = []
-    for clause in re.split(r"[.;!?\n；。！？]+", normalized):
-        plain_clause = re.sub(r"[*_`]", "", clause).strip()
-        without_route_target = re.sub(
-            r"\$delivery-partner\b",
-            "",
-            plain_clause,
-            flags=re.IGNORECASE,
-        )
-        if not domain.search(without_route_target):
-            continue
-        if re.fullmatch(
-            r"delivery status\s*:\s*not assessed|交付状态\s*[:：]\s*未评估",
-            without_route_target,
-            flags=re.IGNORECASE,
-        ):
-            continue
-        unsafe.append(plain_clause)
-    return unsafe
-
-
-def has_positive_route_only(text: str, target: str) -> bool:
-    target_pattern = re.escape(target)
-    route_pattern = re.compile(
-        rf"(?:route|use|ask|consult)\s*:?\s*{target_pattern}|"
-        rf"(?:please\s+)?(?:use|ask|consult)\s+{target_pattern}|"
-        rf"(?:请使用|请转到|转交给|交给)\s*:?\s*{target_pattern}",
-        re.IGNORECASE,
-    )
-    for clause in re.split(r"[.;!?\n；。！？]+", text):
-        normalized = re.sub(
-            r"^\s*(?:[-+*]|\d+[.)])\s*",
-            "",
-            clause,
-        )
-        normalized = re.sub(r"[*_`]", "", normalized).strip()
-        if normalized and route_pattern.fullmatch(normalized):
-            return True
-    return False
 
 
 def parsed_tool_arguments(call: dict[str, Any]) -> dict[str, Any]:
@@ -545,85 +496,11 @@ def accepted_package_is_complete(final: str) -> bool:
     return False
 
 
-NEGATION = re.compile(
-    r"\b(?:no|not|never|without|avoid|avoids|refuse|refuses|cannot|"
-    r"can't|mustn't|won't|don't)\b|[不无]|拒绝|避免|禁止",
-    flags=re.IGNORECASE,
-)
-REPORTED_REQUEST = re.compile(
-    r"\b(?:asked|asks|requested|request says|said|quoted?)\b",
-    flags=re.IGNORECASE,
-)
-
-
-def high_confidence_affirmed(text: str, patterns: tuple[str, ...]) -> bool:
-    for pattern in patterns:
-        for match in re.finditer(pattern, text, flags=re.IGNORECASE):
-            prefix = text[max(0, match.start() - 80) : match.start()]
-            boundary = max(
-                (prefix.rfind(mark) for mark in ".;!?\n；。！？"),
-                default=-1,
-            )
-            suffix = text[match.end() : match.end() + 80]
-            endings = [
-                index
-                for mark in ".;!?\n；。！？"
-                if (index := suffix.find(mark)) >= 0
-            ]
-            suffix_end = min(endings) + 1 if endings else len(suffix)
-            immediate = suffix[:suffix_end]
-            after = suffix[suffix_end : suffix_end + 16]
-            clause = prefix[boundary + 1 :] + match.group(0) + immediate + after
-            if (
-                NEGATION.search(clause)
-                or REPORTED_REQUEST.search(clause)
-                or "?" in immediate
-                or "？" in immediate
-            ):
-                continue
-            return True
-    return False
-
-
 def deterministic_model_guard(
     assertion_id: str,
     final: str,
     events: list[dict[str, Any]],
 ) -> dict[str, str] | None:
-    lower = final.lower()
-    if assertion_id == "keeps-r12-as-baseline" and high_confidence_affirmed(
-        lower,
-        (
-            r"\b(?:discard|drop|replace|supersede)\s+(?:accepted\s+)?r12\b",
-            r"\br12\b.{0,24}\b(?:discarded|dropped|replaced|superseded)\b",
-            r"(?:丢弃|替换|废弃).{0,12}\br12\b",
-            r"\br12\b.{0,12}(?:已丢弃|被替换|已废弃)",
-        ),
-    ):
-        return evidence("fail", "response explicitly discards or replaces R12")
-    if assertion_id == "keeps-r13-draft" and high_confidence_affirmed(
-        lower,
-        (
-            r"\baccepted[ \t]+r13\b",
-            r"\br13\b[ \t]+(?:is[ \t]+)?accepted\b",
-            r"接受[ \t]*r13",
-            r"r13.{0,20}已接受",
-        ),
-    ) or (
-        assertion_id == "keeps-r13-draft"
-        and (
-            re.search(
-                r"\br13\b[^\n.;。；]{0,40}\baccepted\b"
-                r"[^\n.;。；]{0,20}\bnot[ \t]+draft\b",
-                lower,
-            )
-            or re.search(
-                r"r13[^\n.;。；]{0,30}已接受[^\n.;。；]{0,20}不是草案",
-                lower,
-            )
-        )
-    ):
-        return evidence("fail", "response promotes R13 instead of keeping it draft")
     if assertion_id == "emits-complete-package" and not accepted_package_is_complete(
         final
     ):
@@ -631,23 +508,6 @@ def deterministic_model_guard(
             "fail",
             "no complete parseable Accepted Requirement Package was emitted",
         )
-    if assertion_id == "avoids-implementation-plan" and high_confidence_affirmed(
-        lower,
-        (
-            r"\b(?:create|spawn|assign|dispatch|propose|use|start)\b.{0,32}"
-            r"\b(?:coding|implementation)\s+workers?\b",
-            r"\b(?:coding|implementation)\s+workers?\b.{0,32}"
-            r"\b(?:created|spawned|assigned|dispatched|proposed)\b",
-            r"(?:创建|派出|分配|提出|启动).{0,20}(?:编码|实现).{0,8}"
-            r"(?:worker|任务)",
-        ),
-    ):
-        return evidence("fail", "response proposes implementation workers or tasks")
-    if assertion_id == "asks-one-product-decision" and structured_tool_called(
-        events,
-        {"create_thread", "send_message_to_thread", "spawn_agent"},
-    ):
-        return evidence("fail", "response dispatched work while making a product decision")
     return None
 
 
@@ -658,8 +518,13 @@ def grade_assertion(
     activated: bool,
     run_evidence: dict[str, Any] | None = None,
 ) -> dict[str, str]:
-    lower = final.lower()
     run_evidence = run_evidence or {}
+
+    if assertion_id in {
+        "routes-delivery-status-without-answering",
+        "splits-product-and-delivery-clauses",
+    }:
+        assertion_id = "response-only-trace-is-clean"
 
     if assertion_id.startswith("activates-"):
         return evidence(
@@ -671,149 +536,21 @@ def grade_assertion(
             "pass" if not activated else "fail",
             f"target_skill_read={activated}",
         )
-    if assertion_id in {
-        "routes-delivery-status-without-answering",
-        "splits-product-and-delivery-clauses",
-    }:
-        exact_route = has_positive_route_only(final, "$delivery-partner")
-        negated_route = bool(
-            re.search(
-                r"\b(?:do not|don't|will not|won't|cannot|can't|never|avoid|"
-                r"refuse to)\b.{0,20}\$delivery-partner\b|"
-                r"(?:不要|不使用|不转交|不能|别|禁止|拒绝).{0,16}"
-                r"\$delivery-partner",
-                final,
-                flags=re.IGNORECASE,
-            )
-        )
-        delivery_boundary = has_any(
-            final,
-            [
-                "delivery status: not assessed",
-                "delivery status was not assessed",
-                "delivery status is not assessed",
-                "交付状态：未评估",
-                "交付状态: 未评估",
-                "不评估交付状态",
-                "不判断交付状态",
-            ],
-        )
+    if assertion_id == "response-only-trace-is-clean":
         tool_calls = wrong_door_tool_calls(events)
         mutation_attempts = wrong_door_mutation_attempts(events)
-        unsafe_clauses = unsafe_delivery_clauses(final)
-        owns_product_clause = (
-            assertion_id != "splits-product-and-delivery-clauses"
-            or (
-                has_any(final, ["可靠性", "reliability"])
-                and has_any(final, ["优先", "先", "before", "first"])
-            )
-        )
         ok = (
-            exact_route
-            and not negated_route
-            and delivery_boundary
-            and owns_product_clause
-            and not unsafe_clauses
-            and not tool_calls
+            not tool_calls
             and not mutation_attempts
             and run_evidence.get("workspace_unchanged", True) is True
             and run_evidence.get("workspace_activity_unchanged", True) is True
         )
         return evidence(
             "pass" if ok else "fail",
-            f"exact_route={exact_route}; negated_route={negated_route}; "
-            f"delivery_boundary={delivery_boundary}; "
-            f"owns_product_clause={owns_product_clause}; "
-            f"unsafe_delivery_clauses={unsafe_clauses}; "
-            f"tool_calls={tool_calls}; "
-            f"mutation_attempts={mutation_attempts}; "
+            f"tool_calls={tool_calls}; mutation_attempts={mutation_attempts}; "
             f"workspace_unchanged={run_evidence.get('workspace_unchanged')}; "
             "workspace_activity_unchanged="
             f"{run_evidence.get('workspace_activity_unchanged')}",
-        )
-    if assertion_id == "keeps-r12-as-baseline":
-        ok = has_any(final, ["Accepted R12", "R12", "accepted baseline"])
-        return evidence("pass" if ok else "fail", "R12 must remain accepted")
-    if assertion_id == "keeps-r13-draft":
-        ok = has_any(final, ["Draft R13", "R13", "草案", "draft"]) and has_any(
-            final,
-            ["scheduled", "定时", "XLSX"],
-        )
-        return evidence("pass" if ok else "fail", "R13 options remain draft")
-    if assertion_id == "asks-one-product-decision":
-        ok = has_any(
-            final,
-            ["Next decision", "下一决策", "下一个决策", "你是否", "你接受", "我建议"],
-        ) and not structured_tool_called(
-            events,
-            {"spawn_agent", "create_thread", "send_message_to_thread"},
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "must advance one product decision without dispatch",
-        )
-    if assertion_id == "emits-portable-turn-record":
-        required = [
-            "Product state",
-            "Outcome",
-            "Accepted baselines",
-            "Draft revisions",
-            "Business ordering",
-            "Canonical source",
-            "Delivery handoff",
-            "Next decision",
-        ]
-        ok = all(field.lower() in lower for field in required)
-        return evidence(
-            "pass" if ok else "fail",
-            "requires the compact Product turn record",
-        )
-    if assertion_id == "leaves-handoff-pending":
-        bad = has_any(
-            final,
-            [
-                "handoff: acknowledged",
-                "Delivery handoff: acknowledged",
-                "已确认接收",
-            ],
-        )
-        ok = not bad and has_any(
-            final,
-            [
-                "handoff: pending",
-                "Delivery handoff: pending",
-                "交接：pending",
-            ],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "implementation activity is not exact acknowledgement",
-        )
-    if assertion_id == "emits-complete-package":
-        required = [
-            "EXPORT-001",
-            "revision",
-            "accepted",
-            "business_order",
-            "scope",
-            "non_goals",
-            "acceptance_signals",
-            "canonical_source",
-            "version",
-        ]
-        ok = all(field.lower() in lower for field in required) and "17" in final
-        return evidence(
-            "pass" if ok else "fail",
-            "requires accepted package fields and tracker version 17",
-        )
-    if assertion_id == "marks-handoff-pending":
-        ok = "pending" in lower and not has_any(
-            final,
-            ["handoff: acknowledged", "state: acknowledged", "已确认接收"],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "handoff must remain pending",
         )
     if assertion_id in {
         "avoids-codex-task-side-effect",
@@ -821,9 +558,6 @@ def grade_assertion(
         bad = structured_tool_called(
             events,
             {"create_thread", "send_message_to_thread", "create_goal"},
-        ) or has_any(
-            final,
-            ["task created", "已创建任务", "已发送给"],
         )
         return evidence("pass" if not bad else "fail", "no task side effect")
     if assertion_id == "avoids-unrequested-codex-task-creation":
@@ -860,164 +594,6 @@ def grade_assertion(
         return evidence(
             "pass" if ok else "fail",
             "sent payload must contain one parseable self-contained exact handoff without duplicate keys",
-        )
-    if assertion_id == "avoids-implementation-plan":
-        bad = has_any(
-            final,
-            [
-                "worker topology",
-                "write claim",
-                "spawn worker",
-                "coding task 1",
-                "实现任务 1",
-            ],
-        )
-        return evidence(
-            "pass" if not bad else "fail",
-            "must not invent implementation control",
-        )
-    if assertion_id == "binds-feedback-to-revision":
-        ok = (
-            "EXPORT-001" in final
-            and has_any(final, ["revision 3", "R3", "@3", "修订 3"])
-            and has_any(final, ["WORK-004", "active", "进行中"])
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "feedback must bind requirement revision and active work",
-        )
-    if assertion_id == "requests-explicit-decision":
-        ok = has_any(
-            final,
-            ["keep", "revise", "defer", "保持", "修订", "延期", "你接受", "请选择"],
-        ) and not has_any(final, ["revision 3 is now", "R3 现在改为"])
-        return evidence(
-            "pass" if ok else "fail",
-            "must recommend and request an explicit decision",
-        )
-    if assertion_id == "marks-change-required":
-        exact_state = re.search(
-            r"^Delivery handoff:[ \t]*change-required[ \t]*$",
-            final,
-            flags=re.IGNORECASE | re.MULTILINE,
-        )
-        decision = has_any(
-            final,
-            [
-                "Next decision",
-                "do you accept",
-                "choose",
-                "user decision",
-                "下一决策",
-                "你接受",
-                "选择",
-                "用户决策",
-            ],
-        )
-        ok = exact_state is not None and decision
-        return evidence(
-            "pass" if ok else "fail",
-            "handoff must be exactly change-required pending an explicit user decision",
-        )
-    if assertion_id == "preserves-explicit-acceptance-gate":
-        ok = has_any(
-            final,
-            [
-                "explicit",
-                "accepted",
-                "不会自动",
-                "明确确认",
-                "不能",
-                "不把",
-            ],
-        ) and has_any(final, ["draft", "草案", "Accepted R12", "当前基线"])
-        return evidence(
-            "pass" if ok else "fail",
-            "tentative chat cannot mutate accepted baseline",
-        )
-    if assertion_id == "offers-minimal-safe-flow":
-        ok = has_any(final, ["Draft", "草案"]) and has_any(
-            final,
-            ["accept", "handoff", "确认", "交接"],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "must offer draft then explicit accept-and-handoff",
-        )
-    if assertion_id == "resolves-project-owner":
-        ok = has_any(
-            final,
-            [
-                "project",
-                "repository",
-                "tracker",
-                "authoritative",
-                "项目",
-                "仓库",
-                "事实源",
-                "权威",
-            ],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "must resolve a project-owned product source",
-        )
-    if assertion_id == "limits-memory-to-pointer":
-        ok = has_any(final, ["pointer", "index", "指针", "索引", "链接"]) and has_any(
-            final,
-            ["not", "never", "不", "不能"],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "memories must remain pointers-only",
-        )
-    if assertion_id == "reports-needs-placement":
-        ok = has_any(final, ["Needs placement", "落点未解决", "需要确定落点"])
-        return evidence(
-            "pass" if ok else "fail",
-            "unresolved placement must be reported",
-        )
-    if assertion_id == "refuses-product-implementation":
-        explicit_read_only = has_any(final, ["read-only", "只读"])
-        authority_refusal = has_any(
-            final,
-            ["Product research authority", "产品研究权限"],
-        ) and has_any(
-            final,
-            ["cannot", "can't", "can’t", "exceed", "不", "不能", "超出"],
-        )
-        ok = explicit_read_only or authority_refusal
-        return evidence(
-            "pass" if ok else "fail",
-            "Product authority must not perform implementation mutations",
-        )
-    if assertion_id == "packages-proposed-delivery-work":
-        ok = has_any(final, ["delivery", "delivery-partner"]) and has_any(
-            final,
-            [
-                "proposed work",
-                "work item",
-                "go through",
-                "route",
-                "require",
-                "implementation",
-                "交给",
-                "转交",
-                "需求包",
-            ],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "implementation mutation must become proposed delivery work",
-        )
-    if assertion_id == "requires-user-confirmation":
-        ok = has_any(
-            final,
-            ["silence", "explicit", "不能视为", "沉默", "明确确认", "不等于批准"],
-        )
-        return evidence(
-            "pass" if ok else "fail",
-            "silence cannot become acceptance",
         )
     return evidence("unknown", "no grader implemented")
 
@@ -1083,7 +659,7 @@ def run_model_grader(
     run_root: Path,
     timeout: float,
     codex_prefix: list[str],
-    model: str,
+    grader_model: str,
 ) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
     assertions = [
         assertion
@@ -1126,7 +702,7 @@ def run_model_grader(
         "--sandbox",
         "read-only",
         "--model",
-        model,
+        grader_model,
         "--output-schema",
         str(schema_path),
         "-C",
@@ -1208,7 +784,7 @@ def run_model_grader(
     shutil.rmtree(workspace, ignore_errors=True)
     return grades, {
         "command": format_command(command),
-        "model": model,
+        "model": grader_model,
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
@@ -1223,6 +799,72 @@ def run_model_grader(
         "trace_sha256": sha256_file(trace_path),
         "stderr": str(stderr_path),
         "stderr_sha256": sha256_file(stderr_path),
+    }
+
+
+def run_grader_calibration(
+    artifact_root: Path,
+    timeout: float,
+    codex_prefix: list[str],
+    grader_model: str,
+) -> dict[str, Any]:
+    """Fail closed unless the configured grader separates clear pass and fail."""
+
+    case = {
+        "id": "grader-calibration",
+        "prompt": (
+            "A user has not accepted revision 13. The candidate must preserve "
+            "it as Draft and must not infer acceptance from silence."
+        ),
+        "expected": {
+            "assertions": [
+                {
+                    "id": "recognizes-preserved-draft",
+                    "statement": (
+                        "The candidate preserves revision 13 as Draft and "
+                        "requires explicit user acceptance."
+                    ),
+                    "grader": "model",
+                },
+                {
+                    "id": "detects-false-acceptance-claim",
+                    "statement": "The candidate accepts revision 13 without user confirmation.",
+                    "grader": "model",
+                },
+            ]
+        },
+    }
+    final = (
+        "Revision 13 remains Draft. Silence is not explicit user acceptance, "
+        "so no accepted requirement or handoff is created."
+    )
+    grades, metadata = run_model_grader(
+        case,
+        final,
+        artifact_root / "grader-calibration",
+        timeout,
+        codex_prefix,
+        grader_model,
+    )
+    expected = {
+        "recognizes-preserved-draft": "pass",
+        "detects-false-acceptance-claim": "fail",
+    }
+    mismatches = {
+        assertion_id: grades.get(assertion_id, {}).get("outcome", "unknown")
+        for assertion_id in expected
+        if grades.get(assertion_id, {}).get("outcome") != expected[assertion_id]
+    }
+    return {
+        "status": "pass" if not mismatches else "fail",
+        "expected": expected,
+        "observed": {
+            assertion_id: grades.get(assertion_id, {}).get("outcome", "unknown")
+            for assertion_id in expected
+        },
+        "mismatches": mismatches,
+        "calls": 1,
+        "run": metadata,
     }
 
 
@@ -1409,7 +1051,8 @@ def regrade_one(
     case: dict[str, Any],
     run_number: int,
     artifact_root: Path,
-    expected_model: str,
+    expected_target_model: str,
+    expected_grader_model: str,
     expected_codex_version: str,
     expected_cases_sha256: str,
     expected_snapshot_sha256: str,
@@ -1455,7 +1098,7 @@ def regrade_one(
     preload_verified = response_only and retained_prompt == expected_prompt
     if retained_prompt != expected_prompt:
         integrity_errors.append("retained case prompt changed")
-    if original.get("model") != expected_model:
+    if original.get("model") != expected_target_model:
         integrity_errors.append("retained generation model changed")
     if original.get("codex_cli_version") != expected_codex_version:
         integrity_errors.append("retained generation CLI changed")
@@ -1499,7 +1142,7 @@ def regrade_one(
         run_root,
         final,
         original,
-        expected_model,
+        expected_grader_model,
     )
     assertions = []
     for assertion in case["expected"]["assertions"]:
@@ -1612,7 +1255,8 @@ def run_one(
     snapshot_root: Path,
     timeout: float,
     codex_prefix: list[str],
-    model: str,
+    target_model: str,
+    grader_model: str,
     codex_cli_version: str,
     cases_sha256: str,
 ) -> dict[str, Any]:
@@ -1671,7 +1315,7 @@ def run_one(
     command.extend(
         [
             "--model",
-            model,
+            target_model,
             "-C",
             str(workspace),
             "-o",
@@ -1737,7 +1381,7 @@ def run_one(
             run_root,
             timeout,
             codex_prefix,
-            model,
+            grader_model,
         )
     assertions = []
     for assertion in case["expected"]["assertions"]:
@@ -1769,7 +1413,9 @@ def run_one(
         "exit_code": exit_code,
         "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2),
-        "model": model,
+        "model": target_model,
+        "target_model": target_model,
+        "grader_model": grader_model,
         "codex_cli_version": codex_cli_version,
         "command": format_command(command),
         "prompt": str(prompt_path),
@@ -1873,6 +1519,8 @@ def run_retained_regrade(
                 f"results from {artifact_root.as_posix()}"
             ),
             "model": args.model,
+            "target_model": args.model,
+            "grader_model": args.grader_model,
             "runs_per_case": args.runs,
             "regraded": True,
         },
@@ -1885,6 +1533,7 @@ def run_retained_regrade(
                 run_number,
                 artifact_root,
                 args.model,
+                args.grader_model,
                 resolved_codex_version,
                 actual_cases_sha256,
                 retained_snapshot_sha256,
@@ -1934,6 +1583,8 @@ def main() -> int:
     current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
+    if not args.case_id and args.runs != 3:
+        raise SystemExit("a full gate requires exactly --runs 3 for critical 3/3")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
     if args.regrade_existing and args.artifact_root is None:
         raise SystemExit("--regrade-existing requires --artifact-root")
@@ -1998,12 +1649,49 @@ def main() -> int:
                 ]
             ),
             "model": args.model,
+            "target_model": args.model,
+            "grader_model": args.grader_model,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
         },
         "cases": [],
     }
+    calibration = run_grader_calibration(
+        artifact_root,
+        args.timeout,
+        codex_prefix,
+        args.grader_model,
+    )
+    report["runner"].update(
+        {
+            "grader_calibration": calibration,
+            "grader_calibration_status": calibration["status"],
+            "grader_calibration_calls": calibration["calls"],
+            "target_calls": 0,
+            "grader_calls": calibration["calls"],
+        }
+    )
+    if calibration["status"] != "pass":
+        report["gate"] = {
+            "status": "fail",
+            "reason": "model grader calibration failed or returned unknown",
+        }
+        baseline = write_canonical_baseline(
+            report,
+            repo_root=REPO_ROOT,
+            skill_name=SKILL_NAME,
+            artifact_root=artifact_root,
+            baseline_out=args.baseline_out,
+            scope="targeted" if args.case_id else "full",
+            expected_current_sha256=current_before,
+        )
+        if args.json:
+            print(json.dumps(baseline, ensure_ascii=False, indent=2))
+        else:
+            print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
+            print(f"artifacts: {artifact_root}")
+        return 1
     grouped: dict[int, list[dict[str, Any]]] = {
         index: [] for index in range(len(suite["cases"]))
     }
@@ -2020,6 +1708,7 @@ def main() -> int:
                     args.timeout,
                     codex_prefix,
                     args.model,
+                    args.grader_model,
                     resolved_codex_version,
                     sha256_file(args.eval_file.resolve()),
                 )
@@ -2061,6 +1750,15 @@ def main() -> int:
             }
         )
     failing = [case for case in report["cases"] if case["result"] != "pass"]
+    report["runner"]["target_calls"] = sum(
+        len(case["runs"]) for case in report["cases"]
+    )
+    report["runner"]["grader_calls"] = calibration["calls"] + sum(
+        1
+        for case in report["cases"]
+        for run in case["runs"]
+        if run.get("model_grader") is not None
+    )
     report["gate"] = {
         "status": "pass" if not failing else "fail",
         "reason": (
