@@ -89,6 +89,13 @@ legacy_source: null
 6. normal case 至少 2/3 pass，且不低于 accepted baseline；
 7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。
 
+这里的三次必须来自同一个 frozen full-run snapshot，绑定同一 skill/package/cases hash、
+target/grader 配置与调度 seed；不能由三个独立 full 或 targeted attempt 拼装。baseline
+保留 `runs_per_case`、runner command、artifact run id 和 location，足以定位验收摘要。更细
+的 epoch 顺序、seed、单 run receipt、snapshot manifest、target/grader/calibration call
+ledger 和 retry evidence 属于 artifact contract；不要仅因调度细节就扩大 `current.yaml`
+schema。校验器需要该细节时读取或校验 artifact，而不是把它复制成第二份 current 状态。
+
 缺一项就降为 `candidate | superseded | none`，gate 为 `blocked | fail`。`unknown` 不能被总分抵消。
 
 ## Migration

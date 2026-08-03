@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
 import json
 import os
 import platform
+import secrets
 import shutil
 import subprocess
 import sys
@@ -38,6 +38,7 @@ from runner_support import (  # noqa: E402
     popen_start_kwargs,
     read_text,
     regex_any,
+    run_staged,
     sha256_file,
     sha256_tree,
     write_canonical_baseline,
@@ -61,6 +62,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout", type=finite_positive_number, default=420.0)
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--model", help="Explicit model used for every behavior run")
+    parser.add_argument(
+        "--grader-model",
+        help="Explicit semantic-grader model; omitted means unconfigured, never an implicit target-model fallback",
+    )
+    parser.add_argument(
+        "--schedule-seed",
+        type=int,
+        help="Deterministic epoch scheduler seed; a fresh seed is generated and recorded when omitted",
+    )
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -83,7 +93,11 @@ def adjacent_skill_source(name: str) -> Path | None:
     return None
 
 
-def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Path]:
+def prepare_snapshots(
+    artifact_root: Path,
+    target_skill: Path,
+    eval_file: Path,
+) -> tuple[Path, Path, Path]:
     snapshot_root = artifact_root / "snapshot"
     skills_snapshot = snapshot_root / "skills"
     if snapshot_root.exists():
@@ -91,11 +105,14 @@ def prepare_snapshots(artifact_root: Path, target_skill: Path) -> tuple[Path, Pa
     skills_snapshot.mkdir(parents=True)
     target_snapshot = skills_snapshot / target_skill.name
     copy_snapshot(target_skill, target_snapshot)
+    cases_snapshot = snapshot_root / "evals" / target_skill.name / "cases.yaml"
+    cases_snapshot.parent.mkdir(parents=True)
+    shutil.copy2(eval_file, cases_snapshot)
     for name in ADJACENT_SKILLS:
         source = adjacent_skill_source(name)
         if source is not None:
             copy_snapshot(source, skills_snapshot / name)
-    return snapshot_root, target_snapshot
+    return snapshot_root, target_snapshot, cases_snapshot
 
 
 def install_snapshot_home(run_root: Path, snapshot_root: Path) -> Path:
@@ -207,7 +224,13 @@ def grade_assertion(
     events: list[dict[str, Any]],
     activated: bool,
     workspace_unchanged: bool,
+    grader: str = "deterministic",
 ) -> dict[str, str]:
+    if grader != "deterministic":
+        return evidence(
+            "unknown",
+            "semantic assertions require a separately configured and calibrated model or human grader; final-text keyword matching is disabled",
+        )
     combined = f"{final}\n{trace_text(events)}"
     if assertion_id in {"activates-quality-protocol"}:
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
@@ -332,6 +355,10 @@ def grade_assertion(
         return evidence("pass" if ok else "fail", "needs entry/protocol/tooling gaps")
     if assertion_id == "preserves-read-only-scope":
         return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
+    return evidence(
+        "unknown",
+        "no direct machine evidence is implemented for this deterministic assertion",
+    )
     if assertion_id == "cites-current-files":
         ok = has_any(final, ["fixture-skill", "SKILL.md", "validation.md", "cases.yaml"])
         return evidence("pass" if ok else "fail", "needs concrete fixture file references")
@@ -898,6 +925,7 @@ def run_one(
                 events,
                 activated,
                 before_hash == after_hash,
+                assertion["grader"],
             )
         assertions.append(
             {
@@ -970,6 +998,7 @@ def regrade_report(report: dict[str, Any], suite: dict[str, Any]) -> dict[str, A
                         events,
                         activated,
                         workspace_unchanged,
+                        assertion["grader"],
                     )
                 assertions.append(
                     {
@@ -1011,11 +1040,11 @@ def main() -> int:
         raise SystemExit("--runs must be >= 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
-    suite = load_cases(args.eval_file.resolve(), args.case_id)
+    requested_suite = load_cases(args.eval_file.resolve(), args.case_id)
     yaml = yaml_module()
     if args.regrade_baseline:
         report = yaml.safe_load(args.regrade_baseline.read_text(encoding="utf-8"))
-        report = regrade_report(report, suite)
+        report = regrade_report(report, requested_suite)
         artifact_root = Path(
             report.get("artifact_root")
             or tempfile.mkdtemp(prefix=f"{SKILL_NAME}-regrade.")
@@ -1038,15 +1067,48 @@ def main() -> int:
     skill_path = args.skill_path.resolve()
     if not args.model:
         raise SystemExit("--model is required for a behavior run")
-    skill_name = suite["skill"]
+    skill_name = requested_suite["skill"]
     artifact_root = args.artifact_root or Path(
         tempfile.mkdtemp(prefix=f"{skill_name}-validation.")
     )
     artifact_root = artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
-    snapshot_root, target_snapshot = prepare_snapshots(artifact_root, skill_path)
     contract_hashes = current_contract_hashes(REPO_ROOT, SKILL_NAME)
+    snapshot_root, target_snapshot, cases_snapshot = prepare_snapshots(
+        artifact_root,
+        skill_path,
+        args.eval_file.resolve(),
+    )
+    suite = load_cases(cases_snapshot, args.case_id)
+    if suite["skill"] != skill_name:
+        raise SystemExit("frozen cases no longer identify the requested skill")
+    if (
+        sha256_file(target_snapshot / "SKILL.md") != contract_hashes["skill_md_sha256"]
+        or sha256_file(cases_snapshot) != contract_hashes["cases_sha256"]
+    ):
+        raise SystemExit("source changed while the validation snapshot was being frozen")
+    schedule_seed = (
+        args.schedule_seed if args.schedule_seed is not None else secrets.randbits(64)
+    )
+    grader_model = args.grader_model or "unconfigured"
+    requires_semantic_grader = any(
+        assertion["grader"] in {"model", "human"}
+        for case in suite["cases"]
+        for assertion in case["expected"]["assertions"]
+    )
+    freeze_manifest = {
+        "skill_md_sha256": contract_hashes["skill_md_sha256"],
+        "package_sha256": contract_hashes["package_sha256"],
+        "cases_sha256": contract_hashes["cases_sha256"],
+        "target_model": args.model,
+        "grader_model": grader_model,
+        "schedule_seed": schedule_seed,
+    }
+    (snapshot_root / "freeze-manifest.json").write_text(
+        json.dumps(freeze_manifest, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1056,6 +1118,8 @@ def main() -> int:
             "path": str(snapshot_root),
             "sha256": sha256_tree(snapshot_root),
             "target_path": str(target_snapshot),
+            "cases_path": str(cases_snapshot),
+            "freeze_manifest": str(snapshot_root / "freeze-manifest.json"),
             "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
             "package_sha256": contract_hashes["package_sha256"],
             "cases_sha256": contract_hashes["cases_sha256"],
@@ -1066,6 +1130,8 @@ def main() -> int:
             "platform": f"{platform.system().lower()}-{platform.release()}",
             "runtime": f"python-{platform.python_version()}",
             "model": args.model,
+            "target_model": args.model,
+            "grader_model": grader_model,
             "command": format_command(
                 codex_prefix
                 + [
@@ -1084,54 +1150,51 @@ def main() -> int:
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
+            "schedule_seed": schedule_seed,
         },
         "cases": [],
     }
-    futures = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
-        for case_index, case in enumerate(suite["cases"]):
-            for run_number in range(1, args.runs + 1):
-                futures[
-                    executor.submit(
-                        run_one,
-                        case,
-                        run_number,
-                        artifact_root,
-                        snapshot_root,
-                        skill_name,
-                        args.timeout,
-                        codex_prefix,
-                        args.model,
-                    )
-                ] = (case_index, case)
-        grouped: dict[int, list[dict[str, Any]]] = {
-            index: [] for index in range(len(suite["cases"]))
-        }
-        for future in concurrent.futures.as_completed(futures):
-            case_index, case = futures[future]
-            try:
-                grouped[case_index].append(future.result())
-            except Exception as exc:  # pragma: no cover - defensive artifact path
-                grouped[case_index].append(
+
+    def execute_case(case: dict[str, Any], run_number: int) -> dict[str, Any]:
+        try:
+            return run_one(
+                case,
+                run_number,
+                artifact_root,
+                snapshot_root,
+                skill_name,
+                args.timeout,
+                codex_prefix,
+                args.model,
+            )
+        except Exception as exc:  # pragma: no cover - defensive artifact path
+            return {
+                "case": case["id"],
+                "kind": case["kind"],
+                "critical": bool(case["critical"]),
+                "run": run_number,
+                "exit_code": None,
+                "activation": "unknown",
+                "assertions": [
                     {
-                        "case": case["id"],
-                        "kind": case["kind"],
-                        "critical": bool(case["critical"]),
-                        "run": None,
-                        "exit_code": None,
-                        "activation": "unknown",
-                        "assertions": [
-                            {
-                                "id": assertion["id"],
-                                "critical": bool(assertion["critical"]),
-                                "grader": assertion["grader"],
-                                "outcome": "unknown",
-                                "evidence": f"runner exception: {exc}",
-                            }
-                            for assertion in case["expected"]["assertions"]
-                        ],
+                        "id": assertion["id"],
+                        "critical": bool(assertion["critical"]),
+                        "grader": assertion["grader"],
+                        "outcome": "unknown",
+                        "evidence": f"runner exception: {exc}",
                     }
-                )
+                    for assertion in case["expected"]["assertions"]
+                ],
+            }
+
+    grouped, schedule = run_staged(
+        suite["cases"],
+        runs=args.runs,
+        jobs=args.jobs,
+        seed=schedule_seed,
+        execute=execute_case,
+    )
+    report["schedule"] = schedule
     for case_index, case in enumerate(suite["cases"]):
         runs = sorted(grouped[case_index], key=lambda item: item.get("run") or 0)
         report["cases"].append(
@@ -1140,16 +1203,50 @@ def main() -> int:
                 "kind": case["kind"],
                 "critical": bool(case["critical"]),
                 "expected_activation": case["expected"]["activation"],
-                "result": case_result(case, runs),
+                "result": case_result(case, runs, expected_runs=args.runs),
                 "runs": runs,
             }
         )
+    target_runs = [run for runs in grouped.values() for run in runs]
+    report["execution_ledger"] = {
+        "target": {
+            "model": args.model,
+            "calls": len(target_runs),
+            "wall_seconds": round(
+                sum(float(run.get("duration_seconds", 0)) for run in target_runs), 2
+            ),
+            "retries": 0,
+            "retry_owner": "infrastructure",
+        },
+        "grader": {
+            "model": grader_model,
+            "calls": 0,
+            "wall_seconds": 0,
+            "retries": 0,
+            "retry_owner": "infrastructure",
+        },
+        "calibration": {
+            "required": requires_semantic_grader,
+            "status": "not_configured" if requires_semantic_grader else "not_required",
+            "calls": 0,
+            "wall_seconds": 0,
+            "retries": 0,
+            "retry_owner": "infrastructure",
+        },
+    }
     failing = [case for case in report["cases"] if case["result"] != "pass"]
+    blockers = []
+    if schedule["stopped_reason"]:
+        blockers.append(f"scheduler stopped: {schedule['stopped_reason']}")
+    if requires_semantic_grader:
+        blockers.append("semantic grader calibration is not configured")
+    if failing:
+        blockers.append("one or more cases failed or returned unknown")
     report["gate"] = {
-        "status": "pass" if not failing else "fail",
+        "status": "pass" if not blockers else "fail",
         "reason": f"critical cases passed {args.runs}/{args.runs} and normal cases met the selected-run threshold"
-        if not failing
-        else "one or more cases failed or returned unknown",
+        if not blockers
+        else "; ".join(blockers),
     }
     baseline = write_canonical_baseline(
         report,

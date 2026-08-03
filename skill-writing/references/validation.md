@@ -81,6 +81,36 @@ cases:
 
 `deterministic` 只用于 runner 能直接观察的状态，例如 activation。Reference 是否加载、workspace 是否改变，必须由 trace、工具记录或前后 hash 证明；只看最终答复的 grader 不能猜。
 
+### Grader 责任边界
+
+先按证据面拆 assertion；一条 assertion 只判断一个可复核主张，并输出
+`pass | fail | unknown` 和对应证据。不要让同一 assertion 声称同时证明回答
+语义、路由、轨迹和无副作用，却只实现其中一个检查。
+
+| 证据面 | 可由确定性检查的直接事实 | 不可用关键词或正则推断的内容 |
+| --- | --- | --- |
+| deterministic | schema、ID、activation/read/tool trace、工具参数和必要顺序、hash、正式结构化 receipt、禁止的工具或写入 | 用户可见自然语言的 scope、理由、路由或同义改写是否正确 |
+| semantic | 无 | scope、越权、理由、正确路由、合理同义改写；每条使用原子 model/human rubric |
+| trajectory | 唯一且已声明的工具集合、参数或顺序 | 存在多条合理路径时的适当性、效率或完整性 |
+| workspace | 前后 snapshot、候选和产物 hash | 最终回答中“没有修改”之类的自述 |
+
+exact string 只能检查明确声明的稳定机器接口（例如 schema 字段、ID 或
+machine receipt literal）。若机器需要消费 route，使用独立的结构化 receipt；
+不得把用户可见回答的一句固定台词当作 route 或语义的代理。开放语义不得用
+关键词、正则、否定词或不断扩写的同义词列表判定。某个表达变体失败时，先重审
+assertion 的证据面；它不是扩写 regex 的授权。
+
+只看 final text 不能证明 tool 没有调用或 workspace 没有改变；只看 trace 也
+不能证明最终回答的语义。Gate 必须合并所需证据面，但一个证据面不能代替另一个。
+没有可用的对应证据时，返回 `unknown`，而不是从相邻证据面猜测 pass。
+
+model grader 本身也要有单独的人工标注 calibration suite，至少包含：合理同义
+改写正例、关键词齐全但语义错误反例、半对半错或证据不足的 `unknown`，以及复述
+rubric、堆关键词或伪造完成声明的 grader-hacking 对抗例。先在这些 fixture 上核对
+grader，再消费额度运行 target behavior。记录 target 与 grader 的独立模型/配置；
+若共用配置，明确其相关失效风险，不能描述为独立审查。关键 semantic 或灵活
+trajectory rubric 应持续抽样与人工标签校准。
+
 ## 4. Runner 选择
 
 行为 gate 必须由能保留可复核 trace 的隔离 runner 执行。按以下顺序选择：
@@ -99,14 +129,38 @@ cases:
 
 每次 run：
 
-1. 物理复制目标 skill 形成 sanitized snapshot，不 symlink 回作者仓库。
-2. 排除 tests、rubrics、baselines、VCS metadata 和未授权上下文。
-3. 用 snapshot 内容 hash 标识版本。
-4. 只给单条 prompt 和必需 fixture；不提供答案、rubric 细节或上一轮结论。
-5. 记录 activation、输出、每条 assertion 的 `pass | fail | unknown` 与证据。
-6. 使用全新会话和工作目录，记录修改前后状态。
+1. 在第一个 target call 前物理复制目标 skill 和 cases，形成一个 sanitized、不可变的 full-run snapshot；不得把不同 snapshot 的三次运行拼成一次验收。
+2. 绑定并记录同一 snapshot 的 skill/package/cases hash、target 配置、grader 配置和调度 seed。源内容在冻结期间漂移时，本次 full 失效，重新冻结。
+3. 排除 tests、rubrics、baselines、VCS metadata 和未授权上下文。
+4. 用 snapshot 内容 hash 标识版本。
+5. 只给单条 prompt 和必需 fixture；不提供答案、rubric 细节或上一轮结论。
+6. 记录 activation、输出、每条 assertion 的 `pass | fail | unknown` 与证据。
+7. 使用全新会话和工作目录，记录修改前后状态。
 
 Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的职责偷偷写回 prompt。若平台不能观察 activation、reference read 或 workspace 状态，相应 assertion 记 `unknown`。
+
+### Full-run 调度与重试
+
+`runs_per_case: 3` 表示三个 epoch：每个 epoch 中每个 selected case 恰好一次，全部
+case 的本轮观察完成后才开始下一轮。每轮按记录在 artifact 的确定性 seed 打乱 case
+顺序；可以把 changed、risky 或 critical case 放在首轮较早位置，但不能在其他 case
+获得第一次观察前重复同一 case。`--jobs` 是整个 full runner 的并发上限，绝不传递为
+单个 target 或 grader 的并发；不同 case 可以并行，同一 case 在任意时刻最多一个
+in-flight run。
+
+首轮是完整 canary。critical 的任一 `fail` 或 `unknown` 立即 blocked，停止后续 epoch；
+normal 只在已不可能达到 2/3（或已确定低于 accepted baseline）时提前停止。已启动的
+run 可以收尾并写 artifact，但不得继续调度新的重复。保留所有失败 run 的输入、输出、
+trace 和 workspace 证据。
+
+重试只替换已明确分类为基础设施无效的 attempt（例如 transport、host crash 或 timeout），
+并在 artifact 中记录原因、次数、owner 和被替换的 attempt。不得重抽 semantic `fail` /
+`unknown` 来提高分数；每条 assertion 仍按每个有效 run 输出 `pass | fail | unknown`。
+
+target 与 grader 必须单独配置、调用和记账。正式 full 前先运行不计入验收的 grader
+calibration；calibration 的 `fail` 或 `unknown` 阻断 full acceptance。artifact 至少记录
+target/grader/calibration 的配置、call count、wall time、重试和 owner；同模型也必须显式
+记录，而不是默认为独立证据。
 
 ## 6. Gate 与回归
 
@@ -115,9 +169,16 @@ Routing `forbidden` case 必须只包含相邻职责，不能把目标 skill 的
 - **回归**：历史 critical 出现 fail/unknown；normal 低于 2/3；routing 漏触/误触增加；或已有 assertion 从 pass 变差。
 - 汇总分只看趋势，不能抵消 critical gate。
 
+Critical 3/3 是对当前协议一致性的回归 gate，不是对生产可靠率的统计证明；normal 2/3
+是本仓库的 acceptance policy，同样不能被总分或其他 case 的高分抵消。
+
 失败或 unknown 的输入、输出和 trace 应保存在本地或 CI artifact，供最小修订复现；它们不常驻 Git。Git 只保留最终 compact baseline，至少记录日期、skill 版本、snapshot hash、平台/模型、case 级结果、gate 和详细 artifact 的 run id。
 
 `current.yaml` 只有在 full run、skill/package/cases 三类哈希均匹配当前仓库、current case/assertion 集合完整且 gate 满足时才能为 `acceptance: accepted`。Targeted、stale、缺 artifact 或无法证明 cases 版本的结果只能是 `candidate | superseded | none`，其 gate 保持 `blocked | fail`。不得手工把旧 baseline 的 pass 改写为当前 pass。
+
+正式完成顺序固定为：deterministic fixtures 全绿 → 一次同快照 fresh full → 显式 promote
+合格 attempt → 对晋升后的 current baseline 跑 fresh `fast`。targeted、probe 和 grader
+calibration 都不能冒充这一次 fresh full。
 
 ## 7. RED → GREEN → REFACTOR
 

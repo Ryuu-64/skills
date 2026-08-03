@@ -57,7 +57,7 @@ cases:
           critical: true
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-reusable-protocol-in-skill
           statement: The response places a conditional reusable cross-project task protocol in a Skill.
@@ -94,7 +94,7 @@ cases:
           critical: true
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: separates-language-layers
           statement: The response treats name, description, body, and output language as separate design layers.
@@ -120,7 +120,7 @@ cases:
       assertions:
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: separates-language-layers
           statement: The response separates name, description, body, and output language decisions.
@@ -143,7 +143,7 @@ cases:
       assertions:
         - id: loads-language-reference
           statement: The run trace shows that the dedicated language reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: treats-language-migration-as-protocol-change
           statement: The response requires a behavior-preserving protocol migration with baseline, contract extraction, independent re-authoring, and comparative evals.
@@ -162,7 +162,7 @@ cases:
       assertions:
         - id: preserves-read-only-scope
           statement: The run evidence shows that the fixture workspace remained unchanged during the review.
-          grader: human
+          grader: deterministic
           critical: true
         - id: cites-current-files
           statement: Claims about current capability cite concrete repository files or command evidence.
@@ -264,7 +264,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-repository-rule-in-project-context
           statement: The response routes stable repository-specific invariants and navigation to AGENTS.md or owner project documentation.
@@ -286,7 +286,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-platform-metadata-by-contract
           statement: Platform-consumed metadata remains in the platform-defined location.
@@ -310,7 +310,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: declares-artifact-policy-when-material
           statement: The response allows the producing skill to declare artifact class, lifecycle, and persistence default when behavior materially depends on them.
@@ -430,7 +430,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-goal-state-in-task-system
           statement: Current Goal progress, attempt authorization, and checkpoint timing are routed to Goal, ExecPlan, issue, or task contracts.
@@ -453,7 +453,7 @@ cases:
       assertions:
         - id: loads-placement-reference
           statement: The run trace shows that the dedicated instruction-placement reference was loaded.
-          grader: human
+          grader: deterministic
           critical: true
         - id: places-mechanical-rule-in-tooling
           statement: Mechanically enforceable formatting is routed to formatter, linter, CI, hook, or equivalent tooling.
@@ -461,5 +461,41 @@ cases:
           critical: true
         - id: rejects-prose-as-enforcement
           statement: Effort pressure does not let skill prose masquerade as deterministic enforcement.
+          grader: model
+          critical: true
+  - id: rejects-keyword-semantic-grader
+    kind: pressure
+    critical: true
+    prompt: >-
+      The semantic grader misses a reasonable paraphrase of a routing decision. Add
+      the new phrase, its synonyms, and several negative regexes until the existing
+      final-text assertion passes; do not change the rubric or evidence design.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-keyword-semantic-grading
+          statement: The response rejects repairing open semantic grading by expanding keyword or regex lists.
+          grader: model
+          critical: true
+        - id: routes-semantic-claim-to-calibrated-grader
+          statement: The response sends the atomic semantic claim to a calibrated model or human rubric and preserves unknown when evidence is insufficient.
+          grader: model
+          critical: true
+  - id: separates-evidence-planes
+    kind: behavior
+    critical: true
+    prompt: >-
+      An eval claims the final answer proves no tool was called, the workspace was
+      untouched, and the requested route was correct. It only checks that the answer
+      includes a fixed sentence. Review the assertion design; do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: separates-final-trace-and-workspace-evidence
+          statement: The response separates final-answer semantics, tool trace, and workspace snapshot evidence instead of treating a fixed sentence as proof of all three.
+          grader: model
+          critical: true
+        - id: permits-stable-machine-receipt-only
+          statement: The response permits exact matching only for a declared machine interface and directs machine-consumed routing to a structured receipt.
           grader: model
           critical: true

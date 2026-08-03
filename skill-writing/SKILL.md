@@ -41,10 +41,11 @@ metadata:
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
 8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
-9. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
-10. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。
-11. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
-12. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
+9. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；没有校准的 semantic grader 时返回 `unknown`，不以词表扩写换取 pass。
+10. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。保留该 run 的输入、输出与 trace，根据失败证据收紧最小规则，再运行同一案例和历史基线。
+11. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。
+12. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
+13. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
 
 ## 审查输出
 
