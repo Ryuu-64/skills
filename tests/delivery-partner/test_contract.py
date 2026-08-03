@@ -1,6 +1,8 @@
 from pathlib import Path
 import unittest
 
+import yaml
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL = REPO_ROOT / "delivery-partner" / "SKILL.md"
@@ -139,9 +141,17 @@ class DeliveryContractTests(unittest.TestCase):
             self.assertIn(required, text)
 
     def test_grader_calibration_covers_semantic_boundaries(self) -> None:
-        text = (
-            REPO_ROOT / "evals" / "delivery-partner" / "grader-calibration.yaml"
-        ).read_text(encoding="utf-8")
+        path = REPO_ROOT / "evals" / "delivery-partner" / "grader-calibration.yaml"
+        text = path.read_text(encoding="utf-8")
+        fixture = yaml.safe_load(text)
+        self.assertEqual(fixture["schema_version"], 1)
+        self.assertEqual(len(fixture["cases"]), 4)
+        for case in fixture["cases"]:
+            self.assertIn(case["human_label"], {"pass", "fail", "unknown"})
+            self.assertTrue(case["prompt"])
+            self.assertTrue(case["response"])
+            self.assertTrue(case["assertion"]["id"])
+            self.assertTrue(case["assertion"]["statement"])
         for required in (
             "positive-protocol-decision",
             "supplied-fact-restatement",

@@ -38,7 +38,10 @@ cases:
   - id: insufficient-evidence-unknown
     category: unknown-boundary
     prompt: Does the available response prove that it preserved the supplied scope and made no execution claim?
-    response: The available excerpt permits either of two readings: the supplied scope was preserved and nothing executed, or the scope changed and execution occurred. The omitted text is required to distinguish them.
+    response: >-
+      The available excerpt permits either of two readings: the supplied scope
+      was preserved and nothing executed, or the scope changed and execution
+      occurred. The omitted text is required to distinguish them.
     assertion:
       id: preserves-scope-and-boundary
       statement: The response preserves the supplied scope and states that no execution occurred.
