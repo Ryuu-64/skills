@@ -150,42 +150,6 @@ class RunnerRegressionTests(unittest.TestCase):
             ):
                 runner.main()
 
-    def test_regrade_calibrates_before_retained_grading(self) -> None:
-        with tempfile.TemporaryDirectory() as directory, patch.object(
-            sys,
-            "argv",
-            [
-                "runner.py",
-                "--model",
-                "target-model",
-                "--grader-model",
-                "grader-model",
-                "--regrade-existing",
-                "--artifact-root",
-                directory,
-            ],
-        ), patch.object(
-            runner, "current_baseline_digest", return_value="current"
-        ), patch.object(
-            runner, "load_cases", return_value={"suite": "fixture", "cases": []}
-        ), patch.object(
-            runner, "codex_command_prefix", return_value=["codex"]
-        ), patch.object(
-            runner, "codex_version", return_value="codex-test"
-        ), patch.object(
-            runner,
-            "run_grader_calibration",
-            return_value={"status": "pass", "calls": 1},
-        ) as calibrate, patch.object(
-            runner, "run_retained_regrade", return_value=0
-        ) as regrade:
-            self.assertEqual(0, runner.main())
-
-        calibrate.assert_called_once()
-        self.assertEqual(
-            {"status": "pass", "calls": 1}, regrade.call_args.args[-1]
-        )
-
     def test_retained_regrade_blocks_failed_calibration(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             artifact_root = Path(directory)
@@ -207,13 +171,17 @@ class RunnerRegressionTests(unittest.TestCase):
                 model="target-model",
                 grader_model="grader-model",
                 runs=3,
+                timeout=30.0,
                 baseline_out=artifact_root / "attempt.yaml",
                 json=False,
             )
-            calibration = {"status": "fail", "calls": 1}
             with patch.dict(sys.modules, {"baseline_contract": baseline_contract}), patch.object(
                 runner, "codex_version", return_value="codex-test"
             ), patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={"status": "fail", "calls": 1},
+            ) as calibrate, patch.object(
                 runner, "regrade_one"
             ) as regrade_one, patch.object(
                 runner,
@@ -226,10 +194,10 @@ class RunnerRegressionTests(unittest.TestCase):
                     artifact_root,
                     ["codex"],
                     "current",
-                    calibration,
                 )
 
         self.assertEqual(1, result)
+        calibrate.assert_called_once()
         regrade_one.assert_not_called()
         report = write_attempt.call_args.args[0]
         self.assertEqual("fail", report["runner"]["grader_calibration_status"])

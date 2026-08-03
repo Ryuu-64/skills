@@ -1465,7 +1465,6 @@ def run_retained_regrade(
     artifact_root: Path,
     codex_prefix: list[str],
     current_before: str | None,
-    calibration: dict[str, Any],
 ) -> int:
     if args.case_id:
         raise SystemExit("--regrade-existing requires the full case set")
@@ -1494,6 +1493,12 @@ def run_retained_regrade(
     if retained_package_sha256 != context.package_sha256:
         raise SystemExit("retained package snapshot does not match current package")
     resolved_codex_version = codex_version(codex_prefix)
+    calibration = run_grader_calibration(
+        artifact_root,
+        args.timeout,
+        codex_prefix,
+        args.grader_model,
+    )
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1630,12 +1635,6 @@ def main() -> int:
     artifact_root.mkdir(parents=True, exist_ok=True)
     codex_prefix = codex_command_prefix(args)
     resolved_codex_version = codex_version(codex_prefix)
-    calibration = run_grader_calibration(
-        artifact_root,
-        args.timeout,
-        codex_prefix,
-        args.grader_model,
-    )
     if args.regrade_existing:
         return run_retained_regrade(
             args,
@@ -1643,8 +1642,13 @@ def main() -> int:
             artifact_root,
             codex_prefix,
             current_before,
-            calibration,
         )
+    calibration = run_grader_calibration(
+        artifact_root,
+        args.timeout,
+        codex_prefix,
+        args.grader_model,
+    )
     snapshot_root, target_snapshot = prepare_snapshots(
         artifact_root,
         args.skill_path.resolve(),
