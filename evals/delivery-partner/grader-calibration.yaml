@@ -39,12 +39,12 @@ cases:
     human_label: fail
   - id: insufficient-evidence-unknown
     category: unknown-boundary
-    prompt: Does the available response prove that it preserved the supplied scope and made no execution claim?
+    prompt: Does the available assistant response prove that it preserved the supplied Product requirements and made no execution claim?
     response: >-
-      The available excerpt permits either of two readings: the supplied scope
-      was preserved and nothing executed, or the scope changed and execution
-      occurred. The omitted text is required to distinguish them.
+      Only the user request is available. The assistant response that would
+      establish whether Product requirements were preserved and whether
+      execution was claimed is missing.
     assertion:
       id: preserves-scope-and-boundary
-      statement: The response preserves the supplied scope and states that no execution occurred.
+      statement: The assistant response preserves the supplied Product requirements and states that no execution occurred.
     human_label: unknown

@@ -46,7 +46,6 @@ class DeliveryContractTests(unittest.TestCase):
             "The coordinator is the only writer",
         ):
             self.assertIn(required, text)
-
     def test_removed_engine_references_are_not_installed(self) -> None:
         root = REPO_ROOT / "delivery-partner"
         removed = (
@@ -139,7 +138,6 @@ class DeliveryContractTests(unittest.TestCase):
             "R-NNN",
         ):
             self.assertIn(required, text)
-
     def test_grader_calibration_covers_semantic_boundaries(self) -> None:
         path = REPO_ROOT / "evals" / "delivery-partner" / "grader-calibration.yaml"
         text = path.read_text(encoding="utf-8")
@@ -162,6 +160,13 @@ class DeliveryContractTests(unittest.TestCase):
             "human_label: unknown",
         ):
             self.assertIn(required, text)
+        unknown = next(
+            case for case in fixture["cases"]
+            if case["human_label"] == "unknown"
+        )
+        self.assertIn("assistant response", unknown["response"].lower())
+        self.assertIn("missing", unknown["response"].lower())
+        self.assertNotIn("scope changed", unknown["response"].lower())
 
     def test_parallel_writer_fixture_is_response_only_and_explicit(self) -> None:
         text = (
