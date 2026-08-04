@@ -294,15 +294,19 @@ def sha256_tree(
     digest = hashlib.sha256()
     if not root.exists():
         return digest.hexdigest()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        relative = path.relative_to(root).as_posix()
+    entries = [
+        (path.relative_to(root).as_posix(), path)
+        for path in root.rglob("*")
+        if path.is_file()
+    ]
+    for relative, path in sorted(entries, key=lambda entry: entry[0]):
         if any(part in relative for part in ignored_parts):
             continue
         if any(relative.endswith(suffix) for suffix in ignored_suffixes):
             continue
-        digest.update(relative.encode())
+        digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(sha256_file(path).encode())
+        digest.update(sha256_file(path).encode("ascii"))
         digest.update(b"\0")
     return digest.hexdigest()
 

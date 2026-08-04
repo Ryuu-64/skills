@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any
+from typing import Any, Iterable
 from urllib.parse import urlsplit
 
 
@@ -122,6 +122,12 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str, Path]]:
+    """Return files keyed and sorted by canonical POSIX relative-path strings."""
+    entries = [(path.relative_to(root).as_posix(), path) for path in paths]
+    return sorted(entries, key=lambda entry: entry[0])
+
+
 def sha256_package(root: Path) -> str:
     digest = hashlib.sha256()
     ignored_names = {
@@ -132,13 +138,13 @@ def sha256_package(root: Path) -> str:
         "rubrics",
         "tests",
     }
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        relative = path.relative_to(root)
-        if any(part in ignored_names for part in relative.parts):
+    files = (candidate for candidate in root.rglob("*") if candidate.is_file())
+    for relative_text, path in canonical_file_entries(root, files):
+        relative_parts = path.relative_to(root).parts
+        if any(part in ignored_names for part in relative_parts):
             continue
         if path.suffix in {".pyc", ".pyo"}:
             continue
-        relative_text = relative.as_posix()
         digest.update(relative_text.encode("utf-8"))
         digest.update(b"\0")
         digest.update(sha256_file(path).encode("ascii"))
@@ -156,9 +162,9 @@ def sha256_tree(root: Path) -> str:
     for path in root.rglob("*"):
         if path.is_symlink():
             raise ValueError(f"fixture symlinks are forbidden: {path}")
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        relative = path.relative_to(root).as_posix()
-        if "__pycache__" in Path(relative).parts or relative.endswith(".pyc"):
+    files = (candidate for candidate in root.rglob("*") if candidate.is_file())
+    for relative, path in canonical_file_entries(root, files):
+        if "__pycache__" in path.relative_to(root).parts or relative.endswith(".pyc"):
             continue
         digest.update(relative.encode("utf-8"))
         digest.update(b"\0")

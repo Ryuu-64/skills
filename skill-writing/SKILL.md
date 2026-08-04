@@ -37,7 +37,7 @@ metadata:
 2. 把真实请求和误触请求写成 routing cases，再写 `description`。只放 trigger、action/outcome，以及消除歧义所必需的 boundary；不放工作流步骤。
 3. 主 `SKILL.md` 只保留激活后必须执行的协议、判断顺序和 reference 路由。结构变厚时读 [Structure](references/structure.md)。
 4. 约束型、meta、安全或反模式密集的 skill，读 [Anchoring](references/anchoring.md)，先写正向默认协议。
-5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结支持平台、runtime/shell、文件系统语义和证据矩阵。通用职责不能由未声明的单平台实现支撑。审查跨平台完成声明时，必须按每个候选平台分别报告契约中的支持状态与所需 runtime/shell、新鲜可执行正常路径、新鲜可执行失败路径、相关文件系统语义证据和 outcome；不能用一个平台的证据或缺口代替另一平台。最终未纳入支持契约的平台可以排除，纳入但缺任一证据项的平台保持 `unknown`。
+5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结跨平台支持范围、runtime/shell、文件系统语义和跨平台证据矩阵。通用职责不能由未声明的单平台实现支撑。凡用于持久化或比较的目录/包哈希，必须遵守该 reference 的宿主平台无关规范化哈希契约，使用 canonical POSIX relative-path serialization/sorting；不得按宿主 `Path` 排序或隐式改写内容字节/EOL。审查跨平台支持完成声明时，必须按每个候选平台分别报告契约中的支持状态与所需 runtime/shell、新鲜可执行正常路径、新鲜可执行失败路径、相关文件系统语义证据和 outcome；不能用一个平台的证据或缺口代替另一平台。最终未纳入支持契约的平台可以排除，纳入但缺任一证据项的平台保持 `unknown`。
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
 8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。

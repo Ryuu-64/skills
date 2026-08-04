@@ -119,9 +119,13 @@ fast 子结果、逐 case 结果、target/grader/calibration 分账、命令、j
 `regression-checked`、`full-validated`。它们是本仓库的 acceptance policy，不是行业或 ISO
 等级。`blocked`/`unvalidated` 是状态，`promotion_only`/`read_only_status` 是操作。
 
-## 平台边界
+## 跨平台支持边界
 
-实现只使用 Python、`pathlib`、参数数组和原子 sibling replace，不在公共入口硬编码 shell。本阶段不增加任何托管平台 CI 配置。macOS 和 Windows 必须分别留下实际命令、退出码与失败路径证据；没有对应运行时保持 `unknown`，不能由一个平台的结果推断另一个平台已验证。
+跨平台可移植性与 Windows、macOS、Linux 的跨平台支持契约由
+`skill-writing/references/portability.md` 持有；本文件只说明仓库测试入口。共享实现只使用 Python、
+`pathlib`、参数数组和原子 sibling replace，不在公共入口硬编码 shell。本仓库当前没有托管平台
+CI 矩阵；每个平台仍须分别留下 fresh command、exit code、正常路径与失败路径证据，缺失项保持
+`unknown`。宿主平台无关规范化哈希的 deterministic regression evidence 不能替代逐平台运行。
 
 ## Behavior adapter 边界
 

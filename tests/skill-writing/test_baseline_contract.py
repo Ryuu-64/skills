@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +16,8 @@ sys.path.insert(0, str(SCRIPTS))
 from baseline_contract import (  # noqa: E402
     build_canonical_baseline,
     current_context,
+    sha256_package,
+    sha256_tree,
     validate_baseline,
 )
 from migrate_baselines import migrate_skill  # noqa: E402
@@ -22,6 +25,24 @@ from promote_baseline import promote_baseline  # noqa: E402
 
 
 VALIDATOR = SCRIPTS / "validate_baselines.py"
+
+
+def canonical_manifest_sha256(root: Path) -> str:
+    digest = hashlib.sha256()
+    entries = sorted(
+        (
+            path.relative_to(root).as_posix(),
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        for path in root.rglob("*")
+        if path.is_file()
+    )
+    for relative_path, content_sha256 in entries:
+        digest.update(relative_path.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(content_sha256.encode("ascii"))
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def write_demo_repository(root: Path) -> None:
@@ -137,6 +158,102 @@ def raw_pass_report() -> dict:
 
 
 class BaselineContractTests(unittest.TestCase):
+    def test_hashed_repository_text_types_are_pinned_to_lf(self) -> None:
+        rules = {
+            line.strip()
+            for line in (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        required = {
+            f"*.{extension} text eol=lf"
+            for extension in (
+                "go",
+                "js",
+                "json",
+                "md",
+                "ps1",
+                "py",
+                "sh",
+                "ts",
+                "txt",
+                "yaml",
+                "yml",
+            )
+        }
+
+        self.assertTrue(required <= rules, sorted(required - rules))
+        self.assertNotIn("* text", rules)
+        self.assertNotIn("* text=auto", rules)
+
+    def test_package_and_tree_hash_use_canonical_posix_relative_path_order(self) -> None:
+        posix_root = PurePosixPath("/repo/skill")
+        windows_root = PureWindowsPath("C:/repo/skill")
+        relative_names = (
+            "agents/openai.yaml",
+            "SKILL.md",
+            "references/path with spaces/Unicode-路径.md",
+        )
+        posix_paths = [posix_root / name for name in relative_names]
+        windows_paths = [
+            windows_root / PureWindowsPath(name.replace("/", "\\"))
+            for name in relative_names
+        ]
+        posix_keys = sorted(
+            path.relative_to(posix_root).as_posix() for path in posix_paths
+        )
+        windows_keys = sorted(
+            path.relative_to(windows_root).as_posix() for path in windows_paths
+        )
+        self.assertEqual(posix_keys, windows_keys)
+        self.assertEqual(
+            [path.relative_to(posix_root).as_posix() for path in sorted(posix_paths)],
+            posix_keys,
+        )
+        self.assertNotEqual(
+            [
+                path.relative_to(windows_root).as_posix()
+                for path in sorted(windows_paths)
+            ],
+            windows_keys,
+        )
+        self.assertEqual(
+            posix_keys,
+            [
+                "SKILL.md",
+                "agents/openai.yaml",
+                "references/path with spaces/Unicode-路径.md",
+            ],
+        )
+
+        with tempfile.TemporaryDirectory(prefix="hash path 空格 ") as tmp:
+            root = Path(tmp)
+            (root / "agents").mkdir()
+            (root / "references" / "path with spaces").mkdir(parents=True)
+            (root / "SKILL.md").write_bytes(b"skill\n")
+            (root / "agents" / "openai.yaml").write_bytes(b"interface: true\n")
+            (root / "references" / "path with spaces" / "Unicode-路径.md").write_bytes(
+                "portable\n".encode("utf-8")
+            )
+
+            expected = canonical_manifest_sha256(root)
+
+            self.assertEqual(
+                expected,
+                "96fb00424b3a7e848e290a6b02c446cd2aaa8a4e6e87e99817fb429f3c5bb015",
+            )
+            self.assertEqual(sha256_package(root), expected)
+            self.assertEqual(sha256_tree(root), expected)
+
+    def test_package_hash_preserves_file_content_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "SKILL.md"
+            skill.write_bytes(b"line one\nline two\n")
+            lf_hash = sha256_package(root)
+            skill.write_bytes(b"line one\r\nline two\r\n")
+
+            self.assertNotEqual(sha256_package(root), lf_hash)
+
     def make_baseline(self, root: Path) -> tuple[dict, object]:
         write_demo_repository(root)
         context = current_context(root, "demo")

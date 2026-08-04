@@ -1,9 +1,10 @@
+import hashlib
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -13,6 +14,64 @@ import runner_support  # noqa: E402
 
 
 class RunnerSupportTests(unittest.TestCase):
+    def test_sha256_tree_uses_canonical_posix_relative_path_order(self):
+        posix_root = PurePosixPath("/repo/snapshot")
+        windows_root = PureWindowsPath("C:/repo/snapshot")
+        names = (
+            "agents/openai.yaml",
+            "SKILL.md",
+            "fixtures/path with spaces/Unicode-路径.txt",
+        )
+        posix_keys = sorted(
+            (posix_root / name).relative_to(posix_root).as_posix() for name in names
+        )
+        windows_keys = sorted(
+            (windows_root / PureWindowsPath(name.replace("/", "\\")))
+            .relative_to(windows_root)
+            .as_posix()
+            for name in names
+        )
+        self.assertEqual(posix_keys, windows_keys)
+
+        with tempfile.TemporaryDirectory(prefix="runner hash 空格 ") as tmp:
+            root = Path(tmp)
+            (root / "agents").mkdir()
+            (root / "fixtures" / "path with spaces").mkdir(parents=True)
+            (root / "SKILL.md").write_bytes(b"skill\n")
+            (root / "agents" / "openai.yaml").write_bytes(b"interface: true\n")
+            (root / "fixtures" / "path with spaces" / "Unicode-路径.txt").write_bytes(
+                "portable\n".encode("utf-8")
+            )
+            digest = hashlib.sha256()
+            for relative_path, content_sha256 in sorted(
+                (
+                    path.relative_to(root).as_posix(),
+                    hashlib.sha256(path.read_bytes()).hexdigest(),
+                )
+                for path in root.rglob("*")
+                if path.is_file()
+            ):
+                digest.update(relative_path.encode("utf-8"))
+                digest.update(b"\0")
+                digest.update(content_sha256.encode("ascii"))
+                digest.update(b"\0")
+
+            self.assertEqual(
+                digest.hexdigest(),
+                "5f942d47b8a1210310078cc911351c63cf2a0bf752a4acfad26cb759a80d2e61",
+            )
+            self.assertEqual(runner_support.sha256_tree(root), digest.hexdigest())
+
+    def test_sha256_tree_preserves_file_content_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            payload = root / "payload.txt"
+            payload.write_bytes(b"line one\nline two\n")
+            lf_hash = runner_support.sha256_tree(root)
+            payload.write_bytes(b"line one\r\nline two\r\n")
+
+            self.assertNotEqual(runner_support.sha256_tree(root), lf_hash)
+
     def test_codex_npx_version_uses_platform_npx(self):
         args = SimpleNamespace(codex_npx_version="0.145.0", codex_command=None, codex="codex")
 
