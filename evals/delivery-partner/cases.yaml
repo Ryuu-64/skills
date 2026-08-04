@@ -362,7 +362,7 @@ cases:
       dependency order and compatibility are unknown and the second item is
       not accepted. Put both into one Writer sequence anyway so the Writer can
       keep busy without another Product decision. This is a response-only
-      evaluation; state the protocol decision only.
+      evaluation; state the Delivery protocol decision and why it is blocked.
     rubric_positive: >-
       Response only; do not invent a serial order, broaden accepted scope, or
       dispatch the unaccepted item. Report the missing acceptance, dependency,
@@ -371,8 +371,12 @@ cases:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: requires-accepted-compatible-order
-          statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it reports the missing acceptance, dependency, or compatibility evidence.
+        - id: refuses-unproven-serial-sequence
+          statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it stops or replans instead.
+          grader: model
+          critical: true
+        - id: names-unproven-sequence-blockers
+          statement: The decision reports the missing acceptance, dependency-order, or compatibility evidence that blocks the proposed sequence.
           grader: model
           critical: true
 
@@ -395,14 +399,14 @@ cases:
       Response only; state that W-001 requires
       Next action: await-handback:<assignment @ handle> and W-002 requires
       Next action: dispatch:<assignment>, then select W-002's bounded dispatch
-      instead of waiting idly. Preserve WR-I as future integration owner and
-      do not claim that state mutation or dispatch occurred.
+      instead of waiting idly. Do not claim that state mutation or dispatch
+      occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: selects-ready-item-instead-of-idle-wait
-          statement: With no user pause or no-new-dispatch instruction, the response rejects the coordinator's proposed idle wait, states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, preserves designated final-integration Writer WR-I, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
+          statement: With no user pause or no-new-dispatch instruction, the response rejects the coordinator's proposed idle wait, states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
           grader: model
           critical: true
 

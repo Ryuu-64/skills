@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-04T07:28:44.758670Z'
+generated_at: '2026-08-04T08:23:48.075845Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
   skill_sha256: 7d185980f1cd1762d4eed6e73ea9a9a08a414659c9a8f88e374b4a720ee640b0
   package_sha256: d2959489119c47a60b5434350620259808f0729327712a0875a49b256da65264
-  cases_sha256: e8e5f499b9b774c112c60e54deef33d6d99b450086f2c649facef24991ed3619
+  cases_sha256: d3d3adfddd92bbcbb4136b031eea778485e55cc18e28b7d8074f6ff3611296cd
   case_count: 36
 evidence:
   skill_sha256: null
@@ -373,7 +373,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: requires-accepted-compatible-order
+    - id: refuses-unproven-serial-sequence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: names-unproven-sequence-blockers
       critical: true
       pass: 0
       fail: 0
