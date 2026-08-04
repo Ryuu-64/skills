@@ -61,7 +61,15 @@ class DeliveryContractTests(unittest.TestCase):
         )
         for text in (skill, protocol):
             self.assertIn("does not by itself bar delegation", text)
-            self.assertIn("active`, `ready`, or `blocked", text)
+            for dispatch_class in ("`active`", "`ready`", "`blocked`"):
+                self.assertIn(dispatch_class, text)
+        for required in (
+            "Next action: await-handback:<assignment @ handle>",
+            "Next action: dispatch:<assignment>",
+            "Next action: wait:<exact dependency",
+            "derived scheduling classes, not additional Work Status values",
+        ):
+            self.assertIn(required, protocol)
 
         cases = yaml.safe_load(
             (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(

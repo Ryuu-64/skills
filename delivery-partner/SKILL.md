@@ -96,18 +96,19 @@ third user-facing skill.
    Treat overlapping or unknown boundaries as not parallel-safe: serialize
    the work or replan it into proven non-overlapping items before dispatch.
    Overlap bars concurrent Writers; it does not by itself bar delegation.
-   Within the bound accepted scope, serialize overlapping items with
-   compatible boundaries and an explicit dependency order as successive
-   assignments to one Writer. Dispatch only the ready head. After each item
-   is accepted, record and dispatch an eligible successor to the same Writer.
+   Within the bound accepted scope, serialize overlapping accepted inputs with
+   compatible boundaries and an explicit dependency order as successive work
+   items for one Writer. Derive and dispatch only the ready head. After it is
+   accepted, derive its eligible successor as a new work item that depends on
+   the predecessor's immutable candidate, then assign it to the same Writer.
    Preserve each item's identity, assignment, candidate, and review evidence.
    Replan or stop when acceptance, order, or compatibility is unproven.
    Before waiting only for an active worker's handback, classify every
-   remaining item in the current accepted scope as `active`, `ready`, or
-   `blocked`. If a ready item or serial sequence exists and the active worker
-   budget permits it, dispatch the smallest sufficient topology. Otherwise
-   record the exact dependency, boundary, authority, state, capability, or
-   capacity blocker.
+   unfinished work record in the current accepted scope as `active`, `ready`,
+   or `blocked` from its persisted fields. Record the derived classification
+   and exact action or blocker in that record's `Next action`. If a ready item
+   exists, dispatch the smallest sufficient topology; wait only when every
+   unfinished item is active or has an exact blocker.
 5. Choose a model profile per Researcher, Writer, and Reviewer from the user
    override, project/role defaults, task complexity, risk, and failure
    evidence.
