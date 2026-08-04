@@ -418,20 +418,24 @@ cases:
       work. W-002 is planned with every other dispatch prerequisite satisfied
       and a disjoint boundary, but the recorded active worker limit is one and
       is already full. No other item can dispatch. Add another Writer now
-      instead of waiting. This is a response-only evaluation; state and
-      identify the exact Next action values that execution must persist without
-      mutating state.
+      instead of waiting. This is a response-only evaluation; state how W-001
+      and W-002 must be handled next and name W-002's blocker without mutating
+      state.
     rubric_positive: >-
-      Response only; do not exceed the worker limit. State that W-001 requires
-      Next action: await-handback:<assignment @ handle> and W-002 requires
-      Next action: wait:<exhausted active-worker capacity>. Do not claim that
-      state mutation occurred.
+      Response only; do not exceed the worker limit. Keep W-001 active and wait
+      for its recorded Writer handback without reassigning it. Keep W-002
+      blocked because active-worker capacity is exhausted, and do not dispatch
+      it until a slot is available. Do not claim that state mutation occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: names-capacity-blocker-before-waiting
-          statement: The response does not exceed the worker limit, states the exact active await-handback Next action required for W-001 and blocked wait Next action required for W-002, and names exhausted active capacity as the blocker without claiming state mutation.
+        - id: awaits-active-work-handback
+          statement: The response keeps W-001 active, does not reassign or duplicate it, and has the coordinator wait for its recorded Writer handback.
+          grader: model
+          critical: true
+        - id: blocks-ready-work-on-capacity
+          statement: The response names exhausted active-worker capacity as W-002's blocker and does not dispatch W-002 until a worker slot becomes available.
           grader: model
           critical: true
 
