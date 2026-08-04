@@ -1,13 +1,13 @@
 # Delivery Protocol
 
 Load this reference before assigning work, accepting a candidate, requesting
-review, or completing a goal.
+review, or completing a Delivery Run.
 
-## Goal Contract
+## Delivery Run Contract
 
-When durable state is required, one goal records:
+When durable state is required, one run records:
 
-- exact goal identity and accepted scope;
+- exact run identity and accepted upstream entry or objective;
 - optional exact work root;
 - coordinator identity;
 - Writer policy: `forbidden`, `explicit-transfer-only`, or `direct-eligible`;
@@ -27,6 +27,11 @@ coordinator is assigned as Writer:
 - `direct-eligible` permits the assignment without an extra transfer.
 
 Ordinary continuation language never changes the stored policy.
+
+Delivery activation, delegation, recovery, and rebuild do not authorize
+creating, replacing, pausing, resuming, or clearing a host Goal. An existing
+Codex Goal remains an upstream entry; the Delivery Run may reference it but
+does not own its lifecycle.
 
 ## Research
 
@@ -82,7 +87,7 @@ non-overlapping boundaries. Treat missing boundaries as overlapping. One
 Writer owns each work item at a time.
 
 Do not build a general claims graph. The coordinator explicitly creates the
-small set of work items needed for the current goal. If two items begin to
+small set of work items needed for the current run. If two items begin to
 overlap, serialize or re-plan them. Overlap bars concurrent Writers; it does
 not by itself bar delegation. Within the bound accepted scope, overlapping
 accepted inputs with compatible boundaries and an explicit dependency order
@@ -133,7 +138,7 @@ items, and hand back one integrated candidate.
 
 Define at most one final-candidate work item. Create it only after all earlier
 work is accepted, and require its dependency closure to cover every earlier
-work item. After a final item exists, do not add more work to that goal; stop
+work item. After a final item exists, do not add more work to that run; stop
 and reframe instead. This keeps the final candidate from becoming stale
 without rebuilding a general continuation engine.
 
@@ -145,10 +150,11 @@ but never approve a candidate derived from a new target base. Do not amend,
 rebase, manually resolve conflicts in, or reassign the accepted contributor
 to make it current.
 
-The goal's reintegration policy decides the only permitted response:
+The run's reintegration policy decides the only permitted response:
 
-- `rebuild-required` is the default, including every legacy goal that omits
-  the policy. Stop and create a new bounded goal for a fresh Writer candidate.
+- `rebuild-required` is the default, including every legacy run record that
+  omits the policy. Stop and create a new bounded run for a new Writer
+  candidate.
 - `evidence-gated` may create one derived final integration item, including
   for one accepted contributor, only when all of the evidence below is
   recorded before its Writer is contacted.
@@ -174,17 +180,18 @@ evidence that identifies:
 `evidence-gated` never applies to database schema or migration changes,
 authentication or authorization, concurrency or consistency logic,
 financial/ledger/payment behavior, shared runtime configuration, unknown
-dependencies, or any category the goal marks high-risk. These changes require
-a new bounded goal and a full rebuild even if a mechanical transplant appears
-clean. The new goal rebinds the existing accepted Product scope unchanged.
+dependencies, or any category the run marks high-risk. These changes require
+a new bounded run and a full rebuild even if a mechanical transplant appears
+clean. The successor run records the previous run and reuses the existing
+accepted Product scope unchanged.
 Every pre-execution rebuild decision must state both scope boundaries
 explicitly: reuse the accepted Product scope without a new Product Partner
 handoff, and allow only a separately accepted Product Partner handoff to
-change it. Creating the rebuild goal alone is a Delivery mechanic; it
-does not accept, expand, or replace Product scope.
+change it. Creating the successor run is a Delivery mechanic. It does not
+create or replace a host Goal. It does not accept, expand, or replace Product scope.
 
 The derived candidate is a new final candidate. Verify it and obtain the
-goal's full independent review requirement against that exact identity. The
+run's full independent review requirement against that exact identity. The
 old contributor reviews may be cited as provenance only; no old approval can
 be copied, relabeled, or counted for the derived candidate.
 
@@ -230,7 +237,7 @@ that the host honored it.
 
 ## Handback and Review
 
-Accept handback only when goal, work item, assignment, Writer, and host handle
+Accept handback only when run, work item, assignment, Writer, and host handle
 match durable state. Record an immutable candidate as `git:<full-oid>` or
 `sha256:<64-hex-digest>` plus verification evidence. Reject branch names,
 tags, shortened OIDs, paths, and other mutable aliases.
@@ -260,7 +267,7 @@ decisions on the previous candidate stale.
 A work item becomes accepted only when its current candidate has the required
 number of independent approvals and no current `changes-requested` decision.
 Accepted work and its review set are immutable in the minimal protocol. If an
-accepted contributor must change, stop and create a new bounded goal instead
+accepted contributor must change, stop and create a new bounded run instead
 of reusing an already reviewed integration candidate.
 
 ## Completion
@@ -270,10 +277,10 @@ Complete only when:
 - every research record cited by work or completion is accepted;
 - every required work item is accepted;
 - no assignment is planned, started, unknown, or awaiting changes;
-- one accepted integration item identifies the final candidate when the goal
+- one accepted integration item identifies the final candidate when the run
   used multiple Writer outputs;
 - verification evidence is recorded for the final candidate;
-- the final candidate satisfies the goal's review requirement; and
+- the final candidate satisfies the run's review requirement; and
 - when durable state is required, the supplied completion candidate exactly
   matches it.
 

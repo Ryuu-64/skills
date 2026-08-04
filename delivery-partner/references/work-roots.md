@@ -23,7 +23,7 @@ identity. Never edit, archive, or reorder the work root merely to make state
 appear complete.
 
 Coordinator-derived final integration does not need a task file; mark it as
-derived and bind at least one dependency. Other work in a work-root goal cannot
+derived and bind at least one dependency. Other work in a work-root run cannot
 use `derived` or `none`.
 
 The root can live anywhere the host can access. Do not encode a fixed

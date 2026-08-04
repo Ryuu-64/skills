@@ -2,8 +2,16 @@
 
 Load this reference only when Delivery runs on Codex.
 
-The Delivery core is authoritative for goal, assignment, candidate, review,
-and completion state. Codex task or subagent tools provide transport only.
+The Delivery core is authoritative for Delivery Run, assignment, candidate,
+review, and completion state. Codex task or subagent tools provide transport
+only.
+
+Using Delivery Partner does not authorize creating, replacing, pausing,
+resuming, or clearing a host Goal. An existing Codex Goal is an upstream entry
+or objective only; record its stable locator when available, but do not copy,
+replace, or manage its lifecycle. If the user explicitly requests a Codex Goal
+lifecycle action, leave the Delivery core for the host's Goal lifecycle
+workflow. Delivery may resume after that upstream action is complete.
 
 - The current conversation may be the coordinator and, when Writer policy
   permits, one Writer. It may also perform bounded read-only research.
@@ -57,6 +65,8 @@ following without mutating the accepted contributor candidate:
 Record the exact evidence references in the derived integration work record
 before dispatch. If Codex cannot produce this proof, if the category is
 high-risk, or if the accepted scope/task digest changed, use
-`rebuild-required` and stop for a new bounded goal. A review of the derived
+`rebuild-required` and stop for a new bounded run. The successor reuses the
+accepted entry and creates a new Writer candidate; it does not create or
+replace a host Goal. A review of the derived
 candidate is new and independent; reviews of the accepted contributor remain
 provenance only.

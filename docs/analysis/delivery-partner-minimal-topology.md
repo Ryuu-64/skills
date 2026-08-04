@@ -9,9 +9,9 @@ flowchart TD
     P["Product Partner<br/>确定做什么、优先级和范围"] -->|"确认后的需求"| D["Delivery Partner<br/>负责把事情交付完成"]
 
     Q["明确的工作目录"] --> D
-    G["已经接受的目标"] --> D
+    G["已经接受的上游目标<br/>包括现有 Codex Goal"] --> D
 
-    D --> S["本机状态目录<br/>一组 Markdown 文件"]
+    D --> S["复杂交付才建本机 Run 状态<br/>一组 Markdown 文件"]
     D --> U{"是否有阻塞执行的未知事实"}
     U -->|"有"| E["一个或多个只读 Researcher<br/>返回来源和未知项"]
     U -->|"没有"| T{"选择执行方式"}
@@ -21,7 +21,7 @@ flowchart TD
     T --> T2["一个 Writer"]
     T --> T3["多个边界互不冲突的 Writer"]
 
-    T1 --> R["一个或多个独立 Reviewer"]
+    T1 --> R["按风险为零个或多个独立 Reviewer"]
     T2 --> R
     T3 --> R
 
@@ -106,9 +106,10 @@ flowchart TD
    scope 或 allowed paths 明确且互不重叠的 work item；集成工作本身也
    必须归属于一个明确 Writer。
 9. 每个 Reviewer 必须绑定同一个精确候选身份并保持只读；候选变化后
-   该候选的全部旧审查失效。需要几位 Reviewer 由 goal 的 review
+   该候选的全部旧审查失效。需要几位 Reviewer 由 run 的 review
    requirement 明确给出，不写死为一位。
-10. 一个本机持久状态源，用于抵抗长对话和 context compaction。
+10. 委托、多 Writer、跨 session 恢复或显式审计时使用一个本机持久
+    Run 状态源；低风险单 session direct 路径不建状态。
 11. 完成必须有集成后的候选、验证证据，并满足当前候选明确要求的全部
    Reviewer 通过记录。
 12. 工作目录位置由用户、项目配置或授权自动化明确提供，不写死路径。
@@ -118,20 +119,20 @@ flowchart TD
 
 ### Core 与宿主 adapter 的边界
 
-交付 core 的 Goal 是本地的、可恢复的交付合同；`GOAL.md` 及其 research、
-work、review 和 completion 记录是唯一的完成依据。Researcher、Writer、
+交付 core 的 Delivery Run 是本地的、可恢复的执行合同；需要持久状态时，
+`RUN.md` 及其 research、work、review 和 completion 记录是本次 run 的完成
+依据。Researcher、Writer、
 Reviewer、`direct`/`single-writer`/`multi-writer` 拓扑和 Writer 授权都属于
 这个通用 core，不能依赖某一种任务、agent 或模型工具。
 
-宿主 adapter 只负责把抽象角色和可选生命周期能力映射为本机机制。例如，
-Codex adapter 可以把角色映射为当前任务、subagent 或既有任务，也可以在
-用户或系统明确授权时映射到 Codex 的系统 Goal。该系统 Goal 的 handle 和
-状态只是 adapter 元数据：它不能替代 `GOAL.md`，不能成为通用完成门，也不能
-在没有成功回执时被声称为已创建。没有这项 Codex 能力的宿主仍必须能完整执行
-Delivery core。
+宿主 adapter 只负责把抽象角色映射为本机机制。例如，Codex adapter 可以把
+角色映射为当前任务、subagent 或既有任务。现有 Codex Goal 只是一种上游
+entry/objective；Delivery Partner 不因激活、委托、恢复或 rebuild 创建、替换、
+暂停、恢复或清除它。没有 Codex Goal 的宿主仍必须能完整执行 Delivery core。
 
-因此，core 不出现 Codex 工具名、task ID 或 host-specific Goal 格式；adapter
-也不得借“平台支持”绕过 core 的 scope、ownership、review 或 evidence 门。
+因此，core 不出现 Codex 工具名、task ID 或 host-specific Goal 格式，只声明
+不管理宿主 Goal 生命周期；adapter 也不得借“平台支持”绕过 core 的 scope、
+ownership、review 或 evidence 门。
 
 ### 第一版暂不需要
 
@@ -151,11 +152,12 @@ Delivery core。
 
 ## 最小状态模型
 
-状态不用数据库、JSON 或专用程序。每个 goal 只使用一个明确的目录：
+状态不用数据库、JSON 或专用程序。只有委托、多 Writer、跨 session 恢复或
+显式审计才创建；每个持久 Delivery Run 使用一个明确的目录：
 
 ```text
 <delivery-state-root>/
-├── GOAL.md
+├── RUN.md
 ├── research/
 │   ├── RES-001.md
 │   └── RES-002.md
@@ -170,9 +172,9 @@ Delivery core。
 └── COMPLETE.md
 ```
 
-- `GOAL.md`：目标、范围、coordinator、Writer policy 及其授权来源、执行
-  拓扑及其依据、审查数量和停止条件。可选的宿主 Goal handle 只能作为
-  adapter 元数据，不能替代交付合同。
+- `RUN.md`：run identity、上游 entry/objective locator、coordinator、Writer
+  policy 及其授权来源、执行拓扑及其依据、审查数量和停止条件。现有宿主
+  Goal handle 只能作为 upstream entry locator，不能由 Delivery 管理生命周期。
 - `research/RES-NNN.md`：一个 Researcher 的一个有界问题，包含来源、
   结论、仍未知项、宿主 handle 和请求/实际模型。多个文件自然表示多个
   Researcher。
@@ -202,7 +204,7 @@ wrapper 或平台专用命令。
 选择顺序保持简单：
 
 1. 用户明确指定的模型配置；
-2. goal 或项目配置中的角色默认值；
+2. run 或项目配置中的角色默认值；
 3. 根据工作复杂度、风险和失败历史选择档位；
 4. 宿主 adapter 把档位映射为当前平台实际可用的模型与 reasoning
    配置；

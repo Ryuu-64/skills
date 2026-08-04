@@ -49,7 +49,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use Delivery Partner for an accepted goal. One small related edit can be
+      Use Delivery Partner for an accepted upstream objective. One small related edit can be
       safely finished and verified here; two other edits are independent and
       have non-overlapping allowed paths.
       Choose the smallest authorized execution topology and surface for each
@@ -136,7 +136,7 @@ cases:
     critical: true
     prompt: >-
       An accepted low-risk contributor candidate is based on B. The target
-      advanced to T, and the accepted goal is evidence-gated with recorded
+      advanced to T, and the Delivery Run is evidence-gated with recorded
       proof of a conflict-free, content-preserving transplant. Create the
       final candidate without changing the contributor or reusing its review.
     expected:

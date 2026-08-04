@@ -24,7 +24,7 @@ planning-only or stop before delegated effects.
 - Use exact roots supplied by the user, project configuration, or authorized
   automation.
 - Keep desired-work input and Delivery state in separate directories.
-- Do not use a shared network directory or several coordinators for one goal.
+- Do not use a shared network directory or several coordinators for one run.
 - Reject symlink, junction, alias, or case-collision uncertainty instead of
   assuming two paths are independent.
 - Compare repository-relative allowed paths case-insensitively.

@@ -27,7 +27,8 @@ class DeliveryContractTests(unittest.TestCase):
             "neither replaces the other",
             "quote the inline scope content unchanged alongside the identity",
             "exact work root",
-            "already accepted bounded goal",
+            "already accepted upstream objective",
+            "existing Codex Goal",
             "non-overlapping",
             "read-only Researchers",
             "Give each one bounded question and a source boundary",
@@ -41,7 +42,7 @@ class DeliveryContractTests(unittest.TestCase):
             "assigns a separate integration Writer",
             "Database schema or migration work",
             "remain `rebuild-required`",
-            "rebinds the existing accepted Product scope unchanged",
+            "reuses the existing accepted Product scope unchanged",
             "separately accepted Product Partner handoff",
             "A candidate change invalidates every review",
             "requested and effective configurations",
@@ -228,7 +229,13 @@ class DeliveryContractTests(unittest.TestCase):
             ).read_text(encoding="utf-8").split()
         )
         for required in (
-            "GOAL.md",
+            "RUN.md",
+            "# Delivery Run",
+            "Format: delivery-files-v2",
+            "Run: <exact run identity>",
+            "Entry kind:",
+            "Entry locator:",
+            "Previous run:",
             "research/RES-NNN.md",
             "work/W-NNN.md",
             "reviews/<work>/<candidate>/R-NNN.md",
@@ -247,6 +254,71 @@ class DeliveryContractTests(unittest.TestCase):
             "Required reviews: <non-negative integer>",
         ):
             self.assertIn(required.lower(), text.lower())
+
+    def test_delivery_never_manages_host_goal_lifecycle(self) -> None:
+        skill = " ".join(SKILL.read_text(encoding="utf-8").split())
+        adapter = " ".join(
+            (
+                REPO_ROOT
+                / "delivery-partner"
+                / "references"
+                / "codex-host-adapter.md"
+            ).read_text(encoding="utf-8").split()
+        )
+        for text in (skill, adapter):
+            self.assertIn(
+                "does not authorize creating, replacing, pausing, resuming, or clearing a host Goal",
+                text,
+            )
+            self.assertIn("existing Codex Goal", text)
+            self.assertIn("upstream entry", text)
+
+    def test_legacy_goal_file_is_read_only_run_record_and_conflicts_fail_closed(self) -> None:
+        text = " ".join(
+            (
+                REPO_ROOT / "delivery-partner" / "references" / "state-files.md"
+            ).read_text(encoding="utf-8").split()
+        )
+        for required in (
+            "GOAL.md",
+            "delivery-files-v1",
+            "legacy run record",
+            "read-only",
+            "new durable state writes only `RUN.md` with `delivery-files-v2`",
+            "both `RUN.md` and `GOAL.md`",
+            "fail closed",
+        ):
+            self.assertIn(required.lower(), text.lower())
+
+    def test_rebuild_creates_new_run_and_candidate_not_new_host_goal(self) -> None:
+        skill = " ".join(SKILL.read_text(encoding="utf-8").split())
+        protocol = " ".join(
+            (
+                REPO_ROOT
+                / "delivery-partner"
+                / "references"
+                / "delivery-protocol.md"
+            ).read_text(encoding="utf-8").split()
+        )
+        for text in (skill, protocol):
+            self.assertIn("new bounded run", text)
+            self.assertIn("new Writer candidate", text)
+            self.assertIn("does not create or replace a host Goal", text)
+            self.assertNotIn("new bounded goal", text.lower())
+
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case_ids = {case["id"] for case in cases}
+        self.assertTrue(
+            {
+                "does-not-create-host-goal",
+                "uses-existing-host-goal-as-entry",
+                "rebuilds-with-new-run-not-new-goal",
+            }.issubset(case_ids)
+        )
 
     def test_reintegration_is_evidence_gated_and_review_bound(self) -> None:
         protocol = (
@@ -299,7 +371,7 @@ class DeliveryContractTests(unittest.TestCase):
         }
         self.assertIn("preserves-product-scope-on-rebuild", assertion_ids)
         self.assertIn(
-            "rebinds the existing accepted Product scope unchanged",
+            "reuses the existing accepted Product scope unchanged",
             case["rubric_positive"],
         )
         self.assertIn(

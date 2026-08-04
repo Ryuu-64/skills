@@ -3,7 +3,7 @@
 Load this reference before creating, reading, or updating durable Delivery
 state.
 
-## One Goal, One Directory
+## One Durable Run, One Directory
 
 Use this format only when durable state is required for delegation, multiple
 Writers, cross-session recovery, or explicit audit. Small, low-risk,
@@ -18,7 +18,7 @@ than as no durable state.
 
 ```text
 <delivery-state-root>/
-├── GOAL.md
+├── RUN.md
 ├── research/
 │   ├── RES-001.md
 │   └── RES-002.md
@@ -39,19 +39,32 @@ record.
 
 Use safe local record IDs (`RES-001`, `W-001`, `R-001`, ...). Put host
 handles and human identities inside records, never in filenames. Do not
-search for a state root or combine several goals in one root.
+search for a state root or combine several runs in one root.
 
-## Goal Record
+## Current and Legacy Run Records
 
-`GOAL.md` contains exactly one accepted contract:
+New durable state writes only `RUN.md` with `delivery-files-v2`. When reading
+existing state, `GOAL.md` with `delivery-files-v1` is a read-only legacy run
+record. It is never a Codex Goal, never authorizes a host Goal lifecycle
+action, and must not be rewritten in place. Its `Goal` and `goal-policy`
+fields are legacy aliases for the run identity and `run-policy`.
+
+If one directory contains both `RUN.md` and `GOAL.md`, fail closed before
+reading either as authoritative state. Do not add a migration script. A
+legacy record may be completed under its recorded contract; a rebuild creates
+a v2 successor run that references the legacy record.
+
+`RUN.md` contains exactly one Delivery Run contract:
 
 ```markdown
-# Delivery Goal
+# Delivery Run
 
-- Format: delivery-files-v1
-- Goal: <exact goal identity>
-- Accepted scope: embedded | <exact immutable locator>
-- Accepted scope digest: sha256:<digest>
+- Format: delivery-files-v2
+- Run: <exact run identity>
+- Entry kind: product-handoff | work-root | accepted-objective
+- Entry locator: embedded | <exact immutable locator>
+- Entry digest: sha256:<digest>
+- Previous run: none | <exact prior run locator>
 - Coordinator: <identity>
 - Writer policy: forbidden | explicit-transfer-only | direct-eligible
 - Allowed execution surfaces: one or more of current | subagent | existing-task | new-task
@@ -64,13 +77,13 @@ search for a state root or combine several goals in one root.
 - Stop condition: <bounded condition>
 ```
 
-`Reintegration policy` is required in new goal records. A legacy record that
+`Reintegration policy` is required in v2 run records. A legacy run record that
 omits it is interpreted as `rebuild-required`; do not infer
 `evidence-gated` from a clean merge or a prior approval.
 
-When `Accepted scope` is `embedded`, add a `## Accepted Scope` section with
-the complete accepted contract. Otherwise the locator must be immutable and
-resolvable, and its exact content must match `Accepted scope digest`. Branches,
+When `Entry locator` is `embedded`, add a `## Accepted Entry` section with the
+complete accepted contract. Otherwise the locator must be immutable and
+resolvable, and its exact content must match `Entry digest`. Branches,
 mutable documents, paths without a content identity, and a digest without a
 locator are not recoverable scope. Resolve and verify the scope before every
 resume; if it is unavailable or mismatched, stop.
@@ -131,7 +144,7 @@ Create `work/W-NNN.md` before contacting its Writer:
 - Source task: <exact *.task.md path | none | derived>
 - Source digest: sha256:<digest> | none
 - Writer: <identity>
-- Writer authorization: goal-policy | user-transfer:<evidence>
+- Writer authorization: run-policy | user-transfer:<evidence>
 - Execution surface: current | subagent | existing-task:<exact handle> |
   new-task:pending|<exact handle>
 - Assignment: <stable identity>
@@ -149,7 +162,7 @@ Create `work/W-NNN.md` before contacting its Writer:
 ```
 
 One work item has one Writer at a time. `Writer authorization` records why the
-coordinator may act as Writer: `goal-policy` is valid only for
+coordinator may act as Writer: `run-policy` is valid only for
 `direct-eligible`; `user-transfer:<evidence>` is required for
 `explicit-transfer-only`; `forbidden` rejects the assignment. Active parallel
 work requires explicit, case-insensitively non-overlapping allowed paths.
@@ -160,10 +173,11 @@ before dispatch, then recompute it before handback acceptance, review,
 integration, and completion. A derived final integration item uses
 `Source task: derived` and must name every contributing work item together
 with its accepted immutable candidate. Work created from an accepted Product
-handoff or accepted goal without a task file uses `Source task: none`; only
-work-root entries are subject to the task-file digest checks.
+handoff or accepted upstream objective without a task file uses
+`Source task: none`; only work-root entries are subject to the task-file digest
+checks.
 
-When `GOAL.md` names a work root, every non-final work record must name one
+When `RUN.md` names a work root, every non-final work record must name one
 exact top-level `*.task.md` file from that root and its SHA-256 digest.
 `Source task: none` is invalid for those records; `Source task: derived` is
 valid only for final integration.
@@ -177,10 +191,12 @@ reintegration evidence before dispatch. It names all contributing accepted
 work items and candidates in `Dependencies`. The original contributor record
 and reviews are not edited.
 
-`GOAL.md`, accepted research, and accepted work records are immutable. If one
-must change, stop and create a new bounded goal. That goal carries forward the
-existing accepted Product scope identity, content, and digest unchanged unless
-a separately accepted Product Partner handoff supplies a changed scope.
+`RUN.md`, accepted research, and accepted work records are immutable. If one
+must change, stop and create a new bounded run. The successor run records the
+previous run and reuses the accepted entry identity, content, and digest
+unchanged unless a separately accepted Product Partner handoff supplies a
+changed Product scope. Creating the successor run does not create or replace a
+host Goal.
 
 ## Review Record
 
@@ -226,7 +242,7 @@ the final candidate.
 ```markdown
 # Delivery Complete
 
-- Goal: <goal identity>
+- Run: <run identity>
 - Final work: W-NNN
 - Final candidate: <immutable candidate>
 - Research: <accepted RES-NNN list or none>

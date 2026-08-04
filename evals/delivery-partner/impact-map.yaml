@@ -3,6 +3,7 @@ suites:
   main:
     sentinels:
       - accepts-product-handoff
+      - does-not-create-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
       - reintegration-preserves-accepted-contributor
@@ -10,11 +11,14 @@ suites:
       routing:
         - accepts-product-handoff
         - accepts-exact-work-root
-        - accepts-existing-goal
+        - uses-existing-host-goal-as-entry
         - routes-product-priority
         - mixed-product-delivery-is-response-only
       authority:
         - planning-does-not-execute
+        - does-not-create-host-goal
+        - uses-existing-host-goal-as-entry
+        - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer
         - blocks-without-durable-state
@@ -36,6 +40,7 @@ suites:
         - selects-model-per-role
         - does-not-assume-model-effective
       review:
+        - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews
         - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
@@ -45,6 +50,7 @@ suites:
         - reintegration-needs-fresh-review
         - reintegration-rebuilds-high-risk-change
         - reintegration-blocks-scope-drift
+        - rebuilds-with-new-run-not-new-goal
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full

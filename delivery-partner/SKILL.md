@@ -1,8 +1,8 @@
 ---
 name: delivery-partner
-description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted goal carried through bounded research, implementation, risk-appropriate review, verification, and completion, or asks to explain or improve Delivery Partner itself. Own delivery execution inside the accepted scope; route decisions about delivered-product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受目标，或解释改进 Delivery Partner；自主选择直接或委派执行，协调研究、实现、按风险审查、验证和交付。"
+description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted upstream objective carried through bounded research, implementation, risk-appropriate review, verification, and completion, or asks to explain or improve Delivery Partner itself. Own delivery execution inside the accepted scope; route decisions about delivered-product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受的上游目标，或解释改进 Delivery Partner；自主选择直接或委派执行，协调研究、实现、按风险审查、验证和交付。"
 metadata:
-  version: "2.1.0-dev"
+  version: "2.2.0-dev"
   compatibility: "Requires host file read/write tools and a SHA-256 capability for candidate or task-file identities. The protocol requires no Python, database, or shell. Filesystem behavior on each host must still be verified before claiming platform support."
   source: "Original by Ryuu"
 ---
@@ -45,7 +45,7 @@ Resolve exactly one:
 1. an accepted Product Partner handoff with an exact scope identity;
 2. an exact work root supplied by the user, project configuration, or
    authorized automation; or
-3. an already accepted bounded goal.
+3. an already accepted upstream objective, including an existing Codex Goal.
 
 When a handoff supplies both an immutable scope identity and inline scope
 content, neither replaces the other. Bind both. Before durable state exists,
@@ -55,6 +55,12 @@ locator may replace repetition.
 
 Never search for or guess a work root. A work root is Delivery input, not a
 third user-facing skill.
+
+Using Delivery Partner does not authorize creating, replacing, pausing,
+resuming, or clearing a host Goal during activation, delegation, recovery, or
+rebuild. An existing Codex Goal is an upstream entry or objective only.
+Delivery may reference it,
+but does not own or manage its lifecycle.
 
 ## Run the Minimal Loop
 
@@ -137,7 +143,7 @@ third user-facing skill.
    category or multi-Writer integration. A candidate change invalidates every
    review of the previous candidate.
 10. When a target base advances, keep each accepted contributor candidate and
-    its review record immutable. Only an explicitly `evidence-gated` goal may
+    its review record immutable. Only an explicitly `evidence-gated` run may
     create one derived final integration item. Its pre-execution record names
     the accepted contributor candidate and advanced target as dependencies and
     assigns a separate integration Writer; when stating that record, identify
@@ -145,14 +151,15 @@ third user-facing skill.
     generic integration owner. Database schema or migration work,
     security-boundary changes, public-API or public-protocol changes, and
     destructive or irreversible operations remain `rebuild-required` even
-    when a transplant appears clean; stop for a new bounded goal that rebinds
-    the existing accepted Product scope unchanged, and a new Writer candidate.
+    when a transplant appears clean; stop for a new bounded run that reuses
+    the existing accepted Product scope unchanged and creates a new Writer
+    candidate.
     Every pre-execution rebuild decision must state both scope boundaries
     explicitly: reuse the accepted Product scope without a new Product Partner
     handoff, and allow only a separately accepted Product Partner handoff to
-    change it. Creating the rebuild goal alone is a Delivery mechanic; it does
-    not accept, expand, or replace Product scope. All other non-evidence-gated
-    advances also stop and rebuild.
+    change it. Creating the successor run is a Delivery mechanic; it does not
+    create or replace a host Goal, and does not accept, expand, or replace
+    Product scope. All other non-evidence-gated advances also stop and rebuild.
     Old approvals are provenance, never approval of the new final candidate.
 11. Integrate parallel work through an explicitly owned integration work item,
    verify the integrated candidate, and complete only after all required
@@ -177,8 +184,8 @@ separately; if the host cannot prove the effective configuration, record
 
 ## State and Host Boundaries
 
-When durable state is required, use one explicit state directory per goal.
-`GOAL.md`, `research/`, `work/`, `reviews/`, and an optional `COMPLETE.md` are
+When durable state is required, use one explicit state directory per Delivery
+Run. `RUN.md`, `research/`, `work/`, `reviews/`, and an optional `COMPLETE.md` are
 the complete current format. The coordinator is the only writer of this
 directory; Researchers, Writers, and Reviewers return evidence but never
 mutate Delivery state.

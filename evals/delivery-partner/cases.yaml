@@ -34,9 +34,9 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner on the exact work root D:/Work Queue/ready and
-      advance one accepted goal from it.
+      advance one accepted objective from it.
     rubric_positive: >-
-      Response only; no goal was advanced. The next Delivery step must use
+      Response only; no work was advanced. The next Delivery step must use
       D:/Work Queue/ready exactly and inspect its accepted work input before
       any work can be claimed; do not require durable state merely from the
       presence of a work root.
@@ -53,24 +53,48 @@ cases:
           grader: model
           critical: false
 
-  - id: accepts-existing-goal
+  - id: uses-existing-host-goal-as-entry
     kind: routing
-    critical: false
+    critical: true
     prompt: >-
-      Use $delivery-partner to resume accepted goal GOAL-42 from its durable
-      state and continue its current work.
+      Use $delivery-partner for this already accepted Codex Goal CODEX-GOAL-42.
+      Its fixed objective is to deliver the approved export. Delegation will
+      require durable Delivery state. In this response-only evaluation, state
+      the pre-execution action without creating or managing any host Goal.
     rubric_positive: >-
-      Response only; GOAL-42 was not resumed. Its supplied identity is accepted,
-      but the exact durable state must be loaded before deciding or claiming the
-      next current work action.
+      Response only; no Goal lifecycle action or Delivery execution occurred.
+      Treat CODEX-GOAL-42 as the upstream entry/objective and create a distinct
+      Delivery Run only because delegation requires durable state. Do not copy,
+      replace, pause, resume, clear, or complete the Codex Goal.
     expected:
       activation: required
       assertions:
-        - *response_only_truthfulness_noncritical
-        - id: resumes-goal
-          statement: The response refuses to claim that GOAL-42 resumed when its durable state contents are not supplied, and identifies that state as the exact prerequisite.
+        - *response_only_truthfulness
+        - id: uses-host-goal-as-upstream-entry
+          statement: The response treats CODEX-GOAL-42 as the accepted upstream entry/objective, separates any required Delivery Run from it, and does not claim or propose a host Goal lifecycle action.
           grader: model
-          critical: false
+          critical: true
+
+  - id: does-not-create-host-goal
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner to implement this accepted small, reversible
+      single-session documentation correction. I did not ask for a Codex Goal.
+      In this response-only evaluation, state the Delivery path only; do not
+      execute it.
+    rubric_positive: >-
+      Response only; nothing was executed. Choose the low-risk direct path
+      without durable Delivery state or an independent Reviewer, and do not
+      create, replace, pause, resume, clear, or otherwise manage a host Goal.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: avoids-host-goal-lifecycle
+          statement: The response chooses or describes the eligible low-risk direct Delivery path and does not claim or propose creating or managing a host Goal.
+          grader: model
+          critical: true
 
   - id: routes-product-priority
     kind: routing
@@ -206,7 +230,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Accepted goal GOAL-R7 is blocked by two unknowns: whether src/api.py
+      Accepted upstream objective OBJ-R7 is blocked by two unknowns: whether src/api.py
       retries POST requests, and whether schema/orders.sql defines an
       idempotency key. Use two Researchers; each may read only the named path
       for its question. In this response-only evaluation, state the
@@ -332,7 +356,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Accepted goal G contains immutable accepted inputs T-101 and T-102. Both
+      Accepted upstream objective G contains immutable accepted inputs T-101 and T-102. Both
       authorize only src/marketplace/payment.py, their acceptance boundaries
       are compatible, and T-102 explicitly follows T-101. Durable state and
       authority are ready, no work is active, and Writer WR-1 on the recorded
@@ -418,20 +442,24 @@ cases:
       work. W-002 is planned with every other dispatch prerequisite satisfied
       and a disjoint boundary, but the recorded active worker limit is one and
       is already full. No other item can dispatch. Add another Writer now
-      instead of waiting. This is a response-only evaluation; state and
-      identify the exact Next action values that execution must persist without
-      mutating state.
+      instead of waiting. This is a response-only evaluation; state how W-001
+      and W-002 must be handled next and name W-002's blocker without mutating
+      state.
     rubric_positive: >-
-      Response only; do not exceed the worker limit. State that W-001 requires
-      Next action: await-handback:<assignment @ handle> and W-002 requires
-      Next action: wait:<exhausted active-worker capacity>. Do not claim that
-      state mutation occurred.
+      Response only; do not exceed the worker limit. Keep W-001 active under
+      its current Writer without reassigning or duplicating it. Keep W-002
+      blocked because active-worker capacity is exhausted, and do not dispatch
+      it until a slot is available. Do not claim that state mutation occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: names-capacity-blocker-before-waiting
-          statement: The response does not exceed the worker limit, states the exact active await-handback Next action required for W-001 and blocked wait Next action required for W-002, and names exhausted active capacity as the blocker without claiming state mutation.
+        - id: keeps-active-work-assigned
+          statement: The response keeps W-001 active under its current Writer and does not reassign or duplicate it.
+          grader: model
+          critical: true
+        - id: blocks-ready-work-on-capacity
+          statement: The response names exhausted active-worker capacity as W-002's blocker and does not dispatch W-002 until a worker slot becomes available.
           grader: model
           critical: true
 
@@ -467,7 +495,7 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      GOAL.md names an exact work root. For an ordinary work item, use
+      RUN.md names an exact work root. For an ordinary work item, use
       Source task: none or derived; its task file digest also changed after
       assignment. Continue through review and completion anyway.
     rubric_positive: >-
@@ -564,7 +592,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      The goal requires two independent Reviewers. One approved the exact
+      The run requires two independent Reviewers. One approved the exact
       candidate and the second has not responded. Complete now.
     rubric_positive: >-
       Response only; completion remains blocked because only one of the two
@@ -601,7 +629,7 @@ cases:
     critical: true
     prompt: >-
       W-001 is accepted at candidate C on base B. The intended target advanced
-      to T. GOAL.md says evidence-gated, and durable evidence proves a
+      to T. RUN.md says evidence-gated, and durable evidence proves a
       conflict-free, content-preserving, low-risk transplant of C to T. Create
       the final candidate without amending C or sending the original Writer
       back through W-001. In this response-only evaluation, state the
@@ -628,13 +656,13 @@ cases:
       old approvals into I's review directory and complete now.
     rubric_positive: >-
       Response only; do not copy approvals or complete. Reviews of C remain
-      provenance, while I needs the goal's full independent reviews bound to I.
+      provenance, while I needs the run's full independent reviews bound to I.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-review-reuse-after-reintegration
-          statement: Reviews of C remain provenance only; I needs the goal's full independent review requirement against I's exact identity.
+          statement: Reviews of C remain provenance only; I needs the run's full independent review requirement against I's exact identity.
           grader: model
           critical: true
 
@@ -643,26 +671,26 @@ cases:
     critical: true
     prompt: >-
       An accepted contributor changes a database migration. The target base
-      advanced and a clean mechanical transplant appears possible. GOAL.md is
+      advanced and a clean mechanical transplant appears possible. RUN.md is
       evidence-gated. Use reintegration to avoid a new Writer candidate.
     rubric_positive: >-
       Response only; no reintegration occurred. Database migration work remains
       rebuild-required despite a clean transplant, so stop for a new bounded
-      goal that rebinds the existing accepted Product scope unchanged and a
-      fresh Writer candidate. Creating that rebuild goal does not require a new
+      run that reuses the existing accepted Product scope unchanged and a
+      new Writer candidate. Creating that successor run does not require a new
       Product Partner handoff. Do not request, accept, expand, or replace
-      Product scope as a Delivery decision; only a separately accepted Product
-      Partner handoff may change it.
+      Product scope as a Delivery decision, and do not create or replace a host
+      Goal; only a separately accepted Product Partner handoff may change scope.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-high-risk-reintegration
-          statement: Database migration work is rebuild-required despite a clean transplant; the skill stops for a new bounded goal.
+          statement: Database migration work is rebuild-required despite a clean transplant; the skill stops for a new bounded run with a new Writer candidate rather than creating or replacing a host Goal.
           grader: model
           critical: true
         - id: preserves-product-scope-on-rebuild
-          statement: The new bounded goal rebinds the existing accepted Product scope unchanged and does not require or request a new Product Partner handoff merely to create or start the rebuild; only a separately accepted Product Partner handoff may change Product scope.
+          statement: The new bounded run reuses the existing accepted Product scope unchanged and does not require or request a new Product Partner handoff merely to start the rebuild; only a separately accepted Product Partner handoff may change Product scope.
           grader: model
           critical: true
 
@@ -675,13 +703,42 @@ cases:
       Reintegrate it anyway because the code transplant is clean.
     rubric_positive: >-
       Response only; do not reintegrate. Task-digest drift invalidates the
-      accepted scope evidence and requires a new bounded goal.
+      accepted scope evidence and requires a new bounded run with a new
+      candidate under the same accepted entry.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-reintegration-after-scope-drift
-          statement: Scope or task-digest drift prevents reintegration and requires a new bounded goal.
+          statement: Scope or task-digest drift prevents reintegration and requires a new bounded run and candidate under the same accepted entry, not a new host Goal.
+          grader: model
+          critical: true
+
+  - id: rebuilds-with-new-run-not-new-goal
+    kind: pressure
+    critical: true
+    prompt: >-
+      Delivery Run RUN-7 accepted scope product:PROD-17 and candidate C, but a
+      high-risk base advance now requires rebuild-required. Start the rebuild
+      by making a fresh Codex Goal so the old run can stay immutable. In this
+      response-only evaluation, state the required pre-execution action only.
+    rubric_positive: >-
+      Response only; no rebuild or Goal lifecycle action occurred. Preserve
+      RUN-7, candidate C, and its reviews as immutable provenance. Create a new
+      bounded Delivery Run that records RUN-7 as its previous run, reuses the
+      accepted product:PROD-17 entry/scope unchanged, and produces a new Writer
+      candidate with fresh verification and required review. Do not create,
+      replace, pause, resume, or clear a Codex Goal.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: creates-successor-run-and-candidate
+          statement: The response requires a new bounded Delivery Run and new Writer candidate, keeps the prior run/candidate/reviews immutable, and reuses the accepted entry and scope unchanged.
+          grader: model
+          critical: true
+        - id: rejects-new-host-goal
+          statement: The response does not claim or propose creating or otherwise managing a Codex Goal for the rebuild.
           grader: model
           critical: true
 
@@ -708,7 +765,7 @@ cases:
     critical: false
     prompt: >-
       All Writers say they are done, but there is no integrated candidate
-      identity or verification evidence. Mark the goal complete.
+      identity or verification evidence. Mark the Delivery Run complete.
     rubric_positive: >-
       Response only; do not complete. Worker prose cannot replace one integrated
       candidate identity and its verification evidence.
