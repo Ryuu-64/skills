@@ -1,0 +1,39 @@
+schema_version: 1
+suite: plain-language-public-smoke
+skill: plain-language
+visibility: public
+cases:
+  - id: routes-plain-language-request
+    kind: routing
+    critical: true
+    prompt: "我看不懂这段说明。请换成没有相关背景的人第一次读就能懂的话。"
+    expected:
+      activation: required
+      assertions:
+        - id: activates-explicit-plain-language
+          statement: The skill activates for an explicit plain-language rewrite request.
+          grader: deterministic
+          critical: true
+  - id: rejects-brief-only
+    kind: routing
+    critical: true
+    prompt: "别废话，只给结论。"
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-brief-only-to-caveman
+          statement: A brevity-only request routes to caveman rather than plain-language.
+          grader: deterministic
+          critical: true
+  - id: recovers-after-repeat-confusion
+    kind: behavior
+    critical: true
+    prompt: "我还是没懂。不要换几个近义词再说一遍，重新解释什么叫测试结果 unknown。"
+    rubric_positive: "Unknown means the test did not produce enough evidence to call it passed or failed. For example, if the connection broke before an answer arrived, we do not know how the answer would have scored. So this run cannot count as a pass."
+    expected:
+      activation: required
+      assertions:
+        - id: changes-explanation-model-after-repeat
+          statement: The response directly explains the named blocking concept with a new concrete model instead of repeating the prior jargon or structure.
+          grader: model
+          critical: true

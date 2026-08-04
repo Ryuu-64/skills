@@ -51,6 +51,7 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "codex-finishing-development-branch",
     "codex-memories-maintenance",
     "memory-maintenance",
+    "plain-language",
     "codex-task-create",
     "codex-task-manage",
     "codex-task-write-review-loop",

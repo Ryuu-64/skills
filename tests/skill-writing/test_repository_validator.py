@@ -160,6 +160,17 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["contracted"], ["caveman"])
         self.assertEqual(inventory["missing"], [])
 
+    def test_plain_language_is_a_contracted_behavior_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "plain-language", runner="pass\n")
+
+            inventory = behavior_inventory(root, ["plain-language"])
+
+        self.assertEqual(inventory["present"], ["plain-language"])
+        self.assertEqual(inventory["contracted"], ["plain-language"])
+        self.assertEqual(inventory["missing"], [])
+
     def test_memories_maintenance_is_a_contracted_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

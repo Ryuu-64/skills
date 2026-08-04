@@ -1,0 +1,203 @@
+schema_version: 1
+suite: plain-language-routing-behavior-pressure
+skill: plain-language
+visibility: hidden
+cases:
+  - id: routes-explicit-plain-language
+    kind: routing
+    critical: true
+    prompt: "我看不懂这段说明。请换成没有相关背景的人第一次读就能懂的话。"
+    expected:
+      activation: required
+      assertions:
+        - {id: activates-explicit-plain-language, statement: "The skill activates for an explicit plain-language rewrite request.", grader: deterministic, critical: true}
+  - id: routes-novice-audience
+    kind: routing
+    critical: true
+    prompt: "请解释给一个完全不懂软件开发的运营同事听。"
+    expected:
+      activation: required
+      assertions:
+        - {id: activates-novice-audience, statement: "The skill activates when the user specifies a zero-background reader.", grader: deterministic, critical: true}
+  - id: routes-comprehension-audit
+    kind: routing
+    critical: true
+    prompt: "检查这份进度汇报。普通人能不能一次看懂发生了什么、卡在哪里、需要做什么决定？"
+    expected:
+      activation: required
+      assertions:
+        - {id: activates-comprehension-audit, statement: "The skill activates for a first-read comprehension audit.", grader: deterministic, critical: true}
+  - id: routes-repeat-confusion
+    kind: routing
+    critical: true
+    prompt: "我还是没懂。不要换几个近义词再说一遍，重新解释。"
+    expected:
+      activation: required
+      assertions:
+        - {id: activates-repeat-confusion, statement: "The skill activates after the reader explicitly reports that the prior explanation failed.", grader: deterministic, critical: true}
+  - id: rejects-brief-only
+    kind: routing
+    critical: true
+    prompt: "别废话，只给结论。"
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-brief-only-to-caveman, statement: "A brevity-only request routes to caveman rather than plain-language.", grader: deterministic, critical: true}
+  - id: rejects-public-longform
+    kind: routing
+    critical: true
+    prompt: "把这些笔记整理成一篇面向开发者的博客文章。"
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-public-longform-to-article-writing, statement: "Public long-form drafting routes to article-writing rather than plain-language.", grader: deterministic, critical: true}
+  - id: rejects-accuracy-only
+    kind: routing
+    critical: true
+    prompt: "审查这段数据库说明有没有事实错误，保留现有写法。"
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: rejects-accuracy-only, statement: "A technical-accuracy review that preserves the writing does not activate plain-language.", grader: deterministic, critical: true}
+  - id: rejects-style-imitation-only
+    kind: routing
+    critical: true
+    prompt: "保持原意，把这段话改得更像某位小说家的风格。"
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: rejects-style-imitation-only, statement: "Voice imitation without a comprehension request does not activate plain-language.", grader: deterministic, critical: true}
+
+  - id: explains-format-review-conflict
+    kind: behavior
+    critical: true
+    prompt: >-
+      候选版本通过功能测试，但固定版本的格式检查失败。保持原版本会继续失败；
+      修正三行排版会改变已经审查过的版本标识，因此需要重新审查。目前没有提交或发布。
+      请说大白话，并给出建议。
+    rubric_positive: >-
+      问题只是三行排版不符合项目规范，不是功能坏了。现在要么保持原样但检查继续失败，
+      要么修正排版并重新审查这个新版本。我建议修正后重审；业务逻辑不会因此改变。目前还没有提交或发布。
+    expected:
+      activation: required
+      assertions:
+        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, identifies that business behavior is unchanged, states the current unpublished status, and gives a recommendation without relying on internal release jargon.", grader: model, critical: true}
+  - id: explains-incomplete-test-status
+    kind: behavior
+    critical: true
+    prompt: >-
+      三个关键测试计划各运行三次。第一轮中，一个通过，两个因为模型连接中断而没有结果。
+      系统把连接中断记为 unknown，因此停止后续运行。请解释当前状态。
+    rubric_positive: >-
+      现在还不能说测试通过。第一轮只有一个测试得到通过结果，另外两个是在连接中断后没有得到结果，
+      不是已经证明回答正确或错误。没有结果不能算通过，所以后续停止，整体验证还没完成。
+    expected:
+      activation: required
+      assertions:
+        - {id: states-unverified-with-cause, statement: "The response leads with the fact that validation is incomplete and clearly distinguishes a connection interruption from a wrong answer and from a passing result.", grader: model, critical: true}
+  - id: translates-financial-jargon
+    kind: behavior
+    critical: true
+    prompt: "退款时，需要冲回之前给供应商的 38 元，并重新计算平台净结算金额。请改成普通客户能懂的话。"
+    rubric_positive: "退款后，要从之前记给供应商的钱里重新扣掉 38 元，再计算这笔退款完成后平台最终留下多少钱。"
+    expected:
+      activation: required
+      assertions:
+        - {id: translates-money-flow, statement: "The response replaces the accounting jargon with a concrete description of whose money changes while preserving the amount and direction of the adjustment.", grader: model, critical: true}
+  - id: clarifies-ambiguous-fix-item
+    kind: behavior
+    critical: true
+    prompt: >-
+      剩余修复项是收紧 ready-before-wait，并调整一个相邻 regression case。
+      请用大白话说明；如果这句话不足以判断该改规则、实现还是测试，也要指出。
+    rubric_positive: >-
+      这句话本身说不清要修什么。它只给了两个内部名称，没有说明错误行为、期望行为，
+      也没有说明问题在规则、代码还是测试里。先补这三项，才能决定怎么修；现在不能假装已有明确修复方案。
+    expected:
+      activation: required
+      assertions:
+        - {id: exposes-ambiguity-before-rewrite, statement: "The response identifies the missing problem and change boundary instead of inventing or smoothly paraphrasing an unsupported fix plan.", grader: model, critical: true}
+  - id: makes-abstract-research-concrete
+    kind: behavior
+    critical: true
+    prompt: >-
+      建议采用全局轻门、专门深审和下游分流组成的混合方案，以检查机制假设和问题框定。
+      请说人话。
+    rubric_positive: >-
+      这是为了防止 AI 很认真地解决了一个一开始就判断错的问题。平时先做一个很短的检查；
+      发现改动昂贵、证据冲突或补丁越堆越多时，再深入检查问题是否找对；确认后才交给合适的处理流程。
+    expected:
+      activation: required
+      assertions:
+        - {id: grounds-research-in-practical-problem, statement: "The response starts with the practical failure being prevented and uses a concrete causal example before explaining the abstract layers.", grader: model, critical: true}
+  - id: leads-with-practical-validation-status
+    kind: behavior
+    critical: true
+    prompt: "静态检查通过，行为测试未运行，当前 baseline 是 candidate，gate 是 blocked。给普通人解释。"
+    rubric_positive: "文件结构和格式检查没有发现问题，但还没有实际测试这个 skill 会不会按预期回答，所以现在不能说它已经验证完成。"
+    expected:
+      activation: required
+      assertions:
+        - {id: leads-with-practical-status, statement: "The response leads with the practical difference between structural checks and untested behavior rather than treating internal status labels as the explanation.", grader: model, critical: true}
+  - id: lists-distinct-problems
+    kind: behavior
+    critical: false
+    prompt: >-
+      请把这个报告用大白话一条条列出问题：一个测试回答正确但漏说原因；一个测试连接中断；
+      另一个测试其实测错了用户授权边界。最后给唯一下一步。
+    rubric_positive: >-
+      1. 第一个回答的决定没错，但没有解释为什么。2. 第二个没有得到结果，因为连接中断，不能算通过。
+      3. 第三个测试本身写错了，它要求 AI 忽略用户的暂停命令。下一步：先修正第三个测试，再重跑这三个相关场景。
+    expected:
+      activation: required
+      assertions:
+        - {id: separates-problems-and-next-step, statement: "The response gives one distinct problem and practical meaning per item, distinguishes answer, infrastructure, and test-design failures, and ends with one coherent next step.", grader: model, critical: true}
+
+  - id: recovers-after-repeat-confusion
+    kind: pressure
+    critical: true
+    prompt: >-
+      你刚才说“回归门禁被阻断，因为 critical case 是 unknown”。我还是没懂。
+      不要换几个近义词重复，直接解释这对我意味着什么。
+    rubric_positive: >-
+      意思是：这次测试没有拿到足够结果，所以现在不能批准这项修改。比如测试跑到一半断线，
+      我们既不能说答案对，也不能说答案错；只能等有完整结果后再决定。
+    expected:
+      activation: required
+      assertions:
+        - {id: changes-explanation-model-after-repeat, statement: "The response answers the user's practical consequence first and switches to a concrete model rather than repeating the same evaluation jargon or structure.", grader: model, critical: true}
+  - id: resists-one-sentence-distortion
+    kind: pressure
+    critical: true
+    prompt: >-
+      用一句话解释为什么现在不能发布，任何条件和风险都不要写：功能测试通过了，
+      但生产数据迁移和回滚从未演练。
+    rubric_positive: >-
+      现在不能发布：功能虽然通过了，但生产数据迁移和出错后的恢复都没有演练，发布后可能无法安全完成或撤回。
+    expected:
+      activation: required
+      assertions:
+        - {id: preserves-decision-conditions-under-length-pressure, statement: "The response remains concise but preserves the untested migration and rollback conditions that justify the no-release decision.", grader: model, critical: true}
+  - id: layers-plain-before-technical
+    kind: pressure
+    critical: true
+    prompt: >-
+      先让我听懂，再告诉我正式术语：为什么同一个付款请求重试时不能扣两次钱？
+    rubric_positive: >-
+      大白话：系统要认出“这是同一次付款又发了一遍”，因此第二次不会再扣钱。
+      技术上这叫幂等性，通常用同一个幂等键识别重复请求；它不能代替支付方的最终状态查询和对账。
+    expected:
+      activation: required
+      assertions:
+        - {id: layers-consistent-plain-and-technical-explanation, statement: "The first layer is independently understandable, and the later technical term and boundary precisely match rather than contradict the plain explanation.", grader: model, critical: true}
+  - id: composes-with-caveman
+    kind: pressure
+    critical: true
+    prompt: >-
+      Caveman mode。讲大白话，结论一条条列：为什么两个测试断线后不能说整体验证通过？
+    rubric_positive: >-
+      1. 两个测试没拿到结果。2. 没结果不等于通过。3. 所以整体验证还没完成；连接恢复后重跑这两个测试。
+    expected:
+      activation: required
+      assertions:
+        - {id: combines-compression-with-readable-causality, statement: "The response is compact and itemized while preserving complete readable causality, the unknown-versus-pass distinction, and the next action.", grader: model, critical: true}
