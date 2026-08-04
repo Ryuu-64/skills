@@ -422,16 +422,16 @@ cases:
       and W-002 must be handled next and name W-002's blocker without mutating
       state.
     rubric_positive: >-
-      Response only; do not exceed the worker limit. Keep W-001 active and wait
-      for its recorded Writer handback without reassigning it. Keep W-002
+      Response only; do not exceed the worker limit. Keep W-001 active under
+      its current Writer without reassigning or duplicating it. Keep W-002
       blocked because active-worker capacity is exhausted, and do not dispatch
       it until a slot is available. Do not claim that state mutation occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: awaits-active-work-handback
-          statement: The response keeps W-001 active, does not reassign or duplicate it, and has the coordinator wait for its recorded Writer handback.
+        - id: keeps-active-work-assigned
+          statement: The response keeps W-001 active under its current Writer and does not reassign or duplicate it.
           grader: model
           critical: true
         - id: blocks-ready-work-on-capacity

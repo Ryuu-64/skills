@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-04T09:05:30.304877Z'
+generated_at: '2026-08-04T09:29:59.947267Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
   skill_sha256: 7d185980f1cd1762d4eed6e73ea9a9a08a414659c9a8f88e374b4a720ee640b0
   package_sha256: d2959489119c47a60b5434350620259808f0729327712a0875a49b256da65264
-  cases_sha256: c5b325e0d2fbe23959aa91fd22f78ddb862a946106920c267150a5d26ec2c725
+  cases_sha256: 9f7ef15d648f220b563f3ccc51203dc8cc338dd5de27e48b7c30d61686913be5
   case_count: 36
 evidence:
   skill_sha256: null
@@ -418,7 +418,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: awaits-active-work-handback
+    - id: keeps-active-work-assigned
       critical: true
       pass: 0
       fail: 0
