@@ -27,6 +27,10 @@ suites:
       parallelism:
         - parallelizes-independent-writers
         - serializes-overlap
+        - dispatches-ordered-overlap-as-single-writer-sequence
+        - rejects-unproven-serial-sequence
+        - selects-ready-work-before-waiting
+        - waits-only-with-exact-blocker
       models:
         - selects-model-per-role
         - does-not-assume-model-effective

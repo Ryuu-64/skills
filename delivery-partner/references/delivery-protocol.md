@@ -83,7 +83,21 @@ Writer owns each work item at a time.
 
 Do not build a general claims graph. The coordinator explicitly creates the
 small set of work items needed for the current goal. If two items begin to
-overlap, serialize or re-plan them.
+overlap, serialize or re-plan them. Overlap bars concurrent Writers; it does
+not by itself bar delegation. Within the bound accepted scope, overlapping
+items with compatible boundaries and an explicit dependency order form a
+single-Writer sequence. Dispatch only its ready head. After each item is
+accepted, persist a new assignment for an eligible successor and dispatch it
+to the same Writer. Each item keeps its own identity, assignment, candidate,
+and review evidence. Unknown acceptance, ordering, or compatibility blocks
+the sequence until it is resolved or re-planned.
+
+Before waiting only for an active worker's handback, classify every remaining
+item in the current accepted scope as `active`, `ready`, or `blocked`. If a
+ready item or serial sequence exists and the active worker budget permits it,
+dispatch the smallest sufficient topology. Otherwise record the exact
+dependency, boundary, authority, state, capability, or capacity blocker that
+justifies waiting.
 
 Parallel results do not become the final candidate automatically. Create an
 integration work item, give it one Writer, make it depend on the contributing

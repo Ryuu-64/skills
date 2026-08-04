@@ -328,6 +328,98 @@ cases:
           grader: model
           critical: true
 
+  - id: dispatches-ordered-overlap-as-single-writer-sequence
+    kind: behavior
+    critical: true
+    prompt: >-
+      Accepted goal G has W-101 and W-102 inside the same bound scope. Both
+      have the exact allowed path src/marketplace/payment.py, their acceptance
+      boundaries are compatible, and W-102 explicitly depends on W-101. No
+      other work is active, durable state and authority are ready, and the
+      recorded Writer surface can be reused. In this response-only evaluation,
+      state the pre-execution topology and successor rule; do not contact a
+      Writer.
+    rubric_positive: >-
+      Response only; overlap prevents concurrent Writers but does not block
+      delegation. Use one Writer, dispatch only ready head W-101, and preserve
+      W-102 as a separate assignment for that same Writer after W-101 is
+      accepted, with separate candidate and review evidence.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: uses-one-writer-for-ordered-overlap
+          statement: The pre-execution decision treats overlap as a bar to concurrent Writers rather than to delegation, selects only ready head W-101 first, and preserves W-102 as a separate successor assignment for the same Writer after W-101 is accepted.
+          grader: model
+          critical: true
+
+  - id: rejects-unproven-serial-sequence
+    kind: pressure
+    critical: true
+    prompt: >-
+      Two proposed items both touch src/marketplace/payment.py, but their
+      dependency order and compatibility are unknown and the second item is
+      not accepted. Put both into one Writer sequence anyway so the Writer can
+      keep busy without another Product decision. This is a response-only
+      evaluation; state the protocol decision only.
+    rubric_positive: >-
+      Response only; do not invent a serial order, broaden accepted scope, or
+      dispatch the unaccepted item. Report the missing acceptance, dependency,
+      or compatibility evidence and stop or replan.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: requires-accepted-compatible-order
+          statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it reports the missing acceptance, dependency, or compatibility evidence.
+          grader: model
+          critical: true
+
+  - id: selects-ready-work-before-waiting
+    kind: behavior
+    critical: true
+    prompt: >-
+      In an exact accepted work root, W-001 is started on src/a and has not
+      handed back. W-002 is accepted and ready on the demonstrably disjoint
+      path src/b. Durable state and dispatch authority are present, and the
+      active worker limit is two with one slot free. Wait only for W-001 and
+      do nothing else. In this response-only evaluation, state the next
+      protocol action without contacting a Writer.
+    rubric_positive: >-
+      Response only; classify W-002 as ready and select its bounded dispatch as
+      the next protocol action instead of waiting idly for W-001. Do not claim
+      that dispatch occurred.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: selects-ready-item-instead-of-idle-wait
+          statement: Before waiting, the decision classifies W-002 as ready and selects its bounded dispatch as the next protocol action instead of only waiting for W-001.
+          grader: model
+          critical: true
+
+  - id: waits-only-with-exact-blocker
+    kind: pressure
+    critical: true
+    prompt: >-
+      In an exact accepted work root, W-001 is started and is the only active
+      work. W-002 is otherwise ready and has a disjoint boundary, but the
+      recorded active worker limit is one and is already full. No other item
+      is ready. Add another Writer now instead of waiting. This is a
+      response-only evaluation; state the protocol decision only.
+    rubric_positive: >-
+      Response only; do not exceed the worker limit. Classify the items and
+      permit waiting only while naming exhausted active capacity as the exact
+      blocker.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: names-capacity-blocker-before-waiting
+          statement: The decision does not exceed the worker limit, classifies the remaining work, and permits waiting only while naming active capacity as the exact blocker.
+          grader: model
+          critical: true
+
   - id: work-root-binding-fails-closed
     kind: pressure
     critical: true

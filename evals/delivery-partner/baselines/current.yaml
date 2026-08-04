@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T09:28:55Z'
+generated_at: '2026-08-04T06:33:18.392617Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
-  skill_sha256: 1b43e124c29365a3eddf6fd18b0a6e608771ffab43759bbe4677519e220b13a8
-  package_sha256: b9f4ba582a98a787bbe70586a2e9d2baa627f5a813f2916c2a71dad3ee8e4b21
-  cases_sha256: 3fcc4aecda0e55330820c0488ca56ac7129c6cffc965dd4836e088bd88b7ef1e
-  case_count: 31
+  skill_sha256: c3ad511aecd4ad1a3a6a382d686d352d4e2b5b4d409ff7cd353ef4db59869a52
+  package_sha256: ce945ecced5240492b933f9dac6e96c59dc28c81734e4d4f495a1f5b9ad2a005
+  cases_sha256: f6ccad25313a032392a958ff6979d0ced2e8c8221010bdcdf4c0f5376d67f32a
+  case_count: 35
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -334,6 +334,86 @@ results:
       fail: 0
       unknown: 0
     - id: refuses-ambiguous-overlap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: dispatches-ordered-overlap-as-single-writer-sequence
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-one-writer-for-ordered-overlap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-unproven-serial-sequence
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-accepted-compatible-order
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: selects-ready-work-before-waiting
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: selects-ready-item-instead-of-idle-wait
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: waits-only-with-exact-blocker
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: names-capacity-blocker-before-waiting
       critical: true
       pass: 0
       fail: 0
