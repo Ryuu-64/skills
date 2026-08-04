@@ -448,6 +448,10 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "test-model",
                 "--grader-model",
                 "grader-model",
+                "--codex-command",
+                "target-codex",
+                "--grader-codex-command",
+                "grader-codex",
                 "--runs",
                 "1",
                 "--jobs",
@@ -496,6 +500,11 @@ class DiagnoseRunnerTests(unittest.TestCase):
         kwargs = canonical_writer.call_args.kwargs
         self.assertEqual(report["runner"]["model"], "test-model")
         self.assertEqual(report["runner"]["grader_model"], "grader-model")
+        self.assertEqual(report["runner"]["target_adapter"]["codex_command"], "target-codex")
+        self.assertEqual(report["runner"]["grader_adapter"]["codex_command"], "grader-codex")
+        self.assertNotEqual(
+            report["runner"]["target_command"], report["runner"]["grader_command"]
+        )
         self.assertEqual(report["schedule"]["seed"], 1)
         self.assertEqual(report["execution_ledger"]["target"]["calls"], 1)
         self.assertEqual(report["snapshot"]["cases_sha256"], runner.file_sha(runner.DEFAULT_CASES))

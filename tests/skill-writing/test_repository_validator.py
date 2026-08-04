@@ -36,6 +36,7 @@ from validate_repository import (  # noqa: E402
     validation_metadata,
 )
 from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
+from runner_support import command_identity  # noqa: E402
 
 
 def write_skill(root: Path, name: str, *, runner: str | None = None) -> None:
@@ -718,14 +719,17 @@ cases:
 
 class BehaviorContractTests(unittest.TestCase):
     def write_contract_fixture(
-        self, root: Path, *, grader: str = "deterministic"
+        self,
+        root: Path,
+        *,
+        grader: str = "deterministic",
+        skill_name: str = "skill-writing",
     ) -> tuple[Path, Path, dict]:
-        skill_name = "skill-writing"
         skill_root = root / skill_name
         skill_root.mkdir(parents=True)
         (skill_root / "SKILL.md").write_text(
-            """---
-name: skill-writing
+            f"""---
+name: {skill_name}
 description: Use when testing a behavior runner contract.
 metadata:
   version: "1.0.0"
@@ -741,7 +745,7 @@ metadata:
         (eval_root / "cases.yaml").write_text(
             f"""schema_version: 1
 suite: contract-fixture
-skill: skill-writing
+skill: {skill_name}
 visibility: private
 cases:
   - id: routes-fixture
@@ -899,15 +903,19 @@ usage:
         process_status: str = "pass",
         grader_model: str | None = None,
         expected_case_ids: list[str] | None = None,
+        skill_name: str = "skill-writing",
+        expected_schedule_seed: int | None = None,
+        expected_target_adapter: dict | None = None,
+        expected_grader_adapter: dict | None = None,
     ) -> dict:
         if expected_current_fingerprint is None:
             expected_current_fingerprint = current_baseline_fingerprint(
                 root,
-                "skill-writing",
+                skill_name,
             )
         return assess_behavior_result(
             root,
-            "skill-writing",
+            skill_name,
             model="test-model",
             grader_model=grader_model,
             expected_scope=expected_scope,
@@ -923,6 +931,9 @@ usage:
                 "stderr": "",
             },
             expected_case_ids=expected_case_ids,
+            expected_schedule_seed=expected_schedule_seed,
+            expected_target_adapter=expected_target_adapter,
+            expected_grader_adapter=expected_grader_adapter,
         )
 
     def error_codes(self, report: dict) -> set[str]:
@@ -1034,38 +1045,92 @@ usage:
 
         self.assertIn("behavior.usage_receipt", self.error_codes(report))
 
-    def test_seeded_schedule_receipt_requires_complete_distinct_epochs(self) -> None:
+    def test_canonical_attempt_validates_raw_schedule_commands_and_freeze_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(
+                root, skill_name="diagnose"
+            )
             self.write_artifacts(artifact_root)
-            attempt["runner"]["schedule_seed"] = 17
-            attempt_path.write_text(
-                yaml_module().safe_dump(attempt, sort_keys=False), encoding="utf-8"
-            )
+            target_adapter = {
+                "codex": sys.executable,
+                "codex_command": None,
+                "codex_npx_version": None,
+            }
+            grader_adapter = dict(target_adapter)
+            identity = command_identity([sys.executable])
+            snapshot = artifact_root / "snapshot"
+            snapshot.mkdir()
+            freeze_path = snapshot / "freeze-manifest.json"
+            freeze = {
+                "target_model": "test-model",
+                "grader_model": None,
+                "schedule_seed": 17,
+                "target_adapter": target_adapter,
+                "grader_adapter": grader_adapter,
+                "target_command": identity,
+                "grader_command": identity,
+            }
+            freeze_path.write_text(json.dumps(freeze), encoding="utf-8")
             raw_path = artifact_root / "raw-report.yaml"
+            raw = {
+                "snapshot": {"freeze_manifest": str(freeze_path.resolve())},
+                "runner": {
+                    "model": "test-model",
+                    "grader_model": None,
+                    "schedule_seed": 17,
+                    "target_adapter": target_adapter,
+                    "grader_adapter": grader_adapter,
+                    "target_command": identity,
+                    "grader_command": identity,
+                },
+                "schedule": {
+                    "seed": 17,
+                    "epochs": [["routes-fixture"]] * 3,
+                    "completed_runs": 3,
+                },
+                "usage": {
+                    "target_calls": 3,
+                    "grader_calls": 0,
+                    "calibration_calls": 0,
+                    "wall_time_seconds": 1.0,
+                },
+            }
             raw_path.write_text(
-                raw_path.read_text(encoding="utf-8")
-                + "schedule:\n"
-                + "  seed: 17\n"
-                + "  epochs:\n"
-                + "    - [routes-fixture]\n"
-                + "    - [routes-fixture]\n"
-                + "    - [routes-fixture]\n"
-                + "  completed_runs: 3\n",
-                encoding="utf-8",
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
             )
-            valid = self.assess(root, attempt_path, artifact_root, attempt)
+            kwargs = {
+                "skill_name": "diagnose",
+                "expected_schedule_seed": 17,
+                "expected_target_adapter": target_adapter,
+                "expected_grader_adapter": grader_adapter,
+            }
+            valid = self.assess(root, attempt_path, artifact_root, attempt, **kwargs)
+            raw["schedule"]["epochs"][0] = ["routes-fixture", "routes-fixture"]
             raw_path.write_text(
-                raw_path.read_text(encoding="utf-8").replace(
-                    "    - [routes-fixture]\n", "    - [routes-fixture, routes-fixture]\n", 1
-                ),
-                encoding="utf-8",
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
             )
-            invalid = self.assess(root, attempt_path, artifact_root, attempt)
+            bad_schedule = self.assess(root, attempt_path, artifact_root, attempt, **kwargs)
+            raw["schedule"]["epochs"][0] = ["routes-fixture"]
+            raw["runner"]["target_command"] = {"command": "tampered", "files": {}}
+            raw_path.write_text(
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
+            )
+            bad_command = self.assess(root, attempt_path, artifact_root, attempt, **kwargs)
+            raw["runner"]["target_command"] = identity
+            freeze["schedule_seed"] = 99
+            freeze_path.write_text(json.dumps(freeze), encoding="utf-8")
+            raw_path.write_text(
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
+            )
+            bad_freeze = self.assess(root, attempt_path, artifact_root, attempt, **kwargs)
 
         self.assertNotIn("behavior.schedule_receipt", self.error_codes(valid))
-        self.assertIn("behavior.schedule_receipt", self.error_codes(invalid))
+        self.assertNotIn("behavior.command_identity", self.error_codes(valid))
+        self.assertNotIn("behavior.freeze_manifest", self.error_codes(valid))
+        self.assertIn("behavior.schedule_receipt", self.error_codes(bad_schedule))
+        self.assertIn("behavior.command_identity", self.error_codes(bad_command))
+        self.assertIn("behavior.freeze_manifest", self.error_codes(bad_freeze))
 
     def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

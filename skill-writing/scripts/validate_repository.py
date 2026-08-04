@@ -7,6 +7,7 @@ import argparse
 import json
 import math
 import platform
+import random
 import subprocess
 import sys
 import uuid
@@ -31,6 +32,8 @@ if str(EVAL_SUPPORT) not in sys.path:
     sys.path.insert(0, str(EVAL_SUPPORT))
 
 from runner_support import (  # noqa: E402
+    codex_command_prefix,
+    command_identity,
     current_baseline_fingerprint,
     file_sha256_or_none,
     kill_process_tree,
@@ -1020,6 +1023,9 @@ def artifact_errors(
     expected_model: str,
     expected_grader_model: str | None = None,
     expected_case_ids: list[str] | None = None,
+    expected_schedule_seed: int | None = None,
+    expected_target_adapter: dict[str, str | None] | None = None,
+    expected_grader_adapter: dict[str, str | None] | None = None,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
     try:
@@ -1328,29 +1334,31 @@ def artifact_errors(
                     "message": "raw report execution ledger is missing or inconsistent with declared runs",
                 }
             )
-        schedule_seed = runner.get("schedule_seed") if isinstance(runner, dict) else None
-        if schedule_seed is not None:
+        raw_runner = raw_data.get("runner")
+        schedule_seed = (
+            raw_runner.get("schedule_seed") if isinstance(raw_runner, dict) else None
+        )
+        if expected_schedule_seed is not None:
             schedule = raw_data.get("schedule")
             epochs = schedule.get("epochs") if isinstance(schedule, dict) else None
-            selected_ids = {
+            ordered_ids = [
                 str(case.get("id"))
                 for case in cases
                 if isinstance(case, dict) and isinstance(case.get("id"), str)
-            }
+            ]
+            expected_epochs = []
+            if isinstance(epochs, list):
+                for epoch_number in range(1, len(epochs) + 1):
+                    order = list(ordered_ids)
+                    random.Random(f"{expected_schedule_seed}:{epoch_number}").shuffle(order)
+                    expected_epochs.append(order)
             valid_epochs = (
-                isinstance(schedule_seed, int)
-                and schedule_seed >= 1
+                schedule_seed == expected_schedule_seed
                 and isinstance(schedule, dict)
-                and schedule.get("seed") == schedule_seed
+                and schedule.get("seed") == expected_schedule_seed
                 and isinstance(epochs, list)
-                and all(
-                    isinstance(epoch, list)
-                    and len(epoch) == len(selected_ids)
-                    and len(set(epoch)) == len(epoch)
-                    and set(epoch) == selected_ids
-                    for epoch in epochs
-                )
-                and schedule.get("completed_runs") == len(epochs) * len(selected_ids)
+                and epochs == expected_epochs
+                and schedule.get("completed_runs") == len(epochs) * len(ordered_ids)
                 and schedule.get("completed_runs") == declared_target_calls
             )
             if not valid_epochs:
@@ -1358,6 +1366,55 @@ def artifact_errors(
                     {
                         "code": "behavior.schedule_receipt",
                         "message": "raw report schedule is not a complete seeded case-distinct epoch ledger",
+                    }
+                )
+        if expected_target_adapter is not None and expected_grader_adapter is not None:
+            expected_target_identity = adapter_command_identity(expected_target_adapter)
+            expected_grader_identity = adapter_command_identity(expected_grader_adapter)
+            command_valid = (
+                isinstance(raw_runner, dict)
+                and raw_runner.get("target_adapter") == expected_target_adapter
+                and raw_runner.get("grader_adapter") == expected_grader_adapter
+                and raw_runner.get("target_command") == expected_target_identity
+                and raw_runner.get("grader_command") == expected_grader_identity
+            )
+            if not command_valid:
+                errors.append(
+                    {
+                        "code": "behavior.command_identity",
+                        "message": "raw report command identities do not match the requested target/grader adapters",
+                    }
+                )
+            raw_snapshot = raw_data.get("snapshot")
+            expected_freeze_path = (artifact_root / "snapshot" / "freeze-manifest.json").resolve()
+            try:
+                recorded_freeze = Path(
+                    str(raw_snapshot.get("freeze_manifest", ""))
+                ).resolve() if isinstance(raw_snapshot, dict) else None
+                freeze = json.loads(expected_freeze_path.read_text(encoding="utf-8"))
+                if not isinstance(freeze, dict):
+                    raise ValueError("freeze manifest must be an object")
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+                recorded_freeze = None
+                freeze = {}
+            freeze_valid = (
+                recorded_freeze == expected_freeze_path
+                and freeze.get("target_model") == expected_model
+                and freeze.get("grader_model") == expected_grader_model
+                and freeze.get("schedule_seed") == expected_schedule_seed
+                and freeze.get("target_adapter") == expected_target_adapter
+                and freeze.get("grader_adapter") == expected_grader_adapter
+                and freeze.get("target_command") == expected_target_identity
+                and freeze.get("grader_command") == expected_grader_identity
+                and isinstance(raw_runner, dict)
+                and freeze.get("target_command") == raw_runner.get("target_command")
+                and freeze.get("grader_command") == raw_runner.get("grader_command")
+            )
+            if not freeze_valid:
+                errors.append(
+                    {
+                        "code": "behavior.freeze_manifest",
+                        "message": "freeze manifest is missing, misbound, or inconsistent with requested execution identities",
                     }
                 )
         if expected_grader_model is not None and model_run_calls:
@@ -1767,6 +1824,9 @@ def assess_behavior_result(
     expected_current_fingerprint: dict[str, int | str] | None,
     process: dict[str, Any],
     expected_case_ids: list[str] | None = None,
+    expected_schedule_seed: int | None = None,
+    expected_target_adapter: dict[str, str | None] | None = None,
+    expected_grader_adapter: dict[str, str | None] | None = None,
 ) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     if current_baseline_fingerprint(repo_root, skill) != expected_current_fingerprint:
@@ -1853,6 +1913,9 @@ def assess_behavior_result(
                 expected_model=model,
                 expected_grader_model=grader_model,
                 expected_case_ids=expected_case_ids,
+                expected_schedule_seed=expected_schedule_seed,
+                expected_target_adapter=expected_target_adapter,
+                expected_grader_adapter=expected_grader_adapter,
             )
         )
 
@@ -2079,6 +2142,25 @@ def safe_artifact_root(repo_root: Path, skill: str, requested: Path | None) -> P
     return resolved
 
 
+def adapter_request(args: argparse.Namespace, *, grader: bool = False) -> dict[str, str | None]:
+    prefix = "grader_" if grader else ""
+    codex = getattr(args, f"{prefix}codex", None) or "codex"
+    return {
+        "codex": str(codex),
+        "codex_command": getattr(args, f"{prefix}codex_command", None),
+        "codex_npx_version": getattr(args, f"{prefix}codex_npx_version", None),
+    }
+
+
+def adapter_command_identity(adapter: dict[str, str | None]) -> dict[str, Any]:
+    namespace = argparse.Namespace(
+        codex=adapter["codex"],
+        codex_command=adapter["codex_command"],
+        codex_npx_version=adapter["codex_npx_version"],
+    )
+    return command_identity(codex_command_prefix(namespace))
+
+
 def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = args.repo_root.resolve()
     skill = args.skill
@@ -2219,6 +2301,13 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             process=process,
             expected_case_ids=args.case_id,
         )
+    expected_schedule_seed = (
+        (args.schedule_seed or 1) if skill == "diagnose" else None
+    )
+    expected_target_adapter = adapter_request(args) if skill == "diagnose" else None
+    expected_grader_adapter = (
+        adapter_request(args, grader=True) if skill == "diagnose" else None
+    )
     return assess_behavior_result(
         repo_root,
         skill,
@@ -2231,6 +2320,9 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         expected_current_fingerprint=current_before,
         process=process,
         expected_case_ids=args.case_id,
+        expected_schedule_seed=expected_schedule_seed,
+        expected_target_adapter=expected_target_adapter,
+        expected_grader_adapter=expected_grader_adapter,
     )
 
 

@@ -92,6 +92,15 @@ def require_distinct_models(target_model: str, grader_model: str) -> None:
         raise SystemExit("--model and --grader-model must be different")
 
 
+def adapter_request(args: argparse.Namespace, *, grader: bool = False) -> dict[str, str | None]:
+    prefix = "grader_" if grader else ""
+    return {
+        "codex": getattr(args, f"{prefix}codex"),
+        "codex_command": getattr(args, f"{prefix}codex_command"),
+        "codex_npx_version": getattr(args, f"{prefix}codex_npx_version"),
+    }
+
+
 def file_sha(path):
     digest = hashlib.sha256()
     digest.update(Path(path).read_bytes())
@@ -1208,6 +1217,8 @@ def main() -> int:
     require_current_contract(actual_contract, current_contract_hashes(REPO, "diagnose"))
     target_prefix = codex_command_prefix(args)
     grader_prefix = grader_codex_command_prefix(args)
+    target_adapter = adapter_request(args)
+    grader_adapter = adapter_request(args, grader=True)
     schedule_seed = args.schedule_seed or 1
     runner_source_sha = file_sha(Path(__file__).resolve())
     runner_support_sha = file_sha(REPO / "evals/runner_support.py")
@@ -1220,6 +1231,8 @@ def main() -> int:
                 "target_model": args.model,
                 "grader_model": args.grader_model,
                 "schedule_seed": schedule_seed,
+                "target_adapter": target_adapter,
+                "grader_adapter": grader_adapter,
                 "target_command": command_identity(target_prefix),
                 "grader_command": command_identity(grader_prefix),
                 "runner_source_sha256": runner_source_sha,
@@ -1345,6 +1358,8 @@ def main() -> int:
             "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--sandbox", "workspace-write", "--model", args.model]),
             "target_command": command_identity(target_prefix),
             "grader_command": command_identity(grader_prefix),
+            "target_adapter": target_adapter,
+            "grader_adapter": grader_adapter,
             "model": args.model,
             "target_model": args.model,
             "grader_model": args.grader_model,
