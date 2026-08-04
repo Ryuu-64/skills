@@ -122,6 +122,11 @@ classification at `Status: planned`. Dispatch a `ready` item using the smallest
 sufficient topology. Wait only when every dispatch-pending item is `active` or
 `blocked` with its exact reason persisted.
 
+This readiness scan applies only to coordinator-chosen waiting. An explicit
+user instruction to pause or forbid new dispatch is an authority blocker.
+Persist it as `Next action: wait:<user pause or no-new-dispatch instruction>`
+for each affected record, and do not reinterpret it as permission to dispatch.
+
 Parallel results do not become the final candidate automatically. Create an
 integration work item, give it one Writer, make it depend on the contributing
 items, and hand back one integrated candidate.

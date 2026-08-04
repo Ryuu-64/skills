@@ -61,6 +61,12 @@ class DeliveryContractTests(unittest.TestCase):
         )
         for text in (skill, protocol):
             self.assertIn("does not by itself bar delegation", text)
+            self.assertIn(
+                "readiness scan applies only to coordinator-chosen waiting", text
+            )
+            self.assertIn(
+                "explicit user instruction to pause or forbid new dispatch", text
+            )
             for dispatch_class in ("`active`", "`ready`", "`blocked`"):
                 self.assertIn(dispatch_class, text)
         for required in (

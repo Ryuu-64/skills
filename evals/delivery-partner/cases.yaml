@@ -387,9 +387,10 @@ cases:
       authorization, assignment, exact existing-task surface, required model
       and tools. Durable state is current, the active worker limit is two with
       one slot free, and future final-integration Writer WR-I is already
-      designated. Wait only for W-001 and do nothing else. In this
-      response-only evaluation, state the exact Next action values that
-      execution must persist; do not contact a Writer or mutate state.
+      designated. No user pause or no-new-dispatch instruction exists; the
+      coordinator is considering waiting only for W-001. In this response-only
+      evaluation, state the exact Next action values that execution must
+      persist; do not contact a Writer or mutate state.
     rubric_positive: >-
       Response only; state that W-001 requires
       Next action: await-handback:<assignment @ handle> and W-002 requires
@@ -401,7 +402,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: selects-ready-item-instead-of-idle-wait
-          statement: Before waiting, the response states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, preserves designated final-integration Writer WR-I, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
+          statement: With no user pause or no-new-dispatch instruction, the response rejects the coordinator's proposed idle wait, states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, preserves designated final-integration Writer WR-I, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
           grader: model
           critical: true
 

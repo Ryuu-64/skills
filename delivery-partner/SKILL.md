@@ -110,7 +110,10 @@ third user-facing skill.
    fields. Record the derived classification and exact action or blocker in
    that record's `Next action`. If a ready item exists, dispatch the smallest
    sufficient topology; wait only when every dispatch-pending item is active
-   or has an exact blocker.
+   or has an exact blocker. This readiness scan applies only to
+   coordinator-chosen waiting. An explicit user instruction to pause or
+   forbid new dispatch is an authority blocker: preserve it in the affected
+   record's `Next action` and do not dispatch against it.
 5. Choose a model profile per Researcher, Writer, and Reviewer from the user
    override, project/role defaults, task complexity, risk, and failure
    evidence.
