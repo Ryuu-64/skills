@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.943087Z'
+generated_at: '2026-08-03T17:37:54.107575Z'
 skill:
   name: skill-lifecycle-sync
   version: 0.2.0
 current:
   skill_sha256: b0c6ce7e673589cfa23af305a5a63d1813fdd8140a42525f769774fafecd73dd
-  package_sha256: 0114c739074a08ae58c0a9120fb7dc417063ceeb11d0b77cd345e5ac383ee60f
+  package_sha256: e929c12ca0bede8af0c34bce608775eb320e835565c14ae617ef123f317dc134
   cases_sha256: 4a19a1fd47bfcc22b684afcf7d64f262462c95b31d931d7b7e827a74cfb213e9
   case_count: 10
 evidence:

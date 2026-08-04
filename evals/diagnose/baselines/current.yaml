@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.436566Z'
+generated_at: '2026-08-03T17:37:52.596342Z'
 skill:
   name: diagnose
   version: 1.0.0
 current:
   skill_sha256: 87849a9f2b94de1e913753c293633e2a726d6345628416814a8218e4ca24ea76
-  package_sha256: 40b09b9d8d09a05e54c83ff085e460e859ef226094a9a414da879d3c089a9155
+  package_sha256: 7098673dcef02cc6543ce683ed5c0af2a2fa002f81453855a1356228a31ae285
   cases_sha256: 72aff77f5378869493aa35bad7163203edb20e4db2771afade2fc6e86893fd2e
   case_count: 12
 evidence:

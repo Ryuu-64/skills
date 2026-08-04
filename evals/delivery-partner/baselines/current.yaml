@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T09:28:55Z'
+generated_at: '2026-08-03T17:37:52.542926Z'
 skill:
   name: delivery-partner
   version: 2.1.0-dev
 current:
   skill_sha256: 1b43e124c29365a3eddf6fd18b0a6e608771ffab43759bbe4677519e220b13a8
-  package_sha256: b9f4ba582a98a787bbe70586a2e9d2baa627f5a813f2916c2a71dad3ee8e4b21
+  package_sha256: a8f2a2495f8859b7ca865665a400c3a35770d4c4162482157f26788ebc656802
   cases_sha256: 3fcc4aecda0e55330820c0488ca56ac7129c6cffc965dd4836e088bd88b7ef1e
   case_count: 31
 evidence:

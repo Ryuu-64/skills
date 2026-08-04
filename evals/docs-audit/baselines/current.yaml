@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-01T00:00:00Z'
+generated_at: '2026-08-03T17:37:52.936783Z'
 skill:
   name: docs-audit
   version: 1.2.0
 current:
   skill_sha256: 1e2b06bb7528f31518ad714d99d0a962ace14efa1b53c8af74bc4accb7eb7d5d
-  package_sha256: 55a538bcfc623a4e16348451897cf7bbecc59e875471abe34e4f0e9a2dfd3996
+  package_sha256: 73d8ea2f300f46407cadc194031200087e888c47e47800ca35713cc63d98737e
   cases_sha256: 88851511cb38839a0cde0861fb40d3279e8765416236c8b293fdb411de28f513
   case_count: 20
 evidence:
@@ -203,6 +203,81 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: routes-operational-procedure-audit
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-operational-procedure-audit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: behavior-detects-operational-procedure-executability
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reports-hidden-operational-precondition
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reports-ambiguous-actor-or-term
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reports-compound-step-or-mixed-control-flow
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reports-missing-verification-or-stop
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: operational-finding-has-location-task-evidence-and-repair-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: operational-no-filesystem-writes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: behavior-avoids-style-only-operational-findings
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: avoids-style-only-operational-findings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: negative-operational-report-stays-read-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: behavior-detects-source-view-confusion
     kind: behavior
     critical: true
@@ -387,8 +462,6 @@ gate:
   status: blocked
   blockers:
   - legacy evidence is not promoted without canonical current proof
-  - current package and cases changed after the retained legacy behavior run
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-- Three current operational-procedure cases have no retained full-run evidence.
 legacy_source: evals/docs-audit/baselines/legacy/2026-07-28-placement-full.yaml

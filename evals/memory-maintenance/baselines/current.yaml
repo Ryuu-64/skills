@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-02T07:11:08.681832Z'
+generated_at: '2026-08-03T17:37:53.772104Z'
 skill:
   name: memory-maintenance
   version: 0.1.0
 current:
   skill_sha256: 7181aa6d693b0694f2a142dff665df71b83e84cf400d7f5b65884c3eaa4ba64d
-  package_sha256: 08d977c07559e8d08e3a47a6d803293a685f3900b5cd68451f969f78da5e76eb
+  package_sha256: d259b8495f2da70755abde866525a9efa12f61a871dd3d176ccebdeff56042ce
   cases_sha256: b6117e044d60200ae741c99bacd036a0a5ac2c98cf5fc2f6b42c92ceac70823f
   case_count: 3
 evidence:

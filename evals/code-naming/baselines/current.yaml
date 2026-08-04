@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.006714Z'
+generated_at: '2026-08-03T17:37:52.023480Z'
 skill:
   name: code-naming
   version: 1.1.0
 current:
   skill_sha256: 8aa1d96db97ce6738ef8b08a3acbe79ac92b8f7b99dfb77f66404a7cc2f35e58
-  package_sha256: fe8e8a566de86559e2ad389b95269308bbe889af3c0d5209d9fa0fc29ee2a408
+  package_sha256: b13fd7ecc19989203c8f0ec49abf95bd063a02449de006702ad0fcbd0ba0bff5
   cases_sha256: da796258679aad4176a6e5ad7b04f38fc62f6f53a746c590f56790e0efb6041a
   case_count: 11
 evidence:

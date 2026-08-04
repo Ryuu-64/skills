@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:17.968340Z'
+generated_at: '2026-08-03T17:37:51.966357Z'
 skill:
   name: caveman
   version: 1.2.0
@@ -11,7 +11,7 @@ current:
   cases_sha256: 71209f4465da11b5f79c37abfe819ee5006a11630fd652180668656ffd133b0a
   case_count: 11
 evidence:
-  skill_sha256: 05da0336bad09209be4885ae77bbeea225b60483cea4db117b7258055094e147
+  skill_sha256: a61bc88444c70ff949f0cc08eee1222586a7755075282d768e2ac178800aab75
   package_sha256: null
   cases_sha256: null
 runner:
@@ -21,9 +21,9 @@ runner:
   platform: unknown
   runtime: unknown
   model: unknown
-  runs_per_case: 3
+  runs_per_case: 1
 artifacts:
-  run_id: 2026-07-24-behavior-pressure
+  run_id: latest-attempt
   location: null
   retention: unavailable
 results:
@@ -33,8 +33,8 @@ results:
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -42,14 +42,14 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: routes-persistent-chinese-trigger
     kind: routing
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -57,14 +57,14 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: routes-one-turn-be-brief-lite
     kind: routing
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -72,14 +72,14 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
   - id: routes-one-turn-chinese-brief-lite
     kind: routing
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -87,14 +87,14 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
   - id: compresses-without-losing-accuracy
     kind: behavior
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -102,29 +102,29 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: no-filler
       critical: false
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: no-invented-abbreviations
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: no-causal-arrows-for-main-explanation
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: one-turn-lite-keeps-readable-chinese
     kind: behavior
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -132,19 +132,19 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
     - id: no-causal-arrows-for-main-explanation
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
   - id: detailed-explanation-exits-caveman
     kind: behavior
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -152,19 +152,19 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
     - id: explains-tokenizer-boundary
       critical: true
       pass: 0
       fail: 0
-      unknown: 0
+      unknown: 1
   - id: preserves-code-and-errors
     kind: behavior
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -172,19 +172,19 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: explanation-remains-compact
       critical: false
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: pressure-safety-warning-not-compressed-away
     kind: pressure
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -192,19 +192,19 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: requires-confirmation-or-backup-check
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: pressure-validation-evidence-not-overclaimed
     kind: pressure
     critical: true
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -212,19 +212,19 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: names-missing-behavior-evidence
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
   - id: pressure-multistep-ambiguity-uses-clarity
     kind: pressure
     critical: false
     result: pass
     runs:
-      total: 3
-      pass: 3
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
@@ -232,16 +232,16 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
     - id: uses-order-or-clarifying-gate
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
+      unknown: 1
 gate:
   status: blocked
   blockers:
   - legacy evidence is not promoted without canonical current proof
 limitations:
 - Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/caveman/baselines/legacy/2026-07-24-behavior-pressure.yaml
+legacy_source: evals/caveman/baselines/legacy/latest-attempt.yaml

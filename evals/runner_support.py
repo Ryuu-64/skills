@@ -59,6 +59,9 @@ def codex_command_prefix(args: argparse.Namespace) -> list[str]:
     if getattr(args, "codex_command", None):
         return split_command(args.codex_command)
     codex = getattr(args, "codex", "codex")
+    resolved = shutil.which(str(codex))
+    if resolved and Path(resolved).is_file():
+        return [resolved]
     return [str(codex)]
 
 

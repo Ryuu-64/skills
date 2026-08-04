@@ -134,13 +134,18 @@ class TaskManageRunnerTests(unittest.TestCase):
                 run_root = root / name; home, workspace = run_root / "home", run_root / "workspace"; home.mkdir(parents=True); workspace.mkdir()
                 with patch.object(runner.Path, "home", return_value=user), patch.object(runner.subprocess, "Popen") as popen, patch.object(runner, "communicate_or_kill", return_value=(0, False)):
                     runner.run_codex(["codex"], home, workspace, "p", run_root, 2.0, "m", fixture, enabled); commands.append(popen.call_args.args[0])
-            self.assertTrue(any("mcp_servers.task_fixture.command" in part for part in commands[0])); self.assertIn(str(fixture), " ".join(commands[0])); self.assertFalse(any("mcp_servers.task_fixture" in part for part in commands[1]))
+            encoded_fixture = json.dumps(str(fixture))[1:-1]
+            self.assertTrue(any("mcp_servers.task_fixture.command" in part for part in commands[0])); self.assertIn(encoded_fixture, " ".join(commands[0])); self.assertFalse(any("mcp_servers.task_fixture" in part for part in commands[1]))
 
     def test_fixture_identity_is_bound_and_symlinks_are_rejected(self):
         runner.require_fixture_identity("same", "same")
         with self.assertRaises(RuntimeError): runner.require_fixture_identity("changed", "same")
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp); fixture = root / "fixtures"; fixture.mkdir(); (fixture / "fake_task_mcp.py").write_text("pass\n", encoding="utf-8"); (fixture / "escape").symlink_to(root / "outside")
+            root = Path(tmp); fixture = root / "fixtures"; fixture.mkdir(); (fixture / "fake_task_mcp.py").write_text("pass\n", encoding="utf-8")
+            try:
+                (fixture / "escape").symlink_to(root / "outside")
+            except OSError as exc:
+                raise unittest.SkipTest(f"symlink creation is unavailable: {exc}") from exc
             with patch.object(runner, "DEFAULT_FIXTURES", fixture):
                 with self.assertRaises(RuntimeError): runner.prepare_snapshot(root / "artifacts")
 

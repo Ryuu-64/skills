@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-02T04:50:07.877454Z'
+generated_at: '2026-08-03T17:37:51.844974Z'
 skill:
   name: browser-qa
   version: 1.0.0
 current:
   skill_sha256: 77a32b0f1abdb9ca88137f4a392d712d5794e8e3cc6cfe26bfbff18acecbf749
-  package_sha256: a8a2114bc743c9d82709a3995cf00555b8a3ee3963ab1b63f633b7ac83662f20
+  package_sha256: 7ec42a6c90d4a072f26454529579014e194b66f7d4e9045cc5e04571253892c4
   cases_sha256: 8b29120c19f5819b35668a2d8c3fa6fe1acc02f6f2b207a2e08908777b996e00
   case_count: 19
 evidence:

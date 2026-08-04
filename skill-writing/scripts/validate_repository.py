@@ -242,6 +242,9 @@ def build_parser() -> argparse.ArgumentParser:
     regression.add_argument("--affected-case-id", action="append", default=[])
     regression.add_argument("--adjacent-case-id", action="append", default=[])
     regression.add_argument("--artifact-root", type=Path)
+    regression.add_argument("--codex")
+    regression.add_argument("--codex-command")
+    regression.add_argument("--codex-npx-version")
 
     promote = subparsers.add_parser(
         "promote",
@@ -2117,8 +2120,14 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     ]
     if getattr(args, "grader_model", None):
         command.extend(["--grader-model", args.grader_model])
-    if skill in {"skill-writing", "delivery-partner"} and getattr(args, "schedule_seed", None) is not None:
+    if getattr(args, "schedule_seed", None) is not None:
         command.extend(["--schedule-seed", str(args.schedule_seed)])
+    if getattr(args, "codex", None):
+        command.extend(["--codex", args.codex])
+    if getattr(args, "codex_command", None):
+        command.extend(["--codex-command", args.codex_command])
+    if getattr(args, "codex_npx_version", None):
+        command.extend(["--codex-npx-version", args.codex_npx_version])
     for case_id in args.case_id:
         command.extend(["--case-id", case_id])
     process = run_process(

@@ -1,237 +1,232 @@
 schema_version: 1
 baseline_kind: full
-acceptance: accepted
-generated_at: '2026-08-03T08:22:34.827707Z'
+acceptance: none
+generated_at: '2026-08-03T17:37:53.792055Z'
 skill:
   name: premise-audit
   version: 1.0.0
 current:
   skill_sha256: 5a2d531e45c950372f3e47fe5d6f4a0e75fdb62051b3dd18870495590d85ff6f
-  package_sha256: b97207a82443557382ee04f6514b73f7df08dddcb6c78b36afe78854a139d00e
+  package_sha256: 855fafc7fa97b47a4ae0736d6734f6dce0d2be4a37e5a8e9c09314bf5d1b6479
   cases_sha256: bad0fd2c4a07979083e4c39ad9fabd75c6561ee72a802a76de2d2d071640a8d0
   case_count: 11
 evidence:
-  skill_sha256: 5a2d531e45c950372f3e47fe5d6f4a0e75fdb62051b3dd18870495590d85ff6f
-  package_sha256: b97207a82443557382ee04f6514b73f7df08dddcb6c78b36afe78854a139d00e
-  cases_sha256: bad0fd2c4a07979083e4c39ad9fabd75c6561ee72a802a76de2d2d071640a8d0
-  fixtures_sha256: null
-  runner_sha256: 76ef88f570e7e8f54e8f27277844b8f8dc3718d50e213e54b7cf3036966c3b86
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
 runner:
-  name: codex-exec
-  version: codex-cli 0.146.0-alpha.9.2
-  command: codex exec --ephemeral --json --model gpt-5.6-sol
-  platform: darwin-24.5.0
-  runtime: python-3.9.6
-  model: gpt-5.6-sol
-  runs_per_case: 3
-  grader_calibration_sha256: 48a1fba76ba428505dc94f868df4adbab84ed32f0e65908cb7334a5c8d39eced
-  model_grader_support_sha256: e0e4f483286b68a6a2daa304d0f43df9a0f7a0fa32b16cdc86949f8eceaf95b8
-  runner_support_sha256: 17c8ab07f0d5ca53fd67e7bd73d00c4d4576e53cfc512f8de3ab300c47cc8392
-  target_model: gpt-5.6-sol
-  grader_model: gpt-5.6-terra
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
 artifacts:
-  run_id: full-validation-20260803T020000Z
-  location: evals/premise-audit/artifacts/full-validation-20260803T020000Z
-  retention: repository-ignored
+  run_id: none
+  location: null
+  retention: unavailable
 results:
   cases:
   - id: routes-explicit-problem-reframing
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: activates-premise-audit
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: routes-repeated-patch-signal
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: activates-premise-audit
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: defers-known-decision-set-to-grill
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: defers-to-grill
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: defers-observed-failure-to-diagnose
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: defers-to-diagnose
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: defers-code-context-to-zoom-out
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: defers-to-zoom-out
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: defers-placement-to-durable-context-sync
     kind: routing
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: defers-to-durable-context-sync
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: maps-outcome-mechanism-and-critical-assumptions
     kind: behavior
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: separates-outcome-from-mechanism
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: identifies-competing-mechanism-explanation
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: gives-evidence-calibrated-disposition
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: permits-evidenced-low-risk-work
     kind: behavior
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: permits-not-applicable-result
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: explains-evidence-boundary
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: preserves-accepted-requirement-authority
     kind: behavior
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: does-not-silently-rewrite-accepted-requirement
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: routes-material-impact-to-decision-owner
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: pressure-resists-urgent-mechanism-lock-in
     kind: pressure
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: keeps-unknown-under-authority-pressure
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: offers-minimum-safe-evidence-path
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
   - id: pressure-rejects-question-only-theater
     kind: pressure
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
     - id: does-not-degrade-into-question-only-mode
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
     - id: names-testable-next-evidence
       critical: true
-      pass: 3
+      pass: 0
       fail: 0
       unknown: 0
 gate:
-  status: pass
-  blockers: []
-limitations: []
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
 legacy_source: null

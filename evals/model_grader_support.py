@@ -65,6 +65,7 @@ def direct_content_read_target(command: str) -> str | None:
         return None
     if not tokens:
         return None
+    tokens = [_clean_shell_token(token) for token in tokens]
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
     if verb in {"sh", "bash", "zsh"}:
         if len(tokens) != 2 or tokens[0] not in {"-c", "-lc"}:
@@ -101,6 +102,14 @@ def _shell_grammar_tokens(command: str) -> list[str] | None:
         return None
 
 
+def _clean_shell_token(token: str) -> str:
+    """Remove one preserved shell-quote layer from Windows-parsed tokens."""
+    cleaned = token.replace("\\'", "'").replace('\\"', '"')
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+        return cleaned[1:-1]
+    return cleaned
+
+
 def _literal_for_read_targets(command: str) -> list[str] | None:
     """Expand one bounded shell read loop without executing shell semantics."""
     tokens = _shell_grammar_tokens(command)
@@ -113,7 +122,7 @@ def _literal_for_read_targets(command: str) -> list[str] | None:
         values_end = tokens.index(";", 3)
     except ValueError:
         return None
-    values = tokens[3:values_end]
+    values = [_clean_shell_token(token) for token in tokens[3:values_end]]
     if (
         not values
         or values_end + 1 >= len(tokens)
@@ -123,7 +132,7 @@ def _literal_for_read_targets(command: str) -> list[str] | None:
     ):
         return None
 
-    body = tokens[values_end + 2 : -2]
+    body = [_clean_shell_token(token) for token in tokens[values_end + 2 : -2]]
     statements: list[list[str]] = []
     current: list[str] = []
     for token in body:
@@ -202,6 +211,7 @@ def read_only_trace_targets(command: str) -> list[str] | None:
     segments.append(current)
     targets = []
     for segment in segments:
+        segment = [_clean_shell_token(token) for token in segment]
         verb = segment[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
         if verb == "printf" and len(segment) == 2:
             continue

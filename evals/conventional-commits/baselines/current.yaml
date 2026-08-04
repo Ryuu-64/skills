@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.411801Z'
+generated_at: '2026-08-03T17:37:52.490757Z'
 skill:
   name: conventional-commits
   version: 1.1.0
 current:
   skill_sha256: 5f75b614d7b00570604af084ff9b5b65d055864e41a3aecea459d5ad0bf42c4f
-  package_sha256: e3840d8bc02dc1c18a97efe263db61e784efe4111ed0e012d69abf9551db752f
+  package_sha256: cfd788a930de384dc59c7841f42628ef3ce859bd61f64e49675e7c4432b13859
   cases_sha256: fe7b4bf9b85a497359cb3847ec0aafc40f986d0e403f034842831e4512ca5889
   case_count: 11
 evidence:

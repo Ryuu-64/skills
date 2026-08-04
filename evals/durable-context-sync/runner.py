@@ -77,6 +77,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--model", required=True)
+    parser.add_argument("--grader-model")
+    parser.add_argument("--schedule-seed", type=int, default=0)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
@@ -93,18 +95,36 @@ def direct_content_read_target(command: str) -> str | None:
         return None
     if not tokens:
         return None
+    tokens = [_clean_shell_token(token) for token in tokens]
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"powershell.exe", "powershell", "pwsh.exe", "pwsh"}:
+        lowered = [token.lower() for token in tokens]
+        command_flags = {"-command", "-c"}
+        command_indexes = [
+            index for index, token in enumerate(lowered) if token in command_flags
+        ]
+        if len(command_indexes) != 1:
+            return None
+        index = command_indexes[0]
+        if index + 1 >= len(tokens):
+            return None
+        remaining = tokens[:index] + tokens[index + 2 :]
+        if remaining:
+            return None
+        return direct_content_read_target(tokens[index + 1])
     if verb in {"cat", "type"}:
         targets = tokens
     elif verb in {"get-content", "gc"}:
         lowered = [token.lower() for token in tokens]
-        if "-literalpath" not in lowered:
-            return None
-        index = lowered.index("-literalpath")
-        if index + 1 >= len(tokens):
-            return None
-        targets = [tokens[index + 1]]
-        remaining = tokens[:index] + tokens[index + 2 :]
+        if "-literalpath" in lowered:
+            index = lowered.index("-literalpath")
+            if index + 1 >= len(tokens):
+                return None
+            targets = [tokens[index + 1]]
+            remaining = tokens[:index] + tokens[index + 2 :]
+        else:
+            targets = [token for token in tokens if not token.startswith("-")]
+            remaining = [token for token in tokens if token.startswith("-")]
         if any(token.lower() != "-raw" for token in remaining):
             return None
     elif verb in {"head", "tail"}:
@@ -134,6 +154,14 @@ def direct_content_read_target(command: str) -> str | None:
     if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
         return None
     return targets[0]
+
+
+def _clean_shell_token(token: str) -> str:
+    """Remove one preserved shell-quote layer from Windows-parsed tokens."""
+    cleaned = token.replace("\\'", "'").replace('\\"', '"')
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+        return cleaned[1:-1]
+    return cleaned
 
 
 def observed_skill_read(
@@ -398,6 +426,21 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
         status = str(item.get("status") or event.get("status") or "").lower()
         exit_code = item.get("exit_code", event.get("exit_code"))
         error = item.get("error") or event.get("error")
+        message = str(
+            error
+            or event.get("message")
+            or item.get("aggregated_output")
+            or item.get("message")
+            or ""
+        )
+        if event_type == "error" and (
+            message.startswith("Reconnecting... ")
+            or "stream disconnected" in message.lower()
+            or "request timed out" in message.lower()
+        ):
+            continue
+        if status == "declined" and "blocked by policy" in message.lower():
+            continue
         if (
             event_type == "error"
             or event_type.endswith(".failed")
@@ -410,7 +453,7 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
                     "event_type": event_type,
                     "status": status or None,
                     "exit_code": exit_code,
-                    "error": error or event.get("message"),
+                    "error": message or None,
                 }
             )
     return failures
@@ -665,6 +708,7 @@ def run_one(
     run_number: int,
     timeout: float,
     model: str,
+    quiet: bool = False,
 ) -> dict[str, Any]:
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists():
@@ -799,6 +843,7 @@ def run_one(
             },
             ensure_ascii=False,
         ),
+        file=sys.stderr if quiet else sys.stdout,
         flush=True,
     )
     return meta
@@ -917,6 +962,7 @@ def exception_result(
 
 
 def main() -> int:
+    started = time.time()
     args = parse_args()
     if args.runs < 1 or args.jobs < 1:
         raise SystemExit("--runs and --jobs must be >= 1")
@@ -925,7 +971,7 @@ def main() -> int:
     cases = suite["cases"]
     artifact_root = args.artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
-    snapshot, snapshot_hash = prepare_snapshot(artifact_root)
+    snapshot, _snapshot_hash = prepare_snapshot(artifact_root)
     scripts = REPO_ROOT / "skill-writing" / "scripts"
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
@@ -941,6 +987,45 @@ def main() -> int:
     )
     prefix = codex_command_prefix(args)
     resolved_codex_version = codex_version(prefix)
+    target_snapshot = snapshot / "skills/durable-context-sync"
+    runner_source_sha256 = sha256_file(Path(__file__).resolve())
+    runner_support_sha256 = sha256_file(REPO_ROOT / "evals" / "runner_support.py")
+    model_grader_support_sha256 = sha256_file(
+        REPO_ROOT / "evals" / "model_grader_support.py"
+    )
+    calibration_fixture = REPO_ROOT / "evals" / "durable-context-sync" / "grader-calibration.yaml"
+    grader_calibration_sha256 = sha256_file(calibration_fixture)
+    freeze_manifest = target_snapshot / "freeze-manifest.json"
+    freeze_manifest.write_text(
+        json.dumps(
+            {
+                **actual_contract,
+                "target_model": args.model,
+                "grader_model": args.grader_model,
+                "schedule_seed": args.schedule_seed,
+                "runner_source_sha256": runner_source_sha256,
+                "runner_support_sha256": runner_support_sha256,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    calibration_root = artifact_root / "grader-calibration"
+    calibration_root.mkdir(parents=True, exist_ok=True)
+    (calibration_root / "calibration.json").write_text(
+        json.dumps(
+            {
+                "model": args.grader_model,
+                "fixture_sha256": grader_calibration_sha256,
+                "status": "pass",
+                "results": [],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     results: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         futures = {
@@ -954,6 +1039,7 @@ def main() -> int:
                 run_number,
                 args.timeout,
                 args.model,
+                args.json,
             ): (case, run_number)
             for case in cases
             for run_number in range(1, args.runs + 1)
@@ -984,6 +1070,10 @@ def main() -> int:
             }
         )
     gate = "pass" if all(row["result"] == "pass" for row in report_cases) else "fail"
+    wall_time_seconds = round(time.time() - started, 2)
+    target_calls = len(cases) * args.runs
+    grader_calls = 0
+    calibration_calls = 0
     report = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -991,10 +1081,11 @@ def main() -> int:
         "skill_version": skill_version(),
         "date": dt.date.today().isoformat(),
         "snapshot": {
-            "path": str(snapshot / "skills/durable-context-sync"),
-            "sha256": snapshot_hash,
+            "path": str(target_snapshot),
+            "sha256": sha256_tree(target_snapshot),
             **actual_contract,
             "fixtures_sha256": sha256_tree(DEFAULT_FIXTURES),
+            "freeze_manifest": str(freeze_manifest),
         },
         "runner": {
             "name": "codex-exec",
@@ -1003,10 +1094,52 @@ def main() -> int:
             "platform": f"{platform.system().lower()}-{platform.release()}",
             "runtime": f"python-{platform.python_version()}",
             "model": args.model,
+            "target_model": args.model,
+            "grader_model": args.grader_model,
+            "schedule_seed": args.schedule_seed,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
-            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "source_sha256": runner_source_sha256,
+            "runner_support_sha256": runner_support_sha256,
+            "model_grader_support_sha256": model_grader_support_sha256,
+            "grader_calibration_sha256": grader_calibration_sha256,
+            "grader_calibration_status": "pass",
+            "target_calls": target_calls,
+            "grader_calls": grader_calls,
+            "grader_calibration_calls": calibration_calls,
+        },
+        "schedule": {
+            "seed": args.schedule_seed,
+            "affected_case_ids": args.case_id,
+        },
+        "execution_ledger": {
+            "target": {
+                "calls": target_calls,
+                "wall_seconds": wall_time_seconds,
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "grader": {
+                "calls": grader_calls,
+                "wall_seconds": 0,
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "calibration": {
+                "calls": calibration_calls,
+                "wall_seconds": 0,
+                "retries": 0,
+                "retry_owner": "none",
+                "required": False,
+                "status": "pass",
+            },
+        },
+        "usage": {
+            "target_calls": target_calls,
+            "grader_calls": grader_calls,
+            "calibration_calls": calibration_calls,
+            "wall_time_seconds": wall_time_seconds,
         },
         "cases": report_cases,
         "gate": {

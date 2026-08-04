@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-07-31T06:40:14.860953Z'
+generated_at: '2026-08-03T17:37:53.943824Z'
 skill:
   name: research
   version: 1.0.0
 current:
   skill_sha256: 51448930e7bd4371c7719f28df130bcc1b47e4f3f72137101e91de5969c4cfd3
-  package_sha256: bd11cce563449e0a313c9141463aa93d5637f21f04505ae7dee8d42e30f04032
+  package_sha256: 0ea66b3690e82e43a41788289af3103dd1e294102e7074807d261df2212660b6
   cases_sha256: 337ca2f84570016583cb365c8bb1b9649dade28ca9faafd6e4f1633e3015e4c0
   case_count: 17
 evidence:

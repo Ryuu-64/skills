@@ -310,7 +310,12 @@ def move_to_legacy(baseline_dir: Path) -> list[Path]:
             continue
         destination = legacy_dir / path.name
         if destination.exists():
-            raise FileExistsError(f"Refusing to overwrite legacy baseline: {destination}")
+            stem = path.stem
+            suffix = path.suffix
+            counter = 2
+            while destination.exists():
+                destination = legacy_dir / f"{stem}-{counter}{suffix}"
+                counter += 1
         path.replace(destination)
         moved.append(destination)
     return moved

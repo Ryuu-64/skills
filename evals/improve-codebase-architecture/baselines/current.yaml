@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:18.843904Z'
+generated_at: '2026-08-03T17:37:53.750357Z'
 skill:
   name: improve-codebase-architecture
   version: 1.0.0
 current:
   skill_sha256: 934b63b2120c4e0d3d91bce8247efc96556c7f02ab0fc5eea78ec27b11e61723
-  package_sha256: e3ada5051ce2d2429a96922b0b50f65f1267be672e90a661bf1bee7c6c0cc7aa
+  package_sha256: b5a47c47393026aebe0898af0349671229235ca32e44a8afe9a5e1477426e23e
   cases_sha256: 69a05b424ebed1650063a60a161e9dedaf1b05d8ffd3655cca58dd7fe3ac1522
   case_count: 12
 evidence:

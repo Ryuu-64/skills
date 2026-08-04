@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-07-29T14:38:19.277223Z'
+generated_at: '2026-08-03T17:37:54.719645Z'
 skill:
   name: zoom-out
   version: 1.1.0

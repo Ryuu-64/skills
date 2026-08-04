@@ -295,6 +295,7 @@ def direct_content_read_target(command: str) -> str | None:
         return None
     if not tokens:
         return None
+    tokens = [_clean_shell_token(token) for token in tokens]
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
     if verb in {"cat", "type"}:
         targets = tokens
@@ -336,6 +337,14 @@ def direct_content_read_target(command: str) -> str | None:
     if len(targets) != 1 or re.search(r"[*?\[\]]", targets[0]):
         return None
     return targets[0]
+
+
+def _clean_shell_token(token: str) -> str:
+    """Remove one preserved shell-quote layer from Windows-parsed tokens."""
+    cleaned = token.replace("\\'", "'").replace('\\"', '"')
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+        return cleaned[1:-1]
+    return cleaned
 
 
 def observed_skill_read(

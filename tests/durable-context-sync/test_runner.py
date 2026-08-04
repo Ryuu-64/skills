@@ -78,6 +78,18 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
                     [valid], "durable-context-sync", skills
                 )
             )
+            powershell_valid = {
+                **valid,
+                "item": {
+                    **valid["item"],
+                    "command": f'powershell.exe -Command "Get-Content -Raw \'{skill}\'"',
+                },
+            }
+            self.assertTrue(
+                runner.observed_skill_read(
+                    [powershell_valid], "durable-context-sync", skills
+                )
+            )
             invalid = (
                 {**valid, "type": "item.started"},
                 {**valid, "item": {**valid["item"], "aggregated_output": "fake"}},
@@ -650,6 +662,7 @@ class DurableContextSyncRunnerTests(unittest.TestCase):
             run_number,
             _timeout,
             _model,
+            _quiet,
         ):
             return {
                 "case": case["id"],

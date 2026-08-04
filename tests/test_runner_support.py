@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
@@ -30,6 +31,17 @@ class RunnerSupportTests(unittest.TestCase):
         command = runner_support.codex_command_prefix(args)
 
         self.assertEqual(command, ["npx.cmd", "-y", "@openai/codex@0.145.0"])
+
+    def test_codex_prefix_resolves_default_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            executable = Path(tmp) / ("codex.exe" if os.name == "nt" else "codex")
+            executable.write_text("", encoding="utf-8")
+            args = SimpleNamespace(codex_npx_version=None, codex_command=None, codex="codex")
+
+            with patch.object(runner_support.shutil, "which", return_value=str(executable)):
+                command = runner_support.codex_command_prefix(args)
+
+            self.assertEqual(command, [str(executable)])
 
     def test_contains_path_matches_windows_and_posix_slashes(self):
         text = r"C:\Users\me\.codex\skills\diagnose\SKILL.md"

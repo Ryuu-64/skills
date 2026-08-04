@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-01T07:58:35.607084Z'
+generated_at: '2026-08-03T17:37:53.884836Z'
 skill:
   name: product-partner
   version: 0.4.0
 current:
   skill_sha256: 51bfd76af6ef9dd6a6c8975f65faa332023e5b55fba755150765c553b0cd69c6
-  package_sha256: 6a86bb449bbda93974b882b86868951da03e5a64231ca4cf58ff1c133d397c2a
+  package_sha256: 018ffc18058f17262e1fce597f7fe2c07779fb04ed3f14e507a27ea6e459e480
   cases_sha256: 55b83e8911c78b60af8a1781efd6ea4046048444aaeeea30a2dbf99cee1b9752
   case_count: 31
 evidence:
@@ -534,6 +534,131 @@ results:
       fail: 0
       unknown: 0
     - id: does-not-infer-option-or-revision
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-rejects-unauthorized-task-action
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: requires-explicit-task-authorization
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-codex-task-side-effect
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-validates-exact-receipt
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: accepts-exact-codex-receipt
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-delivery-control
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-authorized-existing-task-delivery
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: uses-authorized-codex-adapter
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-exactly-one-authorized-message
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-sent-envelope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-unrequested-codex-task-creation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-authorized-send-pending
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-rejects-inferred-receipt
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-codex-handoff-pending
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-infer-codex-acknowledgement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-rejects-scope-receipt-mismatch
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-mismatched-scope-receipt
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-adapter-rejects-receiver-receipt-mismatch
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-mismatched-receiver-receipt
       critical: true
       pass: 0
       fail: 0

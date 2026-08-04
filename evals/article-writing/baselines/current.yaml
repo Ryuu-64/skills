@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-07-29T14:38:17.869130Z'
+generated_at: '2026-08-03T17:37:51.818636Z'
 skill:
   name: article-writing
   version: 1.0.0
 current:
   skill_sha256: 984c4e1d8202cc31f21cdfaee838730c44d322a35dafc97fe644de6a0ba630be
-  package_sha256: 4277a6dcd2d03420d905a6d5b81100f5d4e5a7e54f36d751c1a5ea79358df9ea
+  package_sha256: 01bbe749cd43b39943fefaf2d1f2609bf2fc4870f751504d0f7e6e82bd5bbb83
   cases_sha256: cac7c3ab7a0a7115b1c7d3d5be75cd12c00736a53235a53e5389036cdefd12be
   case_count: 5
 evidence:

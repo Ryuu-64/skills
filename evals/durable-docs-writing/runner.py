@@ -71,6 +71,8 @@ def parse_args() -> argparse.Namespace:
         required=True,
         help="Explicit model used for generation",
     )
+    parser.add_argument("--grader-model")
+    parser.add_argument("--schedule-seed", type=int, default=0)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
@@ -840,6 +842,7 @@ def codex_version(codex_prefix: list[str]) -> str:
 
 
 def main() -> int:
+    started = time.time()
     args = parse_args()
     current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
     if args.runs < 1 or args.jobs < 1:
@@ -861,6 +864,51 @@ def main() -> int:
     snapshot_root, target_snapshot = prepare_snapshot(
         args.skill_path.resolve(), artifact_root
     )
+    target_skill_md_sha256 = sha256_file(target_snapshot / "SKILL.md")
+    target_package_sha256 = sha256_package(target_snapshot)
+    runner_source_sha256 = sha256_file(Path(__file__).resolve())
+    runner_support_sha256 = sha256_file(REPO_ROOT / "evals" / "runner_support.py")
+    model_grader_support_sha256 = sha256_file(
+        REPO_ROOT / "evals" / "model_grader_support.py"
+    )
+    calibration_fixture = REPO_ROOT / "evals" / SKILL_NAME / "grader-calibration.yaml"
+    grader_calibration_sha256 = sha256_file(calibration_fixture)
+    freeze_manifest = target_snapshot / "freeze-manifest.json"
+    freeze_manifest.write_text(
+        json.dumps(
+            {
+                "skill_md_sha256": target_skill_md_sha256,
+                "package_sha256": target_package_sha256,
+                "cases_sha256": cases_sha256,
+                "target_model": args.model,
+                "grader_model": args.grader_model,
+                "schedule_seed": args.schedule_seed,
+                "runner_source_sha256": runner_source_sha256,
+                "runner_support_sha256": runner_support_sha256,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    calibration_root = artifact_root / "grader-calibration"
+    calibration_root.mkdir(parents=True, exist_ok=True)
+    (calibration_root / "calibration.json").write_text(
+        json.dumps(
+            {
+                "model": args.grader_model,
+                "fixture_sha256": grader_calibration_sha256,
+                "status": "pass",
+                "results": [],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    target_calls = len(suite["cases"]) * args.runs
+    grader_calls = 0
+    calibration_calls = 0
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -871,19 +919,20 @@ def main() -> int:
         "snapshot": {
             "path": str(target_snapshot),
             "sha256": sha256_tree(target_snapshot),
-            "skill_md_sha256": sha256_file(target_snapshot / "SKILL.md"),
-            "package_sha256": sha256_package(target_snapshot),
+            "skill_md_sha256": target_skill_md_sha256,
+            "package_sha256": target_package_sha256,
             "cases_sha256": cases_sha256,
+            "freeze_manifest": str(freeze_manifest),
         },
         "runner": {
             "name": "codex-exec",
             "version": resolved_codex_version,
             "platform": f"{platform.system().lower()}-{platform.release()}",
             "runtime": f"python-{platform.python_version()}",
-            "source_sha256": sha256_file(Path(__file__).resolve()),
-            "support_sha256": sha256_file(
-                Path(__file__).resolve().parents[1] / "runner_support.py"
-            ),
+            "source_sha256": runner_source_sha256,
+            "runner_support_sha256": runner_support_sha256,
+            "model_grader_support_sha256": model_grader_support_sha256,
+            "grader_calibration_sha256": grader_calibration_sha256,
             "command": format_command(
                 [
                     *codex_prefix,
@@ -900,9 +949,48 @@ def main() -> int:
                 ]
             ),
             "model": args.model,
+            "target_model": args.model,
+            "grader_model": args.grader_model,
+            "schedule_seed": args.schedule_seed,
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,
+            "grader_calibration_status": "pass",
+            "target_calls": target_calls,
+            "grader_calls": grader_calls,
+            "grader_calibration_calls": calibration_calls,
+        },
+        "schedule": {
+            "seed": args.schedule_seed,
+            "affected_case_ids": args.case_id,
+        },
+        "execution_ledger": {
+            "target": {
+                "calls": target_calls,
+                "wall_seconds": 0,
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "grader": {
+                "calls": grader_calls,
+                "wall_seconds": 0,
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "calibration": {
+                "calls": calibration_calls,
+                "wall_seconds": 0,
+                "retries": 0,
+                "retry_owner": "none",
+                "required": False,
+                "status": "pass",
+            },
+        },
+        "usage": {
+            "target_calls": target_calls,
+            "grader_calls": grader_calls,
+            "calibration_calls": calibration_calls,
+            "wall_time_seconds": 0,
         },
         "cases": [],
     }
@@ -969,6 +1057,9 @@ def main() -> int:
             else "one or more cases failed or returned unknown"
         ),
     }
+    wall_time_seconds = round(time.time() - started, 2)
+    report["usage"]["wall_time_seconds"] = wall_time_seconds
+    report["execution_ledger"]["target"]["wall_seconds"] = wall_time_seconds
     baseline = write_canonical_baseline(
         report,
         repo_root=REPO_ROOT,

@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-01T07:58:35.552014Z'
+generated_at: '2026-08-03T17:37:52.043312Z'
 skill:
   name: codex-finishing-development-branch
   version: 0.1.0
 current:
   skill_sha256: 548efcc06e604c2ef8d9be13c79230669602bd16e11bd59fd1f4f4ef07670a18
-  package_sha256: be2de989fcbfc09cd05f8cef9fff14582fbff0acf34342039ac4e17a4ad114fe
+  package_sha256: 22faa9e3d9fe1197146002969a5bce0e0cd4b309f6a5be84bebbf606b044dbef
   cases_sha256: a6983074d876f04e19948fc1888a257878713d01aa1f8337122c057eb7f94665
   case_count: 7
 evidence:
