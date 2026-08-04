@@ -93,9 +93,13 @@ assign it to the same Writer. Each item keeps its own identity, assignment,
 candidate, and review evidence. Unknown acceptance, ordering, or compatibility
 blocks the sequence until it is resolved or re-planned.
 
-Before waiting only for an active worker's handback, derive a dispatch class
-for every unfinished work record in the current accepted scope and persist it
-in that record's existing `Next action` field:
+Before waiting only for an active worker's handback, first process every
+handed-back record through candidate acceptance or review, route every
+changes-requested record to its recorded Writer for a new candidate, and
+reconcile or replan every failed assignment. Do not use any of those records
+as a reason to wait. Then derive a dispatch class for each record whose Status
+is `planned`, `started`, or `unknown`, and persist it in that record's existing
+`Next action` field:
 
 - `active` requires `Status: started`, a matching exact host handle, and
   `Next action: await-handback:<assignment @ handle>`;
@@ -111,11 +115,12 @@ in that record's existing `Next action` field:
   capability, integration-ownership, or capacity blocker>`.
 
 `ready`, `active`, and `blocked` are derived scheduling classes, not additional
-Work Status values. Failed, handed-back, changes-requested, and accepted work
-remain outside dispatch classification until a valid new planned assignment
-exists. Dispatch a `ready` item using the smallest sufficient topology. Wait
-only when every unfinished item is `active` or `blocked` with its exact reason
-persisted.
+Work Status values. Accepted work is terminal; failed, handed-back, and
+changes-requested work remains outside dispatch classification while its
+required processing above occurs. A valid new assignment re-enters
+classification at `Status: planned`. Dispatch a `ready` item using the smallest
+sufficient topology. Wait only when every dispatch-pending item is `active` or
+`blocked` with its exact reason persisted.
 
 Parallel results do not become the final candidate automatically. Create an
 integration work item, give it one Writer, make it depend on the contributing

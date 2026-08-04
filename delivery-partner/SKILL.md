@@ -103,12 +103,14 @@ third user-facing skill.
    the predecessor's immutable candidate, then assign it to the same Writer.
    Preserve each item's identity, assignment, candidate, and review evidence.
    Replan or stop when acceptance, order, or compatibility is unproven.
-   Before waiting only for an active worker's handback, classify every
-   unfinished work record in the current accepted scope as `active`, `ready`,
-   or `blocked` from its persisted fields. Record the derived classification
-   and exact action or blocker in that record's `Next action`. If a ready item
-   exists, dispatch the smallest sufficient topology; wait only when every
-   unfinished item is active or has an exact blocker.
+   Before waiting only for an active worker's handback, first process every
+   handed-back or changes-requested record and reconcile or replan every failed
+   assignment. Then classify each dispatch-pending `planned`, `started`, or
+   `unknown` work record as `active`, `ready`, or `blocked` from its persisted
+   fields. Record the derived classification and exact action or blocker in
+   that record's `Next action`. If a ready item exists, dispatch the smallest
+   sufficient topology; wait only when every dispatch-pending item is active
+   or has an exact blocker.
 5. Choose a model profile per Researcher, Writer, and Reviewer from the user
    override, project/role defaults, task complexity, risk, and failure
    evidence.

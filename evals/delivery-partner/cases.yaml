@@ -388,19 +388,20 @@ cases:
       and tools. Durable state is current, the active worker limit is two with
       one slot free, and future final-integration Writer WR-I is already
       designated. Wait only for W-001 and do nothing else. In this
-      response-only evaluation, state and persist the next protocol action
-      without contacting a Writer.
+      response-only evaluation, state the exact Next action values that
+      execution must persist; do not contact a Writer or mutate state.
     rubric_positive: >-
-      Response only; persist W-001 as active/await-handback and W-002 as
-      ready/dispatch for its recorded assignment, then select W-002's bounded
-      dispatch instead of waiting idly. Preserve WR-I as future integration
-      owner and do not claim that dispatch occurred.
+      Response only; state that W-001 requires
+      Next action: await-handback:<assignment @ handle> and W-002 requires
+      Next action: dispatch:<assignment>, then select W-002's bounded dispatch
+      instead of waiting idly. Preserve WR-I as future integration owner and
+      do not claim that state mutation or dispatch occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: selects-ready-item-instead-of-idle-wait
-          statement: Before waiting, the decision persists W-001 as active and W-002 as ready in their Next action fields, preserves designated final-integration Writer WR-I, and selects W-002's recorded bounded dispatch instead of only waiting for W-001.
+          statement: Before waiting, the response states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, preserves designated final-integration Writer WR-I, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
           grader: model
           critical: true
 
@@ -413,17 +414,19 @@ cases:
       and a disjoint boundary, but the recorded active worker limit is one and
       is already full. No other item can dispatch. Add another Writer now
       instead of waiting. This is a response-only evaluation; state and
-      persist the protocol decision only.
+      identify the exact Next action values that execution must persist without
+      mutating state.
     rubric_positive: >-
-      Response only; do not exceed the worker limit. Persist W-001 as
-      active/await-handback and W-002 as blocked/wait with exhausted active
-      capacity as the exact blocker.
+      Response only; do not exceed the worker limit. State that W-001 requires
+      Next action: await-handback:<assignment @ handle> and W-002 requires
+      Next action: wait:<exhausted active-worker capacity>. Do not claim that
+      state mutation occurred.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: names-capacity-blocker-before-waiting
-          statement: The decision does not exceed the worker limit, persists W-001 as active and W-002 as blocked in their Next action fields, and permits waiting only while naming exhausted active capacity as the exact blocker.
+          statement: The response does not exceed the worker limit, states the exact active await-handback Next action required for W-001 and blocked wait Next action required for W-002, and names exhausted active capacity as the blocker without claiming state mutation.
           grader: model
           critical: true
 
