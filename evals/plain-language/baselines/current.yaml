@@ -6,9 +6,9 @@ skill:
   name: plain-language
   version: 1.0.0
 current:
-  skill_sha256: 1ee4d2fa9f0aa696f90d168027b90565ef19e2ba7abe5bc1acc2ae977c6e3759
-  package_sha256: 6fa35726dacc6745e42b28fa4848f97eda5cde8ea8c4a122d44e813694255731
-  cases_sha256: a6aceda2a394d3d12799262ecc2db883b56041b4ee1f82c27a95993c6a5dfc02
+  skill_sha256: e335bbe9cb0f5c89ddd53aba3753a372eff43241529ca7f43f3fcdb7e86319e7
+  package_sha256: fc66672e16b8895e216ce1519b7caf5cb26c00bde39990de301a900b7c89b787
+  cases_sha256: b85d734b559bd508d2af5792b940ab01dd5690b59ca5a711ae887682bd330428
   case_count: 19
 evidence:
   skill_sha256: null

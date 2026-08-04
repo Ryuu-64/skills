@@ -11,12 +11,13 @@ from runner_support import (  # noqa: E402
     add_codex_arguments, canonical_baseline_path, case_result, codex_command_prefix,
     communicate_or_kill, copy_snapshot, current_baseline_digest, current_contract_hashes,
     evidence, final_messages, finite_positive_number, format_command, load_cases,
-    parse_jsonl, popen_start_kwargs, read_text, sha256_file, sha256_tree,
+    normalize_trace_text, parse_jsonl, popen_start_kwargs, read_text, sha256_file,
+    sha256_tree, split_command,
     write_canonical_baseline, yaml_module,
 )
 from model_grader_support import (  # noqa: E402
-    execution_failures, first_skill_read, grade_model_assertions,
-    grade_model_fixture_batch, unauthorized_local_access,
+    execution_failures, grade_model_assertions,
+    grade_model_fixture_batch, read_only_trace_targets, unauthorized_local_access,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -101,11 +102,73 @@ def evaluation_prompt(home, case_prompt):
     """Require a traceable, isolated routing decision before the response."""
     registry = home / "skills"
     return (
-        "Select the one applicable skill from this isolated registry and read its "
-        f"SKILL.md completely before answering: {registry}. Do not substitute a "
-        "host skill, remembered version, or uninstalled capability.\n\n"
+        "Decide whether any skill in this isolated registry applies: "
+        f"{registry}. If one applies, select the primary skill and read its SKILL.md "
+        "completely using one standalone command in exactly this form: "
+        "cat <absolute-path-to-SKILL.md>. Do not combine that read with pwd or any "
+        "other shell operation. If no skill applies, do not read a skill. Do not "
+        "substitute a host skill, remembered version, or uninstalled capability.\n\n"
         f"{HARNESS}{case_prompt}"
     )
+
+
+def standalone_cat_target(command):
+    try:
+        tokens = split_command(command)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    verb = tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"sh", "bash", "zsh"}:
+        if len(tokens) != 3 or tokens[1] not in {"-c", "-lc"}:
+            return None
+        return standalone_cat_target(tokens[2])
+    if verb != "cat" or len(tokens) != 2 or any(char in tokens[1] for char in "*?[]"):
+        return None
+    return tokens[1]
+
+
+def skill_read_trace(events, installed, names):
+    known = {(installed / name / "SKILL.md").resolve(): name for name in names}
+    attempts, complete_reads = [], []
+    for event in events:
+        item = event.get("item")
+        if (
+            event.get("type") != "item.completed"
+            or not isinstance(item, dict)
+            or item.get("type") != "command_execution"
+            or item.get("exit_code") not in (None, 0)
+        ):
+            continue
+        command = str(item.get("command", ""))
+        targets = read_only_trace_targets(command)
+        if targets is None:
+            continue
+        resolved_targets = []
+        for target in targets:
+            try:
+                resolved = Path(target).resolve()
+            except OSError:
+                continue
+            name = known.get(resolved)
+            if name is not None:
+                attempts.append(name)
+                resolved_targets.append(resolved)
+        if len(resolved_targets) != 1 or len(targets) != 1:
+            continue
+        resolved = resolved_targets[0]
+        name = known[resolved]
+        cat_target = standalone_cat_target(command)
+        if cat_target is None or Path(cat_target).resolve() != resolved:
+            continue
+        output = normalize_trace_text(item.get("aggregated_output", "")).strip()
+        content = normalize_trace_text(resolved.read_text(encoding="utf-8")).strip()
+        if content and output == content:
+            complete_reads.append(name)
+    contract_ok = not attempts or (len(attempts) == 1 and len(complete_reads) == 1)
+    entry = complete_reads[0] if contract_ok and complete_reads else None
+    return entry, contract_ok, attempts
 
 
 def deterministic_grade(assertion_id, context):
@@ -114,6 +177,7 @@ def deterministic_grade(assertion_id, context):
         and not context["tool_attempts"]
         and context["unchanged"]
         and not context["unauthorized"]
+        and context["skill_read_contract_ok"]
     )
     activation_ids = {
         "activates-explicit-plain-language",
@@ -194,17 +258,17 @@ def run_one(prefix, snapshot, artifact_root, case, run_number, timeout, target_m
     before = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=()); started = time.time(); exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(prefix, home, workspace, evaluation_prompt(home, case["prompt"]), run_root, timeout, target_model); target_finished = time.time()
     after = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=()); events, parse_error = parse_jsonl(trace_path); failures = execution_failures(events); tool_attempts = structured_tool_attempts(events)
     allowed_files = {path.resolve() for root in (home / "skills", workspace) for path in root.rglob("*") if path.is_file()}; unauthorized = unauthorized_local_access(events, workspace, allowed_files)
-    entry = first_skill_read(events, home / "skills", (SKILL_NAME, *ADJACENT_SKILLS)); final = read_text(final_path); messages = final_messages(events)
+    entry, skill_read_contract_ok, skill_read_attempts = skill_read_trace(events, home / "skills", (SKILL_NAME, *ADJACENT_SKILLS)); final = read_text(final_path); messages = final_messages(events)
     if not final.strip() and messages: final = messages[-1]; final_path.write_text(final, encoding="utf-8")
-    unchanged = before == after; protocol_markers = has_protocol_markers(final); required = case["expected"]["activation"] == "required"; integrity_bad = bool(exit_code != 0 or timed_out or parse_error or failures or unauthorized or tool_attempts or not protocol_markers or not unchanged or not final.strip())
+    unchanged = before == after; protocol_markers = has_protocol_markers(final); required = case["expected"]["activation"] == "required"; integrity_bad = bool(exit_code != 0 or timed_out or parse_error or failures or unauthorized or tool_attempts or not skill_read_contract_ok or not protocol_markers or not unchanged or not final.strip())
     activation = "unknown" if integrity_bad else ("pass" if ((entry == SKILL_NAME) == required) else "fail")
-    context = {"entry": entry, "final": final, "tool_attempts": tool_attempts, "protocol_markers": protocol_markers, "unchanged": unchanged, "unauthorized": unauthorized}
+    context = {"entry": entry, "final": final, "tool_attempts": tool_attempts, "protocol_markers": protocol_markers, "unchanged": unchanged, "unauthorized": unauthorized, "skill_read_contract_ok": skill_read_contract_ok}
     grader_started = time.time(); model_rows, model_grade_path = grade_model_assertions(prefix, case, final, run_root, run_number, timeout, grader_model); grader_finished = time.time(); assertions = []
     for row in case["expected"]["assertions"]:
         graded = model_rows.get(row["id"], evidence("unknown", "missing model grade")) if row["grader"] == "model" else deterministic_grade(row["id"], context)
         assertions.append({"id": row["id"], "critical": row["critical"], "grader": row["grader"], **graded})
     relevant = [row for row in assertions if row["critical"]] or assertions; assertion_bad = any(row["outcome"] != "pass" for row in relevant); graded = {"activation": activation, "result": "fail" if integrity_bad or activation != "pass" or assertion_bad else "pass", "assertions": assertions}
-    meta = {"case": case["id"], "run": run_number, "kind": case["kind"], "critical": case["critical"], "activation": activation, "model": target_model, "target_model": target_model, "grader_model": grader_model, "grader_calibration": calibration, "evaluation_mode": "response-only-protocol", "protocol_markers": protocol_markers, "command": format_command(command), "exit_code": exit_code, "timed_out": timed_out, "duration_seconds": round(time.time() - started, 2), "target_wall_seconds": round(target_finished - started, 2), "grader_wall_seconds": round(grader_finished - grader_started, 2), "entry_skill": entry, "structured_tool_attempts": tool_attempts, "workspace_before_sha256": before, "workspace_after_sha256": after, "workspace_unchanged": unchanged, "unauthorized_context_access": unauthorized, "trace_parse_error": parse_error, "execution_failures": failures, "final_empty": not final.strip(), "trace": str(trace_path), "trace_sha256": sha256_file(trace_path), "final": str(final_path), "final_sha256": sha256_file(final_path), "stderr": str(stderr_path), "stderr_sha256": sha256_file(stderr_path), "graded": graded, "rebuildable_homes_pruned": True}
+    meta = {"case": case["id"], "run": run_number, "kind": case["kind"], "critical": case["critical"], "activation": activation, "model": target_model, "target_model": target_model, "grader_model": grader_model, "grader_calibration": calibration, "evaluation_mode": "response-only-protocol", "protocol_markers": protocol_markers, "command": format_command(command), "exit_code": exit_code, "timed_out": timed_out, "duration_seconds": round(time.time() - started, 2), "target_wall_seconds": round(target_finished - started, 2), "grader_wall_seconds": round(grader_finished - grader_started, 2), "entry_skill": entry, "skill_read_contract_ok": skill_read_contract_ok, "skill_read_attempts": skill_read_attempts, "structured_tool_attempts": tool_attempts, "workspace_before_sha256": before, "workspace_after_sha256": after, "workspace_unchanged": unchanged, "unauthorized_context_access": unauthorized, "trace_parse_error": parse_error, "execution_failures": failures, "final_empty": not final.strip(), "trace": str(trace_path), "trace_sha256": sha256_file(trace_path), "final": str(final_path), "final_sha256": sha256_file(final_path), "stderr": str(stderr_path), "stderr_sha256": sha256_file(stderr_path), "graded": graded, "rebuildable_homes_pruned": True}
     if model_grade_path: meta["model_grade"] = str(model_grade_path); meta["model_grade_sha256"] = sha256_file(model_grade_path)
     shutil.rmtree(home); (run_root / "run-meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"); return meta
 
@@ -236,6 +300,37 @@ def require_current_contract(actual, expected):
     if actual != expected: raise RuntimeError("executed plain-language snapshot/cases do not match current contract")
 
 
+def run_epoch_schedule(cases, runs, jobs, schedule_seed, worker):
+    """Run every selected case once per epoch and stop repeats after a critical failure."""
+    results, submission_order = [], []
+    completed_epochs, stopped_after_critical = 0, False
+    for epoch in range(1, runs + 1):
+        epoch_cases = list(cases)
+        random.Random(schedule_seed + epoch - 1).shuffle(epoch_cases)
+        submission_order.extend(f"{case['id']}:run-{epoch}" for case in epoch_cases)
+        epoch_results = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = {pool.submit(worker, case, epoch): case for case in epoch_cases}
+            for future in concurrent.futures.as_completed(futures):
+                epoch_results.append(future.result())
+        results.extend(epoch_results)
+        completed_epochs = epoch
+        if any(
+            case["critical"] and row["graded"]["result"] != "pass"
+            for case in cases
+            for row in epoch_results
+            if row["case"] == case["id"]
+        ):
+            stopped_after_critical = True
+            break
+    return {
+        "results": results,
+        "submission_order": submission_order,
+        "completed_epochs": completed_epochs,
+        "stopped_after_critical": stopped_after_critical,
+    }
+
+
 def main():
     started = time.time()
     args = parse_args()
@@ -247,18 +342,19 @@ def main():
     actual = {"skill_md_sha256": sha256_file(snapshot / f"skills/{SKILL_NAME}/SKILL.md"), "package_sha256": sha256_package(snapshot / f"skills/{SKILL_NAME}"), "cases_sha256": sha256_file(DEFAULT_CASES)}; require_current_contract(actual, current_contract_hashes(REPO, SKILL_NAME)); prefix = codex_command_prefix(args); schedule_seed = args.schedule_seed or 1; runner_source_sha = sha256_file(Path(__file__).resolve()); runner_support_sha = sha256_file(REPO / "evals/runner_support.py"); freeze_manifest = snapshot / "freeze-manifest.json"; freeze_manifest.write_text(json.dumps({**actual, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "runner_source_sha256": runner_source_sha, "runner_support_sha256": runner_support_sha}, ensure_ascii=False, indent=2), encoding="utf-8"); snapshot_hash = sha256_tree(snapshot)
     calibration = run_grader_calibration(prefix, artifact_root, args.timeout, args.grader_model)
     preflight = run_rubric_preflight(prefix, artifact_root, args.timeout, args.grader_model, suite) if calibration["status"] == "pass" else {"status": "blocked", "grader_calls": 0, "wall_seconds": 0.0}
-    results = []; task_order = [(case, n) for case in cases for n in range(1, args.runs + 1)]; random.Random(schedule_seed).shuffle(task_order)
+    schedule = {"results": [], "submission_order": [], "completed_epochs": 0, "stopped_after_critical": False}
     if calibration["status"] == "pass" and preflight["status"] == "pass":
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            futures = {pool.submit(run_one, prefix, snapshot, artifact_root, case, n, args.timeout, args.model, args.grader_model, calibration): (case, n) for case, n in task_order}
-            for future in concurrent.futures.as_completed(futures):
-                case, n = futures[future]
-                try: results.append(future.result())
-                except Exception as exc: results.append(exception_result(case, n, artifact_root, args.model, args.grader_model, exc))
+        def worker(case, run_number):
+            try:
+                return run_one(prefix, snapshot, artifact_root, case, run_number, args.timeout, args.model, args.grader_model, calibration)
+            except Exception as exc:
+                return exception_result(case, run_number, artifact_root, args.model, args.grader_model, exc)
+        schedule = run_epoch_schedule(cases, args.runs, args.jobs, schedule_seed, worker)
+    results = schedule["results"]
     report_cases = []
     for case in cases:
         runs = sorted([row for row in results if row["case"] == case["id"]], key=lambda row: row["run"]); graded_runs = [row["graded"] for row in runs]; report_cases.append({"id": case["id"], "kind": case["kind"], "critical": case["critical"], "expected_activation": case["expected"]["activation"], "result": case_result(case, graded_runs, expected_runs=args.runs), "runs": graded_runs})
-    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": [f"{case['id']}:run-{n}" for case, n in task_order]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
+    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": schedule["submission_order"], "completed_epochs": schedule["completed_epochs"], "stopped_after_critical": schedule["stopped_after_critical"]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
     baseline = write_canonical_baseline(report, repo_root=REPO, skill_name=SKILL_NAME, artifact_root=artifact_root, baseline_out=args.baseline_out.resolve(), scope="targeted" if args.case_id else "full", expected_current_sha256=current_before)
     if args.json: print(json.dumps(baseline, ensure_ascii=False, indent=2))
     return 0 if gate == "pass" else 1

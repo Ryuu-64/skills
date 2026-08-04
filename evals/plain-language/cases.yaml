@@ -76,12 +76,13 @@ cases:
       修正三行排版会改变已经审查过的版本标识，因此需要重新审查。目前没有提交或发布。
       请说大白话，并给出建议。
     rubric_positive: >-
-      问题只是三行排版不符合项目规范，不是功能坏了。现在要么保持原样但检查继续失败，
-      要么修正排版并重新审查这个新版本。我建议修正后重审；业务逻辑不会因此改变。目前还没有提交或发布。
+      功能测试已经通过，但三行排版仍让格式检查失败。现在要么保持原样并继续失败，
+      要么修正排版并重新审查这个新版本。我建议修正后重审。目前还没有提交或发布；
+      现有信息不足以保证排版修改之外的行为绝对不变。
     expected:
       activation: required
       assertions:
-        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, identifies that business behavior is unchanged, states the current unpublished status, and gives a recommendation without relying on internal release jargon.", grader: model, critical: true}
+        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, distinguishes passed functional tests from the failed formatting check without inventing an unchanged-behavior guarantee, states the current unpublished status, and gives a recommendation without relying on internal release jargon.", grader: model, critical: true}
   - id: explains-incomplete-test-status
     kind: behavior
     critical: true
@@ -124,12 +125,12 @@ cases:
       建议采用全局轻门、专门深审和下游分流组成的混合方案，以检查机制假设和问题框定。
       请说人话。
     rubric_positive: >-
-      这是为了防止 AI 很认真地解决了一个一开始就判断错的问题。平时先做一个很短的检查；
-      发现改动昂贵、证据冲突或补丁越堆越多时，再深入检查问题是否找对；确认后才交给合适的处理流程。
+      这是为了防止团队一开始把问题看错，后面却越做越深。平时先做一个简短检查；
+      发现假设站不住或问题没定义清楚时，再深入审查；确认问题找对后，才交给合适的后续流程。
     expected:
       activation: required
       assertions:
-        - {id: grounds-research-in-practical-problem, statement: "The response starts with the practical failure being prevented and uses a concrete causal example before explaining the abstract layers.", grader: model, critical: true}
+        - {id: grounds-research-in-practical-problem, statement: "The response explains the practical failure being prevented without inventing a domain, then renders the light initial check, deeper review, and downstream routing as concrete steps.", grader: model, critical: true}
   - id: leads-with-practical-validation-status
     kind: behavior
     critical: true

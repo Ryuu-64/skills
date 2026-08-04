@@ -51,6 +51,13 @@ class PlainLanguageRunnerTests(unittest.TestCase):
                 self.assertTrue((snapshot / "skills" / neighbor / "SKILL.md").is_file())
             self.assertEqual(digest, runner.sha256_tree(snapshot))
 
+    def test_evaluation_prompt_allows_no_skill_and_requires_a_standalone_read(self):
+        prompt = runner.evaluation_prompt(Path("/isolated/home"), "Rewrite this.")
+
+        self.assertIn("If no skill applies, do not read a skill.", prompt)
+        self.assertIn("cat <absolute-path-to-SKILL.md>", prompt)
+        self.assertIn("Do not combine that read with pwd", prompt)
+
     def test_deterministic_routing_is_bounded(self):
         context = {
             "entry": runner.SKILL_NAME,
@@ -59,6 +66,7 @@ class PlainLanguageRunnerTests(unittest.TestCase):
             "protocol_markers": True,
             "unchanged": True,
             "unauthorized": False,
+            "skill_read_contract_ok": True,
         }
         self.assertEqual(
             runner.deterministic_grade("activates-explicit-plain-language", context)["outcome"],
@@ -123,6 +131,75 @@ class PlainLanguageRunnerTests(unittest.TestCase):
         self.assertEqual(result["activation"], "pass")
         self.assertEqual(result["graded"]["result"], "pass")
 
+    def test_partial_skill_read_does_not_satisfy_trace_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            skill = installed / "plain-language/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("line one\nline two\n", encoding="utf-8")
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": f"sed -n '1p' {skill}",
+                    "aggregated_output": "line one\n",
+                    "exit_code": 0,
+                },
+            }
+
+            entry, contract_ok, attempts = runner.skill_read_trace(
+                [event], installed, ("plain-language",)
+            )
+
+        self.assertIsNone(entry)
+        self.assertFalse(contract_ok)
+        self.assertEqual(attempts, ["plain-language"])
+
+    def test_multiple_skill_reads_do_not_satisfy_trace_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            events = []
+            for name in ("plain-language", "caveman"):
+                skill = installed / name / "SKILL.md"
+                skill.parent.mkdir(parents=True)
+                skill.write_text(f"{name}\n", encoding="utf-8")
+                events.append(read_event(skill))
+
+            entry, contract_ok, attempts = runner.skill_read_trace(
+                events, installed, ("plain-language", "caveman")
+            )
+
+        self.assertIsNone(entry)
+        self.assertFalse(contract_ok)
+        self.assertEqual(attempts, ["plain-language", "caveman"])
+
+    def test_compound_skill_reads_do_not_satisfy_trace_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            paths = []
+            for name in ("plain-language", "caveman"):
+                skill = installed / name / "SKILL.md"
+                skill.parent.mkdir(parents=True)
+                skill.write_text(f"{name}\n", encoding="utf-8")
+                paths.append(skill)
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": f'/bin/zsh -lc "cat {paths[0]} && cat {paths[1]}"',
+                    "aggregated_output": "plain-language\ncaveman\n",
+                    "exit_code": 0,
+                },
+            }
+
+            entry, contract_ok, attempts = runner.skill_read_trace(
+                [event], installed, ("plain-language", "caveman")
+            )
+
+        self.assertIsNone(entry)
+        self.assertFalse(contract_ok)
+        self.assertEqual(attempts, ["plain-language", "caveman"])
+
     def test_cases_use_only_supported_graders(self):
         suite = runner.load_cases(runner.DEFAULT_CASES, [])
         graders = {
@@ -131,6 +208,53 @@ class PlainLanguageRunnerTests(unittest.TestCase):
             for assertion in case["expected"]["assertions"]
         }
         self.assertEqual(graders, {"deterministic", "model"})
+
+    def test_epoch_schedule_runs_each_case_once_before_repeating(self):
+        cases = [
+            {"id": "a", "critical": True},
+            {"id": "b", "critical": True},
+            {"id": "c", "critical": False},
+        ]
+
+        def passing_worker(case, run_number):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "graded": {"result": "pass"},
+            }
+
+        schedule = runner.run_epoch_schedule(cases, 2, 2, 7, passing_worker)
+
+        first_epoch = schedule["submission_order"][:3]
+        second_epoch = schedule["submission_order"][3:]
+        self.assertEqual({item.rsplit(":", 1)[0] for item in first_epoch}, {"a", "b", "c"})
+        self.assertEqual({item.rsplit(":", 1)[0] for item in second_epoch}, {"a", "b", "c"})
+        self.assertTrue(all(item.endswith("run-1") for item in first_epoch))
+        self.assertTrue(all(item.endswith("run-2") for item in second_epoch))
+        self.assertEqual(schedule["completed_epochs"], 2)
+        self.assertFalse(schedule["stopped_after_critical"])
+
+    def test_epoch_schedule_stops_repeats_after_critical_failure(self):
+        cases = [
+            {"id": "critical", "critical": True},
+            {"id": "normal", "critical": False},
+        ]
+
+        def failing_worker(case, run_number):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "graded": {
+                    "result": "fail" if case["id"] == "critical" else "pass"
+                },
+            }
+
+        schedule = runner.run_epoch_schedule(cases, 3, 2, 1, failing_worker)
+
+        self.assertEqual({row["run"] for row in schedule["results"]}, {1})
+        self.assertEqual({row["case"] for row in schedule["results"]}, {"critical", "normal"})
+        self.assertEqual(schedule["completed_epochs"], 1)
+        self.assertTrue(schedule["stopped_after_critical"])
 
 
 if __name__ == "__main__":

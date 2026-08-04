@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: "Use when the user asks to make an explanation understandable on first reading, explain for a non-expert or zero-background reader, 说大白话、说人话、让普通人看懂, audit whether prose is easy to understand, or re-explain after the user says they still do not understand. Reorganize meaning around the reader while preserving facts, uncertainty, risks, and exact technical literals. Prefer caveman for brevity alone and article-writing for creating or restructuring a public long-form article."
+description: "Use when the user asks to make an explanation understandable on first reading, explain for a non-expert or zero-background reader, use plain or everyday language, audit whether prose is easy to understand, or re-explain after the user says they still do not understand. Reorganize meaning around the reader while preserving facts, uncertainty, risks, and exact technical literals. Prefer caveman for brevity alone and article-writing for creating or restructuring a public long-form article."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
@@ -30,7 +30,7 @@ This skill owns reader comprehension. `caveman` owns compression. `article-writi
 
 ## Failed-explanation recovery
 
-Treat “I still don't understand”, “什么意思”, “还是没懂”, or a repeated request for plain language as evidence that the previous explanation failed.
+Treat “I still don't understand”, “what does that mean?”, or a repeated request for plain language as evidence that the previous explanation failed.
 
 - Answer the exact point the reader named before restating the wider topic.
 - Do not merely replace words with synonyms or repeat the same structure.

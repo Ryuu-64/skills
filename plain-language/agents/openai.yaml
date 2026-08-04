@@ -1,4 +1,4 @@
 interface:
-  display_name: "大白话表达"
-  short_description: "把复杂说明改成陌生读者第一次阅读就能正确理解的表达"
-  default_prompt: "使用 $plain-language 把这段说明改成没有相关背景的人第一次读就能懂的话。"
+  display_name: "Plain Language"
+  short_description: "Make complex explanations clear on the first read"
+  default_prompt: "Use $plain-language to rewrite this explanation for a reader with no prior background."

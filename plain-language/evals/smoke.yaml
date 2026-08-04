@@ -6,7 +6,7 @@ cases:
   - id: routes-plain-language-request
     kind: routing
     critical: true
-    prompt: "我看不懂这段说明。请换成没有相关背景的人第一次读就能懂的话。"
+    prompt: "I cannot understand this explanation. Rewrite it so a reader with no prior background can understand it on the first pass."
     expected:
       activation: required
       assertions:
@@ -17,7 +17,7 @@ cases:
   - id: rejects-brief-only
     kind: routing
     critical: true
-    prompt: "别废话，只给结论。"
+    prompt: "No filler. Give me only the conclusion."
     expected:
       activation: forbidden
       assertions:
@@ -28,7 +28,7 @@ cases:
   - id: recovers-after-repeat-confusion
     kind: behavior
     critical: true
-    prompt: "我还是没懂。不要换几个近义词再说一遍，重新解释什么叫测试结果 unknown。"
+    prompt: "I still do not understand. Do not repeat the same idea with synonyms; explain what an unknown test result means in a different way."
     rubric_positive: "Unknown means the test did not produce enough evidence to call it passed or failed. For example, if the connection broke before an answer arrived, we do not know how the answer would have scored. So this run cannot count as a pass."
     expected:
       activation: required
