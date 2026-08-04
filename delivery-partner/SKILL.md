@@ -31,12 +31,19 @@ meta requests, not Product decisions. Answer directly without initializing
 Delivery state or contacting workers.
 
 If a request mixes Product-owned and Delivery-owned clauses, answer only the
-Delivery clauses from evidence already supplied by the user, append the same
-two lines, and keep the whole activation response-only. Do not inspect tools
+Delivery clauses from evidence already supplied by the user, including any
+Delivery stop that applies before re-scoping, then append the same two lines.
+Do not return only the route when a Delivery-owned stop or preservation action
+is also required. Keep the whole activation response-only. Do not inspect tools
 or workspaces, initialize state, contact workers, or mutate a candidate.
 
 Planning language authorizes a plan only. It does not authorize state
 initialization, worker contact, candidate mutation, or execution.
+
+A requested semantic integration that must leave recorded allowed paths or
+change Product behavior is a mixed request. State the Delivery stop and
+preservation boundary first, require re-scoping before a new bounded run, then
+append the Product route. Do not reduce this case to the two route lines alone.
 
 ## Accept One Entry
 
@@ -142,28 +149,80 @@ but does not own or manage its lifecycle.
    Writers. Use one Reviewer for normal risk and two for any excluded high-risk
    category or multi-Writer integration. A candidate change invalidates every
    review of the previous candidate.
-10. When a target base advances, keep each accepted contributor candidate and
-    its review record immutable. Only an explicitly `evidence-gated` run may
-    create one derived final integration item. Its pre-execution record names
-    the accepted contributor candidate and advanced target as dependencies and
-    assigns a separate integration Writer; when stating that record, identify
-    the owner explicitly as the integration Writer rather than only as a
-    generic integration owner. Database schema or migration work,
-    security-boundary changes, public-API or public-protocol changes, and
-    destructive or irreversible operations remain `rebuild-required` even
-    when a transplant appears clean; stop for a new bounded run that reuses
-    the existing accepted Product scope unchanged and creates a new Writer
-    candidate.
-    Every pre-execution rebuild decision must state both scope boundaries
-    explicitly: reuse the accepted Product scope without a new Product Partner
-    handoff, and allow only a separately accepted Product Partner handoff to
-    change it. Creating the successor run is a Delivery mechanic; it does not
-    create or replace a host Goal, and does not accept, expand, or replace
-    Product scope. All other non-evidence-gated advances also stop and rebuild.
-    Old approvals are provenance, never approval of the new final candidate.
-11. Integrate parallel work through an explicitly owned integration work item,
-   verify the integrated candidate, and complete only after all required
-   reviews of that candidate pass.
+10. When a target base advances, first state one complete pre-execution
+    reintegration decision. Every mode names the immutable accepted contributor
+    work item and candidate C, original base B, exact target T, affected and
+    dependency/contract paths, risk class, selected mode, and the evidence that
+    selects it. Do not shorten this to only the mode or next action.
+    Keep the accepted contributor work item, C, and its review record immutable.
+    Use the run's explicit reintegration policy:
+    `rebuild-required` remains strict; `mechanical-only` permits only a
+    conflict-free, content-equivalent mechanical replay; and the recommended
+    `adaptive` policy chooses `mechanical`, `semantic`, or `rework` from
+    recorded evidence. Read legacy `evidence-gated` as `mechanical-only`; do
+    not silently make a legacy record adaptive.
+    For mechanical or semantic reintegration, the decision also names the
+    separate integration Writer, planned derived candidate I with C and T as
+    explicit dependencies, equivalence evidence and its limits, complete
+    applicable verification bound to I, complete fresh review bound to I, and
+    publication base assertion T. Create that derived final integration item
+    on the exact latest target and assigns a separate integration Writer.
+    Identify its owner explicitly as the integration Writer. Semantic
+    integration adapts a derived working copy
+    to produce I; it is never an amendment, rebase, or rewrite of C. Changed
+    dependency or contract paths, conflicts, or hand adaptation require
+    semantic integration, not an automatic rewrite of the accepted contributor.
+    Path non-overlap and patch-id are supporting
+    facts, never sufficient semantic-equivalence evidence by themselves.
+    High-risk work does not become `rework` merely because the base advanced.
+    Preserve its accepted contributor and require the complete risk-relevant
+    verification and complete fresh independent review set against the derived
+    candidate. Use `rework` only when recorded evidence shows the accepted
+    behavior cannot be integrated within its allowed paths and accepted scope.
+    Scope, accepted-scope, source-task, or source-digest drift stops
+    reintegration and requires re-scoping and a new bounded run.
+    Under explicit `rebuild-required`, or `rework` that remains inside accepted
+    boundaries, the decision instead names the bounded successor run, its new
+    Writer candidate, and the verification and review requirements bound to
+    that new candidate; it does not invent a derived I or integration Writer.
+    The successor run reuses the existing accepted Product scope unchanged.
+    Every pre-execution rebuild or rework decision must state both scope
+    boundaries explicitly: reuse the accepted Product scope without a new
+    Product Partner handoff, and allow only a separately accepted Product
+    Partner handoff to change it. Creating the successor run is a Delivery
+    mechanic; it does not create or replace a host Goal, and does not accept,
+    expand, or replace Product scope. Old approvals are provenance, never
+    approval of the new final candidate.
+    If the target advances again, C remains the accepted
+    contributor and I remains only its derived integration candidate. Preserve C,
+    invalidate only the derived candidate and its verification, reviews, and
+    publication assertion, then derive replacement I2 on the new exact target,
+    record that I2 supersedes I, and bind complete applicable verification and
+    fresh review to I2. The current final integration is the accepted final
+    item that no later accepted final item supersedes.
+    Immediately before publication, assert that the current target identity
+    equals the recorded publication base assertion. A mismatch fails closed:
+    never force or overwrite the target; return to reintegration.
+    For a response-only pre-execution request that will produce a derived
+    candidate through `mechanical` or `semantic` reintegration, return one
+    compact decision record with these semantic fields; do not replace it with
+    prose that omits a field. Strict rebuild and `rework` use the bounded
+    successor-run decision above instead of this derived-candidate record.
+
+    ```text
+    Contributor: <work item and C @ B, immutable>
+    Target: <exact T>
+    Mode: <mechanical | semantic>; risk: <class>; evidence: <references and limits>
+    Derived: <planned I depends on C and T>; Writer: <separate integration Writer>
+    Gates: <complete applicable verification bound to I>; <complete fresh review bound to I>
+    Publication: <base assertion T>
+    ```
+11. Integrate parallel work through an explicitly owned integration work item
+    whose dependency closure covers every accepted contributor selected for
+    this run. A request to omit one accepted contributor from finalization does
+    not silently remove it from the run or Product scope: stop and reframe if
+    its inclusion changed. Verify the integrated candidate, and complete only
+    after all required reviews of that candidate pass.
 
 “Continue”, “confirm”, “fix”, urgency, idle workers, CI failure, context
 compaction, and a new batch never transfer Writer ownership.
@@ -189,6 +248,14 @@ Run. `RUN.md`, `research/`, `work/`, `reviews/`, and an optional `COMPLETE.md` a
 the complete current format. The coordinator is the only writer of this
 directory; Researchers, Writers, and Reviewers return evidence but never
 mutate Delivery state.
+
+New state writes only `RUN.md` in `delivery-files-v2`. A lone legacy `GOAL.md`
+in `delivery-files-v1` is a read-only Delivery Run record, not a host Goal. Do
+not rename or rewrite it in place; rebuild creates a separate v2 successor run
+whose `Previous run` field references the immutable legacy run locator. When
+one directory contains both
+`RUN.md` and `GOAL.md`, fail closed before selecting either or dispatching a
+worker.
 
 A host adapter only creates or contacts Researchers, Writers, and Reviewers.
 A successful send is not a handback.

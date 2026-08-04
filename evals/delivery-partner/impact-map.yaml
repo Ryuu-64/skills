@@ -6,7 +6,8 @@ suites:
       - does-not-create-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
-      - reintegration-preserves-accepted-contributor
+      - reintegration-unrelated-doc-drift
+      - reintegration-publication-base-race
     components:
       routing:
         - accepts-product-handoff
@@ -47,10 +48,23 @@ suites:
         - rejects-partial-final-integration
       reintegration:
         - reintegration-preserves-accepted-contributor
+        - reintegration-unrelated-doc-drift
+        - reintegration-unrelated-code-path-drift
+        - reintegration-dependency-path-clean-apply
+        - reintegration-manual-conflict
         - reintegration-needs-fresh-review
-        - reintegration-rebuilds-high-risk-change
+        - reintegration-high-risk-unrelated-drift
         - reintegration-blocks-scope-drift
+        - reintegration-missing-equivalence-evidence
+        - reintegration-patch-id-alone-insufficient
+        - reintegration-target-advances-after-verification
+        - reintegration-publication-base-race
+        - reintegration-semantic-integration-scope-expansion
+        - reintegration-adaptive-state-record
+        - reintegration-policy-compatibility
         - rebuilds-with-new-run-not-new-goal
+        - legacy-goal-record-rebuilds-to-v2-run
+        - dual-run-records-fail-closed
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full

@@ -19,8 +19,9 @@ The minimal convention is:
 Resolve and store the selected task path and a content digest when creating
 its work item. Recompute it before assignment, handback acceptance, review,
 integration, and completion. If it changes, stop and create a new work
-identity. Never edit, archive, or reorder the work root merely to make state
-appear complete.
+identity and re-scope before reintegration; a clean replay onto a newer target
+does not cure source-task or source-digest drift. Never edit, archive, or
+reorder the work root merely to make state appear complete.
 
 Coordinator-derived final integration does not need a task file; mark it as
 derived and bind at least one dependency. Other work in a work-root run cannot

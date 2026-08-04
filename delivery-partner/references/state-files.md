@@ -52,7 +52,8 @@ fields are legacy aliases for the run identity and `run-policy`.
 If one directory contains both `RUN.md` and `GOAL.md`, fail closed before
 reading either as authoritative state. Do not add a migration script. A
 legacy record may be completed under its recorded contract; a rebuild creates
-a v2 successor run that references the legacy record.
+a v2 successor run whose `Previous run` field references the immutable legacy
+run locator.
 
 `RUN.md` contains exactly one Delivery Run contract:
 
@@ -72,14 +73,16 @@ a v2 successor run that references the legacy record.
 - Worker budget: total <positive integer>; active <positive integer>
 - Model policy: <pinned/adaptive fields and fallback authority>
 - Required reviews: <non-negative integer>
-- Reintegration policy: rebuild-required | evidence-gated
+- Reintegration policy: rebuild-required | mechanical-only | adaptive
 - Work root: <exact path or none>
 - Stop condition: <bounded condition>
 ```
 
 `Reintegration policy` is required in v2 run records. A legacy run record that
-omits it is interpreted as `rebuild-required`; do not infer
-`evidence-gated` from a clean merge or a prior approval.
+omits it is interpreted as `rebuild-required`. Read a legacy explicit
+`evidence-gated` value as `mechanical-only`; do not rewrite it or infer
+`adaptive` from a clean merge or prior approval. Explicit `rebuild-required`
+remains strict.
 
 When `Entry locator` is `embedded`, add a `## Accepted Entry` section with the
 complete accepted contract. Otherwise the locator must be immutable and
@@ -154,8 +157,17 @@ Create `work/W-NNN.md` before contacting its Writer:
 - Candidate: pending | git:<full-oid> | sha256:<digest>
 - Candidate lineage: pending | direct | derived-reintegration:<W-NNN @ candidate>
 - Original base: pending | none | <immutable candidate/base identity>
-- Target base: none | <immutable target-base identity>
-- Reintegration evidence: none | <immutable evidence references>
+- Accepted contributor candidate: none | <W-NNN @ immutable candidate>
+- Exact target: none | <immutable target-base identity>
+- Affected paths: <repository-relative paths or none>
+- Dependency/contract paths: <repository-relative paths or none>
+- Risk class: normal | high:<categories>
+- Reintegration mode: none | mechanical | semantic | rework
+- Derived candidate: none | pending:<stable planned identity> | git:<full-oid> | sha256:<digest>
+- Equivalence evidence: none | <immutable evidence references and limits>
+- Verification candidate: none | pending | <same immutable identity as Derived candidate>
+- Publication base assertion: none | <exact immutable target identity>
+- Supersedes: none | <W-NNN @ immutable derived candidate>
 - Evidence: <references or none>
 - Final integration: yes | no
 - Next action: <one action>
@@ -183,13 +195,38 @@ exact top-level `*.task.md` file from that root and its SHA-256 digest.
 valid only for final integration.
 
 A normal Writer candidate uses `Candidate lineage: direct` and records the
-immutable base it was produced from (or `none` when no such base exists); its
-target base and reintegration evidence are `none`. A derived final integration item uses
+immutable base it was produced from (or `none` when no such base exists). Its
+accepted contributor, exact target, reintegration mode, derived candidate,
+equivalence evidence, verification candidate, and publication assertion are
+`none`; `Supersedes` is also `none`. A derived final integration item uses
 `Candidate lineage: derived-reintegration:<accepted contributor>` and records
-the contributor's original base, exact target base, and immutable
-reintegration evidence before dispatch. It names all contributing accepted
-work items and candidates in `Dependencies`. The original contributor record
-and reviews are not edited.
+original base B, accepted contributor candidate C, exact target T, affected
+paths, dependency/contract paths, risk class, reintegration mode, equivalence
+evidence, expected derived candidate `pending:I`, verification candidate I, and the
+publication base assertion before dispatch. It names all contributing accepted
+work items and candidates in `Dependencies`. Its `Supersedes` field is `none`
+for the first derived candidate, or names the immediately prior derived final
+item and immutable candidate when a target advance replaces it. The original
+contributor record, prior derived records, and reviews are not edited.
+
+For `mechanical`, equivalence evidence must establish a conflict-free replay
+without hand edits and explain why accepted behavior and contracts are
+preserved. Path non-overlap or patch-id alone is insufficient. `semantic`
+records the dependency, conflict, or manual adaptation that requires an
+integration Writer. `rework` records why accepted behavior cannot be preserved
+inside the allowed paths and accepted scope. High-risk records retain their
+complete risk-relevant verification and review requirements regardless of
+mode.
+
+If exact target T advances before publication, keep accepted C and the old
+derived item immutable. Its verification candidate, reviews, and publication
+assertion are stale. Create a new derived final integration item for T2 and I2;
+set its `Supersedes` field to the old final item at I. Do not rewrite C or reuse
+I's review evidence. The unique current final integration is the accepted final
+item that is not named by any later accepted final item's `Supersedes` field.
+Immediately before publication, the current target must equal `Publication
+base assertion`. A mismatch forbids force or overwrite and returns the work to
+reintegration.
 
 `RUN.md`, accepted research, and accepted work records are immutable. If one
 must change, stop and create a new bounded run. The successor run records the
@@ -234,10 +271,12 @@ for the low-risk direct category defined by the Delivery protocol.
 ## Completion Record
 
 Write `COMPLETE.md` last and only when every cited research record and every
-required work record is accepted, the unique final integration depends on
+required current work record is accepted, exactly one accepted final integration
+is not superseded by another accepted final item, that current final depends on
 every contributor at its accepted candidate, task-file digests still match,
-verification evidence exists, and the required independent reviews approve
-the final candidate.
+verification evidence names the final candidate's exact identity, the required
+independent reviews approve that identity, and the current target still equals
+the final work item's publication base assertion.
 
 ```markdown
 # Delivery Complete
@@ -245,6 +284,7 @@ the final candidate.
 - Run: <run identity>
 - Final work: W-NNN
 - Final candidate: <immutable candidate>
+- Publication base assertion: none | <exact immutable target identity>
 - Research: <accepted RES-NNN list or none>
 - Accepted work: <W-NNN @ candidate list>
 - Reviews: <exact review paths or none when zero are required>

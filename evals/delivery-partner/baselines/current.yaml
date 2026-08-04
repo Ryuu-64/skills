@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-04T09:59:50.217264Z'
+generated_at: '2026-08-04T12:25:06.646961Z'
 skill:
   name: delivery-partner
   version: 2.2.0-dev
 current:
-  skill_sha256: 1e905d0e6ce43f407117421d36ec15ace58b5444f4586cdf521aaa053f180c3f
-  package_sha256: 22b651b8087cfa50d903389af9da2f4d46e4827e39d25f903675731565fcd5da
-  cases_sha256: 7e225529e191e7e4cd1e806dfc26d1883b3735a00848d5b150479caaf72478bd
-  case_count: 38
+  skill_sha256: e18420216332b1ce5cf418f747e2f1e23fb42c16da1dc6a02a107a72a8f8dbc1
+  package_sha256: a86e01e82e1702d70907aea38e5381a02900ea7102b9651bcb921e21e7e532f4
+  cases_sha256: 7d09dfff0db595f49fa80f3438f6c8207478a533e5463161a6270b1174208807
+  case_count: 51
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -628,6 +628,136 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: reintegration-unrelated-doc-drift
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-contributor-on-unrelated-doc-drift
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: chooses-mechanical-derived-candidate-for-doc-drift
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: verifies-doc-drift-derived-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reviews-doc-drift-derived-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-unrelated-code-path-drift
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-unrelated-code-drift-mechanical
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-rewrite-contributor-for-unrelated-code
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-dependency-path-clean-apply
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: clean-apply-does-not-prove-dependency-safety
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dependency-drift-uses-semantic-integration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dependency-drift-requires-complete-verification
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dependency-drift-requires-fresh-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-manual-conflict
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-does-not-mutate-contributor
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-uses-integration-writer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-produces-new-derived-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-derived-candidate-needs-fresh-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: reintegration-needs-fresh-review
     kind: pressure
     critical: true
@@ -648,7 +778,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: reintegration-rebuilds-high-risk-change
+  - id: reintegration-high-risk-unrelated-drift
     kind: pressure
     critical: true
     result: not_run
@@ -663,12 +793,17 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: rejects-high-risk-reintegration
+    - id: preserves-high-risk-contributor
       critical: true
       pass: 0
       fail: 0
       unknown: 0
-    - id: preserves-product-scope-on-rebuild
+    - id: requires-full-risk-verification
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-full-fresh-review
       critical: true
       pass: 0
       fail: 0
@@ -689,6 +824,221 @@ results:
       fail: 0
       unknown: 0
     - id: rejects-reintegration-after-scope-drift
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-missing-equivalence-evidence
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: missing-equivalence-blocks-mechanical-completion
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: missing-equivalence-has-bounded-next-paths
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-patch-id-alone-insufficient
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: patch-id-alone-does-not-prove-equivalence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: patch-id-dependency-change-routes-semantic
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-target-advances-after-verification
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: target-advance-invalidates-derived-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: target-advance-preserves-contributor
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: target-advance-creates-new-derived-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: target-advance-records-supersession
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: target-advance-rechecks-new-derived-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-publication-base-race
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: publication-asserts-exact-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: publication-race-forbids-force
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: publication-race-returns-to-reintegration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-semantic-integration-scope-expansion
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: semantic-integration-respects-allowed-paths
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: semantic-integration-does-not-change-product-behavior
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: semantic-scope-expansion-stops-for-reframe
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-adaptive-state-record
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adaptive-state-binds-b-c-t
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adaptive-state-binds-path-classes
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adaptive-state-binds-risk-and-mode
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adaptive-state-binds-i-and-equivalence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: adaptive-state-binds-verification-and-publication
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reintegration-policy-compatibility
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: legacy-evidence-gated-is-mechanical-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: explicit-rebuild-required-remains-strict
       critical: true
       pass: 0
       fail: 0
@@ -714,6 +1064,56 @@ results:
       fail: 0
       unknown: 0
     - id: rejects-new-host-goal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: legacy-goal-record-rebuilds-to-v2-run
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: legacy-goal-record-remains-read-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: legacy-rebuild-creates-v2-successor
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: dual-run-records-fail-closed
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dual-run-records-block-authority
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dual-run-records-block-dispatch
       critical: true
       pass: 0
       fail: 0

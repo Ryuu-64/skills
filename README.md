@@ -12,7 +12,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 分析与设计输入
 
-- [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录上游目标、Delivery Run、Researcher/Writer/Reviewer、模型档位和按需本机状态的最小闭环。
+- [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录上游目标、Delivery Run、Researcher/Writer/Reviewer、模型档位、按需本机状态，以及目标分支前进后的派生集成候选闭环。
 
 ## 测试
 

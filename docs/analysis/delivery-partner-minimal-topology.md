@@ -116,6 +116,11 @@ flowchart TD
 13. Delivery Partner 根据 research/work item、角色和风险自适应选择模型配置；
     用户明确指定时优先服从用户，宿主不支持时保持 `unknown` 或降级，
     不能假装请求的配置已经生效。
+14. 目标分支前进时保留已接受 contributor candidate C；在精确最新目标 T
+    上创建派生集成候选 I，并把验证、fresh review 和发布目标断言绑定到 I。
+    无关 drift 可机械重放，依赖变化、冲突或手工适配进入 semantic
+    integration；只有边界内无法保持已接受行为时才 rework。高风险增加 I 的
+    验证和审查强度，不因为 base drift 自动要求从零重写 C。
 
 ### Core 与宿主 adapter 的边界
 
@@ -175,6 +180,8 @@ ownership、review 或 evidence 门。
 - `RUN.md`：run identity、上游 entry/objective locator、coordinator、Writer
   policy 及其授权来源、执行拓扑及其依据、审查数量和停止条件。现有宿主
   Goal handle 只能作为 upstream entry locator，不能由 Delivery 管理生命周期。
+  Reintegration policy 使用 `rebuild-required`、`mechanical-only` 或推荐的
+  `adaptive`；legacy `evidence-gated` 只按 `mechanical-only` 读取。
 - `research/RES-NNN.md`：一个 Researcher 的一个有界问题，包含来源、
   结论、仍未知项、宿主 handle 和请求/实际模型。多个文件自然表示多个
   Researcher。

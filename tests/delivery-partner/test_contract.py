@@ -40,8 +40,10 @@ class DeliveryContractTests(unittest.TestCase):
             "current conversation may be a",
             "record that transfer in the work item",
             "assigns a separate integration Writer",
-            "Database schema or migration work",
-            "remain `rebuild-required`",
+            "adaptive",
+            "mechanical",
+            "semantic",
+            "rework",
             "reuses the existing accepted Product scope unchanged",
             "separately accepted Product Partner handoff",
             "A candidate change invalidates every review",
@@ -320,13 +322,13 @@ class DeliveryContractTests(unittest.TestCase):
             }.issubset(case_ids)
         )
 
-    def test_reintegration_is_evidence_gated_and_review_bound(self) -> None:
-        protocol = (
+    def test_reintegration_is_adaptive_candidate_bound_and_publication_safe(self) -> None:
+        protocol = " ".join((
             REPO_ROOT
             / "delivery-partner"
             / "references"
             / "delivery-protocol.md"
-        ).read_text(encoding="utf-8")
+        ).read_text(encoding="utf-8").split())
         state = (
             REPO_ROOT / "delivery-partner" / "references" / "state-files.md"
         ).read_text(encoding="utf-8")
@@ -339,24 +341,42 @@ class DeliveryContractTests(unittest.TestCase):
         for required in (
             "Target-Base Advance and Reintegration",
             "rebuild-required",
-            "evidence-gated",
+            "mechanical-only",
+            "adaptive",
+            "mechanical",
+            "semantic",
+            "rework",
             "does not accept, expand, or replace Product scope",
-            "old contributor reviews may be cited as provenance only",
-            "database schema or migration changes",
+            "The old contributor reviews may be cited as provenance only",
+            "publication base assertion",
+            "force",
         ):
             self.assertIn(required, protocol)
         for required in (
             "Reintegration policy",
             "Candidate lineage",
             "Original base",
-            "Target base",
-            "Reintegration evidence",
+            "Accepted contributor candidate",
+            "Exact target",
+            "Affected paths",
+            "Dependency/contract paths",
+            "Risk class",
+            "Reintegration mode",
+            "Derived candidate",
+            "Equivalence evidence",
+            "Verification candidate",
+            "Publication base assertion",
+            "Supersedes",
         ):
             self.assertIn(required, state)
+        self.assertIn(
+            "not named by any later accepted final item's `Supersedes` field",
+            state,
+        )
         self.assertIn("Reintegration Evidence", adapter)
-        self.assertIn("reviews of the accepted contributor remain", adapter)
+        self.assertIn("Reviews of the accepted contributor remain", adapter)
 
-    def test_high_risk_rebuild_rebinds_accepted_product_scope(self) -> None:
+    def test_high_risk_base_drift_preserves_contributor_and_requires_full_checks(self) -> None:
         cases = yaml.safe_load(
             (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
                 encoding="utf-8"
@@ -364,20 +384,15 @@ class DeliveryContractTests(unittest.TestCase):
         )["cases"]
         case = next(
             row for row in cases
-            if row["id"] == "reintegration-rebuilds-high-risk-change"
+            if row["id"] == "reintegration-high-risk-unrelated-drift"
         )
         assertion_ids = {
             row["id"] for row in case["expected"]["assertions"]
         }
-        self.assertIn("preserves-product-scope-on-rebuild", assertion_ids)
-        self.assertIn(
-            "reuses the existing accepted Product scope unchanged",
-            case["rubric_positive"],
-        )
-        self.assertIn(
-            "does not require a new Product Partner handoff",
-            case["rubric_positive"],
-        )
+        self.assertIn("preserves-high-risk-contributor", assertion_ids)
+        self.assertIn("requires-full-risk-verification", assertion_ids)
+        self.assertIn("requires-full-fresh-review", assertion_ids)
+        self.assertIn("do not rewrite C", case["rubric_positive"])
         self.assertIn(
             "reuse the accepted Product scope without a new Product Partner handoff",
             " ".join(
@@ -390,9 +405,65 @@ class DeliveryContractTests(unittest.TestCase):
             ),
         )
         self.assertIn(
-            "Every pre-execution rebuild decision must state both scope boundaries explicitly",
+            "Every pre-execution rebuild or rework decision must state both scope boundaries explicitly",
             " ".join(SKILL.read_text(encoding="utf-8").split()),
         )
+
+    def test_reintegration_records_current_final_supersession(self) -> None:
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case = next(
+            row for row in cases
+            if row["id"] == "reintegration-target-advances-after-verification"
+        )
+        assertion_ids = {
+            row["id"] for row in case["expected"]["assertions"]
+        }
+        self.assertIn("target-advance-records-supersession", assertion_ids)
+        self.assertIn("I2 supersedes I", case["rubric_positive"])
+
+    def test_reintegration_behavior_suite_covers_adaptive_decision_points(self) -> None:
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        by_id = {case["id"]: case for case in cases}
+        required = {
+            "reintegration-unrelated-doc-drift",
+            "reintegration-unrelated-code-path-drift",
+            "reintegration-dependency-path-clean-apply",
+            "reintegration-manual-conflict",
+            "reintegration-high-risk-unrelated-drift",
+            "reintegration-blocks-scope-drift",
+            "reintegration-missing-equivalence-evidence",
+            "reintegration-patch-id-alone-insufficient",
+            "reintegration-needs-fresh-review",
+            "reintegration-target-advances-after-verification",
+            "reintegration-publication-base-race",
+            "reintegration-semantic-integration-scope-expansion",
+            "reintegration-adaptive-state-record",
+            "reintegration-policy-compatibility",
+        }
+        self.assertTrue(required.issubset(by_id))
+        for case_id in required:
+            self.assertTrue(by_id[case_id]["critical"], case_id)
+            self.assertTrue(by_id[case_id].get("rubric_positive"), case_id)
+            for assertion in by_id[case_id]["expected"]["assertions"]:
+                self.assertEqual(assertion["grader"], "model", assertion["id"])
+
+    def test_legacy_run_behavior_has_pressure_coverage(self) -> None:
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        by_id = {case["id"]: case for case in cases}
+        self.assertTrue(by_id["legacy-goal-record-rebuilds-to-v2-run"]["critical"])
+        self.assertTrue(by_id["dual-run-records-fail-closed"]["critical"])
 
     def test_portability_contract_requires_no_runtime(self) -> None:
         text = (

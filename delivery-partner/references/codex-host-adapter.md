@@ -50,23 +50,33 @@ record `unknown`.
 ## Reintegration Evidence
 
 The Delivery core does not assume Codex has a shell, Git, or any particular
-merge command. For an `evidence-gated` reintegration in a Git work root, the
-adapter may collect host-specific evidence only if it can prove all of the
-following without mutating the accepted contributor candidate:
+merge command. For reintegration in a Git work root, the adapter may collect
+host-specific evidence without mutating the accepted contributor candidate:
 
-- its immutable candidate identity and original base;
-- the immutable new target base;
-- a conflict-free mechanical transplant with no hand edit or conflict
-  resolution;
-- preserved contributor content, allowed-path boundaries, and an eligible
-  low-risk category; and
-- the verification needed for the resulting final candidate.
+- original base B, accepted contributor candidate C, and exact target T;
+- affected paths plus dependency/contract paths;
+- risk class and the proposed `mechanical`, `semantic`, or `rework` mode;
+- conflict, hand-edit, content-equivalence, dependency, and contract evidence;
+- verification bound to derived candidate I's exact SHA; and
+- a publication base assertion that must still equal T before publication.
 
-Record the exact evidence references in the derived integration work record
-before dispatch. If Codex cannot produce this proof, if the category is
-high-risk, or if the accepted scope/task digest changed, use
-`rebuild-required` and stop for a new bounded run. The successor reuses the
-accepted entry and creates a new Writer candidate; it does not create or
-replace a host Goal. A review of the derived
-candidate is new and independent; reviews of the accepted contributor remain
-provenance only.
+Under `mechanical-only`, require a conflict-free replay with no hand edits and
+content/contract-equivalence evidence; legacy `evidence-gated` means exactly
+this. Path non-overlap and patch-id are never sufficient by themselves. Under
+`adaptive`, changed dependencies or contracts, conflicts, hand adaptation, or
+missing mechanical proof route to a separate semantic integration Writer when
+the accepted behavior can still be preserved within allowed paths and scope.
+Only evidence that those boundaries cannot preserve accepted behavior routes
+to `rework`; base drift or high risk alone does not.
+
+Record the exact evidence references before dispatch. Scope, accepted-scope,
+source-task, or source-digest drift stops reintegration and requires re-scoping
+plus a new bounded run. High-risk work keeps complete risk-relevant verification
+and complete fresh review against I; it does not rewrite C merely because T
+advanced. Reviews of the accepted contributor remain provenance only.
+
+If T advances after I was verified, preserve C and derive I2 on the new exact
+target; I's verification and review are stale. At publication, an exact target
+mismatch fails closed. Do not force or overwrite another contributor's work;
+return to reintegration. Creating a successor run or derived candidate does not
+create or replace a host Goal.

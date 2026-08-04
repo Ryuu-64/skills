@@ -136,11 +136,13 @@ Parallel results do not become the final candidate automatically. Create an
 integration work item, give it one Writer, make it depend on the contributing
 items, and hand back one integrated candidate.
 
-Define at most one final-candidate work item. Create it only after all earlier
-work is accepted, and require its dependency closure to cover every earlier
-work item. After a final item exists, do not add more work to that run; stop
-and reframe instead. This keeps the final candidate from becoming stale
-without rebuilding a general continuation engine.
+Define at most one current final-candidate work item. Create it only after all
+earlier work is accepted, and require its dependency closure to cover every
+earlier work item. Do not add Product work after a final item exists. The only
+replacement allowed without re-scoping is a new derived integration item when
+the exact target advances before publication; keep the old derived item as
+stale provenance and preserve every accepted contributor. Any other added work
+stops and reframes rather than building a general continuation engine.
 
 ## Target-Base Advance and Reintegration
 
@@ -150,50 +152,92 @@ but never approve a candidate derived from a new target base. Do not amend,
 rebase, manually resolve conflicts in, or reassign the accepted contributor
 to make it current.
 
-The run's reintegration policy decides the only permitted response:
+Begin every pre-execution reintegration response with the immutable contributor
+work item and C, B, exact T, affected and dependency/contract paths, risk class,
+selected mode, and the evidence that selected it. A `mechanical` or `semantic`
+decision also records the separate integration Writer, planned I with C and T
+as explicit dependencies, equivalence evidence and limits, complete applicable
+verification and complete fresh review bound to I, and publication base
+assertion T. A strict rebuild or `rework` decision instead records the bounded
+successor run, its new Writer candidate, and verification and review bound to
+that new candidate; it does not invent I or an integration Writer.
 
-- `rebuild-required` is the default, including every legacy run record that
-  omits the policy. Stop and create a new bounded run for a new Writer
-  candidate.
-- `evidence-gated` may create one derived final integration item, including
-  for one accepted contributor, only when all of the evidence below is
-  recorded before its Writer is contacted.
+The run's reintegration policy decides the permitted response:
+
+- `rebuild-required` is strict. Stop and create a new bounded run for a new
+  Writer candidate even when a mechanical replay appears possible. A legacy
+  record that omits the policy retains this default.
+- `mechanical-only` permits a derived candidate only when the replay is
+  conflict-free, uses no hand edits, and recorded evidence establishes content
+  and contract equivalence. Otherwise stop under the recorded policy.
+- `adaptive` is the recommended policy. It chooses `mechanical`, `semantic`,
+  or `rework` using the decision order below.
+
+Read a legacy `evidence-gated` value as an exact alias of `mechanical-only`.
+Do not rewrite the legacy record or silently grant it adaptive semantic
+integration. An explicit `rebuild-required` value remains strict.
+
+For `adaptive`, first compare the accepted scope identity/content and any
+source-task or source digest. Drift in any of them stops reintegration and
+requires re-scoping plus a new bounded run. Delivery does not change Product
+scope; only a separately accepted Product Partner handoff may do so. Otherwise:
+
+1. Choose `mechanical` only for a conflict-free replay with no hand edits and
+   recorded equivalence evidence. Path non-overlap and patch-id may support
+   that evidence, but neither proves semantic safety by itself.
+2. Choose `semantic` when dependency or contract paths changed, a conflict or
+   manual adaptation exists, or mechanical equivalence is not established but
+   an integration Writer can preserve the accepted behavior within the exact
+   allowed paths and scope. The Writer adapts a derived working copy and
+   produces I; it never amends, rebases, or rewrites C.
+3. Choose `rework` only when evidence shows the accepted behavior cannot be
+   integrated within those boundaries. Base drift or high risk alone never
+   chooses rework.
 
 The derived integration item has one explicitly assigned integration Writer.
-It depends on the accepted contributor candidate and the exact new target
-base. It may mechanically transplant the already accepted content, but may
-not change that content, resolve a conflict by hand, broaden allowed paths, or
-change the accepted task digest or scope. A conflict, content difference,
-missing proof, or scope drift requires `rebuild-required`; it is not a reason
-to send the original Writer back through the old item.
+It depends on the accepted contributor candidate C and exact target T, records
+the chosen reintegration mode, and produces a distinct derived candidate I.
+It never amends, rebases, reassigns, or replaces C. Before dispatch, record:
 
-Before dispatching that integration Writer, record immutable reintegration
-evidence that identifies:
+1. original base B, accepted contributor candidate C, and exact target T;
+2. affected paths and dependency/contract paths;
+3. risk class and reintegration mode;
+4. equivalence evidence, including its limits;
+5. the expected derived candidate I and verification bound to I's exact SHA;
+   and
+6. a publication base assertion that must still equal T immediately before
+   publication.
 
-1. the accepted contributor candidate and its original base;
-2. the exact new target base;
-3. the contributor's allowed paths and a risk assessment;
-4. proof that the transplant is conflict-free and preserves the accepted
-   contributor content; and
-5. verification required for the resulting final candidate.
-
-`evidence-gated` never applies to database schema or migration changes,
+High-risk work, including database schema or migration changes,
 authentication or authorization, concurrency or consistency logic,
-financial/ledger/payment behavior, shared runtime configuration, unknown
-dependencies, or any category the run marks high-risk. These changes require
-a new bounded run and a full rebuild even if a mechanical transplant appears
-clean. The successor run records the previous run and reuses the existing
-accepted Product scope unchanged.
-Every pre-execution rebuild decision must state both scope boundaries
+financial/ledger/payment behavior, shared runtime configuration, destructive
+operations, and unknown dependencies, keeps its complete risk-relevant
+verification and complete fresh independent review requirement. High risk
+does not make accepted C disposable and does not require a from-zero rewrite
+merely because T advanced.
+
+The derived candidate I is a new final candidate. Verify I's exact identity and
+obtain the run's full independent review requirement against I. The old
+contributor reviews may be cited as provenance only; no old approval can be
+copied, relabeled, or counted for I.
+
+If the target advances from T to T2 before publication, I and its verification,
+reviews, and publication assertion are stale. Preserve C, keep I as provenance,
+create replacement derived candidate I2 on exact T2, record that I2 supersedes
+I, and repeat reintegration, verification, and fresh review only for I2. The
+current final integration is the accepted final item that no later accepted
+final item supersedes. Do not send the original Writer back through the
+accepted contributor item merely because the target advanced.
+
+Immediately before publication, compare the current exact target with the
+recorded publication base assertion. A mismatch fails closed: do not force,
+overwrite, or publish. Return to reintegration against the new exact target.
+
+Every pre-execution rebuild or rework decision must state both scope boundaries
 explicitly: reuse the accepted Product scope without a new Product Partner
 handoff, and allow only a separately accepted Product Partner handoff to
-change it. Creating the successor run is a Delivery mechanic. It does not
-create or replace a host Goal. It does not accept, expand, or replace Product scope.
-
-The derived candidate is a new final candidate. Verify it and obtain the
-run's full independent review requirement against that exact identity. The
-old contributor reviews may be cited as provenance only; no old approval can
-be copied, relabeled, or counted for the derived candidate.
+change it. Creating a successor run is a Delivery mechanic. It does not create
+or replace a host Goal and does not accept, expand, or replace Product scope.
 
 ## Dispatch Boundary
 
@@ -281,6 +325,8 @@ Complete only when:
   used multiple Writer outputs;
 - verification evidence is recorded for the final candidate;
 - the final candidate satisfies the run's review requirement; and
+- when reintegration was used, the current exact target equals the final
+  candidate's publication base assertion; and
 - when durable state is required, the supplied completion candidate exactly
   matches it.
 
