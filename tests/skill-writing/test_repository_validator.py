@@ -19,6 +19,7 @@ from validate_repository import (  # noqa: E402
     assess_behavior_result,
     assess_probe_result,
     behavior_inventory,
+    behavior_report,
     current_baseline_fingerprint,
     discover_skills,
     discover_test_files,
@@ -456,6 +457,118 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(regression.jobs, 6)
         self.assertEqual(behavior_override.jobs, 3)
         self.assertEqual(regression_override.jobs, 4)
+
+    def test_behavior_cli_forwards_independent_target_and_grader_commands(self) -> None:
+        args = parse_args(
+            [
+                "behavior",
+                "--skill",
+                "diagnose",
+                "--schedule-seed",
+                "17",
+                "--codex-command",
+                "target-codex --profile deepseek",
+                "--grader-codex-command",
+                "grader-codex --profile gpt",
+            ]
+        )
+
+        self.assertEqual(args.schedule_seed, 17)
+        self.assertEqual(args.codex_command, "target-codex --profile deepseek")
+        self.assertEqual(args.grader_codex_command, "grader-codex --profile gpt")
+
+    def test_model_graded_suite_requires_explicit_grader_model(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "diagnose", runner="pass\n")
+            (root / "evals" / "diagnose" / "cases.yaml").write_text(
+                """schema_version: 1
+suite: diagnose-fixture
+skill: diagnose
+cases:
+  - id: semantic
+    kind: behavior
+    critical: true
+    prompt: diagnose
+    expected:
+      activation: required
+      assertions:
+        - id: semantic-check
+          statement: The response explains the evidence.
+          grader: model
+          critical: true
+""",
+                encoding="utf-8",
+            )
+            args = parse_args(
+                [
+                    "behavior",
+                    "--repo-root",
+                    str(root),
+                    "--skill",
+                    "diagnose",
+                    "--allow-llm",
+                    "--model",
+                    "target-model",
+                ]
+            )
+            report = behavior_report(args)
+
+        self.assertIn(
+            "behavior.grader_model_required",
+            {error["code"] for error in report["errors"]},
+        )
+
+    def test_behavior_process_receives_both_cli_adapters(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "diagnose", runner="pass\n")
+            args = parse_args(
+                [
+                    "behavior",
+                    "--repo-root",
+                    str(root),
+                    "--skill",
+                    "diagnose",
+                    "--allow-llm",
+                    "--model",
+                    "target-model",
+                    "--grader-model",
+                    "grader-model",
+                    "--schedule-seed",
+                    "17",
+                    "--codex-command",
+                    "target-codex --profile deepseek",
+                    "--grader-codex-command",
+                    "grader-codex --profile gpt",
+                ]
+            )
+            with patch(
+                "validate_repository.run_process",
+                return_value={
+                    "status": "fail",
+                    "exit_code": 1,
+                    "command": ["fake"],
+                    "stdout": "",
+                    "stderr": "stopped",
+                },
+            ) as process:
+                behavior_report(args)
+
+        command = next(
+            call.args[0]
+            for call in process.call_args_list
+            if "--artifact-root" in call.args[0]
+        )
+        self.assertEqual(
+            command[command.index("--codex-command") + 1],
+            "target-codex --profile deepseek",
+        )
+        self.assertEqual(
+            command[command.index("--grader-codex-command") + 1],
+            "grader-codex --profile gpt",
+        )
+        self.assertEqual(command[command.index("--schedule-seed") + 1], "17")
 
     @patch("validate_repository.unit_checks", return_value=[])
     @patch(
@@ -920,6 +1033,39 @@ usage:
             report = self.assess(root, attempt_path, artifact_root, attempt)
 
         self.assertIn("behavior.usage_receipt", self.error_codes(report))
+
+    def test_seeded_schedule_receipt_requires_complete_distinct_epochs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
+            self.write_artifacts(artifact_root)
+            attempt["runner"]["schedule_seed"] = 17
+            attempt_path.write_text(
+                yaml_module().safe_dump(attempt, sort_keys=False), encoding="utf-8"
+            )
+            raw_path = artifact_root / "raw-report.yaml"
+            raw_path.write_text(
+                raw_path.read_text(encoding="utf-8")
+                + "schedule:\n"
+                + "  seed: 17\n"
+                + "  epochs:\n"
+                + "    - [routes-fixture]\n"
+                + "    - [routes-fixture]\n"
+                + "    - [routes-fixture]\n"
+                + "  completed_runs: 3\n",
+                encoding="utf-8",
+            )
+            valid = self.assess(root, attempt_path, artifact_root, attempt)
+            raw_path.write_text(
+                raw_path.read_text(encoding="utf-8").replace(
+                    "    - [routes-fixture]\n", "    - [routes-fixture, routes-fixture]\n", 1
+                ),
+                encoding="utf-8",
+            )
+            invalid = self.assess(root, attempt_path, artifact_root, attempt)
+
+        self.assertNotIn("behavior.schedule_receipt", self.error_codes(valid))
+        self.assertIn("behavior.schedule_receipt", self.error_codes(invalid))
 
     def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

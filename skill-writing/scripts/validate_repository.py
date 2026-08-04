@@ -225,6 +225,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     behavior.add_argument("--case-id", action="append", default=[])
     behavior.add_argument("--artifact-root", type=Path)
+    behavior.add_argument("--schedule-seed", type=positive_integer)
+    behavior.add_argument("--codex")
+    behavior.add_argument("--codex-command")
+    behavior.add_argument("--codex-npx-version")
+    behavior.add_argument("--grader-codex")
+    behavior.add_argument("--grader-codex-command")
+    behavior.add_argument("--grader-codex-npx-version")
 
     regression = subparsers.add_parser(
         "regression",
@@ -246,6 +253,9 @@ def build_parser() -> argparse.ArgumentParser:
     regression.add_argument("--codex")
     regression.add_argument("--codex-command")
     regression.add_argument("--codex-npx-version")
+    regression.add_argument("--grader-codex")
+    regression.add_argument("--grader-codex-command")
+    regression.add_argument("--grader-codex-npx-version")
 
     promote = subparsers.add_parser(
         "promote",
@@ -1297,6 +1307,59 @@ def artifact_errors(
                     "message": "raw report has missing or inconsistent target/grader/calibration call counts or wall time",
                 }
             )
+        ledger = raw_data.get("execution_ledger")
+        target_ledger = ledger.get("target") if isinstance(ledger, dict) else None
+        grader_ledger = ledger.get("grader") if isinstance(ledger, dict) else None
+        calibration_ledger = ledger.get("calibration") if isinstance(ledger, dict) else None
+        if expected_grader_model is not None and (
+            not isinstance(target_ledger, dict)
+            or target_ledger.get("calls") != declared_target_calls
+            or not isinstance(target_ledger.get("wall_seconds"), (int, float))
+            or not isinstance(grader_ledger, dict)
+            or grader_ledger.get("calls") != model_run_calls
+            or not isinstance(grader_ledger.get("wall_seconds"), (int, float))
+            or not isinstance(calibration_ledger, dict)
+            or calibration_ledger.get("calls") != expected_calibration_calls
+            or not isinstance(calibration_ledger.get("wall_seconds"), (int, float))
+        ):
+            errors.append(
+                {
+                    "code": "behavior.execution_ledger",
+                    "message": "raw report execution ledger is missing or inconsistent with declared runs",
+                }
+            )
+        schedule_seed = runner.get("schedule_seed") if isinstance(runner, dict) else None
+        if schedule_seed is not None:
+            schedule = raw_data.get("schedule")
+            epochs = schedule.get("epochs") if isinstance(schedule, dict) else None
+            selected_ids = {
+                str(case.get("id"))
+                for case in cases
+                if isinstance(case, dict) and isinstance(case.get("id"), str)
+            }
+            valid_epochs = (
+                isinstance(schedule_seed, int)
+                and schedule_seed >= 1
+                and isinstance(schedule, dict)
+                and schedule.get("seed") == schedule_seed
+                and isinstance(epochs, list)
+                and all(
+                    isinstance(epoch, list)
+                    and len(epoch) == len(selected_ids)
+                    and len(set(epoch)) == len(epoch)
+                    and set(epoch) == selected_ids
+                    for epoch in epochs
+                )
+                and schedule.get("completed_runs") == len(epochs) * len(selected_ids)
+                and schedule.get("completed_runs") == declared_target_calls
+            )
+            if not valid_epochs:
+                errors.append(
+                    {
+                        "code": "behavior.schedule_receipt",
+                        "message": "raw report schedule is not a complete seeded case-distinct epoch ledger",
+                    }
+                )
         if expected_grader_model is not None and model_run_calls:
             preflight_path = artifact_root / "rubric-preflight" / "preflight.json"
             try:
@@ -1457,14 +1520,14 @@ def artifact_errors(
                         "message": f"run metadata identity mismatch: {metadata_path}",
                     }
                 )
-            if skill == "delivery-partner" and (
+            if expected_grader_model is not None and (
                 metadata.get("target_model") != expected_model
                 or metadata.get("grader_model") != expected_grader_model
             ):
                 errors.append(
                     {
                         "code": "behavior.run_model_config_mismatch",
-                        "message": f"delivery-partner target/grader configuration mismatch: {metadata_path}",
+                        "message": f"target/grader configuration mismatch: {metadata_path}",
                     }
                 )
             if skill == "delivery-partner":
@@ -2035,12 +2098,12 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
         )
-    if skill in {"delivery-partner", "skill-writing"} and not args.grader_model:
+    if skill in {"delivery-partner", "skill-writing", "diagnose"} and not args.grader_model:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.grader_model_required",
-            message=f"{skill} requires an explicit --grader-model",
+            message=f"{skill} has model-graded assertions and requires an explicit --grader-model",
             model=args.model,
         )
     if skill == "skill-writing" and args.runs == 1 and not args.case_id:
@@ -2129,6 +2192,12 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         command.extend(["--codex-command", args.codex_command])
     if getattr(args, "codex_npx_version", None):
         command.extend(["--codex-npx-version", args.codex_npx_version])
+    if getattr(args, "grader_codex", None):
+        command.extend(["--grader-codex", args.grader_codex])
+    if getattr(args, "grader_codex_command", None):
+        command.extend(["--grader-codex-command", args.grader_codex_command])
+    if getattr(args, "grader_codex_npx_version", None):
+        command.extend(["--grader-codex-npx-version", args.grader_codex_npx_version])
     for case_id in args.case_id:
         command.extend(["--case-id", case_id])
     process = run_process(

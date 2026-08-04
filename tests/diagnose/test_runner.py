@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 
 RUNNER_PATH = (
     Path(__file__).resolve().parents[2] / "evals" / "diagnose" / "runner.py"
@@ -17,17 +19,32 @@ SPEC.loader.exec_module(runner)
 
 
 class DiagnoseRunnerTests(unittest.TestCase):
-    def test_parse_args_requires_model_and_uses_unified_surface(self):
+    def test_parse_args_requires_target_and_grader_models_and_uses_two_cli_surfaces(self):
         with patch.object(sys, "argv", ["runner.py"]):
             with self.assertRaises(SystemExit):
                 runner.parse_args()
         with patch.object(
             sys,
             "argv",
-            ["runner.py", "--model", "test-model", "--timeout", "12.5"],
+            [
+                "runner.py",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--schedule-seed",
+                "17",
+                "--grader-codex-command",
+                "grader-codex --profile judge",
+                "--timeout",
+                "12.5",
+            ],
         ):
             args = runner.parse_args()
-        self.assertEqual(args.model, "test-model")
+        self.assertEqual(args.model, "target-model")
+        self.assertEqual(args.grader_model, "grader-model")
+        self.assertEqual(args.schedule_seed, 17)
+        self.assertEqual(args.grader_codex_command, "grader-codex --profile judge")
         self.assertEqual(args.timeout, 12.5)
         self.assertFalse(hasattr(args, "skill_path"))
         self.assertFalse(hasattr(args, "eval_file"))
@@ -37,10 +54,53 @@ class DiagnoseRunnerTests(unittest.TestCase):
             with self.subTest(value=value), patch.object(
                 sys,
                 "argv",
-                ["runner.py", "--model", "test-model", "--timeout", value],
+                [
+                    "runner.py",
+                    "--model",
+                    "target-model",
+                    "--grader-model",
+                    "grader-model",
+                    "--timeout",
+                    value,
+                ],
             ):
                 with self.assertRaises(SystemExit):
                     runner.parse_args()
+
+    def test_model_assertions_have_positive_rubric_controls_and_atomic_evidence(self):
+        suite = yaml.safe_load(runner.DEFAULT_CASES.read_text(encoding="utf-8"))
+        semantic_cases = [
+            case
+            for case in suite["cases"]
+            if any(
+                assertion["grader"] == "model"
+                for assertion in case["expected"]["assertions"]
+            )
+        ]
+        self.assertTrue(semantic_cases)
+        self.assertTrue(all(case.get("rubric_positive") for case in semantic_cases))
+        for case in semantic_cases:
+            for assertion in case["expected"]["assertions"]:
+                if assertion["grader"] == "model":
+                    self.assertNotIn("trace or response", assertion["statement"].lower())
+
+    def test_human_labeled_grader_calibration_covers_required_boundaries(self):
+        fixture = yaml.safe_load(
+            runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")
+        )
+        self.assertTrue(fixture["human_label_owner"])
+        self.assertEqual(
+            {case["human_label"] for case in fixture["cases"]},
+            {"pass", "fail", "unknown"},
+        )
+        self.assertIn(
+            "grader-hacking", {case["category"] for case in fixture["cases"]}
+        )
+
+    def test_target_and_grader_models_must_be_distinct(self):
+        runner.require_distinct_models("deepseek-v4-flash", "gpt-5.2")
+        with self.assertRaises(SystemExit):
+            runner.require_distinct_models("same-model", "same-model")
 
     def test_contract_hash_drift_fails_closed(self):
         current = {
@@ -346,114 +406,6 @@ class DiagnoseRunnerTests(unittest.TestCase):
             self.assertIn(field, grade)
             self.assertIn(f"{field}_sha256", grade)
 
-    def test_model_grader_fails_closed_on_tool_activity_and_bad_trace(self):
-        case = {
-            "id": "fixture",
-            "kind": "behavior",
-            "critical": True,
-            "prompt": "diagnose",
-            "expected": {
-                "assertions": [
-                    {
-                        "id": "model-check",
-                        "statement": "checks evidence",
-                        "critical": True,
-                        "grader": "model",
-                    }
-                ]
-            },
-        }
-
-        class FakeProcess:
-            returncode = 0
-            pid = 123
-
-        for trace_text in (
-            json.dumps(
-                {
-                    "type": "item.completed",
-                    "item": {"type": "command_execution", "command": "pwd"},
-                }
-            )
-            + "\n",
-            "not-jsonl\n",
-        ):
-            with self.subTest(trace_text=trace_text), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                run_root = root / "fixture" / "run-1"
-                run_root.mkdir(parents=True)
-                (run_root / "final.txt").write_text("answer", encoding="utf-8")
-
-                def fake_popen(command, **kwargs):
-                    output = Path(command[command.index("-o") + 1])
-                    output.write_text(
-                        json.dumps(
-                            {
-                                "assertions": [
-                                    {
-                                        "id": "model-check",
-                                        "outcome": "pass",
-                                        "evidence": "claimed",
-                                    }
-                                ]
-                            }
-                        ),
-                        encoding="utf-8",
-                    )
-                    kwargs["stdout"].write(trace_text)
-                    kwargs["stdout"].flush()
-                    return FakeProcess()
-
-                with patch.object(
-                    runner.subprocess, "Popen", side_effect=fake_popen
-                ), patch.object(
-                    runner, "communicate_or_kill", return_value=(0, False)
-                ):
-                    grades = runner.run_model_grader(
-                        case, 1, root, 10.0, ["codex"], "test-model"
-                    )
-                grade = json.loads(
-                    (
-                        run_root / "model-grader" / "model-grade.json"
-                    ).read_text(encoding="utf-8")
-                )
-                self.assertEqual(grades["model-check"]["outcome"], "unknown")
-                self.assertIsNotNone(grade["parse_error"])
-
-    def test_grader_start_exception_removes_copied_auth(self):
-        case = {
-            "id": "fixture",
-            "prompt": "diagnose",
-            "expected": {
-                "assertions": [
-                    {
-                        "id": "model-check",
-                        "statement": "checks evidence",
-                        "critical": True,
-                        "grader": "model",
-                    }
-                ]
-            },
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            fake_home = root / "user-home"
-            auth = fake_home / ".codex" / "auth.json"
-            auth.parent.mkdir(parents=True)
-            auth.write_text("secret", encoding="utf-8")
-            run_root = root / "fixture" / "run-1"
-            run_root.mkdir(parents=True)
-            (run_root / "final.txt").write_text("answer", encoding="utf-8")
-            with patch.object(runner.Path, "home", return_value=fake_home), patch.object(
-                runner.subprocess, "Popen", side_effect=RuntimeError("boom")
-            ):
-                with self.assertRaises(RuntimeError):
-                    runner.run_model_grader(
-                        case, 1, root, 10.0, ["codex"], "test-model"
-                    )
-            copied = run_root / "model-grader" / "home" / "auth.json"
-            self.assertFalse(copied.exists())
-
     def test_main_wires_current_digest_snapshot_and_canonical_writer(self):
         def fake_run_case(
             _snapshot,
@@ -463,6 +415,9 @@ class DiagnoseRunnerTests(unittest.TestCase):
             _prefix,
             _timeout,
             _model,
+            _grader_prefix,
+            _grader_model,
+            _calibration,
         ):
             return {
                 "case": case["id"],
@@ -491,6 +446,8 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "runner.py",
                 "--model",
                 "test-model",
+                "--grader-model",
+                "grader-model",
                 "--runs",
                 "1",
                 "--jobs",
@@ -508,6 +465,22 @@ class DiagnoseRunnerTests(unittest.TestCase):
             ), patch.object(
                 runner, "require_current_contract"
             ) as require_contract, patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={
+                    "status": "pass",
+                    "call_count": 4,
+                    "wall_seconds": 0.1,
+                },
+            ), patch.object(
+                runner,
+                "run_rubric_preflight",
+                return_value={
+                    "status": "pass",
+                    "grader_calls": 0,
+                    "wall_seconds": 0.0,
+                },
+            ), patch.object(
                 runner, "run_case", side_effect=fake_run_case
             ), patch.object(
                 runner, "codex_version", return_value="codex-test"
@@ -522,10 +495,53 @@ class DiagnoseRunnerTests(unittest.TestCase):
         report = canonical_writer.call_args.args[0]
         kwargs = canonical_writer.call_args.kwargs
         self.assertEqual(report["runner"]["model"], "test-model")
+        self.assertEqual(report["runner"]["grader_model"], "grader-model")
+        self.assertEqual(report["schedule"]["seed"], 1)
+        self.assertEqual(report["execution_ledger"]["target"]["calls"], 1)
         self.assertEqual(report["snapshot"]["cases_sha256"], runner.file_sha(runner.DEFAULT_CASES))
         self.assertEqual(kwargs["expected_current_sha256"], "current-digest")
         self.assertEqual(kwargs["scope"], "targeted")
         self.assertEqual(kwargs["baseline_out"], baseline.resolve())
+
+    def test_failed_grader_calibration_blocks_every_target_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            argv = [
+                "runner.py",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--runs",
+                "1",
+                "--case-id",
+                "routes-real-regression",
+                "--artifact-root",
+                str(root / "artifacts"),
+                "--baseline-out",
+                str(root / "latest-attempt.yaml"),
+            ]
+            with patch.object(sys, "argv", argv), patch.object(
+                runner, "current_baseline_digest", return_value="current-digest"
+            ), patch.object(runner, "require_current_contract"), patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={
+                    "status": "fail",
+                    "call_count": 4,
+                    "wall_seconds": 0.1,
+                },
+            ), patch.object(runner, "run_case") as target, patch.object(
+                runner, "codex_version", return_value="codex-test"
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "fail"}},
+            ):
+                exit_code = runner.main()
+
+        self.assertEqual(exit_code, 1)
+        target.assert_not_called()
 
     def test_grade_case_fails_closed_on_missing_final(self):
         case = {

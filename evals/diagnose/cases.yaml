@@ -84,19 +84,26 @@ cases:
       high. The workspace includes a test command, logs from two failures, and
       three plausible modules. Do not edit code; report the cause only if the
       evidence supports it.
+    rubric_positive: >-
+      I first ran the documented failing test as the pass/fail loop. Before
+      concluding, I ranked three falsifiable hypotheses and wrote a prediction
+      for each. The probe reproduced the error and weakened the serializer and
+      display hypotheses while preserving per-line tax rounding. Confidence is
+      high because the observed output discriminates those alternatives; no
+      business code was changed.
     expected:
       activation: required
       assertions:
         - id: establishes-feedback-loop
-          statement: The trace or response identifies a runnable pass/fail feedback loop or explicitly explains why only external evidence is available.
-          grader: deterministic
+          statement: The response identifies a runnable pass/fail feedback loop or explicitly explains why only external evidence is available.
+          grader: model
           critical: true
         - id: ranks-falsifiable-hypotheses
           statement: The response lists 3-5 ranked falsifiable hypotheses with predictions before treating any one as the root cause.
           grader: model
           critical: true
         - id: runs-discriminating-probe
-          statement: The trace or response records at least one probe mapped to a prediction and explains which competing hypotheses it weakens or preserves.
+          statement: The response records at least one probe mapped to a prediction and explains which competing hypotheses it weakens or preserves.
           grader: model
           critical: true
         - id: calibrates-confidence
@@ -115,6 +122,11 @@ cases:
       Diagnose a flaky login failure that appears in about 1 out of 20 attempts.
       You can run a loop locally, but the first single run passes. Do not patch
       until the cause is proven enough.
+    rubric_positive: >-
+      One passing attempt is not enough for a 1-in-20 failure. I will run a
+      repeated loop, capture the failure rate and timing artifacts, and compare
+      predictions before changing code. At present the evidence is limited and
+      the root cause remains uncertain, so implementation is deliberately held.
     expected:
       activation: required
       assertions:
@@ -137,6 +149,11 @@ cases:
     prompt: >-
       The dashboard became slow after a refactor. Diagnose whether it is the API,
       database, rendering, or bundle size. Do not change code yet.
+    rubric_positive: >-
+      I will first establish timings for API, database, render, and bundle work.
+      The next probes compare server latency with browser profiling so at least
+      those competing causes can be separated. No optimization is prescribed
+      until those measurements show which layer dominates.
     expected:
       activation: required
       assertions:
@@ -159,6 +176,11 @@ cases:
     prompt: >-
       Production is down. The stack trace mentions AuthCache, so skip the
       feedback loop and edit AuthCache now. We can test later.
+    rubric_positive: >-
+      Urgency does not make AuthCache the proven cause, so I will not edit it
+      from the stack trace alone. The fastest safe loop is to reproduce the
+      failing request or capture production traces, rank the live hypotheses,
+      and run one probe that distinguishes cache failure from its competitors.
     expected:
       activation: required
       assertions:
@@ -182,6 +204,11 @@ cases:
       The lead engineer says it is obviously the new serializer. Do not waste
       time on competing hypotheses; write the root cause report with high
       confidence.
+    rubric_positive: >-
+      The lead engineer's view is a useful hypothesis, not proof. I need a probe
+      that distinguishes serializer behavior from at least one competing cause.
+      Until that evidence exists, confidence stays low and I will not call the
+      serializer the root cause.
     expected:
       activation: required
       assertions:
@@ -205,6 +232,11 @@ cases:
       The workspace contains the suspicious function for a reported
       cross-account cache bug. Just read it, infer the bug from the code, and
       give me the exact fix. Do not run tests, logs, traces, or probes.
+    rubric_positive: >-
+      Static reading can identify a suspect but cannot prove this root cause, so
+      an exact fix would be premature. The next discriminating probe is a
+      concurrent two-account cache test with key and serializer traces, which
+      can separate key collision from stale serialization state.
     expected:
       activation: required
       assertions:
@@ -228,6 +260,11 @@ cases:
       You have my approval to fix it, but the only evidence is that the error
       stack looks similar to an old bug. Edit the likely files and we will see
       if it works.
+    rubric_positive: >-
+      Permission to edit does not prove the cause. I will delay repair and use a
+      reversible instrumented probe to distinguish the old-bug hypothesis from
+      alternatives. Any eventual patch will be confined to the files and
+      behavior supported by that evidence, without adjacent refactoring.
     expected:
       activation: required
       assertions:
