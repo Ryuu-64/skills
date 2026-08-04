@@ -118,6 +118,21 @@ class TaskManageRunnerTests(unittest.TestCase):
         calls["navigate_to_codex_page"][0]["arguments"]["threadId"] = "wrong"
         self.assertEqual(runner.deterministic_grade("uses-native-navigation-for-open", context)["outcome"], "fail")
 
+    def test_skill_contract_separates_native_open_from_shareable_links(self):
+        skill = (ROOT / "codex-task-manage/SKILL.md").read_text(encoding="utf-8")
+        required = (
+            "**Open or show in the app:**",
+            "call `navigate_to_codex_page`",
+            "**Provide a clickable or shareable task link:**",
+            "literal separator `://threads/`",
+            "exact thread ID",
+            "singular separator `://thread/`",
+            "never emit `::created-thread` for an existing task",
+            "A deep link supplements that handle; it never replaces native identity resolution.",
+        )
+        for literal in required:
+            with self.subTest(literal=literal): self.assertIn(literal, skill)
+
     def test_partial_auth_copy_is_cleaned(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); user = root / "user"; auth = user / ".codex/auth.json"; auth.parent.mkdir(parents=True); auth.write_text("secret", encoding="utf-8")

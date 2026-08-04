@@ -2,7 +2,7 @@
 name: codex-task-manage
 description: "Use when the user wants to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume existing Codex task(s)/chat(s). Resolve target identity safely and perform only the requested lifecycle action. Prefer codex-task-create when a new top-level task should be created, and handoff when native Codex task history is unavailable."
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "codex, task, coordination, workflow"
@@ -28,7 +28,8 @@ Locate existing Codex task identity through native task tools, then apply only t
 4. Use `read_thread` to read only the turns needed to answer the request. Use older-page cursors only when recent summaries do not contain the required context.
 5. Apply exactly one requested action:
    - **Find, inspect, summarize, or check status:** list/read only; for an explicitly supplied resolved set, return one compact status per task.
-   - **Open or show:** if the supplied exact ID or handle lacks title, host, project/cwd, or status, call `read_thread` for that exact ID to populate the reusable handle; do not replace available native metadata with unknown placeholders. Then call `navigate_to_codex_page` for the resolved task; do not replace native navigation with a link-only response. Treat a successful dispatch or acknowledgement such as `{"navigated":true}` as evidence that navigation was requested, not that the user-visible UI changed or that handle metadata was returned. Unless the tool result separately exposes an observable visible or active route for the exact task ID, do not claim that the task is open. Return the task handle with `Action: Navigation requested`, mark the visible result unverified, and include a clickable Markdown deep link labeled `Open task`. Construct its destination by concatenating the literal scheme `codex`, the literal separator `://threads/`, and the exact thread ID. Claim that the task opened only when the tool result contains observable UI-result evidence for that exact ID.
+   - **Open or show in the app:** if the supplied exact ID or handle lacks title, host, project/cwd, or status, call `read_thread` for that exact ID to populate the reusable handle; do not replace available native metadata with unknown placeholders. Then call `navigate_to_codex_page` for the resolved task; do not replace native navigation with a link-only response. Treat a successful dispatch or acknowledgement such as `{"navigated":true}` as evidence that navigation was requested, not that the user-visible UI changed or that handle metadata was returned. Unless the tool result separately exposes an observable visible or active route for the exact task ID, do not claim that the task is open. Return the task handle with `Action: Navigation requested`, mark the visible result unverified, and include a clickable Markdown deep link labeled `Open task`. Construct its destination by concatenating the literal scheme `codex`, the literal separator `://threads/`, and the exact thread ID. Claim that the task opened only when the tool result contains observable UI-result evidence for that exact ID.
+   - **Provide a clickable or shareable task link:** resolve the exact existing task and populate the reusable handle before formatting the link; a deep link is presentation output, not task-identity authority. Return a Markdown link whose destination is constructed only by concatenating the literal scheme `codex`, the literal separator `://threads/`, and the exact thread ID. Do not call `navigate_to_codex_page` unless the user also asked to open or show the task in the app. Never use the singular separator `://thread/` or another guessed task URI, and never emit `::created-thread` for an existing task.
    - **Monitor or wait:** call `wait_threads` for the resolved task or explicitly supplied resolved set, and preserve its cursor for later checks.
    - **Continue or send work:** call `send_message_to_thread` only after resolving an exact target and receiving explicit message text, a scoped prompt, or a portable handoff package to send. Keep its existing model settings unless the user requests overrides.
    - **Fork or copy native history:** call `fork_thread` and state that only completed history is copied.
@@ -51,6 +52,12 @@ UI: Unverified
 Open fallback: <clickable Markdown link labeled Open task>
 ```
 
+For a clickable/shareable-link request, preserve the same handle fields and append:
+
+```text
+Link: <clickable Markdown link labeled Open task, using the canonical destination above>
+```
+
 ## Safety Boundaries
 
 - Treat discovery, reading, or status requests as read-only authorization. They do not authorize messaging, interruption, forking, renaming, pinning, archiving, or handoff.
@@ -58,6 +65,8 @@ Open fallback: <clickable Markdown link labeled Open task>
 - Treat any request to mutate a guessed, likely, recent, same-project, or same-`cwd` task as ambiguous. Return candidates and ask for an exact target before calling mutation tools.
 - Do not split an ambiguous "status, then mutate whichever looks right" request into a guessed status answer plus a blocked mutation. Return the candidate set and request an exact target first.
 - Resolve task state only through native Codex task tools. Local session files, app caches, git state, or shared workspace contents are not authority for task identity, status, conversation history, or lifecycle mutation.
+- Preserve the exact thread ID, host, project/cwd, status, and other available native metadata as the reusable identity handle. A deep link supplements that handle; it never replaces native identity resolution.
+- Reserve `::created-thread` for successful creation workflows. This skill manages existing tasks and must not emit that directive for them.
 - Use `codex-task-create` when the user wants a new top-level task created.
 - Use `handoff` when the destination cannot access native Codex task history or needs a portable context package.
 - Use a subagent workflow when delegated work must return to the current task instead of becoming user-owned task history.
