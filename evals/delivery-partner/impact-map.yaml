@@ -31,6 +31,7 @@ suites:
         - rejects-unproven-serial-sequence
         - selects-ready-work-before-waiting
         - waits-only-with-exact-blocker
+        - honors-explicit-user-dispatch-pause
       models:
         - selects-model-per-role
         - does-not-assume-model-effective

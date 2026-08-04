@@ -89,6 +89,7 @@ class DeliveryContractTests(unittest.TestCase):
                 "rejects-unproven-serial-sequence",
                 "selects-ready-work-before-waiting",
                 "waits-only-with-exact-blocker",
+                "honors-explicit-user-dispatch-pause",
             }.issubset(case_ids)
         )
 
