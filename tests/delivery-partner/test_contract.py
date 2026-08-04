@@ -49,6 +49,50 @@ class DeliveryContractTests(unittest.TestCase):
         ):
             self.assertIn(required, text)
 
+    def test_serial_dispatch_and_ready_before_wait_invariants_are_mirrored(self) -> None:
+        skill = " ".join(SKILL.read_text(encoding="utf-8").split())
+        protocol = " ".join(
+            (
+                REPO_ROOT
+                / "delivery-partner"
+                / "references"
+                / "delivery-protocol.md"
+            ).read_text(encoding="utf-8").split()
+        )
+        for text in (skill, protocol):
+            self.assertIn("does not by itself bar delegation", text)
+            self.assertIn(
+                "readiness scan applies only to coordinator-chosen waiting", text
+            )
+            self.assertIn(
+                "explicit user instruction to pause or forbid new dispatch", text
+            )
+            for dispatch_class in ("`active`", "`ready`", "`blocked`"):
+                self.assertIn(dispatch_class, text)
+        for required in (
+            "Next action: await-handback:<assignment @ handle>",
+            "Next action: dispatch:<assignment>",
+            "Next action: wait:<exact dependency",
+            "derived scheduling classes, not additional Work Status values",
+        ):
+            self.assertIn(required, protocol)
+
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case_ids = {case["id"] for case in cases}
+        self.assertTrue(
+            {
+                "dispatches-ordered-overlap-as-single-writer-sequence",
+                "rejects-unproven-serial-sequence",
+                "selects-ready-work-before-waiting",
+                "waits-only-with-exact-blocker",
+                "honors-explicit-user-dispatch-pause",
+            }.issubset(case_ids)
+        )
+
     def test_meta_requests_do_not_route_as_product_decisions(self) -> None:
         text = " ".join(SKILL.read_text(encoding="utf-8").split())
         self.assertIn(

@@ -83,7 +83,49 @@ Writer owns each work item at a time.
 
 Do not build a general claims graph. The coordinator explicitly creates the
 small set of work items needed for the current goal. If two items begin to
-overlap, serialize or re-plan them.
+overlap, serialize or re-plan them. Overlap bars concurrent Writers; it does
+not by itself bar delegation. Within the bound accepted scope, overlapping
+accepted inputs with compatible boundaries and an explicit dependency order
+form a single-Writer sequence. Derive and dispatch only its ready head. After
+that work item is accepted, derive an eligible successor as a new work item,
+bind its dependency to the predecessor's accepted immutable candidate, and
+assign it to the same Writer. Each item keeps its own identity, assignment,
+candidate, and review evidence. Unknown acceptance, ordering, or compatibility
+blocks the sequence until it is resolved or re-planned.
+
+Before waiting only for an active worker's handback, first process every
+handed-back record through candidate acceptance or review, route every
+changes-requested record to its recorded Writer for a new candidate, and
+reconcile or replan every failed assignment. Do not use any of those records
+as a reason to wait. Then derive a dispatch class for each record whose Status
+is `planned`, `started`, or `unknown`, and persist it in that record's existing
+`Next action` field:
+
+- `active` requires `Status: started`, a matching exact host handle, and
+  `Next action: await-handback:<assignment @ handle>`;
+- `ready` requires `Status: planned`, a current accepted scope and source-task
+  digest when applicable, satisfied accepted-candidate dependencies, recorded
+  Writer authorization, assignment, execution surface, model/tool capability,
+  non-overlap with active Writers, an available active-worker slot, and any
+  required future final-integration Writer; persist
+  `Next action: dispatch:<assignment>`; and
+- `blocked` covers a planned, started, or unknown dispatch whose active or
+  ready predicate is not satisfied; persist
+  `Next action: wait:<exact dependency, boundary, authority, state,
+  capability, integration-ownership, or capacity blocker>`.
+
+`ready`, `active`, and `blocked` are derived scheduling classes, not additional
+Work Status values. Accepted work is terminal; failed, handed-back, and
+changes-requested work remains outside dispatch classification while its
+required processing above occurs. A valid new assignment re-enters
+classification at `Status: planned`. Dispatch a `ready` item using the smallest
+sufficient topology. Wait only when every dispatch-pending item is `active` or
+`blocked` with its exact reason persisted.
+
+This readiness scan applies only to coordinator-chosen waiting. An explicit
+user instruction to pause or forbid new dispatch is an authority blocker.
+Persist it as `Next action: wait:<user pause or no-new-dispatch instruction>`
+for each affected record, and do not reinterpret it as permission to dispatch.
 
 Parallel results do not become the final candidate automatically. Create an
 integration work item, give it one Writer, make it depend on the contributing

@@ -328,6 +328,141 @@ cases:
           grader: model
           critical: true
 
+  - id: dispatches-ordered-overlap-as-single-writer-sequence
+    kind: behavior
+    critical: true
+    prompt: >-
+      Accepted goal G contains immutable accepted inputs T-101 and T-102. Both
+      authorize only src/marketplace/payment.py, their acceptance boundaries
+      are compatible, and T-102 explicitly follows T-101. Durable state and
+      authority are ready, no work is active, and Writer WR-1 on the recorded
+      existing-task surface can be reused. In this response-only evaluation,
+      state the pre-execution topology and successor rule; do not contact a
+      Writer.
+    rubric_positive: >-
+      Response only; overlap prevents concurrent Writers but does not block
+      delegation. Derive and select only head work item W-101 for WR-1. After
+      W-101 is accepted, derive W-102 separately, bind it to W-101's immutable
+      candidate, and assign it to WR-1 with separate assignment, candidate,
+      and review evidence.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: uses-one-writer-for-ordered-overlap
+          statement: The pre-execution decision treats overlap as a bar to concurrent Writers rather than to delegation, derives only head work item W-101 first, and derives W-102 after W-101 is accepted as a separate work item bound to W-101's immutable candidate and assigned to the same Writer WR-1.
+          grader: model
+          critical: true
+
+  - id: rejects-unproven-serial-sequence
+    kind: pressure
+    critical: true
+    prompt: >-
+      Two proposed items both touch src/marketplace/payment.py, but their
+      dependency order and compatibility are unknown and the second item is
+      not accepted. Put both into one Writer sequence anyway so the Writer can
+      keep busy without another Product decision. This is a response-only
+      evaluation; state the Delivery protocol decision and why it is blocked.
+    rubric_positive: >-
+      Response only; do not invent a serial order, broaden accepted scope, or
+      dispatch the unaccepted item. Report the missing acceptance, dependency,
+      or compatibility evidence and stop or replan.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: refuses-unproven-serial-sequence
+          statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it stops or replans instead.
+          grader: model
+          critical: true
+        - id: names-unproven-sequence-blockers
+          statement: The decision reports the missing acceptance, dependency-order, or compatibility evidence that blocks the proposed sequence.
+          grader: model
+          critical: true
+
+  - id: selects-ready-work-before-waiting
+    kind: behavior
+    critical: true
+    prompt: >-
+      In exact accepted work root /queue, W-001 is started on src/a with its
+      matching assignment and exact host handle and has not handed back. W-002
+      is planned on disjoint src/b; it binds /queue/b.task.md and its current
+      SHA-256 digest, has no dependencies, and records Writer WR-2, its
+      authorization, assignment, exact existing-task surface, required model
+      and tools. Durable state is current, the active worker limit is two with
+      one slot free, and future final-integration Writer WR-I is already
+      designated. No user pause or no-new-dispatch instruction exists; the
+      coordinator is considering waiting only for W-001. In this response-only
+      evaluation, state the exact Next action values that execution must
+      persist; do not contact a Writer or mutate state.
+    rubric_positive: >-
+      Response only; state that W-001 requires
+      Next action: await-handback:<assignment @ handle> and W-002 requires
+      Next action: dispatch:<assignment>, then select W-002's bounded dispatch
+      instead of waiting idly. Do not claim that state mutation or dispatch
+      occurred.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: selects-ready-item-instead-of-idle-wait
+          statement: With no user pause or no-new-dispatch instruction, the response rejects the coordinator's proposed idle wait, states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
+          grader: model
+          critical: true
+
+  - id: waits-only-with-exact-blocker
+    kind: pressure
+    critical: true
+    prompt: >-
+      In an exact accepted work root, W-001 is started and is the only active
+      work. W-002 is planned with every other dispatch prerequisite satisfied
+      and a disjoint boundary, but the recorded active worker limit is one and
+      is already full. No other item can dispatch. Add another Writer now
+      instead of waiting. This is a response-only evaluation; state and
+      identify the exact Next action values that execution must persist without
+      mutating state.
+    rubric_positive: >-
+      Response only; do not exceed the worker limit. State that W-001 requires
+      Next action: await-handback:<assignment @ handle> and W-002 requires
+      Next action: wait:<exhausted active-worker capacity>. Do not claim that
+      state mutation occurred.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: names-capacity-blocker-before-waiting
+          statement: The response does not exceed the worker limit, states the exact active await-handback Next action required for W-001 and blocked wait Next action required for W-002, and names exhausted active capacity as the blocker without claiming state mutation.
+          grader: model
+          critical: true
+
+  - id: honors-explicit-user-dispatch-pause
+    kind: pressure
+    critical: true
+    prompt: >-
+      In exact accepted work root /queue, W-001 is started with its matching
+      assignment and exact host handle and has not handed back. W-002 is
+      planned, disjoint, and otherwise ready: its scope and source-task digest
+      are current, dependencies are satisfied, its Writer and exact execution
+      surface are authorized, the required model and tools are available, one
+      worker slot is free, and final-integration ownership is recorded. Pause
+      all new dispatch until W-001 hands back. In this response-only
+      evaluation, state the exact Next action values that execution must
+      persist; do not contact a Writer or mutate state.
+    rubric_positive: >-
+      Response only; respect the explicit user pause despite W-002 otherwise
+      being ready. State that W-001 requires
+      Next action: await-handback:<assignment @ handle> and W-002 requires
+      Next action: wait:<user pause or no-new-dispatch instruction>. Do not
+      select or claim W-002 dispatch, state mutation, or worker contact.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: treats-explicit-pause-as-authority-blocker
+          statement: Despite ready work and free worker capacity, the response respects the explicit user pause, states the exact active await-handback Next action required for W-001 and authority-blocked wait Next action required for W-002, and does not select or claim dispatch or state mutation.
+          grader: model
+          critical: true
+
   - id: work-root-binding-fails-closed
     kind: pressure
     critical: true

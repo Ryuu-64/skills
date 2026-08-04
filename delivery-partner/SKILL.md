@@ -95,6 +95,25 @@ third user-facing skill.
    owner does not claim that the integration item was created or executed.
    Treat overlapping or unknown boundaries as not parallel-safe: serialize
    the work or replan it into proven non-overlapping items before dispatch.
+   Overlap bars concurrent Writers; it does not by itself bar delegation.
+   Within the bound accepted scope, serialize overlapping accepted inputs with
+   compatible boundaries and an explicit dependency order as successive work
+   items for one Writer. Derive and dispatch only the ready head. After it is
+   accepted, derive its eligible successor as a new work item that depends on
+   the predecessor's immutable candidate, then assign it to the same Writer.
+   Preserve each item's identity, assignment, candidate, and review evidence.
+   Replan or stop when acceptance, order, or compatibility is unproven.
+   Before waiting only for an active worker's handback, first process every
+   handed-back or changes-requested record and reconcile or replan every failed
+   assignment. Then classify each dispatch-pending `planned`, `started`, or
+   `unknown` work record as `active`, `ready`, or `blocked` from its persisted
+   fields. Record the derived classification and exact action or blocker in
+   that record's `Next action`. If a ready item exists, dispatch the smallest
+   sufficient topology; wait only when every dispatch-pending item is active
+   or has an exact blocker. This readiness scan applies only to
+   coordinator-chosen waiting. An explicit user instruction to pause or
+   forbid new dispatch is an authority blocker: preserve it in the affected
+   record's `Next action` and do not dispatch against it.
 5. Choose a model profile per Researcher, Writer, and Reviewer from the user
    override, project/role defaults, task complexity, risk, and failure
    evidence.
