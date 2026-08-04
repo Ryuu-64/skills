@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: "Use when the user asks to make an explanation understandable on first reading, explain for a non-expert or zero-background reader, use plain or everyday language, audit whether prose is easy to understand, or re-explain after the user says they still do not understand. Reorganize meaning around the reader while preserving facts, uncertainty, risks, and exact technical literals. Prefer caveman for brevity alone and article-writing for creating or restructuring a public long-form article."
+description: "Use when the user asks to make an explanation understandable on first reading, explain for a non-expert or zero-background reader, use plain or everyday language, say it in 大白话, audit whether prose is easy to understand, or re-explain after the user says they still do not understand. Reorganize meaning around the reader while preserving facts, uncertainty, risks, and exact technical literals. Use this skill, not caveman, when a comprehension request is combined with terse, short, or one-by-one wording. Prefer caveman for brevity alone and article-writing for creating or restructuring a public long-form article."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
@@ -10,7 +10,7 @@ metadata:
 
 Make the intended reader correctly understand and use an explanation on the first reading.
 
-This skill owns reader comprehension. `caveman` owns compression. `article-writing` owns public long-form composition. A request for technical accuracy, brevity, or voice imitation alone is outside this skill.
+This skill owns reader comprehension. It may also keep the answer terse when that helps the reader. `caveman` owns compression-only requests. `article-writing` owns public long-form composition. A request for technical accuracy, brevity, or voice imitation alone is outside this skill.
 
 ## Default protocol
 
@@ -43,7 +43,7 @@ Treat “I still don't understand”, “what does that mean?”, or a repeated 
 - When the user asks to understand first and see technical detail second, make the first layer independently understandable; keep the second layer consistent with it.
 - When the user demands one sentence or extreme brevity, keep every condition needed for a correct decision. Use more than one sentence when compression would distort the result.
 - When the user asks for a child-level explanation, use a familiar example without baby talk or a misleading analogy. State the real term and any important limit.
-- When `caveman` also applies, let this skill choose the information order and prerequisites; let `caveman` remove filler. Clarity and accuracy win over fragmentary brevity.
+- When a request mixes plain-language comprehension with terse, short, or itemized wording, this skill remains primary and handles the brevity itself. Do not invoke `caveman` just to remove filler. Clarity and accuracy win over fragmentary brevity.
 
 ## Output language
 

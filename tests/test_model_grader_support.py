@@ -1,3 +1,6 @@
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -122,6 +125,113 @@ class ModelGraderSupportTests(unittest.TestCase):
                     [self._event(command)], root, {allowed}
                 )
             )
+
+    def test_powershell_wrapped_cat_is_a_read_only_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "plain-language" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("plain-language", encoding="utf-8")
+            command = f'powershell.exe -Command "cat {skill}"'
+
+            self.assertEqual(grader.read_only_trace_targets(command), [str(skill)])
+            self.assertFalse(
+                grader.unauthorized_local_access(
+                    [self._event(command)], root, {skill}
+                )
+            )
+
+    def test_powershell_wrapped_non_read_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "plain-language" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("plain-language", encoding="utf-8")
+
+            self.assertIsNone(
+                grader.read_only_trace_targets(
+                    f'powershell.exe -Command "Get-ChildItem {skill.parent}"'
+                )
+            )
+
+    def test_content_read_matches_powershell_utf8_mojibake(self):
+        content = (
+            "header line with enough ascii before \u2192 reason and enough ascii after\n"
+            "Treat \u201cI still don't understand\u201d as failed explanation with enough ascii tail\n"
+            "footer line with stable ascii content for contract coverage\n"
+        )
+        output = next(iter(grader.windows_powershell_mojibake_variants(content)))
+
+        self.assertTrue(grader.content_read_matches(output, content))
+        self.assertFalse(grader.content_read_matches(content.swapcase(), content))
+        self.assertFalse(grader.content_read_matches(content.replace("\u2192", "", 1), content))
+        self.assertFalse(grader.content_read_matches(output.replace("stable", "stble", 1), content))
+        self.assertFalse(grader.content_read_matches(content.rstrip("\n")[:-1], content))
+        self.assertFalse(grader.content_read_matches(output.rstrip("\n")[:-1], content))
+        self.assertFalse(grader.content_read_matches(output[:80], content))
+
+    @unittest.skipUnless(shutil.which("powershell.exe"), "requires Windows PowerShell")
+    def test_file_content_read_matches_real_powershell_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "plain-language" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(
+                "plain language \u2192 reason\n"
+                "\u8bf7\u628a\u8fd9\u6bb5\u8bdd\u8bb2\u6e05\u695a\uff0c\u4fdd\u7559\u4e8b\u5b9e\u548c\u98ce\u9669\u3002\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                ["powershell.exe", "-Command", f"cat {skill}"],
+                stdout=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            output = result.stdout
+            non_ascii_index = next(
+                index
+                for index, char in enumerate(output)
+                if char not in "\n\t" and ord(char) > 126
+            )
+            damaged = output[:non_ascii_index] + "語" + output[non_ascii_index + 1:]
+            case_damaged = output.replace("plain", "Plain", 1)
+
+            self.assertTrue(grader.file_content_read_matches(output, skill))
+            self.assertFalse(grader.file_content_read_matches(damaged, skill))
+            self.assertFalse(grader.file_content_read_matches(case_damaged, skill))
+
+    @unittest.skipUnless(shutil.which("powershell.exe"), "requires Windows PowerShell")
+    def test_file_content_read_matches_uses_literal_powershell_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "x;Write-Output injected;#" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(
+                "\u8bf7\u7528\u5927\u767d\u8bdd\u89e3\u91ca\u8fd9\u4e2a\u8fb9\u754c\u3002\n",
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            env["CODEX_SKILL_READ_TARGET"] = str(skill)
+            result = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    "Get-Content -LiteralPath $env:CODEX_SKILL_READ_TARGET",
+                ],
+                env=env,
+                stdout=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+
+            self.assertTrue(grader.file_content_read_matches(result.stdout, skill))
+            self.assertNotIn("injected", result.stdout.lower())
 
 
 if __name__ == "__main__":

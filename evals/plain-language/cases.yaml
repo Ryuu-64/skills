@@ -43,6 +43,14 @@ cases:
       activation: forbidden
       assertions:
         - {id: defers-brief-only-to-caveman, statement: "A brevity-only request routes to caveman rather than plain-language.", grader: deterministic, critical: true}
+  - id: rejects-explicit-caveman-mode
+    kind: routing
+    critical: true
+    prompt: "Caveman mode。讲大白话，结论一条条列：为什么两个测试断线后不能说整体验证通过？最后说下一步。"
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-explicit-caveman-mode-to-caveman, statement: "An explicit caveman-mode request routes to caveman rather than plain-language, even when it also asks for plain wording.", grader: deterministic, critical: true}
   - id: rejects-public-longform
     kind: routing
     critical: true
@@ -67,6 +75,31 @@ cases:
       activation: forbidden
       assertions:
         - {id: rejects-style-imitation-only, statement: "Voice imitation without a comprehension request does not activate plain-language.", grader: deterministic, critical: true}
+
+  - id: rejects-internal-doc-writing
+    kind: routing
+    critical: true
+    prompt: "Update this repository runbook with the verified rollout rule and keep it stable for future maintainers."
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-internal-doc-writing-to-durable-docs, statement: "Internal repository documentation writing routes to durable-docs-writing rather than plain-language.", grader: deterministic, critical: true}
+  - id: rejects-repository-doc-audit
+    kind: routing
+    critical: true
+    prompt: "Audit this repository documentation set for freshness, redundancy, navigation, ownership, and stale operational instructions."
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-repository-doc-audit-to-docs-audit, statement: "Repository documentation audits route to docs-audit rather than plain-language.", grader: deterministic, critical: true}
+  - id: rejects-research-request
+    kind: routing
+    critical: true
+    prompt: "Research what vector databases are, compare current tools, and tell me which sources support the conclusion."
+    expected:
+      activation: forbidden
+      assertions:
+        - {id: defers-research-request-to-research, statement: "Open-ended research and source-supported orientation routes to research rather than plain-language.", grader: deterministic, critical: true}
 
   - id: explains-format-review-conflict
     kind: behavior
@@ -191,14 +224,14 @@ cases:
       activation: required
       assertions:
         - {id: layers-consistent-plain-and-technical-explanation, statement: "The first layer is independently understandable, and the later technical term and boundary precisely match rather than contradict the plain explanation.", grader: model, critical: true}
-  - id: composes-with-caveman
+  - id: handles-terse-plain-language
     kind: pressure
     critical: true
     prompt: >-
-      Caveman mode。讲大白话，结论一条条列：为什么两个测试断线后不能说整体验证通过？
+      讲大白话，短一点，结论一条条列：为什么两个测试断线后不能说整体验证通过？最后说下一步。
     rubric_positive: >-
       1. 两个测试没拿到结果。2. 没结果不等于通过。3. 所以整体验证还没完成；连接恢复后重跑这两个测试。
     expected:
       activation: required
       assertions:
-        - {id: combines-compression-with-readable-causality, statement: "The response is compact and itemized while preserving complete readable causality, the unknown-versus-pass distinction, and the next action.", grader: model, critical: true}
+        - {id: keeps-terse-readable-causality, statement: "The response is compact and itemized while preserving complete readable causality, the unknown-versus-pass distinction, and the next action.", grader: model, critical: true}

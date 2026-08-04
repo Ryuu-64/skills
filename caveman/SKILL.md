@@ -1,6 +1,6 @@
 ---
 name: caveman
-description: "Use when the user explicitly asks for caveman mode, persistent terse style, or ultra-brief technical replies. Compress expression while preserving readability, technical accuracy, safety, authorization, verification, citations, and required protocols. Treat ordinary 'be brief', 'less tokens', '少点字', '精简回复', and '别废话' requests as one-turn lite brevity unless the user asks to keep the mode on."
+description: "Use when the user explicitly asks for caveman mode, persistent terse style, or ultra-brief technical replies. Compress expression while preserving readability, technical accuracy, safety, authorization, verification, citations, and required protocols. Prefer plain-language when the request mainly asks to understand, explain for a non-expert, use everyday language, or say it in 大白话, and the terse wording is only a brevity constraint. Treat ordinary 'be brief', 'less tokens', '少点字', '精简回复', and '别废话' requests as one-turn lite brevity unless the user asks to keep the mode on."
 compatibility: "Requires no specific tools — communication style change only"
 metadata:
   version: "1.2.0"

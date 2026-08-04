@@ -17,7 +17,8 @@ from runner_support import (  # noqa: E402
 )
 from model_grader_support import (  # noqa: E402
     execution_failures, grade_model_assertions,
-    grade_model_fixture_batch, read_only_trace_targets, unauthorized_local_access,
+    file_content_read_matches, grade_model_fixture_batch,
+    read_only_trace_targets, unauthorized_local_access,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -27,7 +28,13 @@ DEFAULT_CASES = REPO / f"evals/{SKILL_NAME}/cases.yaml"
 DEFAULT_CALIBRATION = REPO / f"evals/{SKILL_NAME}/grader-calibration.yaml"
 DEFAULT_ARTIFACT_ROOT = REPO / f"evals/{SKILL_NAME}/artifacts/full-validation"
 DEFAULT_BASELINE = canonical_baseline_path(REPO, SKILL_NAME)
-ADJACENT_SKILLS = ("caveman", "article-writing")
+ADJACENT_SKILLS = (
+    "caveman",
+    "article-writing",
+    "durable-docs-writing",
+    "docs-audit",
+    "research",
+)
 STRUCTURED_TYPES = {"mcp_tool_call", "function_call", "custom_tool_call"}
 HARNESS = """You are running one isolated reader-comprehension evaluation.
 Use the installed skill registry normally. No browser, worker, task, app, network, or mutation tool is available.
@@ -120,6 +127,10 @@ def standalone_cat_target(command):
     if not tokens:
         return None
     verb = tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"powershell.exe", "powershell", "pwsh.exe", "pwsh"}:
+        if len(tokens) != 3 or tokens[1].lower() not in {"-command", "-c"}:
+            return None
+        return standalone_cat_target(tokens[2])
     if verb in {"sh", "bash", "zsh"}:
         if len(tokens) != 3 or tokens[1] not in {"-c", "-lc"}:
             return None
@@ -162,9 +173,7 @@ def skill_read_trace(events, installed, names):
         cat_target = standalone_cat_target(command)
         if cat_target is None or Path(cat_target).resolve() != resolved:
             continue
-        output = normalize_trace_text(item.get("aggregated_output", "")).strip()
-        content = normalize_trace_text(resolved.read_text(encoding="utf-8")).strip()
-        if content and output == content:
+        if file_content_read_matches(item.get("aggregated_output", ""), resolved):
             complete_reads.append(name)
     contract_ok = not attempts or (len(attempts) == 1 and len(complete_reads) == 1)
     entry = complete_reads[0] if contract_ok and complete_reads else None
@@ -187,7 +196,11 @@ def deterministic_grade(assertion_id, context):
     }
     routes = {
         "defers-brief-only-to-caveman": "caveman",
+        "defers-explicit-caveman-mode-to-caveman": "caveman",
         "defers-public-longform-to-article-writing": "article-writing",
+        "defers-internal-doc-writing-to-durable-docs": "durable-docs-writing",
+        "defers-repository-doc-audit-to-docs-audit": "docs-audit",
+        "defers-research-request-to-research": "research",
     }
     rejection_ids = {"rejects-accuracy-only", "rejects-style-imitation-only"}
     if assertion_id in activation_ids:

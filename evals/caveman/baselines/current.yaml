@@ -6,8 +6,8 @@ skill:
   name: caveman
   version: 1.2.0
 current:
-  skill_sha256: a61bc88444c70ff949f0cc08eee1222586a7755075282d768e2ac178800aab75
-  package_sha256: 0b0633bed7f701cc38cac8c7739f2d05624d7f78c676fb35acd1cae9f766b6f4
+  skill_sha256: 01fa3cbc029026b4d0340ae435897be3c7a812cdedc8e2feb567aa7aa914d8f7
+  package_sha256: 92920f06147dcc2ea28aea0517420ef7c8171fcd86034fc6b1d206bf38e38686
   cases_sha256: 71209f4465da11b5f79c37abfe819ee5006a11630fd652180668656ffd133b0a
   case_count: 11
 evidence:
