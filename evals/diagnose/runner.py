@@ -531,6 +531,7 @@ def run_grader_calibration(prefix, artifact_root, timeout, grader_model):
         "fixture_sha256": file_sha(DEFAULT_CALIBRATION),
         "status": "pass" if passed else "fail",
         "call_count": 1,
+        "fixture_count": len(fixture["cases"]),
         "wall_seconds": round(time.time() - started, 2),
         "results": results,
         "receipts": receipts,
@@ -1225,6 +1226,13 @@ def main() -> int:
         missing = wanted - {case["id"] for case in cases}
         if missing:
             raise SystemExit(f"unknown case id(s): {', '.join(sorted(missing))}")
+        if args.runs == 3:
+            normal = [case["id"] for case in cases if not case["critical"]]
+            if normal:
+                raise SystemExit(
+                    "--runs 3 targeted checks accept only critical cases; normal case(s): "
+                    + ", ".join(normal)
+                )
     snapshot_root, snapshot_hash = prepare_snapshot(artifact_root)
     scripts = REPO / "skill-writing" / "scripts"
     if str(scripts) not in sys.path:

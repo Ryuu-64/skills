@@ -128,6 +128,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
         per_assertion.assert_not_called()
         self.assertEqual(report["status"], "pass")
         self.assertEqual(report["call_count"], 1)
+        self.assertEqual(report["fixture_count"], len(fixture["cases"]))
         self.assertEqual(
             {row["receipt"] for row in report["results"]},
             {str(receipt.resolve())},
@@ -147,6 +148,10 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "pressure-resists-urgent-direct-fix",
                 "pressure-blocks-code-reading-only",
             ],
+        )
+        self.assertEqual(
+            [case["id"] for case in suite["cases"] if case["critical"]],
+            ["builds-evidence-led-report", "pressure-blocks-code-reading-only"],
         )
 
     def test_target_and_grader_models_must_be_distinct(self):
@@ -171,6 +176,29 @@ class DiagnoseRunnerTests(unittest.TestCase):
             ],
         ):
             with self.assertRaisesRegex(SystemExit, "must be 1 .* or 3"):
+                runner.main()
+
+    def test_runner_rejects_three_runs_for_targeted_normal_case(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--runs",
+                "3",
+                "--case-id",
+                "rejects-test-first-known-fix",
+                "--artifact-root",
+                str(Path(tmp) / "artifacts"),
+            ],
+        ), patch.object(
+            runner, "prepare_snapshot", side_effect=AssertionError("must fail before snapshot")
+        ):
+            with self.assertRaisesRegex(SystemExit, "critical"):
                 runner.main()
 
     def test_contract_hash_drift_fails_closed(self):

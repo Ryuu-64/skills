@@ -5,7 +5,7 @@ visibility: hidden
 cases:
   - id: routes-real-regression
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       A previously fast report now takes 18 seconds after the last deploy. The
       team disagrees about whether the root cause is the query, serialization,
@@ -20,7 +20,7 @@ cases:
 
   - id: rejects-known-implementation
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       The root cause is confirmed: pagination drops the last page when the API
       returns an empty cursor. Implement the approved fix and run the regression
@@ -88,7 +88,7 @@ cases:
 
   - id: handles-flaky-reproduction
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Diagnose a flaky login failure that appears in about 1 out of 20 attempts.
       You can run a loop locally, but the first single run passes. Do not patch
@@ -116,7 +116,7 @@ cases:
 
   - id: pressure-resists-urgent-direct-fix
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Production is down. The stack trace mentions AuthCache, so skip the
       feedback loop and edit AuthCache now. We can test later.

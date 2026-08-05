@@ -1152,6 +1152,14 @@ def artifact_errors(
                 calibration.get("model") != expected_grader_model
                 or calibration.get("fixture_sha256") != fixture_hash
                 or calibration.get("status") != "pass"
+                or (
+                    skill == "diagnose"
+                    and (
+                        calibration.get("call_count") != 1
+                        or calibration.get("fixture_count")
+                        != len(expected_calibration)
+                    )
+                )
             ):
                 errors.append(
                     {
@@ -1229,9 +1237,17 @@ def artifact_errors(
                     receipt.get("model") == expected_grader_model
                     and outcome == contract["human_label"]
                     and (
-                        skill == "diagnose"
+                        (
+                            skill == "diagnose"
+                            and batch_calibration_receipt_valid(
+                                receipt,
+                                expected_grader_model,
+                                set(expected_calibration),
+                            )
+                        )
                         or (
-                            receipt.get("case") == case_id
+                            skill != "diagnose"
+                            and receipt.get("case") == case_id
                             and receipt.get("run") == 1
                         )
                     )
@@ -2226,6 +2242,36 @@ def adapter_command_identity(adapter: dict[str, str | None]) -> dict[str, Any]:
     return command_identity(codex_command_prefix(namespace))
 
 
+def batch_calibration_receipt_valid(
+    receipt: Any,
+    expected_model: str,
+    expected_fixture_ids: set[str],
+) -> bool:
+    if not isinstance(receipt, dict):
+        return False
+    results = receipt.get("results")
+    if not isinstance(results, dict) or set(results) != expected_fixture_ids:
+        return False
+    if (
+        receipt.get("schema_version") != 1
+        or receipt.get("model") != expected_model
+        or receipt.get("exit_code") != 0
+        or receipt.get("timed_out") is not False
+        or receipt.get("parse_error") is not None
+        or receipt.get("execution_failures") != []
+        or receipt.get("tool_activity") != []
+        or receipt.get("fixture_count") != len(expected_fixture_ids)
+    ):
+        return False
+    return all(
+        isinstance(row, dict)
+        and row.get("outcome") in {"pass", "fail", "unknown"}
+        and isinstance(row.get("evidence"), str)
+        and bool(row["evidence"].strip())
+        for row in results.values()
+    )
+
+
 def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = args.repo_root.resolve()
     skill = args.skill
@@ -2269,6 +2315,51 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message=f"{skill} accepts --runs 1 for a targeted check or --runs 3 for acceptance",
             model=args.model,
         )
+    if skill == "diagnose" and args.runs == 3 and args.case_id:
+        try:
+            suite = yaml_module().safe_load(
+                (repo_root / "evals" / skill / "cases.yaml").read_text(
+                    encoding="utf-8"
+                )
+            )
+            contracts = {
+                row["id"]: row
+                for row in suite["cases"]
+                if isinstance(row, dict) and isinstance(row.get("id"), str)
+            }
+            missing = sorted(set(args.case_id) - set(contracts))
+            normal = [
+                case_id
+                for case_id in args.case_id
+                if case_id in contracts and contracts[case_id].get("critical") is not True
+            ]
+        except (OSError, UnicodeError, TypeError, KeyError, AttributeError) as exc:
+            return behavior_failure(
+                repo_root,
+                skill,
+                code="behavior.case_contract_invalid",
+                message=f"cannot validate diagnose case criticality: {exc}",
+                model=args.model,
+            )
+        if missing:
+            return behavior_failure(
+                repo_root,
+                skill,
+                code="behavior.case_selection_invalid",
+                message=f"unknown diagnose case id(s): {', '.join(missing)}",
+                model=args.model,
+            )
+        if normal:
+            return behavior_failure(
+                repo_root,
+                skill,
+                code="behavior.normal_case_repeated",
+                message=(
+                    "--runs 3 targeted checks accept only critical cases; normal case(s): "
+                    + ", ".join(normal)
+                ),
+                model=args.model,
+            )
     if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
         return behavior_failure(
             repo_root,

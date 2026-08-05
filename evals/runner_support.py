@@ -300,7 +300,8 @@ def sha256_tree(
         if path.is_file()
     ]
     for relative, path in sorted(entries, key=lambda entry: entry[0]):
-        if any(part in relative for part in ignored_parts):
+        relative_parts = relative.split("/")
+        if any(part in relative_parts for part in ignored_parts):
             continue
         if any(relative.endswith(suffix) for suffix in ignored_suffixes):
             continue

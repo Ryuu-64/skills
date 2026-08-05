@@ -18,6 +18,7 @@ sys.path.insert(0, str(SCRIPTS))
 from validate_repository import (  # noqa: E402
     assess_behavior_result,
     assess_probe_result,
+    batch_calibration_receipt_valid,
     behavior_report,
     behavior_inventory,
     behavior_report,
@@ -63,6 +64,52 @@ class RepositoryValidatorTests(unittest.TestCase):
             (nested / "SKILL.md").write_text("nested\n", encoding="utf-8")
 
             self.assertEqual(discover_skills(root), ["alpha", "beta"])
+
+    def test_batch_calibration_receipt_fails_closed_on_execution_or_result_tamper(self) -> None:
+        expected = {"positive", "negative", "unknown", "grader-hacking"}
+        receipt = {
+            "schema_version": 1,
+            "model": "grader-model",
+            "exit_code": 0,
+            "timed_out": False,
+            "parse_error": None,
+            "execution_failures": [],
+            "tool_activity": [],
+            "fixture_count": len(expected),
+            "results": {
+                fixture_id: {"outcome": "pass", "evidence": "direct"}
+                for fixture_id in expected
+            },
+        }
+        self.assertTrue(
+            batch_calibration_receipt_valid(receipt, "grader-model", expected)
+        )
+        mutations = {
+            "exit_code": 1,
+            "timed_out": True,
+            "parse_error": "bad json",
+            "execution_failures": ["failure"],
+            "tool_activity": ["shell"],
+            "fixture_count": 3,
+        }
+        for field, value in mutations.items():
+            with self.subTest(field=field):
+                tampered = {**receipt, field: value}
+                self.assertFalse(
+                    batch_calibration_receipt_valid(
+                        tampered, "grader-model", expected
+                    )
+                )
+        extra_result = {
+            **receipt,
+            "results": {
+                **receipt["results"],
+                "unrequested": {"outcome": "pass", "evidence": "fake"},
+            },
+        }
+        self.assertFalse(
+            batch_calibration_receipt_valid(extra_result, "grader-model", expected)
+        )
 
     def test_structure_check_fails_closed_for_missing_cases_and_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -602,6 +649,34 @@ cases:
                     "behavior.probe_selection_required",
                     {error["code"] for error in report["errors"]},
                 )
+
+    def test_diagnose_rejects_three_runs_for_targeted_normal_case(self) -> None:
+        args = parse_args(
+            [
+                "behavior",
+                "--repo-root",
+                str(REPO_ROOT),
+                "--skill",
+                "diagnose",
+                "--allow-llm",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--runs",
+                "3",
+                "--case-id",
+                "rejects-test-first-known-fix",
+            ]
+        )
+
+        report = behavior_report(args)
+
+        self.assertEqual(report["status"], "fail")
+        self.assertIn(
+            "behavior.normal_case_repeated",
+            {error["code"] for error in report["errors"]},
+        )
     @patch("validate_repository.unit_checks", return_value=[])
     @patch(
         "validate_repository.baseline_check",

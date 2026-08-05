@@ -72,6 +72,23 @@ class RunnerSupportTests(unittest.TestCase):
 
             self.assertNotEqual(runner_support.sha256_tree(root), lf_hash)
 
+    def test_sha256_tree_ignores_only_exact_cache_path_segments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legitimate = root / "not__pycache__data" / "probe.txt"
+            legitimate.parent.mkdir()
+            legitimate.write_text("before\n", encoding="utf-8")
+            before = runner_support.sha256_tree(root)
+            legitimate.write_text("after\n", encoding="utf-8")
+
+            self.assertNotEqual(runner_support.sha256_tree(root), before)
+
+            ignored = root / "__pycache__" / "probe.pyc"
+            ignored.parent.mkdir()
+            stable = runner_support.sha256_tree(root)
+            ignored.write_bytes(b"ignored")
+            self.assertEqual(runner_support.sha256_tree(root), stable)
+
     def test_codex_npx_version_uses_platform_npx(self):
         args = SimpleNamespace(codex_npx_version="0.145.0", codex_command=None, codex="codex")
 
