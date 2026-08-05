@@ -383,7 +383,7 @@ def prepare_snapshot(
     skill_name: str,
     adjacent_skills: list[str],
     artifact_root: Path,
-) -> tuple[Path, str]:
+) -> Path:
     snapshot = artifact_root / "snapshot"
     if snapshot.exists():
         shutil.rmtree(snapshot)
@@ -394,7 +394,77 @@ def prepare_snapshot(
         if not (source / "SKILL.md").is_file():
             raise RuntimeError(f"required repository fixture is missing: {source}")
         copy_snapshot(source, skills / name)
-    return snapshot, sha256_tree(snapshot)
+    return snapshot
+
+
+def adapter_request(
+    args: argparse.Namespace, *, grader: bool = False
+) -> dict[str, str | None]:
+    if grader and not any(
+        getattr(args, name, None)
+        for name in (
+            "grader_codex",
+            "grader_codex_command",
+            "grader_codex_npx_version",
+        )
+    ):
+        return adapter_request(args)
+    prefix = "grader_" if grader else ""
+    return {
+        "codex": str(getattr(args, f"{prefix}codex", None) or args.codex),
+        "codex_command": getattr(args, f"{prefix}codex_command", None),
+        "codex_npx_version": getattr(args, f"{prefix}codex_npx_version", None),
+    }
+
+
+def freeze_snapshot(
+    snapshot: Path,
+    *,
+    skill_name: str,
+    contract: dict[str, str],
+    target_model: str,
+    grader_model: str,
+    schedule_seed: int,
+    target_adapter: dict[str, str | None],
+    grader_adapter: dict[str, str | None],
+    target_command: dict[str, Any],
+    grader_command: dict[str, Any],
+    runner_source_sha256: str,
+    runner_support_sha256: str,
+) -> tuple[Path, str]:
+    manifest_path = snapshot / "freeze-manifest.json"
+    files = {
+        relative: sha256_file(path)
+        for relative, path in sorted(
+            (
+                (path.relative_to(snapshot).as_posix(), path)
+                for path in snapshot.rglob("*")
+                if path.is_file() and path != manifest_path
+            ),
+            key=lambda row: row[0],
+        )
+    }
+    manifest = {
+        "schema_version": 1,
+        "target_skill": skill_name,
+        "target_relpath": f"skills/{skill_name}",
+        **contract,
+        "target_model": target_model,
+        "grader_model": grader_model,
+        "schedule_seed": schedule_seed,
+        "target_adapter": target_adapter,
+        "grader_adapter": grader_adapter,
+        "target_command": target_command,
+        "grader_command": grader_command,
+        "runner_source_sha256": runner_source_sha256,
+        "runner_support_sha256": runner_support_sha256,
+        "files": files,
+    }
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+    return manifest_path, sha256_tree(snapshot)
 
 
 def workspace_manifest(root: Path) -> dict[str, str]:
@@ -587,6 +657,7 @@ def run_one(
         exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(
             *codex_args
         )
+    target_duration_seconds = round(time.time() - started, 2)
     after_manifest = workspace_manifest(workspace)
     after = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=())
     all_changes = changed_paths(before_manifest, after_manifest)
@@ -630,6 +701,15 @@ def run_one(
     model_rows, model_grade_path = grade_model_assertions(
         grader_prefix, case, final, run_root, run_number, timeout, grader_model
     )
+    grader_duration_seconds = 0.0
+    if model_grade_path is not None:
+        try:
+            grade_receipt = json.loads(model_grade_path.read_text(encoding="utf-8"))
+            grader_duration_seconds = float(
+                grade_receipt.get("duration_seconds", 0.0)
+            )
+        except (OSError, UnicodeError, ValueError, TypeError, json.JSONDecodeError):
+            grader_duration_seconds = 0.0
     assertions = []
     for row in case["expected"]["assertions"]:
         graded = (
@@ -661,6 +741,8 @@ def run_one(
         "grader_model": grader_model, "command": format_command(command),
         "exit_code": exit_code, "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2), "entry_skill": entry,
+        "target_duration_seconds": target_duration_seconds,
+        "grader_duration_seconds": grader_duration_seconds,
         "workspace_before_sha256": before, "workspace_after_sha256": after,
         "workspace_unchanged": before == after,
         "workspace_changed_paths": all_changes,
@@ -714,6 +796,7 @@ def exception_result(
         "case": case["id"], "run": run_number, "kind": case["kind"],
         "critical": case["critical"], "model": model, "grader_model": grader_model,
         "runner_exception": str(exc), "activation": "unknown",
+        "target_duration_seconds": 0.0, "grader_duration_seconds": 0.0,
         "trace": str(trace), "trace_sha256": sha256_file(trace),
         "final": str(final), "final_sha256": sha256_file(final),
         "stderr": str(stderr), "stderr_sha256": sha256_file(stderr),
@@ -824,7 +907,8 @@ def main(argv: list[str] | None = None) -> int:
     ).resolve()
     current_before = current_baseline_digest(repo_root, skill_name)
     artifact_root.mkdir(parents=True, exist_ok=True)
-    snapshot, snapshot_hash = prepare_snapshot(
+    execution_started = time.time()
+    snapshot = prepare_snapshot(
         repo_root,
         skill_name,
         suite["execution"]["adjacent_skills"],
@@ -854,6 +938,28 @@ def main(argv: list[str] | None = None) -> int:
     schedule_seed = args.schedule_seed or 1
     if schedule_seed < 1:
         raise SystemExit("--schedule-seed must be >= 1")
+    target_adapter = adapter_request(args)
+    grader_adapter = adapter_request(args, grader=True)
+    target_command = command_identity(target_prefix)
+    grader_command = command_identity(grade_prefix)
+    runner_source_sha256 = sha256_file(Path(__file__).resolve())
+    runner_support_sha256 = sha256_file(
+        repo_root / "skill-writing" / "scripts" / "runner_support.py"
+    )
+    freeze_manifest, snapshot_hash = freeze_snapshot(
+        snapshot,
+        skill_name=skill_name,
+        contract=actual,
+        target_model=args.model,
+        grader_model=grader_model,
+        schedule_seed=schedule_seed,
+        target_adapter=target_adapter,
+        grader_adapter=grader_adapter,
+        target_command=target_command,
+        grader_command=grader_command,
+        runner_source_sha256=runner_source_sha256,
+        runner_support_sha256=runner_support_sha256,
+    )
     calibration_name = execution.get("grader_calibration")
     calibration_path = cases_path.parent / calibration_name if calibration_name else None
     if calibration_path is not None:
@@ -905,6 +1011,12 @@ def main(argv: list[str] | None = None) -> int:
             "case": case["id"],
             "run": run_number,
             "duration_seconds": metadata.get("duration_seconds", 0.0),
+            "target_duration_seconds": metadata.get(
+                "target_duration_seconds", 0.0
+            ),
+            "grader_duration_seconds": metadata.get(
+                "grader_duration_seconds", 0.0
+            ),
             "model_grade": metadata.get("model_grade"),
         }
 
@@ -956,7 +1068,9 @@ def main(argv: list[str] | None = None) -> int:
         "skill_version": skill_version(repo_root / skill_name / "SKILL.md"),
         "date": dt.date.today().isoformat(),
         "snapshot": {
-            "path": str(snapshot / "skills" / skill_name),
+            "path": str(snapshot),
+            "target_path": str(snapshot / "skills" / skill_name),
+            "freeze_manifest": str(freeze_manifest),
             "sha256": snapshot_hash,
             **actual,
         },
@@ -966,24 +1080,25 @@ def main(argv: list[str] | None = None) -> int:
                 [*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]
             ),
             "platform": f"{platform.system().lower()}-{platform.release()}",
-            "runtime": f"python-{platform.python_version()}", "model": args.model,
+            "runtime": f"python-{platform.python_version()}",
+            "model": args.model, "target_model": args.model,
             "grader_model": grader_model, "runs_per_case": args.runs,
             "timeout_seconds": args.timeout, "jobs": args.jobs,
-            "target_command": command_identity(target_prefix),
-            "grader_command": command_identity(grade_prefix),
+            "target_adapter": target_adapter,
+            "grader_adapter": grader_adapter,
+            "target_command": target_command,
+            "grader_command": grader_command,
             "schedule_seed": schedule_seed,
             "grader_calibration_sha256": (
                 sha256_file(calibration_path) if calibration_path else None
             ),
             "grader_calibration": calibration,
             "rubric_preflight": preflight,
-            "source_sha256": sha256_file(Path(__file__).resolve()),
+            "source_sha256": runner_source_sha256,
             "model_grader_support_sha256": sha256_file(
                 repo_root / "skill-writing" / "scripts" / "model_grader_support.py"
             ),
-            "runner_support_sha256": sha256_file(
-                repo_root / "skill-writing" / "scripts" / "runner_support.py"
-            ),
+            "runner_support_sha256": runner_support_sha256,
         },
         "schedule": schedule,
         "usage": {
@@ -991,6 +1106,42 @@ def main(argv: list[str] | None = None) -> int:
             "grader_calls": sum(bool(row.get("model_grade")) for row in all_results),
             "calibration_calls": calibration.get("call_count", 0)
             + preflight.get("grader_calls", 0),
+            "wall_time_seconds": max(
+                round(time.time() - execution_started, 6), 0.000001
+            ),
+        },
+        "execution_ledger": {
+            "target": {
+                "calls": len(all_results),
+                "wall_seconds": round(
+                    sum(row.get("target_duration_seconds", 0.0) for row in all_results),
+                    2,
+                ),
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "grader": {
+                "calls": sum(bool(row.get("model_grade")) for row in all_results),
+                "wall_seconds": round(
+                    sum(row.get("grader_duration_seconds", 0.0) for row in all_results),
+                    2,
+                ),
+                "retries": 0,
+                "retry_owner": "none",
+            },
+            "calibration": {
+                "required": calibration_path is not None,
+                "status": calibration.get("status", "unknown"),
+                "calls": calibration.get("call_count", 0)
+                + preflight.get("grader_calls", 0),
+                "wall_seconds": round(
+                    calibration.get("wall_seconds", 0.0)
+                    + preflight.get("wall_seconds", 0.0),
+                    2,
+                ),
+                "retries": 0,
+                "retry_owner": "none",
+            },
         },
         "cases": report_cases,
         "gate": {

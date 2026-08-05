@@ -245,17 +245,18 @@ def successful_content_read(event: dict[str, Any], target: Path) -> bool:
         or not target.is_file()
     ):
         return False
-    read_target = direct_content_read_target(str(item.get("command", "")))
-    if read_target is None:
+    read_targets = read_only_trace_targets(str(item.get("command", "")))
+    if read_targets is None:
         return False
     try:
-        if Path(read_target).resolve() != target.resolve():
+        resolved_target = target.resolve()
+        if not any(Path(path).resolve() == resolved_target for path in read_targets):
             return False
     except OSError:
         return False
     output = normalize_trace_text(item.get("aggregated_output", "")).strip()
     content = normalize_trace_text(target.read_text(encoding="utf-8")).strip()
-    return bool(content and output and output in content)
+    return bool(content and output and (output in content or content in output))
 
 
 def first_skill_read(events: list[dict[str, Any]], installed: Path, names: tuple[str, ...]) -> str | None:

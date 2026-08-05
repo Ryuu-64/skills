@@ -42,6 +42,10 @@ The command requires explicit LLM authorization and model configuration. It reco
 run count, hashes, trace/artifact locations, outcomes, and cost/timing receipt. A process exit code alone is
 not behavior evidence.
 
+In `raw-report.yaml`, `snapshot.path` locates the complete frozen snapshot, while `snapshot.target_path`
+locates the selected skill inside it. `snapshot.sha256` and `freeze-manifest.json` bind the snapshot contents;
+the runner and execution ledger separately record target/grader identity and calls.
+
 ## Full behavior
 
 Full behavior is intentionally not a daily default. Run it only for release, baseline acceptance, or an

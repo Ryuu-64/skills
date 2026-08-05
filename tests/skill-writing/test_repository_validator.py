@@ -40,7 +40,7 @@ from validate_repository import (  # noqa: E402
     validation_metadata,
 )
 from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
-from runner_support import command_identity, sha256_tree  # noqa: E402
+from runner_support import command_identity, sha256_file, sha256_tree  # noqa: E402
 
 
 def write_skill(
@@ -1462,6 +1462,8 @@ usage:
             context = current_context(root, "diagnose")
             freeze_path = snapshot / "freeze-manifest.json"
             freeze = {
+                "target_skill": "diagnose",
+                "target_relpath": "skills/diagnose",
                 "skill_md_sha256": context.skill_sha256,
                 "package_sha256": context.package_sha256,
                 "cases_sha256": context.cases_sha256,
@@ -1472,6 +1474,9 @@ usage:
                 "grader_adapter": grader_adapter,
                 "target_command": identity,
                 "grader_command": identity,
+                "files": {
+                    "skills/diagnose/SKILL.md": sha256_file(snapshot_skill),
+                },
             }
             freeze_path.write_text(json.dumps(freeze), encoding="utf-8")
             raw_path = artifact_root / "raw-report.yaml"

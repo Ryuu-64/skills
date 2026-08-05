@@ -108,6 +108,20 @@ STALE_BASELINE_CODES = frozenset(
         "baseline.acceptance.case_set",
     }
 )
+
+
+def frozen_snapshot_files(snapshot_path: Path, manifest_path: Path) -> dict[str, str]:
+    entries = (
+        (path.relative_to(snapshot_path).as_posix(), path)
+        for path in snapshot_path.rglob("*")
+        if path.is_file() and path.resolve() != manifest_path.resolve()
+    )
+    return {
+        relative: sha256_file(path)
+        for relative, path in sorted(entries, key=lambda row: row[0])
+    }
+
+
 VALIDATION_LEVELS = {
     "deterministic-checked": 1,
     "targeted-validated": 2,
@@ -993,6 +1007,10 @@ def regression_artifact_errors(
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             if not isinstance(manifest, dict):
                 raise ValueError("freeze manifest must be a mapping")
+            if manifest.get("files") != frozen_snapshot_files(
+                snapshot_path, manifest_path
+            ):
+                raise ValueError("freeze manifest file inventory does not match snapshot")
             for key in ("skill_md_sha256", "package_sha256", "cases_sha256"):
                 if manifest.get(key) != snapshot.get(key):
                     raise ValueError(f"freeze manifest {key} does not match snapshot")
@@ -1018,7 +1036,7 @@ def regression_artifact_errors(
             if runner.get("source_sha256") != context.runner_sha256:
                 raise ValueError("runner source hash drifted from the current repository")
             if runner.get("runner_support_sha256") != sha256_file(
-                repo_root / "evals" / "runner_support.py"
+                repo_root / "skill-writing" / "scripts" / "runner_support.py"
             ):
                 raise ValueError("runner support hash drifted from the current repository")
         except (OSError, UnicodeError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
@@ -1529,6 +1547,10 @@ def artifact_errors(
                     and freeze.get("skill_md_sha256") == expected_skill_sha
                     and freeze.get("package_sha256") == expected_package_sha
                     and freeze.get("cases_sha256") == expected_cases_sha
+                    and freeze.get("target_skill") == skill
+                    and freeze.get("target_relpath") == f"skills/{skill}"
+                    and freeze.get("files")
+                    == frozen_snapshot_files(expected_snapshot_path, expected_freeze_path)
                 )
             except (
                 OSError,
@@ -2288,6 +2310,15 @@ def safe_artifact_root(repo_root: Path, skill: str, requested: Path | None) -> P
 
 
 def adapter_request(args: argparse.Namespace, *, grader: bool = False) -> dict[str, str | None]:
+    if grader and not any(
+        getattr(args, name, None)
+        for name in (
+            "grader_codex",
+            "grader_codex_command",
+            "grader_codex_npx_version",
+        )
+    ):
+        return adapter_request(args)
     prefix = "grader_" if grader else ""
     codex = getattr(args, f"{prefix}codex", None) or "codex"
     return {

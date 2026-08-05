@@ -33,6 +33,34 @@ class ModelGraderSupportTests(unittest.TestCase):
 
         self.assertEqual(entry, "tdd")
 
+    def test_chained_read_with_skill_and_reference_activates_selected_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            skill = installed / "example-skill" / "SKILL.md"
+            reference = skill.parent / "references" / "details.md"
+            reference.parent.mkdir(parents=True)
+            skill.write_text("example skill instructions", encoding="utf-8")
+            reference.write_text("reference details", encoding="utf-8")
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": (
+                        f'/bin/zsh -lc "cat {skill} && cat {reference}"'
+                    ),
+                    "aggregated_output": (
+                        "example skill instructions\nreference details\n"
+                    ),
+                    "exit_code": 0,
+                },
+            }
+
+            entry = grader.first_skill_read(
+                [event], installed, ("example-skill",)
+            )
+
+        self.assertEqual(entry, "example-skill")
+
     @staticmethod
     def _event(command: str) -> dict:
         return {

@@ -16,6 +16,8 @@ runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
 
+from validate_repository import regression_artifact_errors  # noqa: E402
+
 
 class SharedEvalRunnerTests(unittest.TestCase):
     def routing_fixture(self) -> tuple[dict, dict]:
@@ -76,6 +78,49 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 {**current, "cases_sha256": "changed"}, current
             )
 
+    def test_freeze_snapshot_records_root_target_manifest_and_tree_hash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot = Path(tmp) / "artifact" / "snapshot"
+            target = snapshot / "skills" / "example-skill"
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("instructions\n", encoding="utf-8")
+            contract = {
+                "skill_md_sha256": "a" * 64,
+                "package_sha256": "b" * 64,
+                "cases_sha256": "c" * 64,
+            }
+            adapter = {
+                "codex": "codex",
+                "codex_command": None,
+                "codex_npx_version": None,
+            }
+            command = {"command": "codex", "files": {}}
+
+            manifest_path, snapshot_sha = runner.freeze_snapshot(
+                snapshot,
+                skill_name="example-skill",
+                contract=contract,
+                target_model="target-model",
+                grader_model="grader-model",
+                schedule_seed=7,
+                target_adapter=adapter,
+                grader_adapter=adapter,
+                target_command=command,
+                grader_command=command,
+                runner_source_sha256="d" * 64,
+                runner_support_sha256="e" * 64,
+            )
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            observed_tree_sha = runner.sha256_tree(snapshot)
+
+        self.assertEqual(manifest_path, snapshot / "freeze-manifest.json")
+        self.assertEqual(manifest["target_skill"], "example-skill")
+        self.assertEqual(manifest["target_relpath"], "skills/example-skill")
+        self.assertEqual(
+            list(manifest["files"]), ["skills/example-skill/SKILL.md"]
+        )
+        self.assertEqual(snapshot_sha, observed_tree_sha)
+
     def test_grader_inherits_target_adapter_unless_explicitly_overridden(self) -> None:
         target = runner.parse_args(
             [
@@ -86,6 +131,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
         self.assertEqual(
             runner.grader_command_prefix(target),
             runner.codex_command_prefix(target),
+        )
+        self.assertEqual(
+            runner.adapter_request(target, grader=True),
+            runner.adapter_request(target),
         )
 
         explicit = runner.parse_args(
@@ -104,6 +153,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
                     codex_npx_version=None,
                 )
             ),
+        )
+        self.assertEqual(
+            runner.adapter_request(explicit, grader=True)["codex_command"],
+            "grader-codex --profile judge",
         )
 
     def test_run_codex_layers_and_removes_isolated_profile(self) -> None:
@@ -686,9 +739,11 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 },
             }
 
-        with tempfile.TemporaryDirectory() as tmp:
-            artifact = Path(tmp) / "artifacts"
-            baseline = Path(tmp) / "attempt.yaml"
+        with tempfile.TemporaryDirectory(
+            dir=REPO_ROOT / "evals" / "tdd"
+        ) as tmp:
+            artifact = Path(tmp)
+            baseline = artifact / "attempt.yaml"
             argv = [
                 "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
                 "--runs", "1", "--jobs", "1", "--case-id",
@@ -701,10 +756,46 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
             ) as writer:
                 code = runner.main(argv)
+                report = writer.call_args.args[0]
+                manifest = json.loads(
+                    Path(report["snapshot"]["freeze_manifest"]).read_text(
+                        encoding="utf-8"
+                    )
+                )
+                (artifact / "raw-report.yaml").write_text(
+                    runner.yaml_module().safe_dump(report, sort_keys=False),
+                    encoding="utf-8",
+                )
+                contract_errors, _raw = regression_artifact_errors(
+                    artifact,
+                    {
+                        "baseline_kind": "targeted",
+                        "results": {
+                            "cases": [{"id": "routes-test-first-known-fix"}]
+                        },
+                    },
+                    repo_root=REPO_ROOT,
+                    skill="tdd",
+                    target_model="m",
+                    grader_model="m",
+                    schedule_seed=1,
+                    selected_case_ids={"routes-test-first-known-fix"},
+                )
 
         self.assertEqual(code, 0)
         self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest")
         self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
+        self.assertEqual(
+            report["snapshot"]["path"], str((artifact / "snapshot").resolve())
+        )
+        self.assertEqual(
+            report["snapshot"]["target_path"],
+            str((artifact / "snapshot" / "skills" / "tdd").resolve()),
+        )
+        self.assertEqual(report["runner"]["target_model"], "m")
+        self.assertEqual(report["execution_ledger"]["target"]["calls"], 1)
+        self.assertEqual(manifest["target_skill"], "tdd")
+        self.assertEqual(contract_errors, [])
 
 
 if __name__ == "__main__":
