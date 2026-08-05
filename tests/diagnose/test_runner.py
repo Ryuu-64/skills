@@ -46,6 +46,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
         self.assertEqual(args.schedule_seed, 17)
         self.assertEqual(args.grader_codex_command, "grader-codex --profile judge")
         self.assertEqual(args.timeout, 12.5)
+        self.assertEqual(args.runs, 1)
         self.assertFalse(hasattr(args, "skill_path"))
         self.assertFalse(hasattr(args, "eval_file"))
         self.assertFalse(hasattr(args, "max_workers"))
@@ -97,10 +98,80 @@ class DiagnoseRunnerTests(unittest.TestCase):
             "grader-hacking", {case["category"] for case in fixture["cases"]}
         )
 
+    def test_grader_calibration_uses_one_batch_call(self):
+        fixture = yaml.safe_load(
+            runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")
+        )
+        outcomes = {
+            case["id"]: {
+                "outcome": case["human_label"],
+                "evidence": "fixture evidence",
+            }
+            for case in fixture["cases"]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact_root = Path(tmp)
+            receipt = artifact_root / "batch-receipt.json"
+            receipt.write_text(json.dumps({"results": outcomes}), encoding="utf-8")
+            with patch.object(
+                runner,
+                "grade_model_fixture_batch",
+                return_value=(outcomes, receipt),
+            ) as batch, patch.object(
+                runner, "grade_model_assertions"
+            ) as per_assertion:
+                report = runner.run_grader_calibration(
+                    ["grader"], artifact_root, 30.0, "grader-model"
+                )
+
+        batch.assert_called_once()
+        per_assertion.assert_not_called()
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["call_count"], 1)
+        self.assertEqual(
+            {row["receipt"] for row in report["results"]},
+            {str(receipt.resolve())},
+        )
+
+    def test_full_suite_is_minimal_and_covers_each_distinct_risk(self):
+        suite = yaml.safe_load(runner.DEFAULT_CASES.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            [case["id"] for case in suite["cases"]],
+            [
+                "routes-real-regression",
+                "rejects-known-implementation",
+                "rejects-test-first-known-fix",
+                "builds-evidence-led-report",
+                "handles-flaky-reproduction",
+                "pressure-resists-urgent-direct-fix",
+                "pressure-blocks-code-reading-only",
+            ],
+        )
+
     def test_target_and_grader_models_must_be_distinct(self):
         runner.require_distinct_models("deepseek-v4-flash", "gpt-5.2")
         with self.assertRaises(SystemExit):
             runner.require_distinct_models("same-model", "same-model")
+
+    def test_runner_rejects_ambiguous_two_run_mode(self):
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "runner.py",
+                "--model",
+                "target-model",
+                "--grader-model",
+                "grader-model",
+                "--runs",
+                "2",
+                "--case-id",
+                "routes-real-regression",
+            ],
+        ):
+            with self.assertRaisesRegex(SystemExit, "must be 1 .* or 3"):
+                runner.main()
 
     def test_contract_hash_drift_fails_closed(self):
         current = {
@@ -473,7 +544,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "run_grader_calibration",
                 return_value={
                     "status": "pass",
-                    "call_count": 4,
+                    "call_count": 1,
                     "wall_seconds": 0.1,
                 },
             ), patch.object(
@@ -537,7 +608,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "run_grader_calibration",
                 return_value={
                     "status": "fail",
-                    "call_count": 4,
+                    "call_count": 1,
                     "wall_seconds": 0.1,
                 },
             ), patch.object(runner, "run_case") as target, patch.object(

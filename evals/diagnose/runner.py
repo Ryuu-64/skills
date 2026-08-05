@@ -37,6 +37,7 @@ from runner_support import (  # noqa: E402
     parse_jsonl,
     popen_start_kwargs,
     run_staged,
+    sha256_tree,
     split_command,
     write_canonical_baseline,
 )
@@ -63,7 +64,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Run isolated diagnose skill behavior validation.")
     parser.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT)
     parser.add_argument("--baseline-out", type=Path, default=DEFAULT_BASELINE)
-    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--timeout", type=finite_positive_number, default=300.0)
     parser.add_argument("--model", required=True, help="explicit target model")
@@ -156,7 +157,7 @@ def prepare_snapshot(artifact_root: Path):
     (artifact_root / "snapshot-manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    return snapshot_root, manifest_hash(manifest)
+    return snapshot_root, sha256_tree(snapshot_root)
 
 
 def write_common(workspace):
@@ -476,30 +477,47 @@ def observed_forbidden_context(
 def run_grader_calibration(prefix, artifact_root, timeout, grader_model):
     fixture = yaml.safe_load(DEFAULT_CALIBRATION.read_text(encoding="utf-8"))
     started, passed, results, receipts = time.time(), True, [], []
-    for row in fixture["cases"]:
-        assertion = row["assertion"]
-        case = {
+    fixtures = [
+        {
             "id": row["id"],
-            "prompt": row["prompt"],
-            "expected": {"assertions": [{**assertion, "grader": "model", "critical": True}]},
+            "category": row["category"],
+            "user_request": row["prompt"],
+            "assistant_response": row["response"],
+            "assertion": row["assertion"]["statement"],
         }
-        root = artifact_root / "grader-calibration" / row["id"]
-        try:
-            grades, receipt = grade_model_assertions(
-                prefix, case, row["response"], root, 1, timeout, grader_model
-            )
-        except Exception as exc:
-            grader_root = root / "model-grader"
-            grader_root.mkdir(parents=True, exist_ok=True)
-            receipt = grader_root / "model-grade.json"
-            grades = {assertion["id"]: evidence("unknown", f"calibration exception: {exc}")}
-            receipt.write_text(
-                json.dumps({"case": row["id"], "run": 1, "model": grader_model, "parse_error": str(exc), "assertions": grades}, ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-        outcome = grades.get(assertion["id"], {}).get("outcome", "unknown")
-        receipt_path = receipt.resolve()
-        receipt_sha = file_sha(receipt_path) if receipt_path.is_file() else None
+        for row in fixture["cases"]
+    ]
+    root = artifact_root / "grader-calibration"
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        grades, receipt = grade_model_fixture_batch(
+            prefix, fixtures, root, timeout, grader_model
+        )
+    except Exception as exc:
+        grader_root = root / "model-grader"
+        grader_root.mkdir(parents=True, exist_ok=True)
+        receipt = grader_root / "fixture-batch-grade.json"
+        grades = {
+            row["id"]: evidence("unknown", f"calibration exception: {exc}")
+            for row in fixture["cases"]
+        }
+        receipt.write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "model": grader_model,
+                    "parse_error": str(exc),
+                    "results": grades,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    receipt_path = receipt.resolve()
+    receipt_sha = file_sha(receipt_path) if receipt_path.is_file() else None
+    for row in fixture["cases"]:
+        outcome = grades.get(row["id"], {}).get("outcome", "unknown")
         common = {"id": row["id"], "receipt": str(receipt_path), "receipt_sha256": receipt_sha}
         receipts.append({**common, "expected": row["human_label"], "outcome": outcome})
         results.append({**common, "category": row["category"], "human_label": row["human_label"], "observed": outcome, "match": outcome == row["human_label"]})
@@ -512,7 +530,7 @@ def run_grader_calibration(prefix, artifact_root, timeout, grader_model):
         "grader_model": grader_model,
         "fixture_sha256": file_sha(DEFAULT_CALIBRATION),
         "status": "pass" if passed else "fail",
-        "call_count": len(fixture["cases"]),
+        "call_count": 1,
         "wall_seconds": round(time.time() - started, 2),
         "results": results,
         "receipts": receipts,
@@ -1191,6 +1209,10 @@ def main() -> int:
     args = parse_args()
     if args.runs < 1 or args.jobs < 1 or (args.schedule_seed is not None and args.schedule_seed < 1):
         raise SystemExit("--runs, --jobs, and --schedule-seed must be >= 1")
+    if args.runs not in {1, 3}:
+        raise SystemExit("--runs must be 1 for a targeted check or 3 for explicit acceptance")
+    if args.runs == 1 and not args.case_id:
+        raise SystemExit("--runs 1 requires at least one explicit --case-id")
     require_distinct_models(args.model, args.grader_model)
     artifact_root = args.artifact_root.resolve()
     artifact_root.mkdir(parents=True, exist_ok=True)
@@ -1245,7 +1267,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    snapshot_hash = manifest_hash(tree_manifest(snapshot_root))
+    snapshot_hash = sha256_tree(snapshot_root)
     selected_suite = {**suite, "cases": cases}
     calibration = run_grader_calibration(
         grader_prefix, artifact_root, args.timeout, args.grader_model

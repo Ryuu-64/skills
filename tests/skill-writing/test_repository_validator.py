@@ -37,7 +37,7 @@ from validate_repository import (  # noqa: E402
     validation_metadata,
 )
 from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
-from runner_support import command_identity  # noqa: E402
+from runner_support import command_identity, sha256_tree  # noqa: E402
 
 
 def write_skill(root: Path, name: str, *, runner: str | None = None) -> None:
@@ -1092,8 +1092,16 @@ usage:
             identity = command_identity([sys.executable])
             snapshot = artifact_root / "snapshot"
             snapshot.mkdir()
+            snapshot_target = snapshot / "skills" / "diagnose"
+            snapshot_target.mkdir(parents=True)
+            snapshot_skill = snapshot_target / "SKILL.md"
+            snapshot_skill.write_bytes((root / "diagnose" / "SKILL.md").read_bytes())
+            context = current_context(root, "diagnose")
             freeze_path = snapshot / "freeze-manifest.json"
             freeze = {
+                "skill_md_sha256": context.skill_sha256,
+                "package_sha256": context.package_sha256,
+                "cases_sha256": context.cases_sha256,
                 "target_model": "test-model",
                 "grader_model": None,
                 "schedule_seed": 17,
@@ -1105,7 +1113,15 @@ usage:
             freeze_path.write_text(json.dumps(freeze), encoding="utf-8")
             raw_path = artifact_root / "raw-report.yaml"
             raw = {
-                "snapshot": {"freeze_manifest": str(freeze_path.resolve())},
+                "snapshot": {
+                    "path": str(snapshot.resolve()),
+                    "target_path": str(snapshot_target.resolve()),
+                    "sha256": sha256_tree(snapshot),
+                    "freeze_manifest": str(freeze_path.resolve()),
+                    "skill_md_sha256": context.skill_sha256,
+                    "package_sha256": context.package_sha256,
+                    "cases_sha256": context.cases_sha256,
+                },
                 "runner": {
                     "model": "test-model",
                     "grader_model": None,
@@ -1155,6 +1171,25 @@ usage:
                 yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
             )
             bad_freeze = self.assess(root, attempt_path, artifact_root, attempt, **kwargs)
+            freeze["schedule_seed"] = 17
+            freeze_path.write_text(json.dumps(freeze), encoding="utf-8")
+            raw["snapshot"]["sha256"] = sha256_tree(snapshot)
+            raw_path.write_text(
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
+            )
+            snapshot_skill.unlink()
+            missing_snapshot = self.assess(
+                root, attempt_path, artifact_root, attempt, **kwargs
+            )
+            snapshot_skill.write_bytes((root / "diagnose" / "SKILL.md").read_bytes())
+            raw["snapshot"]["sha256"] = sha256_tree(snapshot)
+            raw_path.write_text(
+                yaml_module().safe_dump(raw, sort_keys=False), encoding="utf-8"
+            )
+            snapshot_skill.write_text("tampered\n", encoding="utf-8")
+            tampered_snapshot = self.assess(
+                root, attempt_path, artifact_root, attempt, **kwargs
+            )
 
         self.assertNotIn("behavior.schedule_receipt", self.error_codes(valid))
         self.assertNotIn("behavior.command_identity", self.error_codes(valid))
@@ -1162,6 +1197,8 @@ usage:
         self.assertIn("behavior.schedule_receipt", self.error_codes(bad_schedule))
         self.assertIn("behavior.command_identity", self.error_codes(bad_command))
         self.assertIn("behavior.freeze_manifest", self.error_codes(bad_freeze))
+        self.assertIn("behavior.freeze_manifest", self.error_codes(missing_snapshot))
+        self.assertIn("behavior.freeze_manifest", self.error_codes(tampered_snapshot))
 
     def test_declared_model_grade_and_nested_artifacts_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

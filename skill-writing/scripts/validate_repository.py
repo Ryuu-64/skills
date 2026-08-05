@@ -20,6 +20,7 @@ import validate_skill
 from baseline_contract import (
     build_canonical_baseline,
     current_context,
+    sha256_package,
     validate_baseline,
     yaml_module,
 )
@@ -1189,6 +1190,11 @@ def artifact_errors(
                 receipt_path = (
                     artifact_root
                     / "grader-calibration"
+                    / "model-grader"
+                    / "fixture-batch-grade.json"
+                    if skill == "diagnose"
+                    else artifact_root
+                    / "grader-calibration"
                     / case_id
                     / "model-grader"
                     / "model-grade.json"
@@ -1211,16 +1217,26 @@ def artifact_errors(
                     continue
                 try:
                     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-                    outcome = receipt["assertions"][contract["assertion_id"]]["outcome"]
+                    outcome = (
+                        receipt["results"][case_id]["outcome"]
+                        if skill == "diagnose"
+                        else receipt["assertions"][contract["assertion_id"]]["outcome"]
+                    )
                 except (OSError, UnicodeError, json.JSONDecodeError, TypeError, KeyError):
                     receipt = {}
                     outcome = None
-                if (
-                    receipt.get("case") != case_id
-                    or receipt.get("run") != 1
-                    or receipt.get("model") != expected_grader_model
-                    or outcome != contract["human_label"]
-                ):
+                receipt_identity_valid = (
+                    receipt.get("model") == expected_grader_model
+                    and outcome == contract["human_label"]
+                    and (
+                        skill == "diagnose"
+                        or (
+                            receipt.get("case") == case_id
+                            and receipt.get("run") == 1
+                        )
+                    )
+                )
+                if not receipt_identity_valid:
                     errors.append(
                         {
                             "code": "behavior.grader_calibration_receipt",
@@ -1300,7 +1316,11 @@ def artifact_errors(
             and isinstance(case.get("runs"), dict)
         )
         generic_calibration_calls = (
-            len(expected_calibration) if expected_grader_model is not None else 0
+            1
+            if expected_grader_model is not None and skill == "diagnose"
+            else len(expected_calibration)
+            if expected_grader_model is not None
+            else 0
         )
         preflight_calls = 1 if model_run_calls else 0
         expected_calibration_calls = generic_calibration_calls + preflight_calls
@@ -1391,19 +1411,59 @@ def artifact_errors(
                     }
                 )
             raw_snapshot = raw_data.get("snapshot")
+            expected_snapshot_path = (artifact_root / "snapshot").resolve()
+            expected_target_path = (
+                expected_snapshot_path / "skills" / skill
+            ).resolve()
             expected_freeze_path = (artifact_root / "snapshot" / "freeze-manifest.json").resolve()
             try:
+                if not isinstance(raw_snapshot, dict):
+                    raise ValueError("raw snapshot must be an object")
+                recorded_snapshot = Path(str(raw_snapshot.get("path", ""))).resolve()
+                recorded_target = Path(
+                    str(raw_snapshot.get("target_path", ""))
+                ).resolve()
                 recorded_freeze = Path(
                     str(raw_snapshot.get("freeze_manifest", ""))
-                ).resolve() if isinstance(raw_snapshot, dict) else None
+                ).resolve()
                 freeze = json.loads(expected_freeze_path.read_text(encoding="utf-8"))
                 if not isinstance(freeze, dict):
                     raise ValueError("freeze manifest must be an object")
-            except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+                attempt_evidence = attempt.get("evidence", {})
+                expected_skill_sha = attempt_evidence.get("skill_sha256")
+                expected_package_sha = attempt_evidence.get("package_sha256")
+                expected_cases_sha = attempt_evidence.get("cases_sha256")
+                snapshot_contract_valid = (
+                    recorded_snapshot == expected_snapshot_path
+                    and recorded_target == expected_target_path
+                    and recorded_freeze == expected_freeze_path
+                    and expected_target_path.is_dir()
+                    and file_sha256_or_none(expected_target_path / "SKILL.md")
+                    == expected_skill_sha
+                    and sha256_package(expected_target_path) == expected_package_sha
+                    and sha256_tree(expected_snapshot_path)
+                    == raw_snapshot.get("sha256")
+                    and raw_snapshot.get("skill_md_sha256") == expected_skill_sha
+                    and raw_snapshot.get("package_sha256") == expected_package_sha
+                    and raw_snapshot.get("cases_sha256") == expected_cases_sha
+                    and freeze.get("skill_md_sha256") == expected_skill_sha
+                    and freeze.get("package_sha256") == expected_package_sha
+                    and freeze.get("cases_sha256") == expected_cases_sha
+                )
+            except (
+                OSError,
+                UnicodeError,
+                json.JSONDecodeError,
+                TypeError,
+                ValueError,
+            ):
+                recorded_snapshot = None
+                recorded_target = None
                 recorded_freeze = None
                 freeze = {}
+                snapshot_contract_valid = False
             freeze_valid = (
-                recorded_freeze == expected_freeze_path
+                snapshot_contract_valid
                 and freeze.get("target_model") == expected_model
                 and freeze.get("grader_model") == expected_grader_model
                 and freeze.get("schedule_seed") == expected_schedule_seed
@@ -2201,12 +2261,12 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="the default one-run behavior check requires at least one explicit --case-id",
             model=args.model,
         )
-    if skill == "skill-writing" and args.runs not in {1, 3}:
+    if skill in {"skill-writing", "diagnose"} and args.runs not in {1, 3}:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.runs_contract",
-            message="skill-writing accepts --runs 1 for probes or --runs 3 for acceptance",
+            message=f"{skill} accepts --runs 1 for a targeted check or --runs 3 for acceptance",
             model=args.model,
         )
     if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
