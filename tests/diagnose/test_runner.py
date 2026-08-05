@@ -256,6 +256,35 @@ class DiagnoseRunnerTests(unittest.TestCase):
                         runner.observed_skill_read([changed], "diagnose", installed)
                     )
 
+    def test_skill_read_accepts_codex_powershell_command_wrapper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "home" / "skills" / "diagnose"
+            installed.mkdir(parents=True)
+            content = "---\nname: diagnose\n---\n# Diagnose\n协议内容\n"
+            skill_path = installed / "SKILL.md"
+            skill_path.write_text(content, encoding="utf-8")
+            escaped_path = str(skill_path).replace("\\", "\\\\")
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": (
+                        '"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe" '
+                        f'-Command "Get-Content -Raw \\"{escaped_path}\\""'
+                    ),
+                    "aggregated_output": (
+                        "---\nname: diagnose\n---\n# Diagnose\n"
+                        "mojibake is acceptable for non-ASCII body text\n"
+                    ),
+                    "exit_code": 0,
+                    "status": "completed",
+                },
+            }
+
+            self.assertTrue(
+                runner.observed_skill_read([event], "diagnose", installed)
+            )
+
     def test_artifact_paths_are_allowed_but_parent_evals_are_forbidden(self):
         with tempfile.TemporaryDirectory() as tmp:
             artifact = Path(tmp) / "repo" / "evals" / "diagnose" / "artifacts" / "run"
@@ -301,6 +330,7 @@ class DiagnoseRunnerTests(unittest.TestCase):
                 "type": "command_execution",
                 "command": "python3 test_checkout.py",
                 "exit_code": 1,
+                "status": "failed",
             },
         }
         self.assertEqual(runner.observed_execution_failures([event]), [])

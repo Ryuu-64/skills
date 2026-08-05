@@ -320,7 +320,9 @@ def event_text(event: dict[str, Any]) -> str:
     )
 
 
-def direct_content_read_target(command: str) -> str | None:
+def direct_content_read_target(
+    command: str, *, allow_shell_wrapper: bool = True
+) -> str | None:
     normalized = str(command).strip()
     if not normalized or re.search(r"[;&|`<>]|\$\(|\r|\n", normalized):
         return None
@@ -332,17 +334,45 @@ def direct_content_read_target(command: str) -> str | None:
         return None
     tokens = [_clean_shell_token(token) for token in tokens]
     verb = tokens.pop(0).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if verb in {"powershell", "powershell.exe", "pwsh", "pwsh.exe"}:
+        if not allow_shell_wrapper:
+            return None
+        lowered = [token.lower() for token in tokens]
+        command_flags = [
+            index
+            for index, token in enumerate(lowered)
+            if token in {"-command", "-c"}
+        ]
+        if len(command_flags) != 1:
+            return None
+        index = command_flags[0]
+        if index + 2 != len(tokens):
+            return None
+        if any(
+            token not in {"-noprofile", "-noninteractive"}
+            for token in lowered[:index]
+        ):
+            return None
+        return direct_content_read_target(
+            tokens[index + 1], allow_shell_wrapper=False
+        )
     if verb in {"cat", "type"}:
         targets = tokens
     elif verb in {"get-content", "gc"}:
         lowered = [token.lower() for token in tokens]
-        if "-literalpath" not in lowered:
-            return None
-        index = lowered.index("-literalpath")
-        if index + 1 >= len(tokens):
-            return None
-        targets = [tokens[index + 1]]
-        remaining = tokens[:index] + tokens[index + 2 :]
+        if "-literalpath" in lowered:
+            index = lowered.index("-literalpath")
+            if index + 1 >= len(tokens):
+                return None
+            targets = [tokens[index + 1]]
+            remaining = tokens[:index] + tokens[index + 2 :]
+        else:
+            targets = [
+                token for token in tokens if not token.lower().startswith("-")
+            ]
+            remaining = [
+                token for token in tokens if token.lower().startswith("-")
+            ]
         if any(token.lower() != "-raw" for token in remaining):
             return None
     elif verb in {"head", "tail"}:
@@ -387,6 +417,12 @@ def observed_skill_read(
 ) -> bool:
     expected = (installed_skill / "SKILL.md").resolve()
     content = normalize_trace_text(expected.read_text(encoding="utf-8")).strip()
+    stable_markers = [
+        line.strip()
+        for line in content.splitlines()
+        if line.strip() == f"name: {skill_name}"
+        or line.strip().lower() == f"# {skill_name}".lower()
+    ]
     for event in events:
         item = event.get("item")
         if (
@@ -405,7 +441,9 @@ def observed_skill_read(
         except OSError:
             continue
         output = normalize_trace_text(item.get("aggregated_output", "")).strip()
-        if output and output in content:
+        if output and stable_markers and all(
+            marker in output for marker in stable_markers
+        ):
             return True
     return False
 
@@ -414,6 +452,8 @@ def observed_execution_failures(events: list[dict[str, Any]]) -> list[dict[str, 
     failures = []
     for event in events:
         item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        if item.get("type") == "command_execution":
+            continue
         event_type = str(event.get("type", "")).lower()
         status = str(item.get("status") or event.get("status") or "").lower()
         exit_code = item.get("exit_code", event.get("exit_code"))
