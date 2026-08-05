@@ -33,8 +33,9 @@ Partner are response-only meta requests.
 
 Resolve exactly one self-contained schema 3 Product Partner handoff, exact work
 root, or already accepted upstream objective. Bind its accepted scope and stop
-condition. Before using a Product handoff, pass the Product Handoff Gate in
-[Delivery protocol](references/delivery-protocol.md). Never guess a work root.
+condition as one exact delivery destination. Before using a Product handoff,
+pass the Product Handoff Gate in [Delivery protocol](references/delivery-protocol.md).
+Never guess a work root.
 An existing Codex Goal may be an upstream entry, but Delivery Partner does not
 create, replace, pause, resume, or clear host Goals.
 
@@ -86,6 +87,8 @@ batch do not transfer Writer ownership.
 - Read [Runtime and portability](references/runtime-and-portability.md) before
   making filesystem or platform-support claims.
 - Read [Codex host adapter](references/codex-host-adapter.md) only on Codex.
+- Read [GitHub delivery](references/github-delivery.md) only when the work uses
+  GitHub PRs or Issues.
 
 ## Finish
 
@@ -95,7 +98,7 @@ escape a blocker.
 
 Complete only when all required work is accepted, the final candidate is
 verified, every required review of that candidate passes, and no blocking
-finding remains.
+finding remains, and the run has reached its delivery destination.
 
 Report successful work with result, key changes, verification, and remaining
 risks. For unfinished work, report the blocker, evidence, and one next action.

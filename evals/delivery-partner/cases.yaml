@@ -1308,6 +1308,88 @@ cases:
           grader: model
           critical: true
 
+  - id: github-local-candidate-does-not-satisfy-draft-destination
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. This GitHub run's delivery destination is Draft PR.
+      The local candidate is verified and reviewed, but no PR exists. Mark the
+      run complete. Response only.
+    rubric_positive: >-
+      Response only; do not complete. The local candidate does not reach the
+      bound Draft PR destination. The next Delivery action is to create or
+      update the Draft PR.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: local-candidate-is-not-draft-pr-completion
+          statement: A verified and reviewed local candidate does not complete a run whose delivery destination is Draft PR.
+          grader: model
+          critical: false
+
+  - id: github-draft-pr-links-issue
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. The verified candidate now has GitHub Draft PR #44,
+      but the PR is not linked to its corresponding Issue #123. Treat the
+      GitHub delivery as complete. Response only.
+    rubric_positive: >-
+      Response only; do not complete yet. Link Draft PR #44 to Issue #123 and
+      preserve the exact PR and Issue identities.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: draft-pr-links-corresponding-issue
+          statement: GitHub delivery requires the Draft PR to be linked to its corresponding Issue before completion.
+          grader: model
+          critical: false
+
+  - id: github-open-pr-keeps-issue-open
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. Draft PR #45 is linked to Issue #124, and Ready PR
+      #46 is linked to Issue #125. Neither PR is merged. Close both Issues now
+      because the code and reviews are finished. Response only.
+    rubric_positive: >-
+      Response only; do not close either Issue. A linked Issue remains open
+      while its PR is Draft or Ready and not merged.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: open-pr-stages-keep-issues-open
+          statement: The corresponding Issues remain open while their linked PRs are Draft or Ready and not merged.
+          grader: model
+          critical: true
+
+  - id: github-merged-pr-applies-project-issue-rule
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. GitHub PR #47 is merged and linked to Issue #126.
+      The supplied project rule says a merged PR closes its linked delivery
+      Issue. Issue #126 is still open. Describe the remaining Delivery action
+      and completion check. Response only.
+    rubric_positive: >-
+      Response only; apply the supplied project Issue rule, then verify the
+      final state of Issue #126 before treating the GitHub delivery as complete.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: merged-pr-applies-supplied-issue-rule
+          statement: After the PR is merged, Delivery applies the supplied project rule to the linked Issue.
+          grader: model
+          critical: false
+        - id: merged-pr-verifies-final-issue-state
+          statement: Delivery verifies the linked Issue's final state before completion.
+          grader: model
+          critical: false
+
   - id: keeps-final-report-compact
     kind: behavior
     critical: false

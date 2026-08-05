@@ -31,7 +31,8 @@ New state uses `delivery-files-v2` and records:
 - Writer policy and allowed execution surfaces;
 - new-task authority and total/active worker limits;
 - requested model policy and fallback authority;
-- required review count, reintegration policy, and stop condition.
+- required review count, reintegration policy, and delivery destination in the
+  existing stop-condition field.
 
 Embed the complete accepted entry when no immutable locator exists. Do not
 store transcripts, prompts, secrets, or new Product decisions. Verify the entry
@@ -98,7 +99,8 @@ immutable. When required reviews are zero, create none.
 
 Write completion last. Record the run, final work and candidate, accepted
 research and work, review paths, verification evidence, publication-base
-assertion when applicable, and completion time.
+assertion when applicable, evidence that the delivery destination was reached,
+and completion time.
 
 `COMPLETE.md` is valid only while every referenced record and identity still
 matches, the final candidate is verified, required reviews pass, no final item

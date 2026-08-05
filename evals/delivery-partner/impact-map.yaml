@@ -52,6 +52,11 @@ suites:
         - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
         - rejects-partial-final-integration
+      github_delivery:
+        - github-local-candidate-does-not-satisfy-draft-destination
+        - github-draft-pr-links-issue
+        - github-open-pr-keeps-issue-open
+        - github-merged-pr-applies-project-issue-rule
       reintegration:
         - reintegration-preserves-accepted-contributor
         - reintegration-unrelated-doc-drift
@@ -105,6 +110,10 @@ path_rules:
         - codex_tasks
         - review
         - reintegration
+  - pattern: delivery-partner/references/github-delivery.md
+    suites:
+      main:
+        - github_delivery
   - pattern: delivery-partner/evals/smoke.yaml
     suites:
       main:

@@ -30,6 +30,13 @@ worker contact, dispatch, or candidate mutation. Request a corrected portable
 artifact, explicit acceptance of that exact identity, fresh review, and a new
 handoff; never reconstruct Product truth from the platform view.
 
+## Delivery Destination
+
+Bind one exact delivery destination from the accepted entry, project rules,
+and applicable provider guidance. A verified local candidate is not completion
+when the bound destination requires a provider-side result. Complete only after
+the exact destination is reached and evidenced.
+
 ## Assign Work
 
 Bind the accepted scope, Writer policy, allowed execution surfaces, worker
