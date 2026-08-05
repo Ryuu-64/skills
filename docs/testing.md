@@ -2,16 +2,16 @@
 
 ## Default
 
-The default command is the fast deterministic suite:
+The default command runs programmatic checks only:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py fast --repo-root .
+<python> skill-writing/scripts/validate_repository.py program-check --repo-root .
 ```
 
-Omitting `fast` has the same effect. This command does not call an LLM. It checks repository structure,
+Omitting the command has the same effect. This command does not call an LLM. It checks repository structure,
 each skill contract, eval schemas, current baselines, and `tests/**/test_*.py`.
 
-Report the command and exit code. A passing `fast` run means only that these deterministic checks passed;
+Report the command and exit code. A passing `program-check` run means only that these programmatic checks passed;
 behavior was not run.
 
 ## Targeted behavior
@@ -19,7 +19,7 @@ behavior was not run.
 Behavior is opt-in and case selection is explicit:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py behavior \
+<python> skill-writing/scripts/validate_repository.py llm-check \
   --repo-root . \
   --skill skill-writing \
   --allow-llm \
@@ -45,7 +45,7 @@ Full behavior is intentionally not a daily default. Run it only for release, bas
 explicit request:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py behavior \
+<python> skill-writing/scripts/validate_repository.py llm-check \
   --repo-root . \
   --skill skill-writing \
   --allow-llm \
@@ -58,6 +58,28 @@ No `--case-id` means the full suite. The explicit `--runs 3` is required because
 without a case selection is rejected. This keeps accidental full runs out of ordinary work while preserving
 the existing accepted-baseline contract.
 
+## Program checks followed by targeted LLM checks
+
+Use the combined command only for an explicit affected/adjacent regression set for one skill:
+
+```text
+<python> skill-writing/scripts/validate_repository.py program-and-llm-check \
+  --repo-root . \
+  --skill <name> \
+  --allow-llm \
+  --model <target-model> \
+  --grader-model <grader-model> \
+  --schedule-seed <seed> \
+  --affected-case-id <case-id>
+```
+
+It runs all programmatic checks first, then runs exactly the declared LLM cases for that one skill. It keeps
+the existing three-runs, explicit case-set, independent model, and fixed-seed gates. It is not a full-suite
+run and does not promote a baseline.
+
+The legacy names `fast`, `behavior`, and `regression` remain aliases for `program-check`, `llm-check`, and
+`program-and-llm-check`. Reports always use the new canonical command name.
+
 ## Status and promotion
 
 ```text
@@ -66,7 +88,7 @@ the existing accepted-baseline contract.
 ```
 
 `status` is read-only. `promote` does not run tests; it can only promote a fresh, contract-valid accepted full
-attempt. Never edit or promote a baseline merely to make `fast` pass.
+attempt. Never edit or promote a baseline merely to make `program-check` pass.
 
 ## What to report
 

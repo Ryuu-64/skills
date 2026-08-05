@@ -2,7 +2,7 @@
 name: product-partner
 description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, and delivery-partner for accepted-work selection, implementation, review, verification, and completion. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
 metadata:
-  version: "0.4.1"
+  version: "0.4.2"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "product, requirements, prioritization, discovery, host-neutral"
@@ -109,22 +109,29 @@ processing delivery feedback, read
 
 1. Present a Draft revision and request explicit user acceptance.
 2. After acceptance, update the canonical source when authorized and emit one
-   parseable `accepted_requirement` package bound to its exact source version
-   and `scope_id + scope_kind + scope_version`. Its `schema_version`, `kind`,
-   and other package fields are YAML root fields; do not wrap them under an
+   parseable `accepted_requirement` package bound to a versioned portable
+   artifact and `scope_id + scope_kind + scope_version`. Bind repository
+   artifacts by repository, immutable snapshot, exact path, and raw-byte
+   digest; use the specified portable inline export only when no shared
+   repository artifact exists. Its `schema_version`, `kind`, and other package
+   fields are YAML root fields; do not wrap them under an
    `accepted_requirement` label.
-3. Prepare a host-neutral handoff envelope for the `delivery-partner`
+3. Require an independent review bound to the exact artifact identity,
+   accepted status, and acceptance authority. A platform-only identity remains
+   a Product-owned acceptance-gate failure: keep the package Draft and withhold
+   handoff rather than treating an Issue, URL, chat, task, or branch as truth.
+4. Prepare a host-neutral handoff envelope for the `delivery-partner`
    capability. Do not decide its worker topology, execution attempts, claims,
    leases, permits, review plan, or implementation details. If both records
    are returned, emit the handoff as a separate YAML root document rather than
    nesting either record under a label.
-4. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
+5. Treat delivery as `pending` until a `handoff_receipt` identifies the exact
    requirement ID, revision, payload digest, scope identity and contract
    digest, and receiver. Delivery activity alone is not a receipt.
-5. Load a host adapter only when transport is actually requested. The adapter
+6. Load a host adapter only when transport is actually requested. The adapter
    may deliver the immutable package and return a receipt; it may not change
    product truth.
-6. When the host is Codex and the user explicitly requests a formal Codex task
+7. When the host is Codex and the user explicitly requests a formal Codex task
    action, read [Codex task adapter](references/codex-task-adapter.md). The core
    contract does not otherwise depend on Codex tasks, task IDs, subagents, or
    Codex task skills.

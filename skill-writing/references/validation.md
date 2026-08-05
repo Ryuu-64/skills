@@ -53,13 +53,13 @@ profile 时仍使用原有认证复制和 `--ignore-user-config` 隔离逻辑。
 日常修改默认只运行仓库确定性检查：
 
 ```text
-python3.14 skill-writing/scripts/validate_repository.py fast --repo-root <repository>
+python3.14 skill-writing/scripts/validate_repository.py program-check --repo-root <repository>
 ```
 
-`fast` 检查结构、frontmatter、policy、eval schema、current baseline 和 Python 单测；不调用
-模型，不运行 behavior case，也不晋升 baseline。省略子命令时仍等同 `fast`。
+`program-check` 检查结构、frontmatter、policy、eval schema、current baseline 和 Python 单测；
+不调用模型，不运行 LLM case，也不晋升 baseline。省略子命令时仍等同 `program-check`。
 
-结果只能写成“`fast` 通过/失败”，并列出命令、退出码和失败项。不得把它改写成“行为已验证”
+结果只能写成“`program-check` 通过/失败”，并列出命令、退出码和失败项。不得把它改写成“行为已验证”
 或“full 已通过”。
 
 ## 行为测试：显式、小范围、低重复
@@ -69,7 +69,7 @@ case ID；必要的相邻或历史回归 case 也由修改者显式加入。
 
 skill-writing runner 的默认策略：
 
-- 普通修改：每个选中 case 运行一次；这是 `behavior` 和 target runner 的默认值。
+- 普通修改：每个选中 case 运行一次；这是 `llm-check` 和 target runner 的默认值。
 - 真正 critical 的 case：只有在该风险与本次修改直接相关时，显式使用 `--runs 3`。
 - full suite：不传 `--case-id` 并显式使用 `--runs 3`；只用于发布、baseline acceptance，
   或用户明确要求完整运行。
@@ -78,7 +78,7 @@ skill-writing runner 的默认策略：
 一次普通定向运行：
 
 ```text
-python3.14 skill-writing/scripts/validate_repository.py behavior \
+python3.14 skill-writing/scripts/validate_repository.py llm-check \
   --repo-root <repository> \
   --skill skill-writing \
   --allow-llm \
@@ -89,6 +89,13 @@ python3.14 skill-writing/scripts/validate_repository.py behavior \
 
 需要重复一个直接相关的 critical case 时，显式追加 `--runs 3`。`--allow-llm`、target model、
 grader model 和 case ID 都必须由调用方给出；缺失时 fail closed。
+
+需要先做完整程序检查，再对一个 skill 运行明确的 affected/adjacent LLM case 时，使用
+`program-and-llm-check --skill <name>`。它保留固定 seed、独立 target/grader、显式 case 集合和
+每条 case 三次的门禁；不自动扩展到其他 skill，也不等于 full suite 或 baseline promotion。
+
+旧名 `fast`、`behavior`、`regression` 暂时分别作为 `program-check`、`llm-check`、
+`program-and-llm-check` 的别名。无论使用哪个入口，报告都写规范的新模式名。
 
 ## Critical 必须稀少
 
@@ -140,7 +147,7 @@ rubric。不得靠增加用户可见固定台词让 grader 通过。
 
 日常的一次定向运行只产生诊断证据，不晋升 current baseline。`current.yaml` 的完整 schema、
 accepted 条件和 promotion 生命周期由 [Canonical Baselines](baselines.md) 持有。只有明确执行的
-fresh full attempt 才可能进入 promotion；不得手工改写 baseline 让 `fast` 变绿。
+fresh full attempt 才可能进入 promotion；不得手工改写 baseline 让 `program-check` 变绿。
 
 ## 完成报告
 

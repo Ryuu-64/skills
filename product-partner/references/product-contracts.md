@@ -91,6 +91,45 @@ external_dependencies:
 scope_version: sha256:refunds-v4
 ```
 
+## Portable Artifact Identity
+
+The accepted requirement must be a versioned portable artifact that Product
+and Delivery can read through ordinary filesystem or Git access. Hash the
+payload's exact raw bytes; do not normalize line endings, Unicode, or
+formatting. Keep the identity envelope outside those hashed bytes.
+
+For a repository artifact use:
+
+```yaml
+artifact:
+  type: repository
+  repository_id: <stable logical repository identity>
+  snapshot: git:<full commit> | snapshot:<immutable ID>
+  path: <exact snapshot-relative document path>
+  content_digest: sha256:<SHA-256 of the document raw bytes>
+  digest_basis: raw-bytes
+```
+
+When Product and Delivery cannot share a repository artifact, use this
+portable inline fallback:
+
+```yaml
+artifact:
+  type: portable_inline
+  package_id: <stable package ID>
+  package_revision: <monotonic revision>
+  content_digest: sha256:<SHA-256 of the exported payload raw bytes>
+  digest_basis: raw-bytes
+  export_ref: <immutable retrievable object identity>
+  export_owner: <owner responsible for storage and delivery>
+  retention: <explicit retention or expiry>
+```
+
+A branch, Issue number, URL, chat, task, mutable path, or digest without a
+resolvable immutable artifact is optional provenance only. It cannot be the
+acceptance authority. Missing portable identity or retrievability leaves the
+requirement Draft with Product state **Needs placement**.
+
 ## Requirement Revision
 
 Use the same fields as `accepted_requirement`, with `kind:
@@ -102,17 +141,21 @@ but must not contain an acceptance confirmation.
 Emit syntactically valid, parseable YAML with this minimum shape:
 
 ```yaml
-schema_version: 2
+schema_version: 3
 kind: accepted_requirement
 requirement_id: PRODUCT-001
 revision: 3
 status: accepted
+artifact:
+  type: repository | portable_inline
+  # Include one complete matching identity from Portable Artifact Identity.
 product_scope: <product or project>
 scope_ref:
   scope_id: <stable scope ID>
   scope_kind: engineering | module
   scope_version: <immutable version or digest>
   contract_digest: <digest of the exact product_scope object>
+scope_contract: <complete matching product_scope object>
 problem: <user or business problem>
 outcome: <observable desired outcome>
 business_order:
@@ -125,6 +168,9 @@ non_goals:
 acceptance_signals:
   - signal: <observable product or behavior signal>
     evidence: <how it will be checked>
+owner_boundaries:
+  - <Product, Delivery, repository, or external-owner boundary>
+evidence_ceiling: <what this accepted contract does and does not prove>
 constraints:
   - <business, policy, compatibility, timing, or risk constraint>
 dependencies:
@@ -135,55 +181,53 @@ evidence:
     strength: observed | reported | inferred | unknown
 risks:
   - <unresolved product or delivery risk>
-canonical_source:
-  authority: repository | tracker | external
-  location: <canonical path or object ID>
-  version: <commit, document revision, updated-at, or equivalent>
 supersedes: <requirement@revision or null>
 accepted:
   confirmed_by: user
+  authority: <explicit Product acceptance authority>
   confirmed_at: <timestamp>
 ```
 
 Keep the ID stable and increment the revision monotonically. `accepted` means
-the product baseline is approved; it does not mean selected, implemented,
-verified, released, or outcome-achieved. If the canonical source is unresolved,
-the package remains Draft and Product state is **Needs placement**.
+the exact portable artifact is approved; it does not mean selected,
+implemented, verified, released, or outcome-achieved. If artifact identity or
+acceptance authority is unresolved, the package remains Draft and Product
+state is **Needs placement**.
+
+## Exact Artifact Review
+
+Review is a separate record bound to the same exact artifact identity:
+
+```yaml
+schema_version: 1
+kind: accepted_requirement_review
+review_id: REVIEW-001
+reviewer: <independent reviewer identity>
+decision: approved | changes-requested
+requirement_id: PRODUCT-001
+revision: 3
+artifact: <complete exact artifact identity>
+accepted_status: accepted
+acceptance_authority: <same authority as the accepted requirement>
+evidence:
+  - <review evidence>
+```
+
+Any content, path, digest, revision, repository, snapshot, status, or authority
+change requires a fresh review. A review of an Issue, URL, branch, Draft, or
+conversation cannot be relabeled as approval of the accepted artifact.
 
 ## Handoff Envelope
 
-Transport an immutable accepted package without embedding host mechanics:
+Transport an immutable, self-contained accepted package without embedding
+host mechanics:
 
 ```yaml
-schema_version: 2
+schema_version: 3
 kind: accepted_requirement_handoff
 handoff_id: HANDOFF-001
-requirement:
-  requirement_id: PRODUCT-001
-  revision: 3
-  canonical_source:
-    location: <path or object ID>
-    version: <exact version>
-  payload_digest: <digest or equivalent immutable identifier>
-scope_ref:
-  scope_id: <same stable scope ID>
-  scope_kind: engineering | module
-  scope_version: <same immutable version or digest>
-  contract_digest: <digest of the exact product_scope object>
-scope_contract:
-  schema_version: 1
-  kind: product_scope
-  scope_id: <same stable scope ID>
-  scope_kind: engineering | module
-  engineering_root: <same canonical logical engineering identity>
-  module_root: <exact module identity or null>
-  parent_scope_id: <engineering scope ID or null>
-  allowed_paths:
-    - <authorized path or logical owner boundary>
-  external_dependencies:
-    - identity: <dependency identity>
-      access: read-only
-  scope_version: <same immutable version or digest>
+accepted_requirement: <complete schema 3 accepted_requirement>
+review: <complete approved accepted_requirement_review>
 destination:
   capability: delivery-partner
   identity: <resolved receiver identity or unresolved>
@@ -191,10 +235,11 @@ state: pending
 ```
 
 An adapter may map `destination.identity` to a host address. It must not add
-product acceptance or change the payload. The embedded `scope_contract` is
-required and must match every `scope_ref` field plus its `contract_digest`. A
-bare ID/version or an unbound external path is not enough to recover allowed
-paths or dependency authority.
+acceptance, rewrite content, or replace portable identity with a host task.
+The embedded requirement must include the full scope contract, scope,
+non-goals, acceptance signals, owner boundaries, and evidence ceiling.
+Transport computes SHA-256 over the exact raw handoff document bytes and keeps
+that detached `handoff_digest` beside the payload.
 
 An `accepted_requirement` and an `accepted_requirement_handoff` are separate
 YAML root documents. Their `schema_version`, `kind`, and contract fields must
@@ -206,13 +251,17 @@ be at the document root; do not wrap either one below a label such as
 Only this receipt acknowledges exact delivery:
 
 ```yaml
-schema_version: 2
+schema_version: 3
 kind: handoff_receipt
 receipt_id: RECEIPT-001
 handoff_id: HANDOFF-001
+handoff_digest: <SHA-256 of the exact raw handoff document bytes>
 requirement_id: PRODUCT-001
 revision: 3
-payload_digest: <same immutable identifier>
+artifact: <same complete artifact identity>
+accepted_status: accepted
+acceptance_authority: <same authority>
+review_id: <same approved review>
 scope_ref:
   scope_id: <same stable scope ID>
   scope_version: <same immutable version or digest>
@@ -224,9 +273,10 @@ received_at: <timestamp>
 state: acknowledged
 ```
 
-A task title, shared file, implementation log, or message-send success is not a
-receipt. Missing or mismatched handoff, requirement, revision, digest, scope
-contract digest, or receiver leaves the handoff pending.
+A task title, shared file, Issue transition, implementation log, or
+message-send success is not a receipt. Missing or mismatched handoff, artifact,
+requirement, revision, authority, review, scope, digest, or receiver leaves the
+handoff pending.
 
 ## Execution Impact Feedback
 
@@ -379,16 +429,18 @@ feedback revision when no evidence or option changed.
 
 ## Legacy Contract Migration
 
-- Schema version 1 requirements and handoffs may be retained as historical
-  evidence.
-- A version 1 handoff without `scope_ref` cannot authorize new Delivery
-  execution. Product must issue a version 2 accepted revision and handoff
-  after the user confirms the scope contract.
+- Schema version 1 and 2 requirements, handoffs, and receipts may be retained
+  as historical evidence. Their old fields keep their original meaning.
+- They cannot authorize new Delivery execution as schema 3. Product must emit
+  a new portable artifact, obtain explicit acceptance of its exact identity,
+  obtain a fresh exact-artifact review, and issue a schema 3 handoff. Do not
+  silently reinterpret a tracker source, payload digest, or old receipt as the
+  new portable identity or review.
 - Never infer `scope_id`, `scope_kind`, `scope_version`, or user acceptance
   from a repository path, prior task, implementation activity, or runtime
   state.
-- Existing exact version 1 receipts remain evidence only for their original
-  handoff. They do not acknowledge a version 2 scope or revision.
+- Existing exact legacy receipts remain evidence only for their original
+  handoff. They do not acknowledge a schema 3 artifact, review, or handoff.
 - A schema version 1 `execution_impact_feedback` is historical observation
   only. It cannot open or resolve a Product-impacting decision because it lacks
   revision, scope, baseline, digest, option, and review identity.

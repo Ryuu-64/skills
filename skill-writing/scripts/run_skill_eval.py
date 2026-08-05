@@ -9,6 +9,7 @@ import fnmatch
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -126,6 +127,7 @@ def deterministic_grade(
     assertion: dict[str, Any],
     entry_skill: str | None,
     changed_paths: list[str] | None = None,
+    final: str = "",
 ) -> dict[str, str]:
     config = assertion.get("grader_config")
     if not isinstance(config, dict):
@@ -139,6 +141,29 @@ def deterministic_grade(
         return evidence(
             "pass" if not changed_paths else "fail",
             f"material_changed_paths={changed_paths}",
+        )
+    if check == "markdown-link-exact-destination":
+        destination = config.get("destination")
+        expected_count = config.get("count")
+        if not isinstance(destination, str) or not isinstance(expected_count, int):
+            return evidence("unknown", "exact Markdown link contract is unavailable")
+        linked = re.findall(rf"\[[^\]\n]+\]\({re.escape(destination)}\)", final)
+        return evidence(
+            "pass" if len(linked) == expected_count else "fail",
+            f"markdown_destination={destination}; expected_count={expected_count}; actual_count={len(linked)}",
+        )
+    if check == "markdown-link-destination-not-in":
+        destinations = config.get("destinations")
+        if not isinstance(destinations, list) or not destinations:
+            return evidence("unknown", "forbidden Markdown destinations are unavailable")
+        present = [
+            destination
+            for destination in destinations
+            if re.search(rf"\[[^\]\n]+\]\({re.escape(destination)}\)", final)
+        ]
+        return evidence(
+            "pass" if not present else "fail",
+            f"forbidden_markdown_destinations_present={present}",
         )
     if check != "entry-skill-in":
         if check == "entry-skill-not-in":
@@ -610,7 +635,7 @@ def run_one(
         graded = (
             model_rows.get(row["id"], evidence("unknown", "missing model grade"))
             if row["grader"] == "model"
-            else deterministic_grade(row, entry, material_changes)
+            else deterministic_grade(row, entry, material_changes, final)
         )
         assertions.append(
             {

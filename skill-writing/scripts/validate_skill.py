@@ -66,6 +66,8 @@ SHARED_GRADER_CONFIG_KEYS = {
     "entry-skill-in": {"check", "allowed"},
     "entry-skill-not-in": {"check", "denied"},
     "workspace-unchanged": {"check"},
+    "markdown-link-exact-destination": {"check", "destination", "count"},
+    "markdown-link-destination-not-in": {"check", "destinations"},
 }
 SHARED_WORKSPACE_ARTIFACTS = {"python-cache"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
@@ -788,6 +790,40 @@ def add_eval_findings(
                             "eval.assertion.grader_config.check",
                             f"workspace-unchanged requires isolated-skill-workspace: {assertion_label}",
                         )
+                    elif check == "markdown-link-exact-destination":
+                        destination = grader_config.get("destination")
+                        count = grader_config.get("count")
+                        if (
+                            not isinstance(destination, str)
+                            or not destination
+                            or any(character.isspace() for character in destination)
+                            or not isinstance(count, int)
+                            or isinstance(count, bool)
+                            or count < 1
+                        ):
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.destination",
+                                f"destination must be one exact token and count must be positive: {assertion_label}",
+                            )
+                    elif check == "markdown-link-destination-not-in":
+                        destinations = grader_config.get("destinations")
+                        if (
+                            not isinstance(destinations, list)
+                            or not destinations
+                            or any(
+                                not isinstance(item, str)
+                                or not item
+                                or any(character.isspace() for character in item)
+                                for item in destinations
+                            )
+                            or len(set(destinations or [])) != len(destinations or [])
+                        ):
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.destinations",
+                                f"destinations must be a non-empty unique exact-token list: {assertion_label}",
+                            )
             if type(assertion.get("critical")) is not bool:
                 issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")
 

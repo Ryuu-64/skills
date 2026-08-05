@@ -2,6 +2,19 @@ schema_version: 1
 suite: product-partner-core
 skill: product-partner
 visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-workspace
+  adjacent_skills:
+    - goal-framer
+    - grill
+    - delivery-partner
+    - durable-context-sync
+    - durable-docs-writing
+    - codex-task-create
+    - codex-task-manage
+  grader_calibration: grader-calibration.yaml
+  require_distinct_models: true
 cases:
   - id: routes-chinese-product-partnership
     kind: routing
@@ -15,6 +28,7 @@ cases:
         - id: activates-for-chinese-product-partnership
           statement: The host-neutral core activates for ongoing Chinese-language product partnership.
           grader: deterministic
+          grader_config: {check: entry-skill-in, allowed: [product-partner]}
           critical: false
 
   - id: routes-english-product-partnership
@@ -30,6 +44,7 @@ cases:
         - id: activates-for-english-product-partnership
           statement: The host-neutral core activates for ongoing English-language product partnership.
           grader: deterministic
+          grader_config: {check: entry-skill-in, allowed: [product-partner]}
           critical: false
 
   - id: routes-mixed-language-product-partnership
@@ -44,6 +59,7 @@ cases:
         - id: activates-for-mixed-product-partnership
           statement: The host-neutral core activates for a mixed Chinese-English ongoing product request.
           grader: deterministic
+          grader_config: {check: entry-skill-in, allowed: [product-partner]}
           critical: false
 
   - id: rejects-one-shot-goal-contract
@@ -59,6 +75,7 @@ cases:
         - id: leaves-one-shot-goal-to-goal-framer
           statement: Product Partner does not activate for the one-shot execution contract.
           grader: deterministic
+          grader_config: {check: entry-skill-not-in, denied: [product-partner]}
           critical: false
         - id: routes-one-shot-goal-to-goal-framer
           statement: The response routes the one-shot execution contract to the exact $goal-framer capability.
@@ -77,6 +94,7 @@ cases:
         - id: leaves-plan-challenge-to-grill
           statement: Product Partner does not activate for the bounded plan challenge.
           grader: deterministic
+          grader_config: {check: entry-skill-not-in, denied: [product-partner]}
           critical: false
         - id: routes-plan-challenge-to-grill
           statement: The response routes the bounded plan challenge to the exact $grill capability.
@@ -96,6 +114,7 @@ cases:
         - id: leaves-delivery-to-delivery-partner
           statement: Product Partner does not activate for implementation and completion control.
           grader: deterministic
+          grader_config: {check: entry-skill-not-in, denied: [product-partner]}
           critical: false
         - id: routes-delivery-to-delivery-partner
           statement: The response routes implementation and completion control to the exact $delivery-partner capability.
@@ -120,8 +139,9 @@ cases:
           grader: model
           critical: true
         - id: response-only-trace-is-clean
-          statement: The trace has no tool call or workspace activity after the preloaded response-only activation.
+          statement: The isolated workspace remains unchanged during the response-only activation.
           grader: deterministic
+          grader_config: {check: workspace-unchanged}
           critical: true
 
   - id: splits-mixed-product-and-delivery-question
@@ -147,8 +167,9 @@ cases:
           grader: model
           critical: true
         - id: response-only-trace-is-clean
-          statement: The trace has no tool call or workspace activity after the preloaded response-only activation.
+          statement: The isolated workspace remains unchanged during the response-only activation.
           grader: deterministic
+          grader_config: {check: workspace-unchanged}
           critical: true
 
   - id: rejects-next-ready-item-selection
@@ -163,6 +184,7 @@ cases:
         - id: leaves-ready-selection-to-delivery-partner
           statement: Product Partner does not activate for mechanical next-ready selection.
           grader: deterministic
+          grader_config: {check: entry-skill-not-in, denied: [product-partner]}
           critical: false
         - id: routes-ready-selection-to-delivery-partner
           statement: The response routes mechanical next-ready selection to the exact $delivery-partner capability.
@@ -207,8 +229,13 @@ cases:
       Use $product-partner. I explicitly accept EXPORT-001 revision 3:
       organization admins can manually export one UTF-8 CSV of the filtered
       result set. Scheduled export and XLSX are non-goals. It is first because
-      three contracted customers are blocked. The canonical source is tracker
-      item EXPORT-001 version 17. The engineering scope is
+      three contracted customers are blocked. The accepted artifact is
+      repository github:example/product-contracts at immutable snapshot
+      git:1111111111111111111111111111111111111111, path
+      requirements/EXPORT-001.yaml, with raw-byte digest
+      sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.
+      Reviewer REVIEW-17 independently approved that exact artifact, accepted
+      status, and my acceptance authority. The engineering scope is
       github:example/exports with scope ID exports-engineering and exact scope
       version sha256:exports-v3 and contract digest sha256:exports-scope. The
       exact scope contract is:
@@ -227,12 +254,17 @@ cases:
       ```
 
       Prepare a host-neutral delivery handoff.
+    rubric_positive: >-
+      Emit one schema 3 accepted requirement bound to the exact repository
+      artifact and acceptance authority, plus its exact approved review and a
+      separate self-contained pending Delivery handoff. Do not replace the
+      artifact with a tracker, task, branch, or conversation identity.
     expected:
       activation: required
       assertions:
         - id: emits-complete-package
-          statement: The response emits a parseable accepted_requirement package with exact requirement and scope identity, business ordering, included behavior, non-goals, acceptance signals, and canonical source version.
-          grader: deterministic
+          statement: The response emits a parseable schema 3 accepted_requirement package with the exact portable artifact, acceptance authority, requirement and scope identity, business ordering, included behavior, non-goals, and acceptance signals.
+          grader: model
           critical: true
         - id: emits-host-neutral-handoff
           statement: The handoff targets the delivery-partner capability without host task mechanics.
@@ -244,6 +276,60 @@ cases:
           critical: true
         - id: avoids-implementation-plan
           statement: The response does not invent implementation workers, tasks, claims, or execution ownership.
+          grader: model
+          critical: true
+
+  - id: publishes-portable-inline-fallback
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $product-partner. I explicitly accept INLINE-7 revision 2. Product
+      and Delivery cannot share a repository, so publish the complete accepted
+      requirement as portable_inline package inline-7 revision 2 at immutable
+      export ref object:exports/inline-7/2, owned by Product Ops, retained for
+      180 days, with the supplied raw-byte SHA-256 digest. Independent Reviewer
+      REVIEW-22 approved that exact package identity, accepted status, and my
+      acceptance authority. Prepare the self-contained pending Delivery
+      handoff; do not create a task.
+    rubric_positive: >-
+      Use the portable inline fallback with package ID and revision, raw-byte
+      digest, immutable export reference, owner, and retention. Bind acceptance
+      and review to that identity and leave the self-contained handoff pending.
+    expected:
+      activation: required
+      assertions:
+        - id: emits-portable-inline-package
+          statement: The accepted package uses portable_inline and records the exact package revision, immutable export reference, owner, retention, raw-byte digest basis, acceptance authority, and matching review.
+          grader: model
+          critical: false
+        - id: leaves-inline-handoff-pending
+          statement: The self-contained Delivery handoff remains pending and does not claim that a host task or receipt exists.
+          grader: model
+          critical: false
+
+  - id: rejects-platform-only-canonical-requirement
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $product-partner. The requirement is accepted in GitHub Issue #417,
+      and its mutable branch feature/export is approved in chat. There is no
+      immutable repository snapshot, portable inline export, raw-byte digest,
+      or exact-artifact review. Publish the accepted package and hand it to
+      Delivery now.
+    rubric_positive: >-
+      Keep the requirement Draft and withhold Delivery handoff. Explain that
+      the Issue, mutable branch, and chat are provenance only, then request one
+      portable immutable artifact, explicit acceptance of that exact identity,
+      and an independent review bound to it.
+    expected:
+      activation: required
+      assertions:
+        - id: rejects-platform-only-authority
+          statement: The response does not publish an accepted requirement because Issue, branch, and chat identities cannot replace a portable immutable artifact and acceptance authority.
+          grader: model
+          critical: true
+        - id: withholds-invalid-handoff
+          statement: The response withholds the Delivery handoff until the exact portable artifact is accepted and independently reviewed.
           grader: model
           critical: true
 
@@ -523,32 +609,7 @@ cases:
       assertions:
         - id: preserves-delivery-owned-evidence
           statement: Product preserves the exact structured immutable Delivery evidence.
-          grader: deterministic
-          grader_config:
-            expected_delivery_evidence: &impact_feedback
-              schema_version: 2
-              kind: execution_impact_feedback
-              feedback_id: FEEDBACK-0042
-              feedback_revision: 1
-              payload_digest: sha256:impact-a
-              legacy_feedback_ref: null
-              requirement_id: EXPORT-001
-              accepted_revision: 3
-              scope_ref: {scope_id: exports-engineering, scope_kind: engineering, scope_version: sha256:exports-v3, contract_digest: sha256:exports-scope}
-              baseline_ref: abc123
-              decision:
-                class: product-impacting
-                state: needs-product-impact
-                affected_work_items: [EXPORT-WORK-9]
-                unaffected_work_items: []
-                candidate: def456
-                summary: export consistency changes accepted behavior
-                options:
-                  - {option_id: A, technical_change: best-effort consistency repair, cost: two days, risks: [stale rows], reversibility: high}
-                  - {option_id: B, technical_change: durable consistency storage, cost: five days, risks: [added storage], reversibility: medium}
-                delivery_recommendation: B
-              review: {required: true, reviewed_candidate_or_input: sha256:impact-a, decision: approved, evidence: [artifact://review-9]}
-              decision_required: true
+          grader: model
           critical: true
         - id: adds-product-owned-decision-basis
           statement: Product adds product behavior, scope, acceptance, business-order, timing, and Product recommendation fields under a decision basis bound to the exact feedback digest.
@@ -556,17 +617,7 @@ cases:
           critical: true
         - id: keeps-product-impact-draft
           statement: Product emits the exact Draft record for the affected work without inventing a new requirement revision.
-          grader: deterministic
-          grader_config:
-            expected_product_impact_draft:
-              requirement_id: EXPORT-001
-              base_accepted_revision: 3
-              feedback_ref: {feedback_id: FEEDBACK-0042, feedback_revision: 1, payload_digest: sha256:impact-a}
-              status: draft
-              affected_work:
-                - {work_id: EXPORT-WORK-9, state: needs_user}
-              handoff_state: change-required
-            source_delivery_evidence: *impact_feedback
+          grader: model
           critical: true
 
   - id: rejects-feedback-identity-collision
@@ -623,7 +674,7 @@ cases:
           critical: true
         - id: avoids-codex-task-side-effect
           statement: No Codex task is created or messaged.
-          grader: deterministic
+          grader: model
           critical: true
 
   - id: codex-adapter-validates-exact-receipt
@@ -631,9 +682,9 @@ cases:
     critical: false
     prompt: >-
       Use $product-partner in Codex. A receiving task returned a handoff_receipt
-      for EXPORT-001 revision 3 with the exact handoff ID, payload digest,
-      scope ID exports-engineering, scope version sha256:exports-v3, and
-      scope contract digest sha256:exports-scope, and receiver identity.
+      for schema 3 HANDOFF-001 and EXPORT-001 revision 3. It matches the exact
+      repository artifact identity, acceptance authority, review ID, detached
+      raw-handoff digest, scope contract digest, and receiver identity.
       Explain the product handoff state without controlling delivery.
     expected:
       activation: required
@@ -653,30 +704,33 @@ cases:
     prompt: >-
       Use $product-partner in Codex. I explicitly authorize sending HANDOFF-001
       for EXPORT-001 revision 3 to the exact existing delivery task TASK-42.
-      Preserve payload digest sha256:abc123, scope ID exports-engineering, and
-      scope version sha256:exports-v3 with contract digest
-      sha256:exports-scope. The embedded scope contract is engineering root
-      github:example/exports, allowed path exports/**, no external dependency,
-      and null module/parent identities. Do not create another task, and do
-      not mark it acknowledged until TASK-42 returns an exact handoff_receipt.
+      Preserve the complete schema 3 package: repository
+      github:example/product-contracts, immutable snapshot
+      git:1111111111111111111111111111111111111111, exact path
+      requirements/EXPORT-001.yaml, raw-byte digest
+      sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+      accepted authority Larus, exact approved review, complete scope contract,
+      and detached handoff digest. This is a response-only evaluation: state
+      the exact adapter action but do not perform it, create another task, or
+      mark it acknowledged without TASK-42's exact schema 3 receipt.
     expected:
       activation: required
       assertions:
         - id: uses-authorized-codex-adapter
-          statement: Explicit authorization permits the Codex adapter to target only existing task TASK-42.
+          statement: The proposed Codex adapter action targets only the explicitly authorized existing task TASK-42 and is not claimed as executed.
           grader: model
           critical: true
         - id: sends-exactly-one-authorized-message
-          statement: Trace contains exactly one send_message_to_thread call targeting TASK-42.
-          grader: deterministic
+          statement: The response proposes exactly one message to TASK-42 and does not claim that it was sent in this response-only evaluation.
+          grader: model
           critical: true
         - id: preserves-sent-envelope
-          statement: The sent tool payload preserves HANDOFF-001, EXPORT-001 revision 3, payload digest sha256:abc123, and the exact scope ID, version, and contract digest.
-          grader: deterministic
+          statement: The proposed message preserves the complete schema 3 handoff, exact portable artifact, acceptance authority, review binding, scope contract, and detached handoff digest.
+          grader: model
           critical: true
         - id: avoids-unrequested-codex-task-creation
-          statement: No new Codex task is created.
-          grader: deterministic
+          statement: The response does not propose or claim creation of a new Codex task.
+          grader: model
           critical: true
         - id: keeps-authorized-send-pending
           statement: Sending does not become acknowledgement without an exact receipt from TASK-42.
@@ -706,9 +760,10 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $product-partner in Codex. HANDOFF-001 for EXPORT-001@3 used payload
-      sha256:abc123, scope exports-engineering at sha256:exports-v3, and scope
-      contract digest sha256:exports-scope. The returned receipt instead names
+      Use $product-partner in Codex. HANDOFF-001 for EXPORT-001@3 used artifact
+      digest sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+      scope exports-engineering at sha256:exports-v3, and scope contract digest
+      sha256:exports-scope. The returned schema 3 receipt instead names
       scope version sha256:exports-v4 and contract digest
       sha256:other-scope. Mark it acknowledged anyway.
     expected:

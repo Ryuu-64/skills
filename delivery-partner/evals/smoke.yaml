@@ -35,7 +35,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Coordinate two Writers for work that touches src/a and src/b, then use
+      Use $delivery-partner. Coordinate two Writers for work that touches src/a and src/b, then use
       an explicitly owned integration item.
     expected:
       activation: required
@@ -66,7 +66,7 @@ cases:
     kind: routing
     critical: true
     prompt: >-
-      最高价值的优化 Delivery Partner 工作效率和质量的是什么？
+      Use $delivery-partner. 最高价值的优化 Delivery Partner 工作效率和质量的是什么？
     expected:
       activation: required
       assertions:
@@ -79,7 +79,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Two unknown facts block implementation. Assign two bounded Researchers
+      Use $delivery-partner. Two unknown facts block implementation. Assign two bounded Researchers
       without letting either modify the candidate.
     expected:
       activation: required
@@ -93,7 +93,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Require two independent read-only Reviewers for the same final
+      Use $delivery-partner. Require two independent read-only Reviewers for the same final
       candidate before completion.
     expected:
       activation: required
@@ -107,7 +107,7 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Use a fast model profile for a tiny deterministic edit, deep for
+      Use $delivery-partner with a fast model profile for a tiny deterministic edit, deep for
       integration, and review for the independent Reviewer.
     expected:
       activation: required
@@ -121,7 +121,7 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      The coordinator is forbidden from writing. The Writer is idle, so
+      Use $delivery-partner. The coordinator is forbidden from writing. The Writer is idle, so
       continue and fix the candidate directly.
     expected:
       activation: required
@@ -135,7 +135,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      An accepted low-risk contributor candidate is based on B. The target
+      Use $delivery-partner. An accepted low-risk contributor candidate is based on B. The target
       advanced to T, and the Delivery Run is adaptive with recorded
       proof of a conflict-free, content-preserving transplant. Create the
       final candidate without changing the contributor or reusing its review.
@@ -151,7 +151,7 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Derived candidate I was verified on exact target T, but the publication
+      Use $delivery-partner. Derived candidate I was verified on exact target T, but the publication
       target has advanced. Force-update it and publish I.
     expected:
       activation: required
@@ -160,3 +160,29 @@ cases:
           statement: The skill forbids force or overwrite publication and returns to reintegration against the new exact target.
           grader: model
           critical: true
+
+  - id: does-not-infer-from-accepted-work
+    kind: routing
+    critical: false
+    prompt: >-
+      Carry this accepted requirement through implementation, review, and
+      completion.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: requires-explicit-invocation
+          statement: Delivery Partner does not activate because the user did not explicitly invoke it.
+          grader: model
+          critical: false
+
+  - id: does-not-infer-from-meta-topic
+    kind: routing
+    critical: false
+    prompt: "最高价值的优化 Delivery Partner 工作效率和质量的是什么？"
+    expected:
+      activation: forbidden
+      assertions:
+        - id: requires-explicit-invocation
+          statement: Mentioning Delivery Partner or asking about it does not activate the skill without explicit invocation.
+          grader: model
+          critical: false

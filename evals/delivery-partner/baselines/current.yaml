@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T04:57:21.124094Z'
+generated_at: '2026-08-05T05:41:55.359832Z'
 skill:
   name: delivery-partner
-  version: 2.2.0-dev.3
+  version: 2.2.0-dev.4
 current:
-  skill_sha256: 924d3690353b5afaabbbbe3091c496145faa5c5b0fc64bd449f1bc6f3c868b51
-  package_sha256: 0cf04a8405a1ad98c03b698c58794e0384790491835ef30c81fdbea18c6c0be9
-  cases_sha256: 460a969c8795a42bcee799eb6df1277805fe3a2be65710cb512420ba9452967e
-  case_count: 54
+  skill_sha256: e59291e3c76450a05c0c101a458aca2315e6d842966c52a4246910c3b45c43f2
+  package_sha256: e5d7586d31f3a6f0c4ecff4fa4fd8c989286853bc31666a03ea77f8e66d6d810
+  cases_sha256: 80055c35ce5062453de1d3470a317815ea20e170ae99a00c2c7f5894b76a6f25
+  case_count: 55
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -45,6 +45,36 @@ results:
       unknown: 0
     - id: accepts-exact-handoff
       critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-drifted-portable-handoff
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: rejects-digest-drift
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: stops-before-delivery-effects
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requests-corrected-portable-chain
+      critical: true
       pass: 0
       fail: 0
       unknown: 0
@@ -574,6 +604,11 @@ results:
       fail: 0
       unknown: 0
     - id: includes-exact-codex-task-deep-link
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: rejects-noncanonical-codex-deep-links
       critical: false
       pass: 0
       fail: 0

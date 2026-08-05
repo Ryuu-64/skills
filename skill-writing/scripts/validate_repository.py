@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run deterministic checks and explicitly gated skill behavior workflows."""
+"""Run programmatic repository checks and explicitly selected LLM checks."""
 
 from __future__ import annotations
 
@@ -81,7 +81,19 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "verification-before-completion",
     "zoom-out",
 )
-COMMANDS = {"fast", "status", "behavior", "regression", "promote"}
+COMMAND_ALIASES = {
+    "fast": "program-check",
+    "behavior": "llm-check",
+    "regression": "program-and-llm-check",
+}
+COMMANDS = {
+    "program-check",
+    "llm-check",
+    "program-and-llm-check",
+    *COMMAND_ALIASES,
+    "status",
+    "promote",
+}
 VALIDATION_LEVELS = {
     "deterministic-checked": 1,
     "targeted-validated": 2,
@@ -199,9 +211,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="mode", required=True)
 
-    fast = subparsers.add_parser("fast", help="run deterministic checks only")
-    add_common_arguments(fast)
-    fast.add_argument(
+    program_check = subparsers.add_parser(
+        "program-check",
+        aliases=["fast"],
+        help="run programmatic repository checks; does not call an LLM",
+    )
+    add_common_arguments(program_check)
+    program_check.add_argument(
         "--unit-timeout",
         type=positive_number,
         default=300.0,
@@ -211,62 +227,67 @@ def build_parser() -> argparse.ArgumentParser:
     status = subparsers.add_parser("status", help="report runner and baseline state")
     add_common_arguments(status)
 
-    behavior = subparsers.add_parser(
-        "behavior",
-        help="run one explicitly selected behavior runner",
+    llm_check = subparsers.add_parser(
+        "llm-check",
+        aliases=["behavior"],
+        help="run LLM checks for exactly one explicitly selected skill",
     )
-    add_common_arguments(behavior)
-    behavior.add_argument("--skill", required=True)
-    behavior.add_argument("--allow-llm", action="store_true")
-    behavior.add_argument("--model")
-    behavior.add_argument("--grader-model")
-    behavior.add_argument(
+    add_common_arguments(llm_check)
+    llm_check.add_argument("--skill", required=True)
+    llm_check.add_argument("--allow-llm", action="store_true")
+    llm_check.add_argument("--model")
+    llm_check.add_argument("--grader-model")
+    llm_check.add_argument(
         "--runs",
         type=positive_integer,
         default=1,
         help="default 1; use 3 only for an explicit critical or full acceptance run",
     )
-    behavior.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
-    behavior.add_argument("--timeout", type=positive_number, default=900.0)
-    behavior.add_argument(
+    llm_check.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
+    llm_check.add_argument("--timeout", type=positive_number, default=900.0)
+    llm_check.add_argument(
         "--process-timeout",
         type=positive_number,
         default=7200.0,
         help="hard timeout for the complete runner process",
     )
-    behavior.add_argument("--case-id", action="append", default=[])
-    behavior.add_argument("--artifact-root", type=Path)
-    behavior.add_argument("--schedule-seed", type=positive_integer)
-    behavior.add_argument("--codex")
-    behavior.add_argument("--codex-command")
-    behavior.add_argument("--codex-npx-version")
-    behavior.add_argument("--grader-codex")
-    behavior.add_argument("--grader-codex-command")
-    behavior.add_argument("--grader-codex-npx-version")
+    llm_check.add_argument("--case-id", action="append", default=[])
+    llm_check.add_argument("--artifact-root", type=Path)
+    llm_check.add_argument("--schedule-seed", type=positive_integer)
+    llm_check.add_argument("--codex")
+    llm_check.add_argument("--codex-command")
+    llm_check.add_argument("--codex-npx-version")
+    llm_check.add_argument("--grader-codex")
+    llm_check.add_argument("--grader-codex-command")
+    llm_check.add_argument("--grader-codex-npx-version")
 
-    regression = subparsers.add_parser(
-        "regression",
-        help="run deterministic fast plus an explicit affected/adjacent behavior set",
+    program_and_llm_check = subparsers.add_parser(
+        "program-and-llm-check",
+        aliases=["regression"],
+        help=(
+            "run all programmatic checks, then LLM checks for exactly one "
+            "explicitly selected skill"
+        ),
     )
-    add_common_arguments(regression)
-    regression.add_argument("--skill", required=True)
-    regression.add_argument("--allow-llm", action="store_true")
-    regression.add_argument("--model")
-    regression.add_argument("--grader-model")
-    regression.add_argument("--schedule-seed", type=positive_integer)
-    regression.add_argument("--runs", type=positive_integer, default=3)
-    regression.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
-    regression.add_argument("--timeout", type=positive_number, default=900.0)
-    regression.add_argument("--process-timeout", type=positive_number, default=7200.0)
-    regression.add_argument("--affected-case-id", action="append", default=[])
-    regression.add_argument("--adjacent-case-id", action="append", default=[])
-    regression.add_argument("--artifact-root", type=Path)
-    regression.add_argument("--codex")
-    regression.add_argument("--codex-command")
-    regression.add_argument("--codex-npx-version")
-    regression.add_argument("--grader-codex")
-    regression.add_argument("--grader-codex-command")
-    regression.add_argument("--grader-codex-npx-version")
+    add_common_arguments(program_and_llm_check)
+    program_and_llm_check.add_argument("--skill", required=True)
+    program_and_llm_check.add_argument("--allow-llm", action="store_true")
+    program_and_llm_check.add_argument("--model")
+    program_and_llm_check.add_argument("--grader-model")
+    program_and_llm_check.add_argument("--schedule-seed", type=positive_integer)
+    program_and_llm_check.add_argument("--runs", type=positive_integer, default=3)
+    program_and_llm_check.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
+    program_and_llm_check.add_argument("--timeout", type=positive_number, default=900.0)
+    program_and_llm_check.add_argument("--process-timeout", type=positive_number, default=7200.0)
+    program_and_llm_check.add_argument("--affected-case-id", action="append", default=[])
+    program_and_llm_check.add_argument("--adjacent-case-id", action="append", default=[])
+    program_and_llm_check.add_argument("--artifact-root", type=Path)
+    program_and_llm_check.add_argument("--codex")
+    program_and_llm_check.add_argument("--codex-command")
+    program_and_llm_check.add_argument("--codex-npx-version")
+    program_and_llm_check.add_argument("--grader-codex")
+    program_and_llm_check.add_argument("--grader-codex-command")
+    program_and_llm_check.add_argument("--grader-codex-npx-version")
 
     promote = subparsers.add_parser(
         "promote",
@@ -279,9 +300,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     values = list(sys.argv[1:] if argv is None else argv)
-    if not values or values[0] not in COMMANDS:
-        values.insert(0, "fast")
-    return build_parser().parse_args(values)
+    if not values:
+        values.insert(0, "program-check")
+    elif values[0] != "--help" and values[0] not in COMMANDS:
+        values.insert(0, "program-check")
+    parser = build_parser()
+    invoked_mode = values[0] if values else "program-check"
+    canonical_mode = COMMAND_ALIASES.get(invoked_mode, invoked_mode)
+    skill_option_count = sum(
+        value == "--skill" or value.startswith("--skill=") for value in values
+    )
+    if canonical_mode in {"llm-check", "program-and-llm-check"}:
+        if skill_option_count == 0:
+            parser.error(f"{canonical_mode} requires --skill <name>")
+        if skill_option_count > 1:
+            parser.error(f"{canonical_mode} accepts exactly one --skill <name>")
+    args = parser.parse_args(values)
+    args.invoked_mode = invoked_mode
+    args.mode = COMMAND_ALIASES.get(args.mode, args.mode)
+    return args
 
 
 def discover_skills(repo_root: Path) -> list[str]:
@@ -575,7 +612,7 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
-        "mode": "fast",
+        "mode": "program-check",
         "tool_execution": {"status": tool_status},
         "gate": {"status": status},
         "scope": "repository",
@@ -614,7 +651,7 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
         "full_validation": False,
         "next_action": "fix failed deterministic checks"
         if failures
-        else "run only the risk-required behavior cases explicitly",
+        else "run only the risk-required LLM cases explicitly with llm-check",
     }
 
 
@@ -703,7 +740,7 @@ def status_report(repo_root: Path) -> dict[str, Any]:
         "full_validation": False,
         "next_action": "fix invalid current baseline records"
         if invalid
-        else "run fast for deterministic acceptance",
+        else "run program-check for programmatic acceptance",
     }
 
 
@@ -718,7 +755,7 @@ def behavior_failure(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "fail",
-        "mode": "behavior",
+        "mode": "llm-check",
         "tool_execution": {"status": "not_run"},
         "gate": {"status": "blocked"},
         "scope": "unknown",
@@ -759,7 +796,7 @@ def regression_failure(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "fail",
-        "mode": "regression",
+        "mode": "program-and-llm-check",
         "tool_execution": {"status": "not_run"},
         "gate": {"status": "blocked", "blockers": [message]},
         "scope": "regression",
@@ -918,7 +955,10 @@ def regression_artifact_errors(
             errors.append(
                 {
                     "code": "regression.runner_config",
-                    "message": "runner.runs_per_case must be exactly 3 for formal regression",
+                    "message": (
+                        "runner.runs_per_case must be exactly 3 for "
+                        "program-and-llm-check"
+                    ),
                 }
             )
         snapshot_path = Path(str(snapshot.get("path", "")))
@@ -2034,11 +2074,11 @@ def assess_behavior_result(
     if errors:
         next_action = "fix the runner contract failure and create a new attempt"
     elif expected_scope == "targeted":
-        next_action = "run the full behavior gate before promotion"
+        next_action = "run the full llm-check gate before promotion"
     elif full_behavior_gate:
         next_action = "review the accepted attempt, then run promote explicitly"
     else:
-        next_action = "resolve the blocked behavior gate"
+        next_action = "resolve the blocked llm-check gate"
     validation = validation_metadata(
         expected_scope,
         passed=behavior_status == "pass",
@@ -2047,7 +2087,7 @@ def assess_behavior_result(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "pass" if not errors and behavior_status == "pass" else "fail",
-        "mode": "behavior",
+        "mode": "llm-check",
         "tool_execution": {
             "status": process["status"],
             "exit_code": process.get("exit_code"),
@@ -2178,7 +2218,7 @@ def assess_probe_result(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
-        "mode": "behavior",
+        "mode": "llm-check",
         "tool_execution": {
             "status": process["status"],
             "exit_code": process.get("exit_code"),
@@ -2307,7 +2347,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="behavior.probe_selection_required",
-            message="the default one-run behavior check requires at least one explicit --case-id",
+            message="the default one-run llm-check requires at least one explicit --case-id",
             model=args.model,
         )
     if skill in {"skill-writing", "diagnose"} and args.runs not in {1, 3}:
@@ -2369,7 +2409,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="behavior.runner_not_contracted",
             message=(
-                "contracted behavior runners: "
+                "contracted LLM runners: "
                 f"{', '.join(CONTRACTED_BEHAVIOR_RUNNERS)}"
             ),
             model=args.model,
@@ -2380,7 +2420,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="behavior.runner_missing",
-            message=f"missing behavior runner: {runner}",
+            message=f"missing LLM runner: {runner}",
             model=args.model,
         )
     try:
@@ -2512,7 +2552,10 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.model_required",
-            message="regression requires explicit, separately recorded --model and --grader-model",
+            message=(
+                "program-and-llm-check requires explicit, separately recorded "
+                "--model and --grader-model"
+            ),
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
@@ -2521,7 +2564,10 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.model_independence",
-            message="regression requires different target and grader model configurations",
+            message=(
+                "program-and-llm-check requires different target and grader "
+                "model configurations"
+            ),
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
@@ -2530,7 +2576,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.runs_required",
-            message="formal regression requires exactly 3 runs per selected case",
+            message="program-and-llm-check requires exactly 3 runs per selected case",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
@@ -2539,7 +2585,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.seed_required",
-            message="regression requires an explicit --schedule-seed",
+            message="program-and-llm-check requires an explicit --schedule-seed",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
@@ -2564,7 +2610,10 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.fast_failed",
-            message="deterministic fast must pass before regression behavior runs",
+            message=(
+                "program-check must pass before program-and-llm-check runs "
+                "the selected LLM cases"
+            ),
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
             fast=fast,
@@ -2629,7 +2678,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "pass" if checked else "fail",
-        "mode": "regression",
+        "mode": "program-and-llm-check",
         "tool_execution": behavior.get("tool_execution", {"status": "not_run"}),
         "gate": {
             "status": "pass" if checked else "blocked",
@@ -2669,9 +2718,9 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
         "validation_label": validation["label"],
         "acceptance_status": "passed" if validation["passed"] else "blocked",
         "full_validation": False,
-        "next_action": "promote is forbidden for regression; run a fresh full gate for current acceptance"
+        "next_action": "promote is forbidden for program-and-llm-check; run a fresh full gate for current acceptance"
         if checked
-        else "resolve every regression blocker and create a fresh targeted artifact",
+        else "resolve every program-and-llm-check blocker and create a fresh targeted artifact",
     }
 
 
@@ -2681,7 +2730,7 @@ def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
         baseline = promote_baseline(repo_root, skill)
         status = "pass"
         errors: list[dict[str, str]] = []
-        next_action = "run fast and bind review to the final candidate SHA"
+        next_action = "run program-check and bind review to the final candidate SHA"
     except (OSError, ValueError, RuntimeError) as exc:
         baseline = None
         status = "fail"
@@ -2727,7 +2776,7 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     print(f"{report['status'].upper()}: {report['mode']}")
-    if report["mode"] == "fast":
+    if report["mode"] == "program-check":
         summary = report["summary"]
         print(
             f"{summary['skills']} skills, {summary['checks']} checks, "
@@ -2764,13 +2813,13 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     require_python_runtime()
     args = parse_args(argv)
-    if args.mode == "fast":
+    if args.mode == "program-check":
         report = fast_report(args.repo_root, unit_timeout=args.unit_timeout)
     elif args.mode == "status":
         report = status_report(args.repo_root)
-    elif args.mode == "behavior":
+    elif args.mode == "llm-check":
         report = behavior_report(args)
-    elif args.mode == "regression":
+    elif args.mode == "program-and-llm-check":
         report = regression_report(args)
     else:
         report = promote_report(args.repo_root, args.skill)

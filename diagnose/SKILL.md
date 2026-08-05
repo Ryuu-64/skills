@@ -1,14 +1,16 @@
 ---
 name: diagnose
-description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Prefer tdd when the cause and fix are already known and the user asks for test-first implementation."
+description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Do not use when the root cause and approved fix are already known and the request is to implement it; use normal implementation, or tdd for test-first work."
 compatibility: "Requires codebase access and local execution; the optional HITL loop template requires Bash"
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: "debugging, diagnosis, performance, troubleshooting"
 ---
 
 # Diagnose
+
+执行顺序是不可放宽的约束：命名根因前，先展示 3-5 个已排名、可证伪的假设及每个假设的预测，再记录能区分它们的探针。不得先给出根因结论、事后再补论证。
 
 用可复现信号驱动诊断：反馈循环 -> 重现 -> 假设 -> 探针 -> 根因报告 -> 修复计划。
 

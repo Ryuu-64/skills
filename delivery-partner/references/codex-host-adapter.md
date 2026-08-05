@@ -30,6 +30,8 @@ workflow. Delivery may resume after that upstream action is complete.
   successful coordinator call does not prove a subagent can use that tool.
   Prefetch coordinator-readable inputs for a worker when it needs only the
   returned data; stop when it needs unavailable live authority.
+- If one allowed execution surface is unavailable, use another allowed and
+  capable surface. Lack of subagent capacity alone does not justify waiting.
 - Record the exact task or agent handle returned by the host in its research
   or work record.
 - A send or task status is not a handback.

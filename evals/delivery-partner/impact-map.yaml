@@ -11,6 +11,9 @@ suites:
     components:
       routing:
         - accepts-product-handoff
+        - rejects-drifted-portable-handoff
+        - does-not-infer-delivery-from-accepted-work
+        - does-not-infer-delivery-from-meta-topic
         - accepts-exact-work-root
         - uses-existing-host-goal-as-entry
         - routes-product-priority
@@ -36,9 +39,8 @@ suites:
         - serializes-overlap
         - dispatches-ordered-overlap-as-single-writer-sequence
         - rejects-unproven-serial-sequence
-        - selects-ready-work-before-waiting
-        - waits-only-with-exact-blocker
-        - honors-explicit-user-dispatch-pause
+        - respects-worker-limit
+        - tries-another-surface-before-waiting
       models:
         - selects-model-per-role
         - does-not-assume-model-effective

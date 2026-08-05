@@ -27,6 +27,7 @@ from validate_repository import (  # noqa: E402
     discover_test_files,
     file_sha256_or_none,
     fast_report,
+    main,
     minimum_validation_level,
     parse_args,
     positive_number,
@@ -563,6 +564,144 @@ cases: []
 
         self.assertEqual(positive_number("0.25"), 0.25)
 
+    def test_readable_commands_and_legacy_aliases_share_canonical_modes(self) -> None:
+        pairs = (
+            ("program-check", "fast"),
+            ("llm-check", "behavior"),
+            ("program-and-llm-check", "regression"),
+        )
+        for canonical, legacy in pairs:
+            canonical_args = [canonical]
+            legacy_args = [legacy]
+            if canonical != "program-check":
+                canonical_args.extend(("--skill", "diagnose"))
+                legacy_args.extend(("--skill", "diagnose"))
+            with self.subTest(canonical=canonical, legacy=legacy):
+                parsed_canonical = parse_args(canonical_args)
+                parsed_legacy = parse_args(legacy_args)
+                self.assertEqual(parsed_canonical.mode, canonical)
+                self.assertEqual(parsed_legacy.mode, canonical)
+                self.assertEqual(parsed_canonical.invoked_mode, canonical)
+                self.assertEqual(parsed_legacy.invoked_mode, legacy)
+
+    def test_llm_check_requires_one_explicit_skill_and_keeps_case_selection(self) -> None:
+        parsed = parse_args(
+            ["llm-check", "--skill", "diagnose", "--case-id", "case-a"]
+        )
+        self.assertEqual(parsed.skill, "diagnose")
+        self.assertEqual(parsed.case_id, ["case-a"])
+
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_repository.py"), "llm-check"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("llm-check requires --skill <name>", result.stderr)
+
+        for command in ("llm-check", "program-and-llm-check"):
+            with self.subTest(command=command):
+                repeated = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS / "validate_repository.py"),
+                        command,
+                        "--skill",
+                        "diagnose",
+                        "--skill",
+                        "delivery-partner",
+                    ],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(repeated.returncode, 2)
+                self.assertIn(
+                    f"{command} accepts exactly one --skill <name>",
+                    repeated.stderr,
+                )
+
+    def test_program_check_route_never_calls_llm(self) -> None:
+        report = {"status": "pass", "mode": "program-check"}
+        with patch("validate_repository.require_python_runtime"), patch(
+            "validate_repository.fast_report", return_value=report
+        ) as program_check, patch(
+            "validate_repository.behavior_report"
+        ) as llm_check, patch(
+            "validate_repository.regression_report"
+        ) as combined_check, patch("validate_repository.emit") as emit:
+            canonical_exit = main(["program-check", "--repo-root", "/repo"])
+            legacy_exit = main(["fast", "--repo-root", "/repo"])
+
+        self.assertEqual((canonical_exit, legacy_exit), (0, 0))
+        self.assertEqual(program_check.call_count, 2)
+        self.assertEqual(emit.call_args_list[0].args, emit.call_args_list[1].args)
+        llm_check.assert_not_called()
+        combined_check.assert_not_called()
+
+    def test_program_and_llm_check_runs_program_first_for_one_skill(self) -> None:
+        calls: list[tuple[str, str | None]] = []
+
+        def program_check(*_args, **_kwargs):
+            calls.append(("program-check", None))
+            return {"status": "pass"}
+
+        def llm_check(args):
+            calls.append(("llm-check", args.skill))
+            return {
+                "status": "fail",
+                "tool_execution": {"status": "not_run"},
+                "gate": {"status": "blocked"},
+                "baseline": {"acceptance": "none", "attempt": None},
+                "artifact": None,
+                "behavior": {"status": "not_run"},
+                "errors": [],
+            }
+
+        args = parse_args(
+            [
+                "program-and-llm-check",
+                "--skill",
+                "diagnose",
+                "--allow-llm",
+                "--model",
+                "target",
+                "--grader-model",
+                "grader",
+                "--schedule-seed",
+                "17",
+                "--affected-case-id",
+                "case-a",
+            ]
+        )
+        with patch(
+            "validate_repository.regression_case_sets",
+            return_value=({"affected": ["case-a"], "adjacent": []}, []),
+        ), patch("validate_repository.fast_report", side_effect=program_check), patch(
+            "validate_repository.behavior_report", side_effect=llm_check
+        ):
+            report = regression_report(args)
+
+        self.assertEqual(calls, [("program-check", None), ("llm-check", "diagnose")])
+        self.assertEqual(args.runs, 3)
+        self.assertEqual(report["mode"], "program-and-llm-check")
+
+    def test_help_names_what_each_validation_command_checks(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_repository.py"), "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        help_text = " ".join(result.stdout.split())
+        self.assertIn("program-check", help_text)
+        self.assertIn("llm-check", help_text)
+        self.assertIn("program-and-llm-check", help_text)
+        self.assertIn("does not call an LLM", help_text)
+        self.assertIn("exactly one", help_text)
+
     def test_repository_entrypoint_owns_jobs_default_and_allows_override(self) -> None:
         behavior = parse_args(["behavior", "--skill", "skill-writing"])
         regression = parse_args(["regression", "--skill", "skill-writing"])
@@ -809,7 +948,7 @@ cases:
     ) -> None:
         report = fast_report(Path("/repo"), unit_timeout=5)
 
-        self.assertEqual(report["mode"], "fast")
+        self.assertEqual(report["mode"], "program-check")
         self.assertEqual(report["validation_scope"], "deterministic")
         self.assertFalse(report["full_validation"])
         self.assertEqual(report["behavior"]["status"], "not_run")
@@ -1770,7 +1909,7 @@ cases:
             ]
         )
 
-        self.assertEqual(args.mode, "regression")
+        self.assertEqual(args.mode, "program-and-llm-check")
         self.assertEqual(args.affected_case_id, ["affected"])
         self.assertEqual(args.adjacent_case_id, ["adjacent"])
 

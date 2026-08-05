@@ -195,6 +195,53 @@ class SharedEvalRunnerTests(unittest.TestCase):
             )["outcome"],
             "fail",
         )
+        exact_link = {
+            **assertion,
+            "grader_config": {
+                "check": "markdown-link-exact-destination",
+                "destination": "https://example.test/tasks/42",
+                "count": 1,
+            },
+        }
+        self.assertEqual(
+            runner.deterministic_grade(
+                exact_link,
+                "demo",
+                final="[Open task](https://example.test/tasks/42)",
+            )["outcome"],
+            "pass",
+        )
+        self.assertEqual(
+            runner.deterministic_grade(
+                exact_link,
+                "demo",
+                final="Task: https://example.test/tasks/42",
+            )["outcome"],
+            "fail",
+        )
+        forbidden_links = {
+            **assertion,
+            "grader_config": {
+                "check": "markdown-link-destination-not-in",
+                "destinations": ["https://example.test/issues/42"],
+            },
+        }
+        self.assertEqual(
+            runner.deterministic_grade(
+                forbidden_links,
+                "demo",
+                final="[Open task](https://example.test/tasks/42)",
+            )["outcome"],
+            "pass",
+        )
+        self.assertEqual(
+            runner.deterministic_grade(
+                forbidden_links,
+                "demo",
+                final="[Wrong object](https://example.test/issues/42)",
+            )["outcome"],
+            "fail",
+        )
 
     def test_tdd_suite_is_data_only_and_uses_shared_runner(self) -> None:
         suite = runner.load_suite(REPO_ROOT, "tdd", [])

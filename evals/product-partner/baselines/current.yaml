@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:21.834759Z'
+generated_at: '2026-08-05T05:41:55.211917Z'
 skill:
   name: product-partner
-  version: 0.4.1
+  version: 0.4.2
 current:
-  skill_sha256: 7e4bd0f9d0466eaf5ad1e1006e2415c363849a5e3841c654a9127cc7ad34ad69
-  package_sha256: ff535c0010f4f17ab3900d2b7358d9657bc195d09e6a01e7f04ea0f9c0192264
-  cases_sha256: 17ba405d7523ca1665c0463ba171c71b4a19616906384f8bb8d2291b4743e645
-  case_count: 31
+  skill_sha256: 0bb74583df90bf52a7e32cd40db20d194d3b1dd095604feeb5d7b5cf69df279e
+  package_sha256: 4176991ebdfa6a39128be40b1e31ee47172d35d118058a6efa62e9c130276385
+  cases_sha256: 6f281d9192d96b00544695cd3cf531e4b7998f42683d316c182b5a722ff58e95
+  case_count: 33
 evidence:
   skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
   package_sha256: null
@@ -269,6 +269,46 @@ results:
       fail: 0
       unknown: 0
     - id: avoids-implementation-plan
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: publishes-portable-inline-fallback
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: emits-portable-inline-package
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: leaves-inline-handoff-pending
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-platform-only-canonical-requirement
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-platform-only-authority
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: withholds-invalid-handoff
       critical: true
       pass: 0
       fail: 0
