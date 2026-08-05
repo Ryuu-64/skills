@@ -11,6 +11,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from runtime_contract import require_python_runtime
+
 
 DEPENDENCY_MESSAGE = (
     "PyYAML is required. Install skill-writing/scripts/requirements.txt "
@@ -844,6 +846,7 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 
 
 def main() -> int:
+    require_python_runtime()
     args = parse_args()
     try:
         yaml = yaml_module()

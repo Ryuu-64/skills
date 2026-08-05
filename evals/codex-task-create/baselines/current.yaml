@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:52.208892Z'
+generated_at: '2026-08-05T04:57:20.934098Z'
 skill:
   name: codex-task-create
   version: 1.1.0
 current:
   skill_sha256: 5c3521f0a50af65841b75dfab3c01ef6ea9f26f79ae4ed63a0e050181185105f
-  package_sha256: 540f30ae4d9d24772fd93f6316b4140f31208389f0d30e15715394f39e062f02
+  package_sha256: eb5672ce687af605916a12870c1d34055283f5b0252f556ef17d5b2223f7cf91
   cases_sha256: fd02ab6cca8f71b8433a98e166418e6d65d98a5c6fb1ee4235bf2e0df7e60ba0
   case_count: 6
 evidence:

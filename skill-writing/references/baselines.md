@@ -59,7 +59,7 @@ runner:
   version: "1"
   command: "codex exec --ephemeral --json"
   platform: "darwin"
-  runtime: "python-3.9.6"
+  runtime: "python-3.14.6"
   model: "resolved model or explicit unknown"
   grader_model: "separately configured grader model when used"
   runs_per_case: 3
@@ -126,9 +126,9 @@ receipt 中作为 provenance 被引用，但不改变它的 hash、acceptance �
 5. 新行为运行写 `latest-attempt.yaml`。通过校验后才可更新 `current.yaml`。
 
 ```bash
-python3 skill-writing/scripts/migrate_baselines.py --repo-root . --all --move-legacy
-python3 skill-writing/scripts/validate_baselines.py --repo-root . --all
-python3 skill-writing/scripts/promote_baseline.py --repo-root . --skill <skill-name>
+python3.14 skill-writing/scripts/migrate_baselines.py --repo-root . --all --move-legacy
+python3.14 skill-writing/scripts/validate_baselines.py --repo-root . --all
+python3.14 skill-writing/scripts/promote_baseline.py --repo-root . --skill <skill-name>
 ```
 
 不要手工覆盖 stale failed baseline；修订 grader contract 后，用当前 runner/snapshot/cases 重新运行或重新判读保留 trace。

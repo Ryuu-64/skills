@@ -17,6 +17,7 @@ from baseline_contract import (
     validate_baseline,
     yaml_module,
 )
+from runtime_contract import require_python_runtime
 
 
 SHA_RE = re.compile(r"\b[0-9a-f]{64}\b")
@@ -430,6 +431,7 @@ def skill_names(repo_root: Path) -> list[str]:
 
 
 def main() -> int:
+    require_python_runtime()
     args = parse_args()
     repo_root = args.repo_root.resolve()
     selected = skill_names(repo_root) if args.all else sorted(set(args.skill))

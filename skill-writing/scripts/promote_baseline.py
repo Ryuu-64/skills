@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from baseline_contract import current_context, validate_baseline, yaml_module
+from runtime_contract import require_python_runtime
 
 
 def load_baseline(path: Path) -> dict[str, Any]:
@@ -79,6 +80,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    require_python_runtime()
     args = parse_args()
     baseline = promote_baseline(
         args.repo_root,

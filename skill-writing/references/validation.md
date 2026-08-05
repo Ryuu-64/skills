@@ -53,7 +53,7 @@ profile 时仍使用原有认证复制和 `--ignore-user-config` 隔离逻辑。
 日常修改默认只运行仓库确定性检查：
 
 ```text
-<python> skill-writing/scripts/validate_repository.py fast --repo-root <repository>
+python3.14 skill-writing/scripts/validate_repository.py fast --repo-root <repository>
 ```
 
 `fast` 检查结构、frontmatter、policy、eval schema、current baseline 和 Python 单测；不调用
@@ -78,7 +78,7 @@ skill-writing runner 的默认策略：
 一次普通定向运行：
 
 ```text
-<python> skill-writing/scripts/validate_repository.py behavior \
+python3.14 skill-writing/scripts/validate_repository.py behavior \
   --repo-root <repository> \
   --skill skill-writing \
   --allow-llm \

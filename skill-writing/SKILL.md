@@ -1,9 +1,9 @@
 ---
 name: skill-writing
 description: "Use only when the requested outcome is a design or validation judgment about whether a proposed rule or artifact policy belongs in a reusable skill, or about a skill's responsibility, routing, instruction protocol, instruction-language choices, eval evidence, or canonical baseline contract. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility."
-compatibility: "Static validation requires Python 3 and PyYAML; behavioral validation requires an eval runner, CI adapter, or non-interactive isolated Agent run"
+compatibility: "All bundled validation and evaluation scripts require exactly Python 3.14.6 with PyYAML; behavioral validation also requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.6.0"
+  version: "6.6.1"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -64,16 +64,20 @@ metadata:
 
 ## 验证入口
 
+skill-writing 的唯一受支持运行时是 **Python 3.14.6**。`python3`、
+`python3.14` 或其他命令名本身不构成版本证据；所有公开脚本入口都必须
+核对完整版本号，并在不是 3.14.6 时立即停止。
+
 安装依赖：
 
 ```bash
-python3 -m pip install -r <skill-writing>/scripts/requirements.txt
+python3.14 -m pip install -r <skill-writing>/scripts/requirements.txt
 ```
 
 验证整个仓库的确定性层（不调用模型）：
 
 ```text
-<python> <skill-writing>/scripts/validate_repository.py \
+python3.14 <skill-writing>/scripts/validate_repository.py \
   fast --repo-root <repository>
 ```
 
@@ -82,7 +86,7 @@ python3 -m pip install -r <skill-writing>/scripts/requirements.txt
 验证任意 skill：
 
 ```bash
-python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
+python3.14 <skill-writing>/scripts/validate_skill.py <target-skill> \
   --policy <repository>/.skill-writing.yaml \
   --eval-file <repository>/evals/<skill-name>/cases.yaml
 ```
@@ -92,7 +96,7 @@ python3 <skill-writing>/scripts/validate_skill.py <target-skill> \
 验证仓库中统一的 current baseline：
 
 ```bash
-python3 <skill-writing>/scripts/validate_baselines.py \
+python3.14 <skill-writing>/scripts/validate_baselines.py \
   --repo-root <repository> \
   --all
 ```

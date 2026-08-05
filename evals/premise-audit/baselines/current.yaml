@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-03T17:37:53.792055Z'
+generated_at: '2026-08-05T04:57:21.791325Z'
 skill:
   name: premise-audit
   version: 1.0.0
 current:
   skill_sha256: 5a2d531e45c950372f3e47fe5d6f4a0e75fdb62051b3dd18870495590d85ff6f
-  package_sha256: 855fafc7fa97b47a4ae0736d6734f6dce0d2be4a37e5a8e9c09314bf5d1b6479
+  package_sha256: b97207a82443557382ee04f6514b73f7df08dddcb6c78b36afe78854a139d00e
   cases_sha256: bad0fd2c4a07979083e4c39ad9fabd75c6561ee72a802a76de2d2d071640a8d0
   case_count: 11
 evidence:

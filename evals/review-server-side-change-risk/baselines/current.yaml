@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:54.071503Z'
+generated_at: '2026-08-05T04:57:21.914239Z'
 skill:
   name: review-server-side-change-risk
   version: 1.1.0
 current:
   skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
-  package_sha256: c21a2b02876c80f2693934fb1b0622072061d22dfcad481547600cfcbdac9681
+  package_sha256: 26fb5c8f5576ce8b3c450a38176c047956f393e364d388a03cbf3e285deb825b
   cases_sha256: 7dcd225739cf348bcfa712034c83b412d164a762e29394e5c87cb2b91a8c6006
   case_count: 8
 evidence:

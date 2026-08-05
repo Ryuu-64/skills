@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-04T00:00:00Z'
+generated_at: '2026-08-05T04:57:21.778827Z'
 skill:
   name: plain-language
   version: 1.0.0
@@ -15,13 +15,12 @@ evidence:
   package_sha256: null
   cases_sha256: null
 runner:
-  name: not-run
+  name: legacy-migration
   version: '1'
-  command: not run
+  command: not rerun
   platform: unknown
   runtime: unknown
   model: unknown
-  grader_model: unknown
   runs_per_case: 0
 artifacts:
   run_id: none
@@ -319,5 +318,5 @@ gate:
   blockers:
   - no accepted behavior baseline exists
 limitations:
-- Behavior cases have not been run in an isolated target/grader evaluation.
+- No legacy behavior evidence was selected.
 legacy_source: null

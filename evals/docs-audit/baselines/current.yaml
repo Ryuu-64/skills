@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:52.936783Z'
+generated_at: '2026-08-05T04:57:21.341012Z'
 skill:
   name: docs-audit
   version: 1.2.0
 current:
   skill_sha256: 1e2b06bb7528f31518ad714d99d0a962ace14efa1b53c8af74bc4accb7eb7d5d
-  package_sha256: 73d8ea2f300f46407cadc194031200087e888c47e47800ca35713cc63d98737e
+  package_sha256: 55a538bcfc623a4e16348451897cf7bbecc59e875471abe34e4f0e9a2dfd3996
   cases_sha256: 88851511cb38839a0cde0861fb40d3279e8765416236c8b293fdb411de28f513
   case_count: 20
 evidence:

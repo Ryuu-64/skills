@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:51.966357Z'
+generated_at: '2026-08-05T04:57:20.804894Z'
 skill:
   name: caveman
   version: 1.2.0

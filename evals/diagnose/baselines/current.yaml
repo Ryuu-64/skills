@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:31:49.793183Z'
+generated_at: '2026-08-05T04:57:21.160550Z'
 skill:
   name: diagnose
   version: 1.0.0

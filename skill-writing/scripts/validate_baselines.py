@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from baseline_contract import current_context, validate_baseline, yaml_module
+from runtime_contract import require_python_runtime
 
 
 def parse_args() -> argparse.Namespace:
@@ -79,6 +80,7 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 
 
 def main() -> int:
+    require_python_runtime()
     args = parse_args()
     repo_root = args.repo_root.resolve()
     errors: list[dict[str, str]] = []

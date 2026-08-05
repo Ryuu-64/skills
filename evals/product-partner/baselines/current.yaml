@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T01:39:07.098760Z'
+generated_at: '2026-08-05T04:57:21.834759Z'
 skill:
   name: product-partner
   version: 0.4.1

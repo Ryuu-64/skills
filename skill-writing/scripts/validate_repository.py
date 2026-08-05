@@ -26,6 +26,7 @@ from baseline_contract import (
     yaml_module,
 )
 from promote_baseline import promote_baseline
+from runtime_contract import require_python_runtime
 
 
 SOURCE_REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -2761,6 +2762,7 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    require_python_runtime()
     args = parse_args(argv)
     if args.mode == "fast":
         report = fast_report(args.repo_root, unit_timeout=args.unit_timeout)

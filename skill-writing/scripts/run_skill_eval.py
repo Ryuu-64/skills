@@ -56,6 +56,7 @@ from model_grader_support import (  # noqa: E402
     grade_model_fixture_batch,
     unauthorized_local_access,
 )
+from runtime_contract import require_python_runtime
 
 
 READ_ONLY_HARNESS = """You are running one isolated skill evaluation. Use the installed skill registry normally.
@@ -773,6 +774,7 @@ def require_distinct_models(
 
 
 def main(argv: list[str] | None = None) -> int:
+    require_python_runtime()
     args = parse_args(argv)
     repo_root = args.repo_root.resolve()
     skill_name = args.skill

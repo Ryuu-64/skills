@@ -204,7 +204,7 @@ cases: []
             for call in process.call_args_list
             if "--artifact-root" in call.args[0]
         )
-        self.assertEqual(Path(command[1]), shared)
+        self.assertEqual(Path(command[1]).resolve(), shared.resolve())
         self.assertEqual(command[command.index("--repo-root") + 1], str(root.resolve()))
         self.assertEqual(command[command.index("--skill") + 1], "tdd")
 

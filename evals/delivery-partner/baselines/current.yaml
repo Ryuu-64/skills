@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T04:27:10.039101Z'
+generated_at: '2026-08-05T04:57:21.124094Z'
 skill:
   name: delivery-partner
   version: 2.2.0-dev.3
