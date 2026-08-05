@@ -11,6 +11,9 @@ The default command runs programmatic checks only:
 Omitting the command has the same effect. This command does not call an LLM. It checks repository structure,
 each skill contract, eval schemas, current baselines, and `tests/**/test_*.py`.
 
+A baseline whose hashes, cases, or assertions no longer match the repository is reported as `stale`.
+A malformed baseline or one that violates the baseline contract still fails.
+
 Report the command and exit code. A passing `program-check` run means only that these programmatic checks passed;
 behavior was not run.
 
@@ -73,9 +76,9 @@ Use the combined command only for an explicit affected/adjacent regression set f
   --affected-case-id <case-id>
 ```
 
-It runs all programmatic checks first, then runs exactly the declared LLM cases for that one skill. It keeps
-the existing three-runs, explicit case-set, independent model, and fixed-seed gates. It is not a full-suite
-run and does not promote a baseline.
+It runs all programmatic checks first, then runs each declared LLM case once for that one skill. It keeps
+the explicit case-set, independent model, and fixed-seed gates. It is not a full-suite run and does not
+promote a baseline.
 
 The legacy names `fast`, `behavior`, and `regression` remain aliases for `program-check`, `llm-check`, and
 `program-and-llm-check`. Reports always use the new canonical command name.

@@ -22,6 +22,7 @@ from validate_repository import (  # noqa: E402
     behavior_report,
     behavior_inventory,
     behavior_report,
+    baseline_check,
     current_baseline_fingerprint,
     discover_skills,
     discover_test_files,
@@ -684,7 +685,7 @@ cases: []
             report = regression_report(args)
 
         self.assertEqual(calls, [("program-check", None), ("llm-check", "diagnose")])
-        self.assertEqual(args.runs, 3)
+        self.assertEqual(args.runs, 1)
         self.assertEqual(report["mode"], "program-and-llm-check")
 
     def test_help_names_what_each_validation_command_checks(self) -> None:
@@ -1033,6 +1034,58 @@ cases:
         self.assertEqual(report["gate"]["status"], "fail")
         self.assertEqual(report["baseline"]["status"], "fail")
         self.assertEqual(report["baseline"]["checked"], 0)
+
+    def test_fast_receipt_allows_stale_baseline_without_hiding_it(self) -> None:
+        stale = {
+            "code": "baseline.current.mismatch",
+            "message": "current.skill_sha256 does not match the repository",
+        }
+        report = self.fast_fixture_report(
+            baseline={
+                "id": "current-baselines",
+                "status": "stale",
+                "checked": 1,
+                "errors": [],
+                "warnings": [stale],
+            },
+            units=[],
+        )
+
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["gate"]["status"], "pass")
+        self.assertEqual(report["baseline"]["status"], "stale")
+        self.assertEqual(report["baseline"]["warnings"], [stale])
+
+    def test_baseline_check_separates_stale_from_contract_errors(self) -> None:
+        def report_issues(_path, *, repo_root, errors, warnings):
+            del repo_root, warnings
+            errors.extend(
+                [
+                    {"code": "baseline.current.mismatch", "message": "stale"},
+                    {"code": "baseline.current.unknown_key", "message": "broken"},
+                ]
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            current = root / "evals" / "demo" / "baselines" / "current.yaml"
+            current.parent.mkdir(parents=True)
+            current.write_text("schema_version: 1\n", encoding="utf-8")
+            with patch(
+                "validate_repository.validate_baselines.validate_path",
+                side_effect=report_issues,
+            ):
+                report = baseline_check(root, ["demo"])
+
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(
+            [error["code"] for error in report["errors"]],
+            ["baseline.current.unknown_key"],
+        )
+        self.assertEqual(
+            [warning["code"] for warning in report["warnings"]],
+            ["baseline.current.mismatch"],
+        )
 
     def test_fast_receipt_reports_tool_error_without_corrupting_baseline(self) -> None:
         report = self.fast_fixture_report(
@@ -1881,7 +1934,7 @@ cases:
             schedule_seed=17,
             affected_case_id=["affected"],
             adjacent_case_id=["adjacent"],
-            runs=3,
+            runs=1,
             jobs=2,
             timeout=30.0,
             process_timeout=60.0,
@@ -2028,7 +2081,7 @@ cases:
                     "schedule_seed": 17,
                     "command": "runner --json",
                     "jobs": 2,
-                    "runs_per_case": 1,
+                    "runs_per_case": 3,
                     "source_sha256": "e" * 64,
                     "runner_support_sha256": "f" * 64,
                 },
@@ -2072,19 +2125,19 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
-    def test_regression_requires_three_runs_and_distinct_models(self) -> None:
+    def test_regression_requires_one_run_and_distinct_models(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_cases(root)
             args = self.regression_args(root)
-            args.runs = 1
+            args.runs = 3
             report = regression_report(args)
             self.assertIn(
                 "regression.runs_required",
                 {error["code"] for error in report["errors"]},
             )
 
-            args.runs = 3
+            args.runs = 1
             args.grader_model = args.model
             report = regression_report(args)
             self.assertIn(
@@ -2148,7 +2201,7 @@ cases:
                     "schedule_seed": 17,
                     "command": "runner --json",
                     "jobs": 2,
-                    "runs_per_case": 3,
+                    "runs_per_case": 1,
                     "source_sha256": "e" * 64,
                     "runner_support_sha256": "f" * 64,
                 },

@@ -58,6 +58,8 @@ python3.14 skill-writing/scripts/validate_repository.py program-check --repo-roo
 
 `program-check` 检查结构、frontmatter、policy、eval schema、current baseline 和 Python 单测；
 不调用模型，不运行 LLM case，也不晋升 baseline。省略子命令时仍等同 `program-check`。
+Current baseline 的 hash、case 或 assertion 与仓库不再一致时报告 `stale`，但不阻断
+`program-check`；baseline 文件格式损坏或违反 baseline contract 仍然失败。
 
 结果只能写成“`program-check` 通过/失败”，并列出命令、退出码和失败项。不得把它改写成“行为已验证”
 或“full 已通过”。
@@ -92,7 +94,7 @@ grader model 和 case ID 都必须由调用方给出；缺失时 fail closed。
 
 需要先做完整程序检查，再对一个 skill 运行明确的 affected/adjacent LLM case 时，使用
 `program-and-llm-check --skill <name>`。它保留固定 seed、独立 target/grader、显式 case 集合和
-每条 case 三次的门禁；不自动扩展到其他 skill，也不等于 full suite 或 baseline promotion。
+每条 case 一次的门禁；不自动扩展到其他 skill，也不等于 full suite 或 baseline promotion。
 
 旧名 `fast`、`behavior`、`regression` 暂时分别作为 `program-check`、`llm-check`、
 `program-and-llm-check` 的别名。无论使用哪个入口，报告都写规范的新模式名。

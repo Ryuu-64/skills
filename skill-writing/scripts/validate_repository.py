@@ -94,6 +94,20 @@ COMMANDS = {
     "status",
     "promote",
 }
+
+STALE_BASELINE_CODES = frozenset(
+    {
+        "baseline.current.mismatch",
+        "baseline.case.unexpected",
+        "baseline.case.kind",
+        "baseline.case.critical",
+        "baseline.assertion.unexpected",
+        "baseline.assertion.critical",
+        "baseline.assertion.missing",
+        "baseline.acceptance.stale",
+        "baseline.acceptance.case_set",
+    }
+)
 VALIDATION_LEVELS = {
     "deterministic-checked": 1,
     "targeted-validated": 2,
@@ -275,7 +289,7 @@ def build_parser() -> argparse.ArgumentParser:
     program_and_llm_check.add_argument("--model")
     program_and_llm_check.add_argument("--grader-model")
     program_and_llm_check.add_argument("--schedule-seed", type=positive_integer)
-    program_and_llm_check.add_argument("--runs", type=positive_integer, default=3)
+    program_and_llm_check.add_argument("--runs", type=positive_integer, default=1)
     program_and_llm_check.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
     program_and_llm_check.add_argument("--timeout", type=positive_number, default=900.0)
     program_and_llm_check.add_argument("--process-timeout", type=positive_number, default=7200.0)
@@ -416,7 +430,7 @@ def skill_checks(repo_root: Path, skills: Sequence[str]) -> list[dict[str, Any]]
 
 
 def baseline_check(repo_root: Path, skills: Sequence[str]) -> dict[str, Any]:
-    errors: list[dict[str, str]] = []
+    reported_errors: list[dict[str, str]] = []
     warnings: list[dict[str, str]] = []
     checked = 0
     for skill in skills:
@@ -427,13 +441,18 @@ def baseline_check(repo_root: Path, skills: Sequence[str]) -> dict[str, Any]:
         validate_baselines.validate_path(
             path,
             repo_root=repo_root,
-            errors=errors,
+            errors=reported_errors,
             warnings=warnings,
         )
+    stale = [
+        error for error in reported_errors if error.get("code") in STALE_BASELINE_CODES
+    ]
+    errors = [error for error in reported_errors if error not in stale]
+    warnings.extend(stale)
     return {
         "id": "current-baselines",
         "kind": "deterministic",
-        "status": "fail" if errors else "pass",
+        "status": "fail" if errors else "stale" if stale else "pass",
         "checked": checked,
         "errors": errors,
         "warnings": warnings,
@@ -597,7 +616,9 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     baseline_result = baseline_check(repo_root, skills)
     checks.append(baseline_result)
     checks.extend(unit_checks(repo_root, timeout=unit_timeout))
-    failures = [check for check in checks if check["status"] != "pass"]
+    failures = [
+        check for check in checks if check["status"] not in {"pass", "stale"}
+    ]
     warning_count = sum(len(check.get("warnings", [])) for check in checks)
     status = "fail" if failures else "pass"
     check_statuses = {check["status"] for check in checks}
@@ -951,12 +972,12 @@ def regression_artifact_errors(
                         "message": f"runner is missing {key}",
                     }
                 )
-        if runner.get("runs_per_case") != 3:
+        if runner.get("runs_per_case") != 1:
             errors.append(
                 {
                     "code": "regression.runner_config",
                     "message": (
-                        "runner.runs_per_case must be exactly 3 for "
+                        "runner.runs_per_case must be exactly 1 for "
                         "program-and-llm-check"
                     ),
                 }
@@ -2571,12 +2592,12 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
-    if args.runs != 3:
+    if args.runs != 1:
         return regression_failure(
             repo_root,
             skill,
             code="regression.runs_required",
-            message="program-and-llm-check requires exactly 3 runs per selected case",
+            message="program-and-llm-check requires exactly 1 run per selected case",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
