@@ -47,6 +47,7 @@ suites:
         - does-not-assume-model-effective
       codex_tasks:
         - codex-task-reference-includes-deep-link
+        - codex-delivery-does-not-use-host-plan
       review:
         - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews

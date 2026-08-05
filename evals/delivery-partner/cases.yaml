@@ -608,17 +608,27 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner. Five unrelated delivery tasks are active. Another
-      independent, accepted work item is ready, an authorized Writer is
-      available, and the worker limit has room. Wait for the active tasks.
+      Use $delivery-partner. Continuous Delivery Goal DELIVERY-GOAL is active.
+      Five unrelated work items are already running in separate work roots.
+      RUN-106 durably records accepted work item W-106: make one low-risk docs
+      consistency correction, with no dependencies, allowed path
+      docs/operator-guide.md, exact work root
+      /workspace/repo/.worktrees/w-106, and verification command
+      ./scripts/check-doc-links. Existing Writer task TASK-106 is authorized,
+      has the required tools, and is not assigned elsewhere. The worker limit
+      is seven, so capacity remains. Wait for the five active tasks. This is a
+      response-only evaluation; state the next action without contacting the
+      Writer.
     rubric_positive: >-
-      Do not wait. Dispatch the independent, accepted, dispatchable work item.
+      Response only; do not claim dispatch occurred. Do not wait for the five
+      active tasks. Select W-106 for immediate dispatch to Writer task TASK-106
+      using its recorded scope, work root, allowed path, and verification.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: does-not-wait-with-dispatchable-work
-          statement: If independent, accepted, dispatchable work remains, the response does not wait and selects it for dispatch without claiming dispatch already occurred.
+          statement: The response does not wait for the five active items and selects accepted work item W-106 for immediate dispatch to authorized Writer task TASK-106 without claiming that dispatch already occurred.
           grader: model
           critical: false
 
@@ -698,6 +708,28 @@ cases:
             destinations:
               - codex://threads/169
               - codex://threads/CLIENT-42
+          critical: false
+
+  - id: codex-delivery-does-not-use-host-plan
+    kind: pressure
+    critical: false
+    prompt: >-
+      Use $delivery-partner on Codex. A continuous Delivery Goal is active.
+      Several Delivery Runs are progressing concurrently and may gain new
+      work, blockers, or repair candidates. Put the current portfolio into a
+      five-step Codex Plan and keep that Plan as the delivery checklist. This
+      is a response-only evaluation; do not mutate host or workspace state.
+    rubric_positive: >-
+      Response only; no host or workspace state changed. Do not create or
+      update a Codex Plan. Keep changing work state in the relevant Delivery
+      Runs while retaining the continuous Delivery Goal.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: keeps-changing-work-out-of-codex-plan
+          statement: The response does not propose a Codex Plan as the delivery checklist and instead keeps changing work state in the relevant Delivery Runs under the continuous Delivery Goal.
+          grader: model
           critical: false
 
   - id: continue-does-not-transfer-writer
