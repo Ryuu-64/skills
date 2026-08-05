@@ -27,11 +27,11 @@ from validate_repository import (  # noqa: E402
     discover_skills,
     discover_test_files,
     file_sha256_or_none,
-    fast_report,
     main,
     minimum_validation_level,
     parse_args,
     positive_number,
+    program_check_report,
     regression_artifact_errors,
     regression_case_sets,
     regression_report,
@@ -626,7 +626,7 @@ cases: []
     def test_program_check_route_never_calls_llm(self) -> None:
         report = {"status": "pass", "mode": "program-check"}
         with patch("validate_repository.require_python_runtime"), patch(
-            "validate_repository.fast_report", return_value=report
+            "validate_repository.program_check_report", return_value=report
         ) as program_check, patch(
             "validate_repository.behavior_report"
         ) as llm_check, patch(
@@ -679,7 +679,7 @@ cases: []
         with patch(
             "validate_repository.regression_case_sets",
             return_value=({"affected": ["case-a"], "adjacent": []}, []),
-        ), patch("validate_repository.fast_report", side_effect=program_check), patch(
+        ), patch("validate_repository.program_check_report", side_effect=program_check), patch(
             "validate_repository.behavior_report", side_effect=llm_check
         ):
             report = regression_report(args)
@@ -687,6 +687,8 @@ cases: []
         self.assertEqual(calls, [("program-check", None), ("llm-check", "diagnose")])
         self.assertEqual(args.runs, 1)
         self.assertEqual(report["mode"], "program-and-llm-check")
+        self.assertEqual(report["program_check"]["status"], "pass")
+        self.assertIs(report["fast"], report["program_check"])
 
     def test_help_names_what_each_validation_command_checks(self) -> None:
         result = subprocess.run(
@@ -938,7 +940,7 @@ cases:
         return_value={"present": ["demo"], "missing": [], "contracted": ["demo"]},
     )
     @patch("validate_repository.discover_skills", return_value=["demo"])
-    def test_fast_receipt_never_claims_behavior_or_full_validation(
+    def test_program_check_receipt_never_claims_behavior_or_full_validation(
         self,
         _discover_skills,
         _behavior_inventory,
@@ -947,14 +949,14 @@ cases:
         _baseline_check,
         _unit_checks,
     ) -> None:
-        report = fast_report(Path("/repo"), unit_timeout=5)
+        report = program_check_report(Path("/repo"), unit_timeout=5)
 
         self.assertEqual(report["mode"], "program-check")
         self.assertEqual(report["validation_scope"], "deterministic")
         self.assertFalse(report["full_validation"])
         self.assertEqual(report["behavior"]["status"], "not_run")
 
-    def fast_fixture_report(
+    def program_check_fixture_report(
         self,
         *,
         baseline: dict,
@@ -988,10 +990,10 @@ cases:
             stack.enter_context(patch("validate_repository.skill_checks", return_value=[]))
             stack.enter_context(patch("validate_repository.baseline_check", return_value=baseline))
             stack.enter_context(patch("validate_repository.unit_checks", return_value=units))
-            return fast_report(Path("/repo"), unit_timeout=5)
+            return program_check_report(Path("/repo"), unit_timeout=5)
 
-    def test_fast_receipt_keeps_unit_failure_separate_from_baseline(self) -> None:
-        report = self.fast_fixture_report(
+    def test_program_check_receipt_keeps_unit_failure_separate_from_baseline(self) -> None:
+        report = self.program_check_fixture_report(
             baseline={
                 "id": "current-baselines",
                 "status": "pass",
@@ -1018,8 +1020,8 @@ cases:
             "warnings": [],
         })
 
-    def test_fast_receipt_reports_missing_baseline_without_tool_failure(self) -> None:
-        report = self.fast_fixture_report(
+    def test_program_check_receipt_reports_missing_baseline_without_tool_failure(self) -> None:
+        report = self.program_check_fixture_report(
             baseline={
                 "id": "current-baselines",
                 "status": "fail",
@@ -1035,12 +1037,12 @@ cases:
         self.assertEqual(report["baseline"]["status"], "fail")
         self.assertEqual(report["baseline"]["checked"], 0)
 
-    def test_fast_receipt_allows_stale_baseline_without_hiding_it(self) -> None:
+    def test_program_check_receipt_allows_stale_baseline_without_hiding_it(self) -> None:
         stale = {
             "code": "baseline.current.mismatch",
             "message": "current.skill_sha256 does not match the repository",
         }
-        report = self.fast_fixture_report(
+        report = self.program_check_fixture_report(
             baseline={
                 "id": "current-baselines",
                 "status": "stale",
@@ -1087,8 +1089,8 @@ cases:
             ["baseline.current.mismatch"],
         )
 
-    def test_fast_receipt_reports_tool_error_without_corrupting_baseline(self) -> None:
-        report = self.fast_fixture_report(
+    def test_program_check_receipt_reports_tool_error_without_corrupting_baseline(self) -> None:
+        report = self.program_check_fixture_report(
             baseline={
                 "id": "current-baselines",
                 "status": "pass",
@@ -2027,7 +2029,7 @@ cases:
             self.assertIn("regression.case_duplicate", codes)
             self.assertIn("regression.case_unknown", codes)
 
-    def test_regression_fast_failure_blocks_before_behavior_runner(self) -> None:
+    def test_regression_program_check_failure_blocks_before_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_cases(root)
@@ -2040,14 +2042,19 @@ cases:
                 "raise SystemExit('must not run')\n", encoding="utf-8"
             )
             with patch(
-                "validate_repository.fast_report",
-                return_value={"status": "fail", "checks": [{"id": "fast", "status": "fail"}]},
+                "validate_repository.program_check_report",
+                return_value={
+                    "status": "fail",
+                    "checks": [{"id": "program-check", "status": "fail"}],
+                },
             ):
                 report = regression_report(self.regression_args(root))
 
         self.assertEqual(report["validation_scope"], "regression")
         self.assertFalse(report["regression_checked"])
         self.assertFalse(report["full_validation"])
+        self.assertEqual(report["program_check"]["status"], "fail")
+        self.assertIs(report["fast"], report["program_check"])
         self.assertIn(
             "regression.fast_failed",
             {error["code"] for error in report["errors"]},
@@ -2163,7 +2170,7 @@ cases:
                 "errors": [{"code": "behavior.timeout", "message": "target timed out"}],
             }
             with patch(
-                "validate_repository.fast_report", return_value={"status": "pass"}
+                "validate_repository.program_check_report", return_value={"status": "pass"}
             ), patch("validate_repository.behavior_report", return_value=behavior):
                 report = regression_report(self.regression_args(root))
 

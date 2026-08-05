@@ -621,7 +621,7 @@ def platform_receipt() -> dict[str, str]:
     }
 
 
-def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
+def program_check_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     skills = discover_skills(repo_root)
     inventory = behavior_inventory(repo_root, skills)
@@ -688,6 +688,12 @@ def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
         if failures
         else "run only the risk-required LLM cases explicitly with llm-check",
     }
+
+
+def fast_report(repo_root: Path, *, unit_timeout: float) -> dict[str, Any]:
+    """Legacy alias for callers that still import the old command-era name."""
+
+    return program_check_report(repo_root, unit_timeout=unit_timeout)
 
 
 def read_baseline(path: Path) -> dict[str, Any]:
@@ -822,7 +828,7 @@ def regression_failure(
     message: str,
     affected_case_ids: list[str],
     adjacent_case_ids: list[str],
-    fast: dict[str, Any] | None = None,
+    program_check: dict[str, Any] | None = None,
     required_level: str = "regression-checked",
 ) -> dict[str, Any]:
     validation = validation_metadata(
@@ -842,7 +848,8 @@ def regression_failure(
         "model": None,
         "artifact": None,
         "baseline": {"status": "not_written", "acceptance": "none"},
-        "fast": fast or {"status": "not_run"},
+        "program_check": program_check or {"status": "not_run"},
+        "fast": program_check or {"status": "not_run"},
         "regression": {
             "affected_case_ids": affected_case_ids,
             "adjacent_case_ids": adjacent_case_ids,
@@ -2656,8 +2663,8 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             adjacent_case_ids=declared["adjacent"],
             required_level=required_level,
         )
-    fast = fast_report(repo_root, unit_timeout=300.0)
-    if fast["status"] != "pass":
+    program_check = program_check_report(repo_root, unit_timeout=300.0)
+    if program_check["status"] != "pass":
         return regression_failure(
             repo_root,
             skill,
@@ -2668,7 +2675,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             ),
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
-            fast=fast,
+            program_check=program_check,
         )
     selected = declared["affected"] + declared["adjacent"]
     behavior_args = argparse.Namespace(**vars(args), case_id=selected)
@@ -2748,7 +2755,8 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             "acceptance": behavior.get("baseline", {}).get("acceptance", "invalid"),
             "attempt": attempt_path_text,
         },
-        "fast": fast,
+        "program_check": program_check,
+        "fast": program_check,
         "regression": {
             "affected_case_ids": declared["affected"],
             "adjacent_case_ids": declared["adjacent"],
@@ -2866,7 +2874,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     require_python_runtime()
     args = parse_args(argv)
     if args.mode == "program-check":
-        report = fast_report(args.repo_root, unit_timeout=args.unit_timeout)
+        report = program_check_report(args.repo_root, unit_timeout=args.unit_timeout)
     elif args.mode == "status":
         report = status_report(args.repo_root)
     elif args.mode == "llm-check":
