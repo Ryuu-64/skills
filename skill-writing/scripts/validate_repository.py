@@ -1333,7 +1333,8 @@ def artifact_errors(
         )
         generic_calibration_calls = (
             1
-            if expected_grader_model is not None and skill == "diagnose"
+            if expected_grader_model is not None
+            and skill in {"diagnose", "skill-writing"}
             else len(expected_calibration)
             if expected_grader_model is not None
             else 0

@@ -975,6 +975,7 @@ def run_one(
         "critical": bool(case["critical"]),
         "run": run_number,
         "model": model,
+        "target_model": model,
         "grader_model": grader_model,
         "exit_code": exit_code,
         "timed_out": timed_out,
@@ -1768,9 +1769,6 @@ def main() -> int:
         for run in completed_runs
         if any(assertion.get("grader") == "model" for assertion in run.get("assertions", []))
     )
-    calibration_work_units = len(calibration_report["results"]) + rubric_preflight.get(
-        "grader_calls", 0
-    )
     calibration_calls = calibration_report.get(
         "model_calls", len(calibration_report["results"])
     ) + rubric_preflight.get("grader_calls", 0)
@@ -1780,7 +1778,7 @@ def main() -> int:
     report["usage"] = {
         "target_calls": len(completed_runs),
         "grader_calls": semantic_grader_calls,
-        "calibration_calls": calibration_work_units,
+        "calibration_calls": calibration_calls,
         "wall_time_seconds": round(time.time() - started, 2),
     }
     report["execution_ledger"] = {

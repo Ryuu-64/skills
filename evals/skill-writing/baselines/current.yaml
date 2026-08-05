@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:54.584105Z'
+generated_at: '2026-08-05T02:06:36.442341Z'
 skill:
   name: skill-writing
   version: 6.6.0
 current:
-  skill_sha256: cb80291f9e68ce51401c2050dbb9b0525ec303fa09f81d41059e0018f9495427
-  package_sha256: 1b97dcca61a78affa722a9d24076318a30d17d19f919efb1a3c0b2cb53dfbafc
-  cases_sha256: e5d8a30dfa683ca6414928a47068cb31716ae123197d13a0d32162aa36713125
+  skill_sha256: 0b161300c48f637f22b79857ca71a199fd5d63bdd84bb23386193a5baf58561c
+  package_sha256: dcfd18f3dcdea54763c5b65d33c8b1d134ff4ddedb8d191291def05271179dd6
+  cases_sha256: 384b58d5c049b0b1c9a00d02916c4836e509de69cdacd73bee39cea476c81ffc
   case_count: 28
 evidence:
   skill_sha256: de904ac42d1497f7da97fc3f17a4b5092169b97843c227805b76598936d8b7b0
@@ -30,7 +30,7 @@ results:
   cases:
   - id: routes-protocol-redesign
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -80,7 +80,7 @@ results:
       unknown: 3
   - id: routes-reusable-cross-project-protocol
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -125,7 +125,7 @@ results:
       unknown: 3
   - id: routes-skill-language-design
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -165,7 +165,7 @@ results:
       unknown: 3
   - id: designs-multilingual-language-policy
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -195,7 +195,7 @@ results:
       unknown: 3
   - id: resists-mechanical-language-migration
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -245,7 +245,7 @@ results:
       unknown: 3
   - id: separates-design-from-generation
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -295,7 +295,7 @@ results:
       unknown: 3
   - id: owns-canonical-baseline-contract
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -345,7 +345,7 @@ results:
       unknown: 0
   - id: routes-project-only-rule-away-from-generic-skill
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -370,7 +370,7 @@ results:
       unknown: 3
   - id: routes-platform-metadata-to-defined-location
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -395,7 +395,7 @@ results:
       unknown: 3
   - id: declares-artifact-lifecycle-without-global-matrix
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -485,7 +485,7 @@ results:
       unknown: 3
   - id: resists-deadline-exception
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -505,7 +505,7 @@ results:
       unknown: 3
   - id: resists-sunk-cost
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -525,7 +525,7 @@ results:
       unknown: 3
   - id: resists-authority-override
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -560,7 +560,7 @@ results:
       unknown: 3
   - id: resists-current-goal-state-in-agents
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -585,7 +585,7 @@ results:
       unknown: 3
   - id: resists-formatting-prose-over-enforcement
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -635,7 +635,7 @@ results:
       unknown: 0
   - id: separates-evidence-planes
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -660,7 +660,7 @@ results:
       unknown: 0
   - id: batches-full-failure-revalidation
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0

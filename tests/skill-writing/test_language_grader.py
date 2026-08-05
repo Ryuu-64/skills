@@ -145,7 +145,8 @@ class LanguageGraderTests(unittest.TestCase):
 
             calibration = {
                 "status": "pass",
-                "results": [],
+                "results": [{"id": f"fixture-{index}"} for index in range(4)],
+                "model_calls": 1,
                 "path": str(root / "calibration.json"),
             }
             preflight = {
@@ -197,10 +198,74 @@ class LanguageGraderTests(unittest.TestCase):
         self.assertEqual(report["snapshot"]["cases_sha256"], "b" * 64)
         self.assertEqual(report["usage"]["target_calls"], 6)
         self.assertEqual(report["usage"]["grader_calls"], 6)
-        self.assertEqual(report["usage"]["calibration_calls"], 1)
+        self.assertEqual(report["usage"]["calibration_calls"], 2)
         self.assertEqual(report["execution_ledger"]["target"]["calls"], 6)
         self.assertEqual(report["execution_ledger"]["grader"]["calls"], 6)
-        self.assertEqual(report["execution_ledger"]["calibration"]["calls"], 1)
+        self.assertEqual(report["execution_ledger"]["calibration"]["calls"], 2)
+
+    def test_run_metadata_names_target_and_grader_models_explicitly(self):
+        case = {
+            "id": "case-a",
+            "kind": "behavior",
+            "critical": False,
+            "prompt": "Review the fixture.",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "asserts-case-a",
+                        "statement": "fixture",
+                        "grader": "model",
+                        "critical": True,
+                    }
+                ],
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            with patch.object(RUNNER, "write_fixture"), patch.object(
+                RUNNER, "install_snapshot_home", return_value=home
+            ), patch.object(
+                RUNNER.subprocess, "Popen", return_value=SimpleNamespace()
+            ), patch.object(
+                RUNNER, "communicate_or_kill", return_value=(0, False)
+            ), patch.object(
+                RUNNER, "parse_jsonl", return_value=([], None)
+            ), patch.object(
+                RUNNER, "observed_skill_read", return_value=True
+            ), patch.object(
+                RUNNER, "sha256_tree", return_value="a" * 64
+            ), patch.object(
+                RUNNER, "read_text", return_value="fixture response"
+            ), patch.object(
+                RUNNER,
+                "grade_model_assertions",
+                return_value=(
+                    {
+                        "asserts-case-a": {
+                            "outcome": "pass",
+                            "evidence": "fixture",
+                        }
+                    },
+                    None,
+                ),
+            ), patch.object(RUNNER, "final_messages", return_value=[]):
+                metadata = RUNNER.run_one(
+                    case,
+                    1,
+                    root / "artifacts",
+                    root / "snapshot",
+                    "skill-writing",
+                    1,
+                    ["codex"],
+                    "target-model",
+                    "grader-model",
+                )
+
+        self.assertEqual(metadata["target_model"], "target-model")
+        self.assertEqual(metadata["grader_model"], "grader-model")
 
     def test_any_selected_fail_or_unknown_blocks_the_combined_targeted_gate(self):
         for outcome in ("fail", "unknown"):
