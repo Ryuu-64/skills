@@ -1,5 +1,40 @@
 # Validation
 
+## 共享 eval runner
+
+可由统一隔离运行器表达的 skill，不再维护自己的 Python runner。该 skill 在
+`evals/<skill>/cases.yaml` 中声明：
+
+```yaml
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills:
+    - adjacent-skill
+```
+
+确定性路由断言使用数据配置，不把 assertion ID 写进 Python 分支：
+
+```yaml
+grader: deterministic
+grader_config:
+  check: entry-skill-in
+  allowed:
+    - target-skill
+```
+
+`skill-writing/scripts/run_skill_eval.py`、`runner_support.py` 与
+`model_grader_support.py` 统一负责隔离快照、模型调用、入口 skill 识别、
+workspace 完整性、model grader、artifact 与 baseline receipt。只有共享
+check registry 无法表达且经过评审的特殊运行环境，才保留 skill 专用 runner。
+迁移期间仓库入口同时兼容旧 runner 与共享配置；单个 skill 一旦迁移，就删除
+它的专用 runner，并把框架测试放在 `tests/skill-writing/`。
+
+外部 model provider 使用 `--codex-profile-file <name>.config.toml`。共享 runner
+只把该 profile 临时复制进隔离 `CODEX_HOME`，以 `--profile <name>` 加载，并且
+不复制 ChatGPT `auth.json`；运行结束后删除 profile 与生成的 HOME。无显式
+profile 时仍使用原有认证复制和 `--ignore-user-config` 隔离逻辑。
+
 验证协议的目标是说明**实际测了什么**，不是制造一个越来越高的质量称号。
 
 ## 默认入口

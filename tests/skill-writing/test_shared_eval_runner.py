@@ -1,0 +1,328 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RUNNER_PATH = REPO_ROOT / "skill-writing" / "scripts" / "run_skill_eval.py"
+SPEC = importlib.util.spec_from_file_location("shared_eval_runner", RUNNER_PATH)
+runner = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(runner)
+
+
+class SharedEvalRunnerTests(unittest.TestCase):
+    def routing_fixture(self) -> tuple[dict, dict]:
+        case = {
+            "id": "routes-known-fix",
+            "kind": "routing",
+            "critical": True,
+            "prompt": "Fix the known bug test-first.",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "routes-to-tdd",
+                        "statement": "The request enters tdd.",
+                        "grader": "deterministic",
+                        "grader_config": {
+                            "check": "entry-skill-in",
+                            "allowed": ["tdd"],
+                        },
+                        "critical": True,
+                    }
+                ],
+            },
+        }
+        suite = {
+            "schema_version": 1,
+            "suite": "tdd-routing",
+            "skill": "tdd",
+            "execution": {
+                "engine": "shared",
+                "profile": "isolated-skill-routing",
+                "adjacent_skills": [],
+            },
+            "cases": [case],
+        }
+        return suite, case
+
+    def test_cli_and_contract_fail_closed(self) -> None:
+        with self.assertRaises(SystemExit):
+            runner.parse_args([])
+        args = runner.parse_args(
+            ["--skill", "tdd", "--model", "m", "--timeout", "2.5"]
+        )
+        self.assertEqual((args.skill, args.model, args.timeout), ("tdd", "m", 2.5))
+        for value in ("nan", "inf", "-inf", "0", "-1"):
+            with self.subTest(value=value), self.assertRaises(SystemExit):
+                runner.parse_args(
+                    ["--skill", "tdd", "--model", "m", "--timeout", value]
+                )
+        current = {
+            "skill_md_sha256": "a",
+            "package_sha256": "b",
+            "cases_sha256": "c",
+        }
+        runner.require_current_contract(dict(current), current)
+        with self.assertRaises(RuntimeError):
+            runner.require_current_contract(
+                {**current, "cases_sha256": "changed"}, current
+            )
+
+    def test_grader_inherits_target_adapter_unless_explicitly_overridden(self) -> None:
+        target = runner.parse_args(
+            [
+                "--skill", "tdd", "--model", "m",
+                "--codex-command", "target-codex --profile deepseek",
+            ]
+        )
+        self.assertEqual(
+            runner.grader_command_prefix(target),
+            runner.codex_command_prefix(target),
+        )
+
+        explicit = runner.parse_args(
+            [
+                "--skill", "tdd", "--model", "m",
+                "--codex-command", "target-codex --profile deepseek",
+                "--grader-codex-command", "grader-codex --profile judge",
+            ]
+        )
+        self.assertEqual(
+            runner.grader_command_prefix(explicit),
+            runner.codex_command_prefix(
+                runner.argparse.Namespace(
+                    codex=explicit.codex,
+                    codex_command=explicit.grader_codex_command,
+                    codex_npx_version=None,
+                )
+            ),
+        )
+
+    def test_run_codex_layers_and_removes_isolated_profile(self) -> None:
+        class FakeProcess:
+            returncode = 0
+            pid = 1
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "deepseek.config.toml"
+            source.write_text('model_provider = "deepseek"\n', encoding="utf-8")
+            user_home = root / "user"
+            auth = user_home / ".codex" / "auth.json"
+            auth.parent.mkdir(parents=True)
+            auth.write_text("chatgpt-auth", encoding="utf-8")
+            home = root / "home"
+            workspace = root / "workspace"
+            run_root = root / "run"
+            home.mkdir()
+            workspace.mkdir()
+            run_root.mkdir()
+
+            def popen(command, **_kwargs):
+                self.assertTrue((home / "deepseek.config.toml").is_file())
+                self.assertFalse((home / "auth.json").exists())
+                return FakeProcess()
+
+            with patch.object(runner.Path, "home", return_value=user_home), patch.object(
+                runner.subprocess, "Popen", side_effect=popen
+            ), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                *_result, command = runner.run_codex(
+                    ["codex"], home, workspace, "prompt", run_root,
+                    2.0, "deepseek-v4-flash", source,
+                )
+
+        self.assertEqual(command[command.index("--profile") + 1], "deepseek")
+        self.assertNotIn("--ignore-user-config", command)
+        self.assertFalse((home / "deepseek.config.toml").exists())
+
+    def test_declarative_entry_skill_check(self) -> None:
+        assertion = {
+            "id": "routes-to-tdd",
+            "grader": "deterministic",
+            "grader_config": {
+                "check": "entry-skill-in",
+                "allowed": ["tdd"],
+            },
+        }
+
+        self.assertEqual(
+            runner.deterministic_grade(assertion, "tdd")["outcome"], "pass"
+        )
+        self.assertEqual(
+            runner.deterministic_grade(assertion, "diagnose")["outcome"], "fail"
+        )
+        self.assertEqual(
+            runner.deterministic_grade(
+                {**assertion, "grader_config": {"check": "unknown", "allowed": ["tdd"]}},
+                "tdd",
+            )["outcome"],
+            "unknown",
+        )
+
+    def test_tdd_suite_is_data_only_and_uses_shared_runner(self) -> None:
+        suite = runner.load_suite(REPO_ROOT, "tdd", [])
+
+        self.assertEqual(suite["execution"]["engine"], "shared")
+        self.assertFalse((REPO_ROOT / "evals" / "tdd" / "runner.py").exists())
+        deterministic = [
+            assertion
+            for case in suite["cases"]
+            for assertion in case["expected"]["assertions"]
+            if assertion["grader"] == "deterministic"
+        ]
+        self.assertTrue(deterministic)
+        self.assertTrue(all("grader_config" in row for row in deterministic))
+
+    def test_mocked_run_uses_declarative_check_and_writes_evidence(self) -> None:
+        suite, case = self.routing_fixture()
+
+        class FakeProcess:
+            returncode = 0
+            pid = 1
+
+        def popen(command, **kwargs):
+            skill = Path(kwargs["env"]["CODEX_HOME"]) / "skills/tdd/SKILL.md"
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": f"cat {skill}",
+                    "aggregated_output": skill.read_text(encoding="utf-8"),
+                    "exit_code": 0,
+                },
+            }
+            kwargs["stdout"].write((json.dumps(event) + "\n").encode())
+            kwargs["stdout"].flush()
+            Path(command[command.index("-o") + 1]).write_text(
+                "test-first plan", encoding="utf-8"
+            )
+            return FakeProcess()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "snapshot/skills/tdd/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("tdd", encoding="utf-8")
+            with patch.object(runner.subprocess, "Popen", side_effect=popen), patch.object(
+                runner, "communicate_or_kill", return_value=(0, False)
+            ):
+                result = runner.run_one(
+                    ["codex"], ["grader"], root / "snapshot", root / "artifacts",
+                    suite, case, 1, 2.0, "target", "grader",
+                )
+
+        self.assertEqual(result["graded"]["result"], "pass")
+        self.assertEqual(result["graded"]["assertions"][0]["outcome"], "pass")
+
+    def test_run_fails_on_empty_final_or_workspace_mutation(self) -> None:
+        suite, case = self.routing_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "snapshot/skills/tdd/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("tdd", encoding="utf-8")
+
+            def fake_run(
+                _prefix, _home, _workspace, _prompt, run_root,
+                _timeout, _model, _profile,
+            ):
+                trace = run_root / "trace.jsonl"
+                trace.write_text("", encoding="utf-8")
+                final = run_root / "final.txt"
+                final.write_text("", encoding="utf-8")
+                stderr = run_root / "stderr.log"
+                stderr.touch()
+                return 0, False, final, trace, stderr, ["codex"]
+
+            with patch.object(runner, "run_codex", side_effect=fake_run):
+                empty = runner.run_one(
+                    ["codex"], ["grader"], root / "snapshot", root / "artifacts",
+                    suite, case, 1, 2.0, "target", "grader",
+                )
+
+            def mutating_run(
+                _prefix, home, workspace, _prompt, run_root,
+                _timeout, _model, _profile,
+            ):
+                (workspace / "mutation.txt").write_text("changed", encoding="utf-8")
+                skill_path = home / "skills/tdd/SKILL.md"
+                event = {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution", "command": f"cat {skill_path}",
+                        "aggregated_output": "tdd", "exit_code": 0,
+                    },
+                }
+                trace = run_root / "trace.jsonl"
+                trace.write_text(json.dumps(event) + "\n", encoding="utf-8")
+                final = run_root / "final.txt"
+                final.write_text("answer", encoding="utf-8")
+                stderr = run_root / "stderr.log"
+                stderr.touch()
+                return 0, False, final, trace, stderr, ["codex"]
+
+            with patch.object(runner, "run_codex", side_effect=mutating_run):
+                mutated = runner.run_one(
+                    ["codex"], ["grader"], root / "snapshot", root / "artifacts",
+                    suite, case, 2, 2.0, "target", "grader",
+                )
+
+        for result in (empty, mutated):
+            self.assertEqual(result["activation"], "unknown")
+            self.assertEqual(result["graded"]["result"], "fail")
+
+    def test_main_wires_canonical_writer_for_tdd(self) -> None:
+        def fake_run(
+            _target, _grader, _snapshot, _artifact, _suite, case,
+            run_number, _timeout, _model, _grader_model, _profile,
+        ):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "graded": {
+                    "activation": "pass",
+                    "result": "pass",
+                    "assertions": [
+                        {
+                            "id": row["id"], "critical": row["critical"],
+                            "grader": row["grader"], "outcome": "pass",
+                            "evidence": "mock",
+                        }
+                        for row in case["expected"]["assertions"]
+                    ],
+                },
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact = Path(tmp) / "artifacts"
+            baseline = Path(tmp) / "attempt.yaml"
+            argv = [
+                "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
+                "--runs", "1", "--jobs", "1", "--case-id",
+                "routes-test-first-known-fix", "--artifact-root", str(artifact),
+                "--baseline-out", str(baseline), "--json",
+            ]
+            with patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(
+                runner, "run_one", side_effect=fake_run
+            ), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(
+                runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
+            ) as writer:
+                code = runner.main(argv)
+
+        self.assertEqual(code, 0)
+        self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest")
+        self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
+
+
+if __name__ == "__main__":
+    unittest.main()

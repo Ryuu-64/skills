@@ -18,6 +18,7 @@ from typing import Any, Sequence
 import validate_baselines
 import validate_skill
 from baseline_contract import (
+    behavior_runner_path,
     build_canonical_baseline,
     current_context,
     sha256_package,
@@ -298,7 +299,7 @@ def discover_test_files(repo_root: Path) -> list[Path]:
 def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list[str]]:
     inventory = {"present": [], "missing": [], "contracted": []}
     for skill in skills:
-        runner = repo_root / "evals" / skill / "runner.py"
+        runner = behavior_runner_path(repo_root, skill)
         if runner.is_file():
             inventory["present"].append(skill)
             if skill in CONTRACTED_BEHAVIOR_RUNNERS:
@@ -636,7 +637,7 @@ def baseline_behavior_status(baseline: dict[str, Any]) -> str:
 
 
 def skill_status(repo_root: Path, skill: str) -> dict[str, Any]:
-    runner = repo_root / "evals" / skill / "runner.py"
+    runner = behavior_runner_path(repo_root, skill)
     current = repo_root / "evals" / skill / "baselines" / "current.yaml"
     errors: list[dict[str, str]] = []
     baseline: dict[str, Any] | None = None
@@ -2372,7 +2373,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             ),
             model=args.model,
         )
-    runner = repo_root / "evals" / skill / "runner.py"
+    runner = behavior_runner_path(repo_root, skill)
     if not runner.is_file():
         return behavior_failure(
             repo_root,
@@ -2421,6 +2422,8 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         str(attempt_path),
         "--json",
     ]
+    if runner == repo_root / "skill-writing" / "scripts" / "run_skill_eval.py":
+        command.extend(["--repo-root", str(repo_root), "--skill", skill])
     if getattr(args, "grader_model", None):
         command.extend(["--grader-model", args.grader_model])
     if getattr(args, "schedule_seed", None) is not None:

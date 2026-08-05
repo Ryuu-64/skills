@@ -14,6 +14,21 @@ import runner_support  # noqa: E402
 
 
 class RunnerSupportTests(unittest.TestCase):
+    def test_remove_rebuildable_tree_retries_transient_windows_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "home"
+            target.mkdir()
+            with patch.object(
+                runner_support.shutil,
+                "rmtree",
+                side_effect=[PermissionError("locked"), None],
+            ) as remove, patch.object(runner_support.time, "sleep") as pause:
+                removed = runner_support.remove_rebuildable_tree(target, attempts=2)
+
+        self.assertTrue(removed)
+        self.assertEqual(remove.call_count, 2)
+        pause.assert_called_once()
+
     def test_sha256_tree_uses_canonical_posix_relative_path_order(self):
         posix_root = PurePosixPath("/repo/snapshot")
         windows_root = PureWindowsPath("C:/repo/snapshot")

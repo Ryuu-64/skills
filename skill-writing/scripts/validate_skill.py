@@ -32,10 +32,12 @@ POLICY_KEYS = {
     "skill_rules",
 }
 POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
-EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "cases"}
+EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "execution", "cases"}
+EXECUTION_KEYS = {"engine", "profile", "adjacent_skills"}
 CASE_KEYS = {"id", "kind", "critical", "prompt", "rubric_positive", "expected"}
 EXPECTED_KEYS = {"activation", "assertions"}
 ASSERTION_KEYS = {"id", "statement", "grader", "grader_config", "critical"}
+SHARED_GRADER_CONFIG_KEYS = {"check", "allowed"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
@@ -423,6 +425,46 @@ def add_eval_findings(
     if suite.get("visibility") not in {"public", "hidden"}:
         issue(errors, "eval.visibility", f"visibility must be public or hidden: {label}")
 
+    execution = suite.get("execution")
+    shared_allowed_skills: set[str] | None = None
+    if execution is not None:
+        if not isinstance(execution, dict):
+            issue(errors, "eval.execution.type", f"execution must be a mapping: {label}")
+        else:
+            add_unknown_keys(
+                execution, EXECUTION_KEYS, "eval.execution.unknown_key", label, errors
+            )
+            if execution.get("engine") != "shared":
+                issue(errors, "eval.execution.engine", f"engine must be shared: {label}")
+            if execution.get("profile") != "isolated-skill-routing":
+                issue(
+                    errors,
+                    "eval.execution.profile",
+                    f"profile must be isolated-skill-routing: {label}",
+                )
+            adjacent = execution.get("adjacent_skills")
+            if (
+                not isinstance(adjacent, list)
+                or any(
+                    not isinstance(item, str) or not NAME_RE.fullmatch(item)
+                    for item in adjacent
+                )
+                or len(set(adjacent or [])) != len(adjacent or [])
+            ):
+                issue(
+                    errors,
+                    "eval.execution.adjacent_skills",
+                    f"adjacent_skills must be a unique kebab-case string list: {label}",
+                )
+            elif skill_name in adjacent:
+                issue(
+                    errors,
+                    "eval.execution.adjacent_skills",
+                    f"adjacent_skills must not contain the target skill: {label}",
+                )
+            else:
+                shared_allowed_skills = {skill_name, *adjacent}
+
     cases = suite.get("cases")
     if not isinstance(cases, list) or not cases:
         issue(errors, "eval.cases", f"cases must be a non-empty list: {label}")
@@ -512,6 +554,49 @@ def add_eval_findings(
                     "eval.assertion.grader_config",
                     f"grader_config must be a mapping: {assertion_label}",
                 )
+            elif shared_allowed_skills is not None and assertion.get("grader") == "deterministic":
+                grader_config = assertion.get("grader_config")
+                if grader_config is None:
+                    issue(
+                        errors,
+                        "eval.assertion.grader_config",
+                        f"shared deterministic assertions require grader_config: {assertion_label}",
+                    )
+                else:
+                    add_unknown_keys(
+                        grader_config,
+                        SHARED_GRADER_CONFIG_KEYS,
+                        "eval.assertion.grader_config.unknown_key",
+                        assertion_label,
+                        errors,
+                    )
+                    if grader_config.get("check") != "entry-skill-in":
+                        issue(
+                            errors,
+                            "eval.assertion.grader_config.check",
+                            f"check must be entry-skill-in: {assertion_label}",
+                        )
+                    allowed = grader_config.get("allowed")
+                    if (
+                        not isinstance(allowed, list)
+                        or not allowed
+                        or any(
+                            not isinstance(item, str) or not NAME_RE.fullmatch(item)
+                            for item in allowed
+                        )
+                        or len(set(allowed or [])) != len(allowed or [])
+                    ):
+                        issue(
+                            errors,
+                            "eval.assertion.grader_config.allowed",
+                            f"allowed must be a non-empty unique kebab-case string list: {assertion_label}",
+                        )
+                    elif not set(allowed) <= shared_allowed_skills:
+                        issue(
+                            errors,
+                            "eval.assertion.grader_config.allowed",
+                            f"allowed contains a skill outside execution scope: {assertion_label}",
+                        )
             if type(assertion.get("critical")) is not bool:
                 issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")
 

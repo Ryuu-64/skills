@@ -1,5 +1,11 @@
 # Canonical Baselines
 
+共享 eval suite 的 runner 身份绑定到
+`skill-writing/scripts/run_skill_eval.py`；尚未迁移的 suite 继续绑定
+`evals/<skill>/runner.py`。改变 `execution`、共享 runner 或 cases 后，原有
+baseline 会按合同变 stale，必须通过迁移或正式运行流程重建，不能手工改 hash
+或晋升 acceptance。
+
 Baseline 是精确 skill/package/eval 快照的一份可审查验收摘要，不是案例定义，也不是原始 trace。
 
 Accepted baseline 是发布或明确验收产物，不是日常修改的默认测试目标。普通开发默认运行 fast，

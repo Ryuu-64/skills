@@ -188,19 +188,40 @@ def parse_skill_version(skill_path: Path) -> str:
     return version if isinstance(version, str) and version else "unknown"
 
 
+def behavior_runner_path(
+    repo_root: Path,
+    skill_name: str,
+    suite: dict[str, Any] | None = None,
+) -> Path:
+    """Resolve a legacy local runner or the declarative shared runner."""
+
+    repo_root = repo_root.resolve()
+    if suite is None:
+        eval_path = repo_root / "evals" / skill_name / "cases.yaml"
+        try:
+            loaded = yaml_module().safe_load(eval_path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeError):
+            loaded = None
+        suite = loaded if isinstance(loaded, dict) else {}
+    execution = suite.get("execution")
+    if isinstance(execution, dict) and execution.get("engine") == "shared":
+        return repo_root / "skill-writing" / "scripts" / "run_skill_eval.py"
+    return repo_root / "evals" / skill_name / "runner.py"
+
+
 def current_context(repo_root: Path, skill_name: str) -> CurrentContext:
     repo_root = repo_root.resolve()
     skill_root = repo_root / skill_name
     skill_path = skill_root / "SKILL.md"
     eval_path = repo_root / "evals" / skill_name / "cases.yaml"
     fixtures_path = eval_path.parent / "fixtures"
-    runner_path = eval_path.parent / "runner.py"
     yaml = yaml_module()
     suite = yaml.safe_load(eval_path.read_text(encoding="utf-8-sig"))
     if not isinstance(suite, dict) or not isinstance(suite.get("cases"), list):
         raise ValueError(f"Invalid eval suite: {eval_path}")
     if suite.get("skill") != skill_name:
         raise ValueError(f"Eval skill must equal {skill_name!r}: {eval_path}")
+    runner_path = behavior_runner_path(repo_root, skill_name, suite)
     return CurrentContext(
         repo_root=repo_root,
         skill_name=skill_name,

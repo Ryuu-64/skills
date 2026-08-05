@@ -310,6 +310,90 @@ Run `scripts/sync.py`.
 
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
 
+    def test_shared_eval_schema_accepts_declarative_routing_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_file = Path(tmp) / "shared.yaml"
+            eval_file.write_text(
+                """schema_version: 1
+suite: shared-routing
+skill: valid-minimal
+visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills:
+    - verification-before-completion
+cases:
+  - id: routes-valid-request
+    kind: routing
+    critical: true
+    prompt: Route this request.
+    expected:
+      activation: required
+      assertions:
+        - id: enters-target
+          statement: The target skill is the entry skill.
+          grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - valid-minimal
+          critical: true
+""",
+                encoding="utf-8",
+            )
+            result = self.run_validator(
+                "valid-minimal", "--eval-file", str(eval_file)
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
+    def test_shared_eval_schema_rejects_unknown_or_out_of_scope_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_file = Path(tmp) / "shared-invalid.yaml"
+            eval_file.write_text(
+                """schema_version: 1
+suite: shared-routing
+skill: valid-minimal
+visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills:
+    - verification-before-completion
+cases:
+  - id: routes-valid-request
+    kind: routing
+    critical: true
+    prompt: Route this request.
+    expected:
+      activation: required
+      assertions:
+        - id: enters-target
+          statement: The target skill is the entry skill.
+          grader: deterministic
+          grader_config:
+            check: custom-python
+            allowed:
+              - undeclared-skill
+          critical: true
+""",
+                encoding="utf-8",
+            )
+            result = self.run_validator(
+                "valid-minimal", "--eval-file", str(eval_file)
+            )
+
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(
+            {issue["code"] for issue in report["errors"]},
+            {
+                "eval.assertion.grader_config.check",
+                "eval.assertion.grader_config.allowed",
+            },
+        )
+
     def test_invalid_eval_schema_is_a_validation_failure(self) -> None:
         result = self.run_validator(
             "valid-minimal",

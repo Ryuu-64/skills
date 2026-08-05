@@ -41,13 +41,19 @@ from baseline_contract import build_canonical_baseline, current_context, yaml_mo
 from runner_support import command_identity, sha256_tree  # noqa: E402
 
 
-def write_skill(root: Path, name: str, *, runner: str | None = None) -> None:
+def write_skill(
+    root: Path,
+    name: str,
+    *,
+    runner: str | None = None,
+    cases: str = "cases: []\n",
+) -> None:
     skill = root / name
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: demo\ndescription: Demo.\n---\n", encoding="utf-8")
     eval_root = root / "evals" / name
     (eval_root / "baselines").mkdir(parents=True)
-    (eval_root / "cases.yaml").write_text("cases: []\n", encoding="utf-8")
+    (eval_root / "cases.yaml").write_text(cases, encoding="utf-8")
     (eval_root / "baselines" / "current.yaml").write_text("baseline: true\n", encoding="utf-8")
     if runner is not None:
         (eval_root / "runner.py").write_text(runner, encoding="utf-8")
@@ -136,6 +142,71 @@ class RepositoryValidatorTests(unittest.TestCase):
         self.assertEqual(inventory["present"], ["present"])
         self.assertEqual(inventory["missing"], ["missing"])
         self.assertEqual(inventory["contracted"], [])
+
+    def test_behavior_inventory_recognizes_shared_runner_without_local_code(self) -> None:
+        shared_cases = """schema_version: 1
+suite: tdd-routing
+skill: tdd
+visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills: []
+cases: []
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / "skill-writing" / "scripts" / "run_skill_eval.py"
+            shared.parent.mkdir(parents=True)
+            shared.write_text("pass\n", encoding="utf-8")
+            write_skill(root, "tdd", cases=shared_cases)
+
+            inventory = behavior_inventory(root, ["tdd"])
+
+        self.assertEqual(inventory["present"], ["tdd"])
+        self.assertEqual(inventory["contracted"], ["tdd"])
+        self.assertEqual(inventory["missing"], [])
+
+    def test_behavior_report_invokes_shared_runner_with_repository_identity(self) -> None:
+        shared_cases = """schema_version: 1
+suite: tdd-routing
+skill: tdd
+visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills: []
+cases: []
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / "skill-writing" / "scripts" / "run_skill_eval.py"
+            shared.parent.mkdir(parents=True)
+            shared.write_text("pass\n", encoding="utf-8")
+            write_skill(root, "tdd", cases=shared_cases)
+            args = parse_args(
+                [
+                    "behavior", "--repo-root", str(root), "--skill", "tdd",
+                    "--allow-llm", "--model", "target", "--case-id", "case-a",
+                ]
+            )
+            with patch(
+                "validate_repository.run_process",
+                return_value={
+                    "status": "fail", "exit_code": 1, "command": ["fake"],
+                    "stdout": "", "stderr": "stopped",
+                },
+            ) as process:
+                behavior_report(args)
+
+        command = next(
+            call.args[0]
+            for call in process.call_args_list
+            if "--artifact-root" in call.args[0]
+        )
+        self.assertEqual(Path(command[1]), shared)
+        self.assertEqual(command[command.index("--repo-root") + 1], str(root.resolve()))
+        self.assertEqual(command[command.index("--skill") + 1], "tdd")
 
     def test_article_writing_is_a_contracted_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

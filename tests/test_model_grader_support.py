@@ -9,6 +9,30 @@ import model_grader_support as grader  # noqa: E402
 
 
 class ModelGraderSupportTests(unittest.TestCase):
+    def test_powershell_get_content_read_activates_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            skill = installed / "tdd" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("tdd instructions", encoding="utf-8")
+            command = (
+                '"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" '
+                f'-Command \'Get-Content -Raw "{skill.as_posix()}"\''
+            )
+            event = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": command,
+                    "aggregated_output": "tdd instructions",
+                    "exit_code": 0,
+                },
+            }
+
+            entry = grader.first_skill_read([event], installed, ("tdd",))
+
+        self.assertEqual(entry, "tdd")
+
     @staticmethod
     def _event(command: str) -> dict:
         return {

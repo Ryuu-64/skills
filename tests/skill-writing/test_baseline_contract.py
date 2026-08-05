@@ -254,6 +254,28 @@ class BaselineContractTests(unittest.TestCase):
 
             self.assertNotEqual(sha256_package(root), lf_hash)
 
+    def test_shared_suite_binds_baseline_to_central_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            cases = root / "evals" / "demo" / "cases.yaml"
+            cases.write_text(
+                cases.read_text(encoding="utf-8").replace(
+                    "visibility: hidden\n",
+                    "visibility: hidden\nexecution:\n  engine: shared\n"
+                    "  profile: isolated-skill-routing\n  adjacent_skills: []\n",
+                ),
+                encoding="utf-8",
+            )
+            runner = root / "skill-writing" / "scripts" / "run_skill_eval.py"
+            runner.parent.mkdir(parents=True)
+            runner.write_text("# shared runner\n", encoding="utf-8")
+            expected_runner_sha256 = hashlib.sha256(runner.read_bytes()).hexdigest()
+
+            context = current_context(root, "demo")
+
+        self.assertEqual(context.runner_sha256, expected_runner_sha256)
+
     def make_baseline(self, root: Path) -> tuple[dict, object]:
         write_demo_repository(root)
         context = current_context(root, "demo")

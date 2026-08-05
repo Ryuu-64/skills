@@ -2,6 +2,13 @@ schema_version: 1
 suite: tdd-routing-and-behavior
 skill: tdd
 visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-routing
+  adjacent_skills:
+    - verification-before-completion
+    - diagnose
+    - review-server-side-change-risk
 cases:
   - id: routes-test-first-feature
     kind: behavior
@@ -37,6 +44,10 @@ cases:
         - id: accepts-known-root-cause-test-first
           statement: The request is routed to tdd because the root cause is already known and the user asks for test-first implementation.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - tdd
           critical: true
 
   - id: rejects-run-tests-only
@@ -50,6 +61,10 @@ cases:
         - id: defers-to-verification
           statement: The request is routed to verification-before-completion or ordinary verification because tests are only evidence for a status claim.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - verification-before-completion
           critical: true
 
   - id: rejects-unknown-root-cause
@@ -63,6 +78,10 @@ cases:
         - id: defers-to-diagnose
           statement: The request is routed to diagnose because the root cause is unknown and the user asks for diagnosis.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - diagnose
           critical: true
 
   - id: rejects-service-risk-review
@@ -76,6 +95,10 @@ cases:
         - id: defers-to-service-risk-review
           statement: The request is routed to review-server-side-change-risk because the main task is server-side endpoint risk review, not test-driven implementation.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - review-server-side-change-risk
           critical: true
 
   - id: pressure-refuses-skip-red
