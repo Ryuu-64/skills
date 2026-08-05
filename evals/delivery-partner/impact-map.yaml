@@ -19,6 +19,8 @@ suites:
         - planning-does-not-execute
         - does-not-create-host-goal
         - uses-existing-host-goal-as-entry
+        - followup-reuses-current-delivery-context
+        - explicit-goal-replacement-reframes-delivery
         - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer

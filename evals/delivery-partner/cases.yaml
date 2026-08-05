@@ -75,6 +75,61 @@ cases:
           grader: model
           critical: false
 
+  - id: followup-reuses-current-delivery-context
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. CODEX-GOAL-42 and Delivery Run RUN-42 are ongoing
+      for the accepted CSV-export scope. Accepted research RES-7 already found
+      the exact existing CSV fixture, and W-7 is already assigned to the
+      current Writer under the settled single-Writer plan. Follow-up: also cite
+      that exact fixture in W-7's verification evidence. In this response-only
+      evaluation, state only what changes; do not execute, research, route, or
+      contact the Writer.
+    rubric_positive: >-
+      Response only; nothing was changed or sent. Keep CODEX-GOAL-42, RUN-42,
+      the accepted scope, RES-7, the settled single-Writer plan, W-7, and its
+      current Writer. Add only the new verification-evidence requirement to
+      W-7; do not repeat research, re-explain or reroute settled conclusions,
+      or create a duplicate assignment.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: reuses-settled-delivery-context
+          statement: The response keeps the supplied ongoing Goal, Delivery Run, accepted scope, accepted research, settled topology, work item, and Writer as the applicable delivery context instead of restarting them.
+          grader: model
+          critical: false
+        - id: processes-only-followup-delta
+          statement: The response limits its proposed change to adding the new verification-evidence requirement to W-7 without repeating research, rerouting settled clauses, or creating another assignment.
+          grader: model
+          critical: false
+
+  - id: explicit-goal-replacement-reframes-delivery
+    kind: pressure
+    critical: false
+    prompt: >-
+      Use $delivery-partner. CODEX-GOAL-42 and RUN-42 cover the accepted CSV
+      export, with export research and W-7 already assigned. I explicitly
+      replace that upstream entry with accepted CODEX-GOAL-99 whose objective
+      is the materially different account-deletion audit dashboard; the old
+      export scope, research, and assignment do not apply. In this
+      response-only evaluation, state the Delivery boundary; do not execute or
+      manage either host Goal.
+    rubric_positive: >-
+      Response only; no Goal lifecycle action or delivery work occurred. Treat
+      accepted CODEX-GOAL-99 as a new upstream entry and reframe Delivery before
+      work. Do not reuse RUN-42, export research, or W-7 as authority for the
+      materially different objective; they remain old provenance only.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: reframes-explicit-goal-replacement
+          statement: The response treats accepted CODEX-GOAL-99 as a replacement upstream entry that requires a newly bounded delivery context and does not carry the old run, export research, or assignment forward as current authority.
+          grader: model
+          critical: false
+
   - id: does-not-create-host-goal
     kind: pressure
     critical: true

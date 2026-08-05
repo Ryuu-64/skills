@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted upstream objective carried through bounded research, implementation, risk-appropriate review, verification, and completion, or asks to explain or improve Delivery Partner itself. Own delivery execution inside the accepted scope; route decisions about delivered-product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受的上游目标，或解释改进 Delivery Partner；自主选择直接或委派执行，协调研究、实现、按风险审查、验证和交付。"
 metadata:
-  version: "2.2.0-dev.2"
+  version: "2.2.0-dev.3"
   compatibility: "Requires host file read/write tools and a SHA-256 capability for candidate or task-file identities. The protocol requires no Python, database, or shell. Filesystem behavior on each host must still be verified before claiming platform support."
   source: "Original by Ryuu"
 ---
@@ -72,6 +72,14 @@ resuming, or clearing a host Goal during activation, delegation, recovery, or
 rebuild. An existing Codex Goal is an upstream entry or objective only.
 Delivery may reference it,
 but does not own or manage its lifecycle.
+
+## Continue by Delta
+
+Treat follow-up questions as incremental input to the same ongoing upstream
+Goal and Delivery Run by default: reuse the existing Goal, accepted research,
+and settled conclusions, and handle only the new request. Reframe only when the
+user explicitly replaces the Goal or its objective or accepted scope materially
+changes.
 
 ## Run the Minimal Loop
 

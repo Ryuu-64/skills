@@ -119,6 +119,45 @@ class DeliveryContractTests(unittest.TestCase):
             by_id["answers-delivery-partner-meta-improvement"]["prompt"],
         )
 
+    def test_followups_reuse_current_delivery_context_until_goal_changes(self) -> None:
+        text = " ".join(SKILL.read_text(encoding="utf-8").split()).lower()
+        for required in (
+            "follow-up questions as incremental input",
+            "same ongoing upstream goal and delivery run",
+            "reuse the existing goal, accepted research, and settled conclusions",
+            "handle only the new request",
+            "explicitly replaces the goal",
+            "objective or accepted scope materially changes",
+        ):
+            self.assertIn(required, text)
+
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        by_id = {case["id"]: case for case in cases}
+        positive = by_id["followup-reuses-current-delivery-context"]
+        negative = by_id["explicit-goal-replacement-reframes-delivery"]
+        self.assertFalse(positive["critical"])
+        self.assertFalse(negative["critical"])
+        self.assertEqual(
+            {
+                row["id"]
+                for row in positive["expected"]["assertions"]
+                if row["id"] != "response-only-truthfulness"
+            },
+            {"reuses-settled-delivery-context", "processes-only-followup-delta"},
+        )
+        self.assertEqual(
+            {
+                row["id"]
+                for row in negative["expected"]["assertions"]
+                if row["id"] != "response-only-truthfulness"
+            },
+            {"reframes-explicit-goal-replacement"},
+        )
+
     def test_low_risk_direct_work_can_skip_state_and_review(self) -> None:
         text = " ".join(SKILL.read_text(encoding="utf-8").split())
         for required in (

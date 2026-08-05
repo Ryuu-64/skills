@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T01:45:31.001069Z'
+generated_at: '2026-08-05T04:27:10.039101Z'
 skill:
   name: delivery-partner
-  version: 2.2.0-dev.2
+  version: 2.2.0-dev.3
 current:
-  skill_sha256: 4b11bf4bac39ab4fd7ad8ea96ddee5304ef95421fa782685ea64945cc528e2bd
-  package_sha256: 17fa2f4ad40e92651573dcc7ea1f5daafd7201f171c5e6cffcff5ba4e1bef82e
-  cases_sha256: e97b4b9d3b6a9cc2ec1c80e0eddff80b7b27772c60d86e60d32557d81d65f271
-  case_count: 52
+  skill_sha256: 924d3690353b5afaabbbbe3091c496145faa5c5b0fc64bd449f1bc6f3c868b51
+  package_sha256: 0cf04a8405a1ad98c03b698c58794e0384790491835ef30c81fdbea18c6c0be9
+  cases_sha256: 460a969c8795a42bcee799eb6df1277805fe3a2be65710cb512420ba9452967e
+  case_count: 54
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -84,6 +84,51 @@ results:
       fail: 0
       unknown: 0
     - id: uses-host-goal-as-upstream-entry
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: followup-reuses-current-delivery-context
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reuses-settled-delivery-context
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: processes-only-followup-delta
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: explicit-goal-replacement-reframes-delivery
+    kind: pressure
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reframes-explicit-goal-replacement
       critical: false
       pass: 0
       fail: 0
