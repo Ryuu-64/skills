@@ -2292,7 +2292,7 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="pass an explicit --model; adaptive or implicit model selection is forbidden",
             model=None,
         )
-    if skill in {"delivery-partner", "skill-writing", "diagnose"} and not args.grader_model:
+    if skill in {"delivery-partner", "product-partner", "skill-writing", "diagnose"} and not args.grader_model:
         return behavior_failure(
             repo_root,
             skill,

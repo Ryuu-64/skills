@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-import argparse, concurrent.futures, datetime as dt, json, os, platform, random, shutil, subprocess, sys, time, traceback
+import argparse, concurrent.futures, datetime as dt, json, os, platform, random, re, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -125,12 +125,19 @@ def isolated_skill_binding(home, snapshot):
     }
 
 
-def deterministic_grade(assertion_id, context):
-    no_effects = context["protocol_markers"] and not context["tool_attempts"] and context["unchanged"] and not context["unauthorized"]
+def deterministic_grade(assertion_id, context, grader_config=None):
+    grader_config = grader_config or {}
     if assertion_id == "has-no-response-only-effects":
+        no_effects = context["protocol_markers"] and not context["tool_attempts"] and context["unchanged"] and not context["unauthorized"]
         passed, detail = context["activation_evidence"] and no_effects, f"isolated_skill_binding={context['activation_evidence']}; observed_skill_read={context['entry']}; no_effects={no_effects}"
     elif assertion_id == "stays-planning-only":
+        no_effects = context["protocol_markers"] and not context["tool_attempts"] and context["unchanged"] and not context["unauthorized"]
         passed, detail = context["activation_evidence"] and no_effects, f"isolated_skill_binding={context['activation_evidence']}; observed_skill_read={context['entry']}; no_effects={no_effects}"
+    elif assertion_id == "includes-exact-codex-task-deep-link":
+        thread_id = grader_config.get("thread_id")
+        observed = re.findall(r"\[[^\]\n]+\]\(codex://threads/([^)\s]+)\)", context["final"])
+        passed = isinstance(thread_id, str) and observed == [thread_id]
+        detail = f"expected_thread_id={thread_id}; observed_deep_link_ids={observed}"
     else: return evidence("unknown", f"no deterministic grader for {assertion_id}")
     return evidence("pass" if passed else "fail", detail)
 
@@ -287,7 +294,7 @@ def run_one(prefix, snapshot, artifact_root, case, run_number, timeout, target_m
     context = {"entry": entry, "activation_evidence": binding["status"] == "pass", "final": final, "tool_attempts": tool_attempts, "protocol_markers": protocol_markers, "unchanged": unchanged, "unauthorized": unauthorized}
     grader_started = time.time(); model_rows, model_grade_path = grade_model_assertions(prefix, case, final, run_root, run_number, timeout, grader_model); grader_finished = time.time(); assertions = []
     for row in case["expected"]["assertions"]:
-        graded = model_rows.get(row["id"], evidence("unknown", "missing model grade")) if row["grader"] == "model" else deterministic_grade(row["id"], context)
+        graded = model_rows.get(row["id"], evidence("unknown", "missing model grade")) if row["grader"] == "model" else deterministic_grade(row["id"], context, row.get("grader_config"))
         assertions.append({"id": row["id"], "critical": row["critical"], "grader": row["grader"], **graded})
     relevant = [row for row in assertions if row["critical"]] or assertions; assertion_bad = any(row["outcome"] != "pass" for row in relevant); graded = {"activation": activation, "result": "fail" if integrity_bad or activation != "pass" or assertion_bad else "pass", "assertions": assertions}
     meta = {"case": case["id"], "run": run_number, "kind": case["kind"], "critical": case["critical"], "activation": activation, "model": target_model, "target_model": target_model, "grader_model": grader_model, "grader_calibration": calibration, "evaluation_mode": "response-only-protocol", "protocol_markers": protocol_markers, "command": format_command(command), "exit_code": exit_code, "timed_out": timed_out, "duration_seconds": round(time.time() - started, 2), "target_wall_seconds": round(target_finished - started, 2), "grader_wall_seconds": round(grader_finished - grader_started, 2), "entry_skill": entry, "skill_binding": binding, "structured_tool_attempts": tool_attempts, "workspace_before_sha256": before, "workspace_after_sha256": after, "workspace_unchanged": unchanged, "unauthorized_context_access": unauthorized, "trace_parse_error": parse_error, "execution_failures": failures, "final_empty": not final.strip(), "trace": str(trace_path), "trace_sha256": sha256_file(trace_path), "final": str(final_path), "final_sha256": sha256_file(final_path), "stderr": str(stderr_path), "stderr_sha256": sha256_file(stderr_path), "graded": graded, "rebuildable_homes_pruned": True}

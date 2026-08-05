@@ -59,6 +59,10 @@ DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 ADJACENT_SKILLS = ("skill-creator",)
 
 
+def json_for_stdout(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=True, indent=2)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
@@ -1541,7 +1545,7 @@ def main() -> int:
             },
         }
         write_diagnostic_report(report, artifact_root)
-        print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else report["gate"]["reason"])
+        print(json_for_stdout(report) if args.json else report["gate"]["reason"])
         return 1
     rubric_preflight = run_rubric_preflight(
         codex_prefix,
@@ -1580,7 +1584,7 @@ def main() -> int:
             },
         }
         write_diagnostic_report(report, artifact_root)
-        print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else report["gate"]["reason"])
+        print(json_for_stdout(report) if args.json else report["gate"]["reason"])
         return 1
     if args.regrade_baseline:
         source_path, source = resolve_source_report(args.regrade_baseline)
@@ -1599,7 +1603,7 @@ def main() -> int:
         if current_baseline_digest(REPO_ROOT, SKILL_NAME) != current_before:
             raise RuntimeError("current baseline changed during grader-only regrade")
         if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
+            print(json_for_stdout(report))
         else:
             print(f"DIAGNOSTIC {report['diagnostic']['status'].upper()}: {artifact_root}")
         return 0 if report["diagnostic"]["status"] == "pass" else 1
@@ -1813,7 +1817,7 @@ def main() -> int:
         if current_baseline_digest(REPO_ROOT, SKILL_NAME) != current_before:
             raise RuntimeError("current baseline changed during diagnostic probe")
         if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
+            print(json_for_stdout(report))
         else:
             print(f"DIAGNOSTIC {report['diagnostic']['status'].upper()}: {artifact_root}")
         return 0 if diagnostic_pass else 1
@@ -1827,7 +1831,7 @@ def main() -> int:
         expected_current_sha256=current_before,
     )
     if args.json:
-        print(json.dumps(baseline, ensure_ascii=False, indent=2))
+        print(json_for_stdout(baseline))
     else:
         print(f"{baseline['gate']['status'].upper()}: {args.baseline_out}")
         print(f"artifacts: {artifact_root}")

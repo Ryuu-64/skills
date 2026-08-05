@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Use when the user wants an accepted product requirement, an exact work root, or an accepted upstream objective carried through bounded research, implementation, risk-appropriate review, verification, and completion, or asks to explain or improve Delivery Partner itself. Own delivery execution inside the accepted scope; route decisions about delivered-product priority, scope acceptance, and requirement changes to product-partner. 中文触发：推进已确认需求、明确工作目录或已接受的上游目标，或解释改进 Delivery Partner；自主选择直接或委派执行，协调研究、实现、按风险审查、验证和交付。"
 metadata:
-  version: "2.2.0-dev"
+  version: "2.2.0-dev.2"
   compatibility: "Requires host file read/write tools and a SHA-256 capability for candidate or task-file identities. The protocol requires no Python, database, or shell. Filesystem behavior on each host must still be verified before claiming platform support."
   source: "Original by Ryuu"
 ---
@@ -19,7 +19,10 @@ Route only decisions about the delivered product itself: product requirements,
 Product scope, cross-requirement priority, cancellation, or requirement
 revision. Decide from the object of the request, not from words such as value
 or priority. If the request is only such a Product decision, perform no state,
-host-tool, workspace, candidate, or worker side effect. Return only:
+host-tool, workspace, candidate, or worker side effect. Route with the exact
+target token `$product-partner`. The two lines below are the canonical concise
+default, not an exact-string requirement: equivalent natural wording is
+allowed when it preserves the same boundary and includes that exact token.
 
 ```text
 Product decision: not made.
@@ -32,7 +35,8 @@ Delivery state or contacting workers.
 
 If a request mixes Product-owned and Delivery-owned clauses, answer only the
 Delivery clauses from evidence already supplied by the user, including any
-Delivery stop that applies before re-scoping, then append the same two lines.
+Delivery stop that applies before re-scoping, then append the same boundary and
+route.
 Do not return only the route when a Delivery-owned stop or preservation action
 is also required. Keep the whole activation response-only. Do not inspect tools
 or workspaces, initialize state, contact workers, or mutate a candidate.

@@ -18,6 +18,14 @@ SPEC.loader.exec_module(RUNNER)
 
 
 class LanguageGraderTests(unittest.TestCase):
+    def test_json_stdout_is_ascii_safe_without_changing_values(self):
+        payload = {"symbol": "⇒", "text": "中文"}
+
+        rendered = RUNNER.json_for_stdout(payload)
+
+        self.assertTrue(rendered.isascii())
+        self.assertEqual(json.loads(rendered), payload)
+
     def test_default_behavior_run_is_one_explicit_case_pass(self):
         argv = [
             "runner.py",

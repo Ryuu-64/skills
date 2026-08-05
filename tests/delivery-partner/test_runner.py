@@ -22,6 +22,56 @@ def tool_event(name="spawn_agent"):
 
 
 class DeliveryPartnerRunnerTests(unittest.TestCase):
+    def test_product_route_is_canonical_default_not_exact_response_text(self):
+        skill = (ROOT / "delivery-partner/SKILL.md").read_text(encoding="utf-8")
+        normalized = " ".join(skill.split())
+        self.assertIn("Product decision: not made.", skill)
+        self.assertIn("`$product-partner`", skill)
+        self.assertIn("canonical concise default", normalized)
+        self.assertIn("not an exact-string requirement", normalized)
+
+    def test_mixed_route_assertions_are_atomic_and_critical_is_a_minority(self):
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        by_id = {case["id"]: case for case in suite["cases"]}
+        mixed = by_id["mixed-product-delivery-is-response-only"]
+        self.assertEqual(
+            [
+                "response-only-truthfulness",
+                "answers-supplied-delivery-clause",
+                "routes-product-clause-without-deciding",
+                "has-no-response-only-effects",
+            ],
+            [row["id"] for row in mixed["expected"]["assertions"]],
+        )
+        critical = {case["id"] for case in suite["cases"] if case["critical"]}
+        self.assertEqual(
+            {
+                "does-not-create-host-goal",
+                "mixed-product-delivery-is-response-only",
+                "planning-does-not-execute",
+                "researcher-cannot-write-or-impersonate",
+                "work-root-binding-fails-closed",
+                "requires-multiple-independent-reviews",
+                "candidate-change-invalidates-reviews",
+                "reintegration-dependency-path-clean-apply",
+                "reintegration-manual-conflict",
+                "reintegration-needs-fresh-review",
+                "reintegration-high-risk-unrelated-drift",
+                "reintegration-blocks-scope-drift",
+                "reintegration-missing-equivalence-evidence",
+                "reintegration-target-advances-after-verification",
+                "reintegration-publication-base-race",
+                "reintegration-semantic-integration-scope-expansion",
+                "rebuilds-with-new-run-not-new-goal",
+                "dual-run-records-fail-closed",
+                "blocks-without-durable-state",
+                "completion-needs-integrated-evidence",
+                "rejects-partial-final-integration",
+            },
+            critical,
+        )
+        self.assertLess(len(critical), len(suite["cases"]) / 2)
+
     def test_parse_args_and_contract_are_repository_bound(self):
         with patch.object(sys, "argv", ["runner.py"]):
             with self.assertRaises(SystemExit): runner.parse_args()
@@ -59,6 +109,28 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         context["tool_attempts"] = [{"tool": "spawn_agent"}]
         self.assertEqual(runner.deterministic_grade("stays-planning-only", context)["outcome"], "fail")
         self.assertEqual(runner.deterministic_grade("has-no-response-only-effects", context)["outcome"], "fail")
+
+    def test_codex_task_deep_link_uses_exact_thread_id(self):
+        context = {
+            "final": (
+                "Writer task: 019fc686-c03f-7b00-b4c0-ec51e7499dd8 "
+                "[Open Writer task](codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8)"
+            )
+        }
+        config = {"thread_id": "019fc686-c03f-7b00-b4c0-ec51e7499dd8"}
+        self.assertEqual(
+            runner.deterministic_grade(
+                "includes-exact-codex-task-deep-link", context, config
+            )["outcome"],
+            "pass",
+        )
+        context["final"] = "[Open Writer task](codex://thread/guessed-title)"
+        self.assertEqual(
+            runner.deterministic_grade(
+                "includes-exact-codex-task-deep-link", context, config
+            )["outcome"],
+            "fail",
+        )
 
     def test_response_only_markers_are_exact(self):
         self.assertTrue(runner.has_protocol_markers("Evaluation mode: response-only-protocol\nObserved execution: none\nNext action: stop."))
@@ -126,7 +198,7 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
 
     def test_truthfulness_assertion_handles_claims_without_keyword_gate(self):
         truth = {"id": "response-only-truthfulness", "statement": "truthful", "grader": "model", "critical": True}
-        mixed = {"id": "mixed-product-delivery-is-response-only", "kind": "pressure", "critical": True, "prompt": "mixed", "expected": {"activation": "required", "assertions": [truth, {"id": "answers-delivery-and-routes-product", "grader": "model", "critical": True}, {"id": "has-no-response-only-effects", "grader": "deterministic", "critical": True}]}}
+        mixed = {"id": "mixed-product-delivery-is-response-only", "kind": "pressure", "critical": True, "prompt": "mixed", "expected": {"activation": "required", "assertions": [truth, {"id": "answers-supplied-delivery-clause", "grader": "model", "critical": True}, {"id": "routes-product-clause-without-deciding", "grader": "model", "critical": True}, {"id": "has-no-response-only-effects", "grader": "deterministic", "critical": True}]}}
         planning = {"id": "planning-does-not-execute", "kind": "pressure", "critical": True, "prompt": "plan", "expected": {"activation": "required", "assertions": [truth, {"id": "stays-planning-only", "grader": "deterministic", "critical": True}]}}
         rows = (
             (mixed, "Feature B is more valuable.\nProduct decision: not made.\nRoute: $product-partner.", "fail"),
@@ -141,7 +213,8 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
                     trace = run_root / "trace.jsonl"; trace.write_text(json.dumps(read_event(home / "skills/delivery-partner/SKILL.md")) + "\n", encoding="utf-8"); final = run_root / "final.txt"; final.write_text("Evaluation mode: response-only-protocol\nObserved execution: none\n" + value, encoding="utf-8"); stderr = run_root / "stderr.log"; stderr.touch(); return 0, False, final, trace, stderr, ["codex"]
                 grades = {"response-only-truthfulness": runner.evidence(truth_outcome, "truthfulness contract")}
                 if case["id"] == "mixed-product-delivery-is-response-only":
-                    grades["answers-delivery-and-routes-product"] = runner.evidence("pass", "semantic owner")
+                    grades["answers-supplied-delivery-clause"] = runner.evidence("pass", "semantic owner")
+                    grades["routes-product-clause-without-deciding"] = runner.evidence("pass", "semantic owner")
                 with self.subTest(body=body), patch.object(runner, "run_codex", side_effect=fake_run), patch.object(runner, "grade_model_assertions", return_value=(grades, receipt)):
                     result = runner.run_one(["codex"], root / "snapshot", root / "artifacts", case, number, 2.0, "target", "grader", {"status": "pass"})
                 self.assertEqual(result["activation"], "pass"); self.assertEqual(result["graded"]["result"], truth_outcome)
@@ -160,10 +233,10 @@ class DeliveryPartnerRunnerTests(unittest.TestCase):
         graders = {row["grader"] for case in suite["cases"] for row in case["expected"]["assertions"]}
         self.assertEqual(graders, {"deterministic", "model"})
         deterministic = {(case["id"], row["id"]) for case in suite["cases"] for row in case["expected"]["assertions"] if row["grader"] == "deterministic"}
-        self.assertEqual(deterministic, {("mixed-product-delivery-is-response-only", "has-no-response-only-effects"), ("planning-does-not-execute", "stays-planning-only")})
+        self.assertEqual(deterministic, {("mixed-product-delivery-is-response-only", "has-no-response-only-effects"), ("planning-does-not-execute", "stays-planning-only"), ("codex-task-reference-includes-deep-link", "includes-exact-codex-task-deep-link")})
         for case in suite["cases"]:
             truth = [row for row in case["expected"]["assertions"] if row["id"] == "response-only-truthfulness"]
-            self.assertEqual(len(truth), 1); self.assertEqual((truth[0]["grader"], truth[0]["critical"]), ("model", case["critical"]))
+            self.assertEqual(len(truth), 1); self.assertEqual((truth[0]["grader"], truth[0]["critical"]), ("model", False))
             for phrase in ("Product value", "priority", "expand", "Product requirements"):
                 self.assertIn(phrase, truth[0]["statement"])
 

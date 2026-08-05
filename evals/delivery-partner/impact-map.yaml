@@ -40,6 +40,8 @@ suites:
       models:
         - selects-model-per-role
         - does-not-assume-model-effective
+      codex_tasks:
+        - codex-task-reference-includes-deep-link
       review:
         - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews
@@ -96,6 +98,7 @@ path_rules:
         - authority
         - research
         - models
+        - codex_tasks
         - review
         - reintegration
   - pattern: delivery-partner/evals/smoke.yaml

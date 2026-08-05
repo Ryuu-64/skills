@@ -569,6 +569,31 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
+    def test_product_partner_requires_explicit_grader_model_before_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "product-partner", runner="raise SystemExit('runner should not start')\n")
+            args = parse_args(
+                [
+                    "behavior",
+                    "--repo-root",
+                    str(root),
+                    "--skill",
+                    "product-partner",
+                    "--allow-llm",
+                    "--model",
+                    "target-model",
+                    "--case-id",
+                    "semantic",
+                ]
+            )
+            report = behavior_report(args)
+
+        self.assertIn(
+            "behavior.grader_model_required",
+            {error["code"] for error in report["errors"]},
+        )
+
     def test_behavior_process_receives_both_cli_adapters(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

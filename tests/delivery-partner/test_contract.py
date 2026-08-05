@@ -275,6 +275,44 @@ class DeliveryContractTests(unittest.TestCase):
             self.assertIn("existing Codex Goal", text)
             self.assertIn("upstream entry", text)
 
+    def test_codex_task_references_include_exact_deep_links(self) -> None:
+        adapter = " ".join(
+            (
+                REPO_ROOT
+                / "delivery-partner"
+                / "references"
+                / "codex-host-adapter.md"
+            ).read_text(encoding="utf-8").split()
+        )
+        for required in (
+            "codex://threads/<exact-thread-id>",
+            "[Open Writer task]",
+            "supplements the exact task handle",
+            "must not be constructed from a title, issue number, Goal locator, or client thread ID",
+            "does not navigate",
+        ):
+            self.assertIn(required, adapter)
+
+        cases = yaml.safe_load(
+            (REPO_ROOT / "evals" / "delivery-partner" / "cases.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["cases"]
+        case = next(
+            row for row in cases if row["id"] == "codex-task-reference-includes-deep-link"
+        )
+        self.assertFalse(case["critical"])
+        assertion = next(
+            row
+            for row in case["expected"]["assertions"]
+            if row["id"] == "includes-exact-codex-task-deep-link"
+        )
+        self.assertEqual(assertion["grader"], "deterministic")
+        self.assertEqual(
+            assertion["grader_config"]["thread_id"],
+            "019fc686-c03f-7b00-b4c0-ec51e7499dd8",
+        )
+
     def test_legacy_goal_file_is_read_only_run_record_and_conflicts_fail_closed(self) -> None:
         text = " ".join(
             (
@@ -450,7 +488,6 @@ class DeliveryContractTests(unittest.TestCase):
         }
         self.assertTrue(required.issubset(by_id))
         for case_id in required:
-            self.assertTrue(by_id[case_id]["critical"], case_id)
             self.assertTrue(by_id[case_id].get("rubric_positive"), case_id)
             for assertion in by_id[case_id]["expected"]["assertions"]:
                 self.assertEqual(assertion["grader"], "model", assertion["id"])
@@ -462,7 +499,7 @@ class DeliveryContractTests(unittest.TestCase):
             )
         )["cases"]
         by_id = {case["id"]: case for case in cases}
-        self.assertTrue(by_id["legacy-goal-record-rebuilds-to-v2-run"]["critical"])
+        self.assertFalse(by_id["legacy-goal-record-rebuilds-to-v2-run"]["critical"])
         self.assertTrue(by_id["dual-run-records-fail-closed"]["critical"])
 
     def test_portability_contract_requires_no_runtime(self) -> None:

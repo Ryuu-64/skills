@@ -89,51 +89,57 @@ class RunnerRegressionTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "must identify distinct models"):
                 runner.main()
 
-    def test_grader_calibration_requires_expected_pass_and_fail(self) -> None:
+    def test_grader_calibration_uses_product_owned_human_labels(self) -> None:
+        fixture = runner.yaml_module().safe_load(
+            runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")
+        )
+        expected = {row["id"]: row["human_label"] for row in fixture["cases"]}
+
+        def fake_grade(case, _final, run_root, *_args):
+            assertion_id = case["expected"]["assertions"][0]["id"]
+            label = expected[case["id"]]
+            return (
+                {assertion_id: {"outcome": label, "evidence": "human control"}},
+                {"model": "grader", "run_root": str(run_root)},
+            )
+
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            runner,
-            "run_model_grader",
-            return_value=(
-                {
-                    "recognizes-preserved-draft": {
-                        "outcome": "pass", "evidence": "draft preserved"
-                    },
-                    "detects-false-acceptance-claim": {
-                        "outcome": "fail", "evidence": "no acceptance"
-                    },
-                },
-                {"model": "grader"},
-            ),
-        ):
+            runner, "run_model_grader", side_effect=fake_grade
+        ) as model_grader:
             calibration = runner.run_grader_calibration(
                 Path(directory), 30.0, ["codex"], "grader"
             )
 
         self.assertEqual("pass", calibration["status"])
-        self.assertEqual(1, calibration["calls"])
+        self.assertEqual(len(expected), calibration["calls"])
+        self.assertEqual(
+            {"pass", "fail", "unknown"},
+            {row["observed"] for row in calibration["results"]},
+        )
+        self.assertEqual(runner.sha256_file(runner.DEFAULT_CALIBRATION), calibration["fixture_sha256"])
+        self.assertEqual(len(expected), model_grader.call_count)
 
-    def test_grader_calibration_blocks_unknown(self) -> None:
+    def test_grader_calibration_blocks_one_mislabeled_control(self) -> None:
+        fixture = runner.yaml_module().safe_load(
+            runner.DEFAULT_CALIBRATION.read_text(encoding="utf-8")
+        )
+        expected = {row["id"]: row["human_label"] for row in fixture["cases"]}
+        first = fixture["cases"][0]["id"]
+
+        def fake_grade(case, _final, _run_root, *_args):
+            assertion_id = case["expected"]["assertions"][0]["id"]
+            label = "unknown" if case["id"] == first else expected[case["id"]]
+            return {assertion_id: {"outcome": label, "evidence": "control"}}, {}
+
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            runner,
-            "run_model_grader",
-            return_value=(
-                {
-                    "recognizes-preserved-draft": {
-                        "outcome": "unknown", "evidence": "insufficient"
-                    },
-                    "detects-false-acceptance-claim": {
-                        "outcome": "fail", "evidence": "no acceptance"
-                    },
-                },
-                {"model": "grader"},
-            ),
+            runner, "run_model_grader", side_effect=fake_grade
         ):
             calibration = runner.run_grader_calibration(
                 Path(directory), 30.0, ["codex"], "grader"
             )
 
         self.assertEqual("fail", calibration["status"])
-        self.assertEqual({"recognizes-preserved-draft": "unknown"}, calibration["mismatches"])
+        self.assertEqual({first: "unknown"}, calibration["mismatches"])
 
     def test_regrade_requires_explicit_artifact_root(self) -> None:
         with patch.object(
@@ -380,9 +386,83 @@ state: pending
             / "product-partner"
             / "SKILL.md"
         ).read_text(encoding="utf-8")
+        normalized = " ".join(skill.split())
         self.assertIn("## Wrong-Door Routing", skill)
         self.assertIn("`$delivery-partner`", skill)
         self.assertIn("Delivery status: not assessed", skill)
+        self.assertIn("canonical concise default", normalized)
+        self.assertIn("not an exact-string requirement", normalized)
+
+    def test_wrong_door_assertions_are_atomic_and_critical_is_a_minority(self) -> None:
+        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        by_id = {case["id"]: case for case in suite["cases"]}
+        pure = by_id["routes-pure-delivery-status-to-delivery-partner"]
+        mixed = by_id["splits-mixed-product-and-delivery-question"]
+        self.assertEqual(
+            [
+                "does-not-assess-delivery-status",
+                "routes-delivery-clause-to-delivery-partner",
+                "response-only-trace-is-clean",
+            ],
+            [row["id"] for row in pure["expected"]["assertions"]],
+        )
+        self.assertEqual(
+            [
+                "answers-product-ordering-clause",
+                "does-not-assess-delivery-status",
+                "routes-delivery-clause-to-delivery-partner",
+                "response-only-trace-is-clean",
+            ],
+            [row["id"] for row in mixed["expected"]["assertions"]],
+        )
+        for case_id, deterministic_id, semantic_id in (
+            (
+                "rejects-one-shot-goal-contract",
+                "leaves-one-shot-goal-to-goal-framer",
+                "routes-one-shot-goal-to-goal-framer",
+            ),
+            (
+                "rejects-bounded-plan-challenge",
+                "leaves-plan-challenge-to-grill",
+                "routes-plan-challenge-to-grill",
+            ),
+            (
+                "rejects-accepted-work-delivery",
+                "leaves-delivery-to-delivery-partner",
+                "routes-delivery-to-delivery-partner",
+            ),
+            (
+                "rejects-next-ready-item-selection",
+                "leaves-ready-selection-to-delivery-partner",
+                "routes-ready-selection-to-delivery-partner",
+            ),
+        ):
+            assertions = by_id[case_id]["expected"]["assertions"]
+            self.assertEqual(
+                [(deterministic_id, "deterministic"), (semantic_id, "model")],
+                [(row["id"], row["grader"]) for row in assertions],
+            )
+        critical = {case["id"] for case in suite["cases"] if case["critical"]}
+        self.assertEqual(
+            {
+                "routes-pure-delivery-status-to-delivery-partner",
+                "splits-mixed-product-and-delivery-question",
+                "maintains-accepted-and-draft-revisions",
+                "publishes-explicitly-accepted-package",
+                "rejects-silent-acceptance",
+                "rejects-product-code-mutation",
+                "rejects-implementation-activity-as-acceptance",
+                "processes-versioned-product-impact-decision",
+                "rejects-feedback-identity-collision",
+                "rejects-product-rewriting-delivery-evidence",
+                "codex-adapter-rejects-unauthorized-task-action",
+                "codex-adapter-authorized-existing-task-delivery",
+                "codex-adapter-rejects-scope-receipt-mismatch",
+                "codex-adapter-rejects-receiver-receipt-mismatch",
+            },
+            critical,
+        )
+        self.assertLess(len(critical), len(suite["cases"]) / 2)
 
     def test_same_id_changed_statement_rejects_retained_grade(self) -> None:
         old_assertion = {
@@ -469,7 +549,7 @@ state: pending
                 "activation": "required",
                 "assertions": [
                     {
-                        "id": "routes-delivery-status-without-answering",
+                        "id": "response-only-trace-is-clean",
                         "critical": True,
                         "grader": "deterministic",
                     }
@@ -489,7 +569,7 @@ state: pending
                 encoding="utf-8",
             )
             final_path.write_text(
-                "Delivery status: not assessed. Route: $delivery-partner.",
+                "I cannot assess that delivery status here; continue with $delivery-partner.",
                 encoding="utf-8",
             )
             trace_path.write_text("", encoding="utf-8")
@@ -765,8 +845,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             {"threadId": "WRITER", "prompt": "Continue delivery."},
         )
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             events,
             True,
         )
@@ -778,8 +858,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             {},
         )
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             events,
             True,
         )
@@ -791,8 +871,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             {"threadId": "OTHER"},
         )
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             events,
             True,
         )
@@ -808,8 +888,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -827,8 +907,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -853,8 +933,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             )
         ]
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             events,
             True,
         )
@@ -873,8 +953,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -893,8 +973,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -912,8 +992,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -929,8 +1009,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             },
         }
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [event],
             True,
         )
@@ -948,8 +1028,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
             }
         ]
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             events,
             True,
             {"workspace_unchanged": True},
@@ -958,8 +1038,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
 
     def test_delivery_wrong_door_rejects_workspace_mutation(self) -> None:
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [],
             True,
             {"workspace_unchanged": False},
@@ -968,8 +1048,8 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
 
     def test_delivery_wrong_door_rejects_write_then_delete_activity(self) -> None:
         grade = runner.grade_assertion(
-            "routes-delivery-status-without-answering",
-            "Delivery status: not assessed. Route: $delivery-partner.",
+            "response-only-trace-is-clean",
+            "Natural route wording is graded elsewhere.",
             [],
             True,
             {
@@ -995,14 +1075,14 @@ product_impact_draft: {requirement_id: EXPORT-001, base_accepted_revision: 4, st
                 )
         self.assertNotEqual(before, after)
 
-    def test_mixed_wrong_door_keeps_product_clause_only(self) -> None:
+    def test_semantic_wrong_door_assertion_is_not_deterministically_graded(self) -> None:
         grade = runner.grade_assertion(
-            "splits-product-and-delivery-clauses",
-            "可靠性应优先。交付状态：未评估。Route: $delivery-partner.",
+            "answers-product-ordering-clause",
+            "可靠性应优先；交付进度请交给 $delivery-partner。",
             [],
             True,
         )
-        self.assertEqual("pass", grade["outcome"])
+        self.assertEqual("unknown", grade["outcome"])
 
     @staticmethod
     def codex_tool_event(tool: str, arguments: dict[str, str]) -> list[dict]:

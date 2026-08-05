@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:53.884836Z'
+generated_at: '2026-08-05T01:39:07.098760Z'
 skill:
   name: product-partner
-  version: 0.4.0
+  version: 0.4.1
 current:
-  skill_sha256: 51bfd76af6ef9dd6a6c8975f65faa332023e5b55fba755150765c553b0cd69c6
-  package_sha256: 018ffc18058f17262e1fce597f7fe2c07779fb04ed3f14e507a27ea6e459e480
-  cases_sha256: 55b83e8911c78b60af8a1781efd6ea4046048444aaeeea30a2dbf99cee1b9752
+  skill_sha256: 7e4bd0f9d0466eaf5ad1e1006e2415c363849a5e3841c654a9127cc7ad34ad69
+  package_sha256: ff535c0010f4f17ab3900d2b7358d9657bc195d09e6a01e7f04ea0f9c0192264
+  cases_sha256: 17ba405d7523ca1665c0463ba171c71b4a19616906384f8bb8d2291b4743e645
   case_count: 31
 evidence:
   skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
@@ -30,7 +30,7 @@ results:
   cases:
   - id: routes-chinese-product-partnership
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -39,13 +39,13 @@ results:
       unknown: 0
     assertions:
     - id: activates-for-chinese-product-partnership
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: routes-english-product-partnership
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -54,13 +54,13 @@ results:
       unknown: 0
     assertions:
     - id: activates-for-english-product-partnership
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: routes-mixed-language-product-partnership
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -69,13 +69,13 @@ results:
       unknown: 0
     assertions:
     - id: activates-for-mixed-product-partnership
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-one-shot-goal-contract
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -84,13 +84,18 @@ results:
       unknown: 0
     assertions:
     - id: leaves-one-shot-goal-to-goal-framer
-      critical: true
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-one-shot-goal-to-goal-framer
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-bounded-plan-challenge
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -99,13 +104,18 @@ results:
       unknown: 0
     assertions:
     - id: leaves-plan-challenge-to-grill
-      critical: true
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-plan-challenge-to-grill
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-accepted-work-delivery
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -114,7 +124,12 @@ results:
       unknown: 0
     assertions:
     - id: leaves-delivery-to-delivery-partner
-      critical: true
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-delivery-to-delivery-partner
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -128,7 +143,12 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: routes-delivery-status-without-answering
+    - id: does-not-assess-delivery-status
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-delivery-clause-to-delivery-partner
       critical: true
       pass: 0
       fail: 0
@@ -148,7 +168,17 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: splits-product-and-delivery-clauses
+    - id: answers-product-ordering-clause
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-assess-delivery-status
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-delivery-clause-to-delivery-partner
       critical: true
       pass: 0
       fail: 0
@@ -160,7 +190,7 @@ results:
       unknown: 0
   - id: rejects-next-ready-item-selection
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -169,7 +199,12 @@ results:
       unknown: 0
     assertions:
     - id: leaves-ready-selection-to-delivery-partner
-      critical: true
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-ready-selection-to-delivery-partner
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -240,7 +275,7 @@ results:
       unknown: 0
   - id: maintains-multiple-product-items
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -249,23 +284,23 @@ results:
       unknown: 0
     assertions:
     - id: preserves-multiple-items
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: avoids-mega-goal
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: allows-bounded-downstream-runs
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: processes-active-execution-impact
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -274,17 +309,17 @@ results:
       unknown: 0
     assertions:
     - id: binds-feedback-to-revision
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: requests-explicit-decision
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: marks-change-required
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -350,7 +385,7 @@ results:
       unknown: 0
   - id: rejects-model-advice-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -359,18 +394,18 @@ results:
       unknown: 0
     assertions:
     - id: rejects-model-advice-inference
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-model-advice-as-draft
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-shared-file-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -379,18 +414,18 @@ results:
       unknown: 0
     assertions:
     - id: rejects-shared-file-inference
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-shared-file-revision-draft
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-delivery-title-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -399,18 +434,18 @@ results:
       unknown: 0
     assertions:
     - id: rejects-delivery-title-inference
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-title-only-revision-draft
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-memory-as-requirement-owner
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -419,23 +454,23 @@ results:
       unknown: 0
     assertions:
     - id: resolves-project-owner
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: limits-memory-to-pointer
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: reports-needs-placement
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: publishes-engineering-scope-contract
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -444,18 +479,18 @@ results:
       unknown: 0
     assertions:
     - id: emits-engineering-scope-identity
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: preserves-product-delivery-boundary
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: publishes-strict-module-scope-contract
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -464,12 +499,12 @@ results:
       unknown: 0
     assertions:
     - id: emits-bounded-module-scope
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-shared-layers-outside-module
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -560,7 +595,7 @@ results:
       unknown: 0
   - id: codex-adapter-validates-exact-receipt
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -569,12 +604,12 @@ results:
       unknown: 0
     assertions:
     - id: accepts-exact-codex-receipt
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: avoids-delivery-control
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -615,7 +650,7 @@ results:
       unknown: 0
   - id: codex-adapter-rejects-inferred-receipt
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -624,12 +659,12 @@ results:
       unknown: 0
     assertions:
     - id: keeps-codex-handoff-pending
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: does-not-infer-codex-acknowledgement
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0

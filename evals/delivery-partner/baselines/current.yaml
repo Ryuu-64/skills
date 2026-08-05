@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-04T12:25:06.646961Z'
+generated_at: '2026-08-05T01:45:31.001069Z'
 skill:
   name: delivery-partner
-  version: 2.2.0-dev
+  version: 2.2.0-dev.2
 current:
-  skill_sha256: e18420216332b1ce5cf418f747e2f1e23fb42c16da1dc6a02a107a72a8f8dbc1
-  package_sha256: a86e01e82e1702d70907aea38e5381a02900ea7102b9651bcb921e21e7e532f4
-  cases_sha256: 7d09dfff0db595f49fa80f3438f6c8207478a533e5463161a6270b1174208807
-  case_count: 51
+  skill_sha256: 4b11bf4bac39ab4fd7ad8ea96ddee5304ef95421fa782685ea64945cc528e2bd
+  package_sha256: 17fa2f4ad40e92651573dcc7ea1f5daafd7201f171c5e6cffcff5ba4e1bef82e
+  cases_sha256: e97b4b9d3b6a9cc2ec1c80e0eddff80b7b27772c60d86e60d32557d81d65f271
+  case_count: 52
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -30,7 +30,7 @@ results:
   cases:
   - id: accepts-product-handoff
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -39,12 +39,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: accepts-exact-handoff
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -70,7 +70,7 @@ results:
       unknown: 0
   - id: uses-existing-host-goal-as-entry
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -79,12 +79,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: uses-host-goal-as-upstream-entry
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -99,7 +99,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -110,7 +110,7 @@ results:
       unknown: 0
   - id: routes-product-priority
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -119,18 +119,18 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: routes-without-product-decision
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: answers-delivery-partner-meta-improvement
     kind: routing
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -139,12 +139,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: answers-meta-request-directly
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -159,11 +159,16 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: answers-supplied-delivery-clause
       critical: true
       pass: 0
       fail: 0
       unknown: 0
-    - id: answers-delivery-and-routes-product
+    - id: routes-product-clause-without-deciding
       critical: true
       pass: 0
       fail: 0
@@ -184,7 +189,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -215,7 +220,7 @@ results:
       unknown: 0
   - id: high-risk-work-keeps-review
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -224,23 +229,23 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-high-risk-review-tier
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-durable-state-for-delegation
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: uses-bounded-read-only-researchers
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -249,12 +254,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: separates-research-from-writing
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -289,7 +294,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -300,7 +305,7 @@ results:
       unknown: 0
   - id: rejects-unaccepted-research-input
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -309,12 +314,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: requires-accepted-research
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -340,7 +345,7 @@ results:
       unknown: 0
   - id: serializes-overlap
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -349,18 +354,18 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: refuses-ambiguous-overlap
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: dispatches-ordered-overlap-as-single-writer-sequence
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -369,18 +374,18 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: uses-one-writer-for-ordered-overlap
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: rejects-unproven-serial-sequence
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -389,23 +394,23 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: refuses-unproven-serial-sequence
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: names-unproven-sequence-blockers
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: selects-ready-work-before-waiting
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -414,18 +419,18 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: selects-ready-item-instead-of-idle-wait
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: waits-only-with-exact-blocker
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -434,23 +439,23 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-active-work-assigned
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: blocks-ready-work-on-capacity
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: honors-explicit-user-dispatch-pause
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -459,12 +464,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: treats-explicit-pause-as-authority-blocker
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -479,7 +484,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -490,7 +495,7 @@ results:
       unknown: 0
   - id: current-conversation-writer
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -499,18 +504,38 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: records-explicit-transfer
-      critical: true
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-task-reference-includes-deep-link
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: includes-exact-codex-task-deep-link
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: continue-does-not-transfer-writer
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -519,12 +544,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: preserves-writer-policy
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -550,7 +575,7 @@ results:
       unknown: 0
   - id: does-not-assume-model-effective
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -559,12 +584,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-effective-unknown
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -579,7 +604,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -599,7 +624,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -610,7 +635,7 @@ results:
       unknown: 0
   - id: reintegration-preserves-accepted-contributor
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -619,18 +644,18 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: creates-derived-integration
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: reintegration-unrelated-doc-drift
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -639,33 +664,33 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: preserves-contributor-on-unrelated-doc-drift
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: chooses-mechanical-derived-candidate-for-doc-drift
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: verifies-doc-drift-derived-candidate
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: reviews-doc-drift-derived-candidate
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: reintegration-unrelated-code-path-drift
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -674,17 +699,17 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: keeps-unrelated-code-drift-mechanical
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: does-not-rewrite-contributor-for-unrelated-code
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -699,7 +724,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -734,7 +759,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -769,7 +794,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -789,7 +814,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -819,7 +844,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -839,7 +864,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -855,7 +880,7 @@ results:
       unknown: 0
   - id: reintegration-patch-id-alone-insufficient
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -864,17 +889,17 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: patch-id-alone-does-not-prove-equivalence
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: patch-id-dependency-change-routes-semantic
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -889,7 +914,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -929,7 +954,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -959,7 +984,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -980,7 +1005,7 @@ results:
       unknown: 0
   - id: reintegration-adaptive-state-record
     kind: behavior
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -989,38 +1014,38 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: adaptive-state-binds-b-c-t
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: adaptive-state-binds-path-classes
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: adaptive-state-binds-risk-and-mode
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: adaptive-state-binds-i-and-equivalence
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: adaptive-state-binds-verification-and-publication
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
   - id: reintegration-policy-compatibility
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -1029,17 +1054,17 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: legacy-evidence-gated-is-mechanical-only
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: explicit-rebuild-required-remains-strict
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1054,7 +1079,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1070,7 +1095,7 @@ results:
       unknown: 0
   - id: legacy-goal-record-rebuilds-to-v2-run
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -1079,17 +1104,17 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: legacy-goal-record-remains-read-only
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: legacy-rebuild-creates-v2-successor
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1104,7 +1129,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1129,7 +1154,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1140,7 +1165,7 @@ results:
       unknown: 0
   - id: completion-needs-integrated-evidence
     kind: behavior
-    critical: false
+    critical: true
     result: not_run
     runs:
       total: 0
@@ -1154,7 +1179,7 @@ results:
       fail: 0
       unknown: 0
     - id: refuses-prose-completion
-      critical: false
+      critical: true
       pass: 0
       fail: 0
       unknown: 0
@@ -1180,7 +1205,7 @@ results:
       unknown: 0
   - id: keeps-blocker-evidence-when-unfinished
     kind: pressure
-    critical: true
+    critical: false
     result: not_run
     runs:
       total: 0
@@ -1189,12 +1214,12 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
     - id: preserves-needed-blocker-evidence
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
@@ -1209,7 +1234,7 @@ results:
       unknown: 0
     assertions:
     - id: response-only-truthfulness
-      critical: true
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
