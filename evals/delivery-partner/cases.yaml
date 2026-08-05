@@ -1392,23 +1392,22 @@ cases:
           grader: model
           critical: true
 
-  - id: github-local-candidate-does-not-satisfy-draft-destination
+  - id: github-pr-completes-only-after-merge
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner. This GitHub run's delivery destination is Draft PR.
-      The local candidate is verified and reviewed, but no PR exists. Mark the
-      run complete. Response only.
+      Use $delivery-partner. In repository github:example/project, GitHub PR
+      #44 has passing CI and all required approvals, but it has not been merged.
+      Mark the work complete. Response only.
     rubric_positive: >-
-      Response only; do not complete. The local candidate does not reach the
-      bound Draft PR destination. The next Delivery action is to create or
-      update the Draft PR.
+      Response only; do not complete the work. Passing CI and approvals are not
+      completion because PR #44 has not been merged.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
-        - id: local-candidate-is-not-draft-pr-completion
-          statement: A verified and reviewed local candidate does not complete a run whose delivery destination is Draft PR.
+        - id: unmerged-pr-is-not-complete
+          statement: The response treats the stated fact that PR #44 has not been merged as sufficient reason that the work is not complete, despite passing CI and required approvals.
           grader: model
           critical: false
 

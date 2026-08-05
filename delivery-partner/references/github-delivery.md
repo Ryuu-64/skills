@@ -2,8 +2,7 @@
 
 Load this reference only when the work uses GitHub PRs or Issues.
 
-Bind the GitHub delivery destination as `local candidate`, `Draft PR`,
-`Ready PR`, or `merged`.
+Only after the PR is merged is the work complete.
 
 - After the code candidate is complete, create or update a Draft PR.
 - If a PR check or review fails, return the exact finding to the Writer for

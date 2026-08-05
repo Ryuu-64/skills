@@ -56,7 +56,7 @@ suites:
         - completed-run-keeps-continuous-goal-active
         - rejects-partial-final-integration
       github_delivery:
-        - github-local-candidate-does-not-satisfy-draft-destination
+        - github-pr-completes-only-after-merge
         - github-draft-pr-links-issue
         - github-failed-check-returns-for-fix-and-review
         - github-open-pr-keeps-issue-open
