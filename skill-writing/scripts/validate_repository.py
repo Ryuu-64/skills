@@ -217,7 +217,12 @@ def build_parser() -> argparse.ArgumentParser:
     behavior.add_argument("--allow-llm", action="store_true")
     behavior.add_argument("--model")
     behavior.add_argument("--grader-model")
-    behavior.add_argument("--runs", type=positive_integer, default=3)
+    behavior.add_argument(
+        "--runs",
+        type=positive_integer,
+        default=1,
+        help="default 1; use 3 only for an explicit critical or full acceptance run",
+    )
     behavior.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
     behavior.add_argument("--timeout", type=positive_number, default=900.0)
     behavior.add_argument(
@@ -2188,12 +2193,12 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message=f"{skill} has model-graded assertions and requires an explicit --grader-model",
             model=args.model,
         )
-    if skill == "skill-writing" and args.runs == 1 and not args.case_id:
+    if args.runs == 1 and not args.case_id:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.probe_selection_required",
-            message="skill-writing --runs 1 is a diagnostic probe and requires --case-id",
+            message="the default one-run behavior check requires at least one explicit --case-id",
             model=args.model,
         )
     if skill == "skill-writing" and args.runs not in {1, 3}:

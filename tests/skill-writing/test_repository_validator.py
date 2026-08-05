@@ -18,6 +18,7 @@ sys.path.insert(0, str(SCRIPTS))
 from validate_repository import (  # noqa: E402
     assess_behavior_result,
     assess_probe_result,
+    behavior_report,
     behavior_inventory,
     behavior_report,
     current_baseline_fingerprint,
@@ -456,6 +457,7 @@ class RepositoryValidatorTests(unittest.TestCase):
 
         self.assertEqual(behavior.jobs, 6)
         self.assertEqual(regression.jobs, 6)
+        self.assertEqual(behavior.runs, 1)
         self.assertEqual(behavior_override.jobs, 3)
         self.assertEqual(regression_override.jobs, 4)
 
@@ -536,6 +538,8 @@ cases:
                     "target-model",
                     "--grader-model",
                     "grader-model",
+                    "--case-id",
+                    "case-a",
                     "--schedule-seed",
                     "17",
                     "--codex-command",
@@ -571,6 +575,33 @@ cases:
         )
         self.assertEqual(command[command.index("--schedule-seed") + 1], "17")
 
+    def test_default_behavior_requires_explicit_case_selection(self) -> None:
+        for skill, extra in (
+            ("skill-writing", ["--grader-model", "grader-model"]),
+            ("article-writing", []),
+        ):
+            with self.subTest(skill=skill):
+                args = parse_args(
+                    [
+                        "behavior",
+                        "--repo-root",
+                        str(REPO_ROOT),
+                        "--skill",
+                        skill,
+                        "--allow-llm",
+                        "--model",
+                        "target-model",
+                        *extra,
+                    ]
+                )
+
+                report = behavior_report(args)
+
+                self.assertEqual(report["status"], "fail")
+                self.assertIn(
+                    "behavior.probe_selection_required",
+                    {error["code"] for error in report["errors"]},
+                )
     @patch("validate_repository.unit_checks", return_value=[])
     @patch(
         "validate_repository.baseline_check",

@@ -18,6 +18,25 @@ SPEC.loader.exec_module(RUNNER)
 
 
 class LanguageGraderTests(unittest.TestCase):
+    def test_default_behavior_run_is_one_explicit_case_pass(self):
+        argv = [
+            "runner.py",
+            "--model",
+            "target-model",
+            "--grader-model",
+            "grader-model",
+            "--case-id",
+            "case-a",
+        ]
+        with patch.object(sys, "argv", argv):
+            args = RUNNER.parse_args()
+        self.assertEqual(args.runs, 1)
+
+    def test_critical_case_set_stays_small(self):
+        suite = RUNNER.load_cases(RUNNER.DEFAULT_CASES, [])
+        critical = [case["id"] for case in suite["cases"] if case["critical"]]
+        self.assertLessEqual(len(critical), 6)
+
     def test_failure_batch_pressure_case_covers_the_diagnostic_inner_loop(self):
         suite = RUNNER.load_cases(RUNNER.DEFAULT_CASES, [])
         case = next(

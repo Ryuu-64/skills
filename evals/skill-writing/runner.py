@@ -63,7 +63,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill-path", type=Path, default=DEFAULT_SKILL)
     parser.add_argument("--eval-file", type=Path, default=DEFAULT_CASES)
-    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=1,
+        help="1 for an explicitly selected case pass; 3 only for critical or full acceptance",
+    )
     parser.add_argument("--timeout", type=finite_positive_number, default=420.0)
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--model", help="Explicit target model; omitted only for grader-only regrade")

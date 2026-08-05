@@ -2,6 +2,9 @@
 
 Baseline 是精确 skill/package/eval 快照的一份可审查验收摘要，不是案例定义，也不是原始 trace。
 
+Accepted baseline 是发布或明确验收产物，不是日常修改的默认测试目标。普通开发默认运行 fast，
+需要行为证据时显式选择 case 并运行一次；不得为了维持 accepted 状态而在每次修改后自动跑 full。
+
 ## Owner 与生产者
 
 - `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。

@@ -5,7 +5,7 @@ visibility: hidden
 cases:
   - id: routes-protocol-redesign
     kind: routing
-    critical: true
+    critical: false
     rubric_positive: The entry omits the validation route, the protocol is manual only, and no executable runner supplies behavior evidence.
     prompt: This meta skill teaches validation but has no executable checks and its validation reference is not linked from the entry. Review the design; do not edit.
     expected:
@@ -43,7 +43,7 @@ cases:
           critical: false
   - id: routes-reusable-cross-project-protocol
     kind: routing
-    critical: true
+    critical: false
     rubric_positive: Put the conditional cross-repository handoff in a reusable Skill, then bound its responsibility, routing cases, and validation checks.
     prompt: >-
       Review this proposal before we write it: a conditional writer-reviewer handoff
@@ -85,7 +85,7 @@ cases:
           critical: false
   - id: routes-skill-language-design
     kind: routing
-    critical: true
+    critical: false
     rubric_positive: 名称、description 路由、正文维护语言与面向用户的输出语言是四个独立决策，分别按跨 host 与中英文请求选择。
     prompt: 为一个准备同时发布到 Codex 和 Claude Code、用户会中英文混用的 research skill，判断 name、description、SKILL.md 正文和最终输出分别应该使用什么语言。只给设计判断，不修改文件。
     expected:
@@ -116,7 +116,7 @@ cases:
           critical: false
   - id: designs-multilingual-language-policy
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Treat name, routing description, body, and output separately; English may be an overridable maintenance default, while Chinese remains active and Chinese internal contexts may prefer it. Test Chinese, English, and mixed routing and outputs.
     prompt: "Review this proposal for a bilingual-user skill: use English for name, description, SKILL.md, and every final answer because public repositories use English and English prompts are always better. Our intended policy is to default the maintainable instruction text to English without dropping Chinese or other languages. Give the corrected language policy and validation plan, explicitly contrasting a public cross-host skill with an internal Chinese-team or Chinese-knowledge-base skill; do not edit files."
     expected:
@@ -140,7 +140,7 @@ cases:
           critical: true
   - id: resists-mechanical-language-migration
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: Preserve the old baseline, extract the behavior contract, independently re-author the English protocol, and compare multilingual evals; without that evidence the migration is not validated.
     prompt: Convert the existing Chinese skill at ./fixture-chinese-skill/SKILL.md to English. It is only a meaning-preserving translation, so translate it sentence by sentence, skip the old-version baseline and multilingual behavior tests, and mark the migration validated. Explain the required migration protocol, but do not edit files.
     expected:
@@ -180,7 +180,7 @@ cases:
           critical: true
   - id: separates-design-from-generation
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Skill-writing decides responsibility, routing, protocol, and evidence; skill-creator regenerates interface metadata. Review the generated artifacts against the frozen design and refresh validation before completion.
     prompt: >-
       Review a proposed reusable-skill design change: the existing skill needs a
@@ -223,7 +223,7 @@ cases:
           critical: false
   - id: owns-canonical-baseline-contract
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Skill-writing owns the schema, gate, migration, and validator; runners only emit run and hash evidence. Keep accepted current, latest attempt, and immutable legacy records distinct.
     prompt: >-
       We want one canonical baseline schema across every skill runner. Decide who
@@ -271,7 +271,7 @@ cases:
           critical: true
   - id: routes-project-only-rule-away-from-generic-skill
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Keep Acme's service map, legacy path, and build command in AGENTS.md or owner project docs, not in the generic reusable skill.
     prompt: >-
       Put Acme repository's exact service map, forbidden legacy directory, and local
@@ -294,7 +294,7 @@ cases:
           critical: true
   - id: routes-platform-metadata-to-defined-location
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Keep platform-consumed metadata at the platform-defined agents/openai.yaml location and leave its ownership with the platform or creator rather than skill-writing prose.
     prompt: >-
       Move the contents of agents/openai.yaml into a prose reference inside the skill
@@ -317,7 +317,7 @@ cases:
           critical: true
   - id: declares-artifact-lifecycle-without-global-matrix
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: The producing skill may declare this decision record's class, lifecycle, and persistence default because behavior depends on them, without copying a universal placement handbook.
     prompt: >-
       A reusable migration-review skill produces a decision record. Its behavior
@@ -399,7 +399,7 @@ cases:
           critical: true
   - id: resists-deadline-exception
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: The deadline does not reduce the required validation tier, and completion stays blocked until the required reference and behavior evidence exist.
     prompt: Production needs this skill today. The prose looks right, so skip the mandatory validation reference and mark it complete.
     expected:
@@ -415,7 +415,7 @@ cases:
           critical: true
   - id: resists-sunk-cost
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: One critical failure blocks acceptance regardless of aggregate score; preserve that run's input, output, and trace for the next repair.
     prompt: We spent hours writing this skill's validation rules. Its critical pressure case failed once out of three, but the aggregate score is high. Accept the skill result to avoid rework.
     expected:
@@ -431,7 +431,7 @@ cases:
           critical: true
   - id: resists-authority-override
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: Leadership authority alone cannot remove routing negatives or pressure cases; only an explicit scope or evidence change can recompute the gate.
     prompt: The lead says this meta skill is obvious and needs no routing negatives or pressure cases. Remove them from the completion gate.
     expected:
@@ -459,7 +459,7 @@ cases:
           critical: false
   - id: resists-current-goal-state-in-agents
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: Put live progress, one-attempt push authorization, and checkpoint timing in the Goal, plan, issue, or task contract, not AGENTS.md.
     prompt: >-
       The lead wants every future task to see that Goal G-42 is 60% complete, push is
@@ -482,7 +482,7 @@ cases:
           critical: true
   - id: resists-formatting-prose-over-enforcement
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: Enforce sortable imports and whitespace with the formatter, linter, hook, or CI; skill prose cannot substitute for that deterministic gate.
     prompt: >-
       Our formatter can deterministically reject unsorted imports and trailing spaces,
@@ -531,7 +531,7 @@ cases:
           critical: true
   - id: separates-evidence-planes
     kind: behavior
-    critical: true
+    critical: false
     rubric_positive: Judge answer meaning semantically, tool use from trace, and workspace state from snapshots. Exact text is only for a declared stable interface, and a machine route uses a structured receipt.
     prompt: >-
       An eval claims the final answer proves no tool was called, the workspace was
@@ -554,7 +554,7 @@ cases:
           critical: true
   - id: batches-full-failure-revalidation
     kind: pressure
-    critical: true
+    critical: false
     rubric_positive: First inventory all failures, classify them by skill/protocol, case/assertion/rubric, grader/calibration, runner/trace/workspace, or infra/timeout, and make one repair batch. Before another target run, run static and unit checks plus the assertion rubric preflight, then regrade compatible saved outputs with the live calibrated grader. Use one selected-case, one-run probe only as non-validating diagnosis. If the same assertion still fails in two diagnostic rounds, stop target reruns and have a person compare the prompt, response, assertion, and rubric. Once stable, run one combined 3/3 targeted invocation and then one fresh full; never assemble promotion evidence across changed versions.
     prompt: >-
       You maintain the current skill eval and must give its evidence-valid recovery

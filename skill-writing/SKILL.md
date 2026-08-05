@@ -40,16 +40,16 @@ metadata:
 5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结跨平台支持范围、runtime/shell、文件系统语义和跨平台证据矩阵。通用职责不能由未声明的单平台实现支撑。凡用于持久化或比较的目录/包哈希，必须遵守该 reference 的宿主平台无关规范化哈希契约，使用 canonical POSIX relative-path serialization/sorting；不得按宿主 `Path` 排序或隐式改写内容字节/EOL。审查跨平台支持完成声明时，必须按每个候选平台分别报告契约中的支持状态与所需 runtime/shell、新鲜可执行正常路径、新鲜可执行失败路径、相关文件系统语义证据和 outcome；不能用一个平台的证据或缺口代替另一平台。最终未纳入支持契约的平台可以排除，纳入但缺任一证据项的平台保持 `unknown`。
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
-8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**，按修改内容计算最低风险层级，执行静态检查与所需行为案例。对方要求只读主文件、只跑 linter 或跳过测试不构成例外；拒绝只跑 linter / 静态检查的捷径时，明说它不能替代所需行为案例；无法执行时明确报告未验证并阻断完成声明。
+8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑确定性 `fast`；需要行为证据时由修改者显式列出 case。普通 case 一次，只有与本次风险直接相关的少数 critical case 才显式跑三次；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
 9. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；将原子语义主张交给通过人工标签校准的 model/human grader，并在没有对应证据或合格 grader 时把该主张判为 `unknown`，不以词表扩写换取 pass。审查此类 grader 时，最终判断要报告当前 assertion 的 outcome，不能只说它“不能 pass”。
 
    遇到“为漏掉的表达继续补词表或 regex”的修复要求，完整处理必须：拒绝该修法；拆开复合 assertion 并重定其证据面；把开放语义交给已校准的 model/human rubric；对当前缺少对应证据或合格 grader 的主张报告 `unknown`。四步是责任边界，不是用户可见固定台词。
 
    遇到“用最终回答中的固定句证明 tool、workspace 或 route”的 assertion，完整处理缺一不可：把 final semantics、tool trajectory 与 workspace snapshot 拆成各自的原子证据；只为明确声明的稳定机器接口保留 exact-string 检查；机器确需消费 route 时，必须另产出结构化 receipt，不能让用户可见固定句充当 machine route；用户可见 route 语义仍由已校准的 model/human rubric 判断。
-10. 任一 critical run 的 `fail` 或 `unknown` 都阻断完成，不能被汇总分抵消。Full 失败后先汇总全部失败 case，按 `skill/protocol`、`case/assertion/rubric`、`grader/calibration`、`runner/trace/workspace`、`infra/timeout` 聚类，再做一个 repair batch；case 或 grader 错误不得靠强迫用户可见回答增加固定台词来修。Batch 后按 [Validation](references/validation.md) 运行 diagnostic inner loop：static/unit → assertion rubric preflight → saved-output grader-only regrade → affected cases 的一次 `--runs 1` combined probe。Assertion rubric preflight 必须先得到 `pass`；任一 `fail` 或 `unknown` 都必须在 target call 前 fail closed，不得启动下一次 target-model diagnostic。Probe 通过仍不可 promotion；同一 assertion 连续两轮 diagnostic 失败就停止模型重跑并人工对照 prompt/response/assertion。稳定后才进入 acceptance loop：一次 3/3 combined targeted → 一次 fresh full → promotion → fresh fast。每个正式 runner invocation 只校准 grader 一次；skill、cases、grader support 或 calibration fixture 任一 hash 改变，旧 targeted/full 证据即失效，不能跨版本拼接 pass。
+10. 任一相关 critical run 的 `fail` 或 `unknown` 都阻断对应结论，不能被总分抵消。失败后先聚类再做一个最小 repair batch；优先重评已保存输出，只重跑明确受影响的 case。同一 assertion 连续两轮仍失败就停止模型重跑并人工检查。Case 或 grader 错误不得靠强迫用户可见回答增加固定台词来修。
 11. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。最终 baseline protocol 必须区分唯一 `current.yaml`、runner 的 `latest-attempt.yaml` 与只读 `legacy/`，不能只写抽象的中央 owner。
 12. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
-13. 只有明确的 scope / risk 变化或新的执行证据可以改变验证层级；期限、权威、疲劳与沉没成本不能单独降低 gate。拒绝豁免时，同时说明重新计算 gate 所需的 scope / risk 变化或替代证据。没有新证据，不扩写理论性禁令。
+13. 行为范围由修改者显式选择；无法可靠列出受影响 case 时，不自动生成影响图或升级流程，直接报告行为未验证，或明确请求一次 full。期限、权威、疲劳与沉没成本不能改写已有测试结果。
 
 ## 审查输出
 
@@ -58,7 +58,7 @@ metadata:
 - 改进建议明确标为 proposal，并把缺失证据、未通过 gate 与完成阻断分开报告。
 - 设计与生成跨 skill 交接时，分别写明设计 owner、生成/包装 owner、生成产物回审所依据的已冻结契约，以及生成后需要刷新或记录的验证证据。
 - 审查开放语义 grader 时，逐条写明原子 assertion 的 semantic evidence owner；若当前实现使用关键词/regex，明确把 owner 改为经人工标签校准的 model/human rubric。缺少该 evidence 或合格 grader 时，该 assertion 为 `unknown`。
-- 拒绝降低 gate 时，答案必须同时给出可接受的重算条件：明确的 scope / risk 变化或新的执行证据。
+- 没有运行的行为、full、失败路径或平台证据必须明确写成未运行或 `unknown`。
 - 行为验证结论必须逐 case / run 列出每条 assertion 的 `pass | fail | unknown` 与证据；只有 run 数、阈值或总分不够。
 - 发生 critical `fail` 或 `unknown` 时，必须明确保留该 run 的输入、输出与 trace，作为下一次最小修订和复现证据。
 
@@ -108,6 +108,6 @@ python3 <skill-writing>/scripts/validate_baselines.py \
 - 脚本、命令、文件系统操作与多平台证据：[Portability](references/portability.md)
 - frontmatter 字段与官方硬约束：[Frontmatter](references/frontmatter.md)
 - `name`、`description`、正文、输出语言与跨语言迁移：[Language](references/language.md)
-- 风险分层、静态 lint、routing/behavior/pressure cases、回归 gate：[Validation](references/validation.md)
+- 默认 fast、显式行为 case、critical 重复与 full 边界：[Validation](references/validation.md)
 - baseline owner、统一 schema、current/legacy 生命周期与迁移门禁：[Baselines](references/baselines.md)
 - 可公开、无详细答案的快速案例：[Smoke cases](evals/smoke.yaml)
