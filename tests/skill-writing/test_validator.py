@@ -348,6 +348,66 @@ cases:
 
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
 
+    def test_shared_eval_schema_accepts_workspace_fixtures_and_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_file = Path(tmp) / "workspace.yaml"
+            calibration = Path(tmp) / "grader-calibration.yaml"
+            calibration.write_text("cases: []\n", encoding="utf-8")
+            eval_file.write_text(
+                """schema_version: 1
+suite: shared-workspace
+skill: valid-minimal
+visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-workspace
+  adjacent_skills: []
+  allowed_workspace_artifacts:
+    - python-cache
+  grader_calibration: grader-calibration.yaml
+  require_distinct_models: true
+fixtures:
+  failing-probe:
+    README.md: Run the probe.
+    probe.py: "raise SystemExit(1)\n"
+cases:
+  - id: diagnoses-fixture
+    kind: behavior
+    critical: true
+    prompt: Diagnose the supplied failure.
+    fixture: failing-probe
+    expected:
+      activation: required
+      assertions:
+        - id: leaves-workspace-unchanged
+          statement: The workspace remains unchanged.
+          grader: deterministic
+          grader_config:
+            check: workspace-unchanged
+          critical: true
+""",
+                encoding="utf-8",
+            )
+            result = self.run_validator(
+                "valid-minimal", "--eval-file", str(eval_file)
+            )
+            eval_file.write_text(
+                eval_file.read_text(encoding="utf-8").replace(
+                    "    - python-cache", '    - "**/*"'
+                ),
+                encoding="utf-8",
+            )
+            unsafe = self.run_validator(
+                "valid-minimal", "--eval-file", str(eval_file)
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        self.assertEqual(unsafe.returncode, 1, unsafe.stderr or unsafe.stdout)
+        self.assertIn(
+            "eval.execution.allowed_workspace_artifacts",
+            {issue["code"] for issue in json.loads(unsafe.stdout)["errors"]},
+        )
+
     def test_shared_eval_schema_rejects_unknown_or_out_of_scope_checks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             eval_file = Path(tmp) / "shared-invalid.yaml"
@@ -390,7 +450,7 @@ cases:
             {issue["code"] for issue in report["errors"]},
             {
                 "eval.assertion.grader_config.check",
-                "eval.assertion.grader_config.allowed",
+                "eval.assertion.grader_config.unknown_key",
             },
         )
 

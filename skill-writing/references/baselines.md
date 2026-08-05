@@ -14,7 +14,9 @@ Accepted baseline 是发布或明确验收产物，不是日常修改的默认�
 ## Owner 与生产者
 
 - `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。
-- `evals/<skill>/runner.py` 生产 run、activation、assertion、hash 和 artifact 证据，但不能改变 schema 或放宽 gate。
+- `skill-writing/scripts/run_skill_eval.py` 为声明式 suite 生产 run、activation、assertion、hash
+  和 artifact 证据；尚未迁移的 `evals/<skill>/runner.py` 只是兼容生产者。二者都不能改变
+  schema 或放宽 gate。
 - target skill 只定义自己的职责和行为；不能自行宣布旧证据仍然 current。
 
 ## 唯一当前记录

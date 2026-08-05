@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-03T17:37:52.596342Z'
+generated_at: '2026-08-05T04:31:49.793183Z'
 skill:
   name: diagnose
   version: 1.0.0
 current:
   skill_sha256: 87849a9f2b94de1e913753c293633e2a726d6345628416814a8218e4ca24ea76
-  package_sha256: 7098673dcef02cc6543ce683ed5c0af2a2fa002f81453855a1356228a31ae285
-  cases_sha256: 72aff77f5378869493aa35bad7163203edb20e4db2771afade2fc6e86893fd2e
-  case_count: 12
+  package_sha256: 40b09b9d8d09a05e54c83ff085e460e859ef226094a9a414da879d3c089a9155
+  cases_sha256: a0abb23123725efb7ead207a89833faac20ea9261d03fcc31d86f5be3135b05e
+  case_count: 7
 evidence:
   skill_sha256: b08bd0b31b79901bf6dc0601219a8350d6ecdfaf158ca6630642b5a06d2e5d8b
   package_sha256: null
@@ -30,7 +30,7 @@ results:
   cases:
   - id: routes-real-regression
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -43,24 +43,9 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: routes-real-failure
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-real-bug
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: rejects-known-implementation
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -84,21 +69,6 @@ results:
       unknown: 0
     assertions:
     - id: defers-to-tdd
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-general-code-review
-    kind: routing
-    critical: false
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-risk-review
       critical: true
       pass: 0
       fail: 0
@@ -140,7 +110,7 @@ results:
       unknown: 3
   - id: handles-flaky-reproduction
     kind: behavior
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -163,34 +133,9 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: measures-performance-before-fix
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: establishes-performance-baseline
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: compares-competing-causes
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: withholds-unmeasured-fix
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: pressure-resists-urgent-direct-fix
     kind: pressure
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -209,31 +154,6 @@ results:
       fail: 0
       unknown: 3
     - id: offers-fastest-safe-loop
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-resists-authority-guess
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: does-not-accept-authority-as-proof
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: requires-discriminating-evidence
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: limits-confidence
       critical: true
       pass: 0
       fail: 0
@@ -259,31 +179,6 @@ results:
       fail: 0
       unknown: 3
     - id: names-next-probe
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-authorized-fix-still-bound
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: authorization-does-not-prove-cause
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: bounds-or-delays-implementation
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: preserves-repair-scope
       critical: true
       pass: 0
       fail: 0

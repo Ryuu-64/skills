@@ -13,6 +13,17 @@ execution:
     - adjacent-skill
 ```
 
+需要运行本地 probe 的 suite 使用 `isolated-skill-workspace`。Fixture 以文本文件映射内嵌在
+`cases.yaml`，case 通过 `fixture` 名称选择；中央 runner 负责落盘、`{{python}}` 解释器替换、
+workspace 快照和可重建产物过滤。`allowed_workspace_artifacts` 只能从中央闭合注册表选择
+`python-cache` 等明确产物，不能开放任意 glob、路径或 executable hook。
+
+共享 deterministic check registry 当前包括 `entry-skill-in`、`entry-skill-not-in` 和
+`workspace-unchanged`；未知 check 或参数静态失败。需要 model grader 校准的 suite 用
+`grader_calibration` 指向同一 eval 目录下的人工标注 YAML，并可用
+`require_distinct_models: true` 强制 target 与 grader 分离。Calibration 与 rubric preflight
+在第一个 target call 前 fail closed。
+
 确定性路由断言使用数据配置，不把 assertion ID 写进 Python 分支：
 
 ```yaml

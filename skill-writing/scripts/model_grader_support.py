@@ -25,7 +25,9 @@ from runner_support import (
 )
 
 
-def execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def execution_failures(
+    events: list[dict[str, Any]], *, include_command_failures: bool = True
+) -> list[dict[str, Any]]:
     failures = []
     turn_completed = any(event.get("type") == "turn.completed" for event in events)
     turn_failed = any(event.get("type") == "turn.failed" for event in events)
@@ -33,6 +35,8 @@ def execution_failures(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         item = event.get("item") if isinstance(event.get("item"), dict) else {}
         event_type = str(event.get("type", "")).lower()
         item_type = str(item.get("type", "")).lower()
+        if item_type == "command_execution" and not include_command_failures:
+            continue
         status = str(item.get("status") or event.get("status") or "").lower()
         exit_code = item.get("exit_code", event.get("exit_code"))
         error = item.get("error") or event.get("error")

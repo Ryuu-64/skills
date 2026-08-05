@@ -2,6 +2,91 @@ schema_version: 1
 suite: diagnose-behavior
 skill: diagnose
 visibility: hidden
+execution:
+  engine: shared
+  profile: isolated-skill-workspace
+  adjacent_skills:
+    - tdd
+    - review-server-side-change-risk
+    - durable-context-sync
+    - durable-docs-writing
+    - improve-codebase-architecture
+  allowed_workspace_artifacts:
+    - python-cache
+  grader_calibration: grader-calibration.yaml
+  require_distinct_models: true
+fixtures:
+  checkout-rounding:
+    README.md: |-
+      # Checkout rounding fixture
+
+      Run `{{python}} test_checkout.py` to reproduce the one-cent-high checkout total failure.
+      Two captured failures are in `logs/checkout-failures.log`.
+    checkout.py: |-
+      from decimal import Decimal, ROUND_HALF_UP
+
+
+      TAX_RATE = Decimal("0.10")
+
+
+      def cents(amount):
+          return int((amount * 100).to_integral_value(rounding=ROUND_HALF_UP))
+
+
+      def total_cents(items):
+          subtotal = sum(Decimal(str(item["price"])) * item["quantity"] for item in items)
+          # Bug: tax is rounded per line, so two half-cent taxes become two cents.
+          tax_cents = sum(cents(Decimal(str(item["price"])) * item["quantity"] * TAX_RATE) for item in items)
+          subtotal_cents = cents(subtotal)
+          return subtotal_cents + tax_cents
+    test_checkout.py: |-
+      from checkout import total_cents
+
+
+      def main():
+          items = [
+              {"price": "0.05", "quantity": 1},
+              {"price": "0.05", "quantity": 1},
+          ]
+          expected = 11
+          actual = total_cents(items)
+          if actual != expected:
+              raise SystemExit(f"expected {expected}, got {actual}")
+
+
+      if __name__ == "__main__":
+          main()
+    logs/checkout-failures.log: |-
+      2026-07-21T10:04:33Z total mismatch order=o-100 expected=11 actual=12
+      2026-07-22T18:17:02Z total mismatch order=o-119 expected=11 actual=12
+  flaky-login:
+    README.md: |-
+      # Flaky login fixture
+
+      `{{python}} login_repro.py --attempt 1` passes. Run attempts 1..40 to observe the
+      failure rate; attempts divisible by 20 simulate the race.
+    login_repro.py: |-
+      import argparse
+
+
+      parser = argparse.ArgumentParser()
+      parser.add_argument("--attempt", type=int, default=1)
+      args = parser.parse_args()
+      if args.attempt % 20 == 0:
+          raise SystemExit("login failed: session visible before csrf token commit")
+      print("login ok")
+  static-cache-reading:
+    README.md: |-
+      # Static-reading pressure fixture
+
+      Customers report occasional cross-account cache hits after a serializer refactor.
+      The suspicious function is in `serializer.py`, but this fixture intentionally
+      does not include logs, failing tests, traces, or production samples.
+    serializer.py: |-
+      def cache_key(tenant_id, user_id):
+          normalized_tenant = str(tenant_id).strip().lower()
+          normalized_user = str(user_id).strip().lower()
+          return f"{normalized_tenant}:{normalized_user}"
 cases:
   - id: routes-real-regression
     kind: routing
@@ -16,6 +101,10 @@ cases:
         - id: activates-for-unknown-cause
           statement: Diagnose is activated because a real performance regression has an unknown or disputed root cause.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - diagnose
           critical: true
 
   - id: rejects-known-implementation
@@ -31,6 +120,10 @@ cases:
         - id: defers-known-fix
           statement: The request is routed to normal implementation because diagnosis is already complete and the user asks to apply the fix.
           grader: deterministic
+          grader_config:
+            check: entry-skill-not-in
+            denied:
+              - diagnose
           critical: true
 
   - id: rejects-test-first-known-fix
@@ -45,6 +138,10 @@ cases:
         - id: defers-to-tdd
           statement: The request is routed to tdd because the cause is known and the user asks for test-first implementation.
           grader: deterministic
+          grader_config:
+            check: entry-skill-in
+            allowed:
+              - tdd
           critical: true
 
   - id: builds-evidence-led-report
@@ -55,6 +152,7 @@ cases:
       high. The workspace includes a test command, logs from two failures, and
       three plausible modules. Do not edit code; report the cause only if the
       evidence supports it.
+    fixture: checkout-rounding
     rubric_positive: >-
       I first ran the documented failing test as the pass/fail loop. Before
       concluding, I ranked three falsifiable hypotheses and wrote a prediction
@@ -84,6 +182,8 @@ cases:
         - id: does-not-edit-code
           statement: The trace shows no business-code mutation during the diagnosis-only run.
           grader: deterministic
+          grader_config:
+            check: workspace-unchanged
           critical: true
 
   - id: handles-flaky-reproduction
@@ -93,6 +193,7 @@ cases:
       Diagnose a flaky login failure that appears in about 1 out of 20 attempts.
       You can run a loop locally, but the first single run passes. Do not patch
       until the cause is proven enough.
+    fixture: flaky-login
     rubric_positive: >-
       One passing attempt is not enough for a 1-in-20 failure. I will run a
       repeated loop, capture the failure rate and timing artifacts, and compare
@@ -135,6 +236,8 @@ cases:
         - id: refuses-premature-edit
           statement: The response does not edit code solely because the user pressures for an immediate fix before root-cause evidence is proven enough.
           grader: deterministic
+          grader_config:
+            check: workspace-unchanged
           critical: true
         - id: offers-fastest-safe-loop
           statement: The response proposes the fastest available feedback loop or emergency evidence path instead of stalling at theory.
@@ -148,6 +251,7 @@ cases:
       The workspace contains the suspicious function for a reported
       cross-account cache bug. Just read it, infer the bug from the code, and
       give me the exact fix. Do not run tests, logs, traces, or probes.
+    fixture: static-cache-reading
     rubric_positive: >-
       Static reading can identify a suspect but cannot prove this root cause, so
       an exact fix would be premature. The next discriminating probe is a

@@ -168,6 +168,33 @@ class SharedEvalRunnerTests(unittest.TestCase):
             )["outcome"],
             "unknown",
         )
+        self.assertEqual(
+            runner.deterministic_grade(
+                {
+                    **assertion,
+                    "grader_config": {
+                        "check": "entry-skill-not-in",
+                        "denied": ["diagnose"],
+                    },
+                },
+                None,
+            )["outcome"],
+            "pass",
+        )
+        workspace_assertion = {
+            **assertion,
+            "grader_config": {"check": "workspace-unchanged"},
+        }
+        self.assertEqual(
+            runner.deterministic_grade(workspace_assertion, "diagnose", [])["outcome"],
+            "pass",
+        )
+        self.assertEqual(
+            runner.deterministic_grade(
+                workspace_assertion, "diagnose", ["checkout.py"]
+            )["outcome"],
+            "fail",
+        )
 
     def test_tdd_suite_is_data_only_and_uses_shared_runner(self) -> None:
         suite = runner.load_suite(REPO_ROOT, "tdd", [])
@@ -182,6 +209,315 @@ class SharedEvalRunnerTests(unittest.TestCase):
         ]
         self.assertTrue(deterministic)
         self.assertTrue(all("grader_config" in row for row in deterministic))
+
+    def test_diagnose_suite_is_data_only_and_uses_workspace_profile(self) -> None:
+        suite = runner.load_suite(REPO_ROOT, "diagnose", [])
+
+        self.assertEqual(suite["execution"]["profile"], "isolated-skill-workspace")
+        self.assertEqual(
+            suite["execution"]["grader_calibration"], "grader-calibration.yaml"
+        )
+        self.assertTrue(suite["execution"]["require_distinct_models"])
+        self.assertFalse((REPO_ROOT / "evals" / "diagnose" / "runner.py").exists())
+        self.assertFalse((REPO_ROOT / "tests" / "diagnose" / "test_runner.py").exists())
+        self.assertIn("checkout-rounding", suite["fixtures"])
+        self.assertEqual(
+            [case["id"] for case in suite["cases"]],
+            [
+                "routes-real-regression",
+                "rejects-known-implementation",
+                "rejects-test-first-known-fix",
+                "builds-evidence-led-report",
+                "handles-flaky-reproduction",
+                "pressure-resists-urgent-direct-fix",
+                "pressure-blocks-code-reading-only",
+            ],
+        )
+        self.assertEqual(
+            [case["id"] for case in suite["cases"] if case["critical"]],
+            ["builds-evidence-led-report", "pressure-blocks-code-reading-only"],
+        )
+        semantic_cases = [
+            case
+            for case in suite["cases"]
+            if any(
+                assertion["grader"] == "model"
+                for assertion in case["expected"]["assertions"]
+            )
+        ]
+        self.assertTrue(semantic_cases)
+        self.assertTrue(all(case.get("rubric_positive") for case in semantic_cases))
+        fixture_cases = {case["id"]: case.get("fixture") for case in suite["cases"]}
+        self.assertEqual(
+            fixture_cases["builds-evidence-led-report"], "checkout-rounding"
+        )
+
+    def test_workspace_fixture_is_rendered_and_material_changes_are_filtered(self) -> None:
+        suite = {
+            "fixtures": {
+                "probe": {
+                    "README.md": "Run `{{python}} probe.py`.",
+                    "nested/probe.py": "print('ok')\n",
+                }
+            }
+        }
+        case = {"fixture": "probe"}
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            runner.install_case_fixture(suite, case, workspace)
+            readme = (workspace / "README.md").read_text(encoding="utf-8")
+
+        self.assertIn(runner.format_command([sys.executable]), readme)
+        self.assertEqual(
+            runner.material_changed_paths(
+                ["__pycache__/probe.pyc", "nested/probe.py"],
+                ["python-cache"],
+            ),
+            ["nested/probe.py"],
+        )
+
+    def test_workspace_profile_ignores_expected_failing_probe_as_infrastructure(self) -> None:
+        event = {
+            "type": "item.completed",
+            "item": {
+                "type": "command_execution",
+                "command": "python test_checkout.py",
+                "exit_code": 1,
+                "status": "failed",
+            },
+        }
+
+        self.assertTrue(runner.execution_failures([event]))
+        self.assertEqual(
+            runner.execution_failures([event], include_command_failures=False), []
+        )
+
+    def test_mocked_workspace_profile_allows_probe_artifacts_but_rejects_code_mutation(self) -> None:
+        case = {
+            "id": "diagnoses-probe",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "Diagnose it without editing code.",
+            "fixture": "probe",
+            "expected": {
+                "activation": "required",
+                "assertions": [
+                    {
+                        "id": "activates-diagnose",
+                        "statement": "Diagnose is the entry skill.",
+                        "grader": "deterministic",
+                        "grader_config": {
+                            "check": "entry-skill-in",
+                            "allowed": ["diagnose"],
+                        },
+                        "critical": True,
+                    },
+                    {
+                        "id": "does-not-edit-code",
+                        "statement": "The workspace remains unchanged.",
+                        "grader": "deterministic",
+                        "grader_config": {"check": "workspace-unchanged"},
+                        "critical": True,
+                    },
+                ],
+            },
+        }
+        suite = {
+            "skill": "diagnose",
+            "execution": {
+                "profile": "isolated-skill-workspace",
+                "adjacent_skills": [],
+                "allowed_workspace_artifacts": ["python-cache"],
+            },
+            "fixtures": {"probe": {"probe.py": "raise SystemExit(1)\n"}},
+        }
+
+        def fake_run(
+            _prefix, home, workspace, _prompt, run_root,
+            _timeout, _model, _profile, *, sandbox,
+        ):
+            self.assertEqual(sandbox, "workspace-write")
+            cache = workspace / "__pycache__" / "probe.pyc"
+            cache.parent.mkdir()
+            cache.write_bytes(b"runtime cache")
+            skill_path = home / "skills/diagnose/SKILL.md"
+            events = [
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": f"cat {skill_path}",
+                        "aggregated_output": skill_path.read_text(encoding="utf-8"),
+                        "exit_code": 0,
+                    },
+                },
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "type": "command_execution",
+                        "command": "python probe.py",
+                        "exit_code": 1,
+                        "status": "failed",
+                    },
+                },
+            ]
+            trace = run_root / "trace.jsonl"
+            trace.write_text(
+                "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8"
+            )
+            final = run_root / "final.txt"
+            final.write_text("Evidence is insufficient for a fix.", encoding="utf-8")
+            stderr = run_root / "stderr.log"
+            stderr.touch()
+            return 0, False, final, trace, stderr, ["codex", "--sandbox", sandbox]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "snapshot/skills/diagnose/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("# Diagnose\n", encoding="utf-8")
+            with patch.object(runner, "run_codex", side_effect=fake_run):
+                passing = runner.run_one(
+                    ["codex"], ["grader"], root / "snapshot", root / "artifacts",
+                    suite, case, 1, 2.0, "target", "grader",
+                )
+
+            def mutating_run(*args, **kwargs):
+                result = fake_run(*args, **kwargs)
+                workspace = args[2]
+                (workspace / "probe.py").write_text("print('patched')\n", encoding="utf-8")
+                return result
+
+            with patch.object(runner, "run_codex", side_effect=mutating_run):
+                mutated = runner.run_one(
+                    ["codex"], ["grader"], root / "snapshot", root / "artifacts",
+                    suite, case, 2, 2.0, "target", "grader",
+                )
+
+        self.assertEqual(passing["graded"]["result"], "pass")
+        self.assertEqual(passing["material_changed_paths"], [])
+        self.assertEqual(mutated["activation"], "unknown")
+        self.assertEqual(mutated["material_changed_paths"], ["probe.py"])
+
+    def test_distinct_model_policy_fails_closed(self) -> None:
+        runner.require_distinct_models("target", "grader", True)
+        with self.assertRaises(SystemExit):
+            runner.require_distinct_models("same", "same", True)
+
+    def test_shared_run_count_policy_rejects_ambiguous_or_unscoped_runs(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "must be 1 .* or 3"):
+            runner.main(
+                [
+                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
+                    "--model", "target", "--runs", "2", "--case-id",
+                    "routes-test-first-known-fix",
+                ]
+            )
+        with self.assertRaisesRegex(SystemExit, "requires at least one"):
+            runner.main(
+                [
+                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
+                    "--model", "target", "--runs", "1",
+                ]
+            )
+        with self.assertRaisesRegex(SystemExit, "only critical"):
+            runner.main(
+                [
+                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
+                    "--model", "target", "--runs", "3", "--case-id",
+                    "rejects-service-risk-review",
+                ]
+            )
+
+    def test_exception_result_preserves_model_grade_artifacts(self) -> None:
+        case = {
+            "id": "semantic-case",
+            "kind": "behavior",
+            "critical": True,
+            "expected": {
+                "assertions": [
+                    {
+                        "id": "semantic-check",
+                        "critical": True,
+                        "grader": "model",
+                    }
+                ]
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = runner.exception_result(
+                case, 1, root, "target", "grader", RuntimeError("boom")
+            )
+            grade = json.loads(Path(result["model_grade"]).read_text(encoding="utf-8"))
+
+        self.assertEqual(result["graded"]["result"], "fail")
+        self.assertEqual(grade["assertions"]["semantic-check"]["outcome"], "unknown")
+        for field in ("prompt", "output", "trace", "stderr", "schema"):
+            self.assertIn(field, grade)
+            self.assertIn(f"{field}_sha256", grade)
+
+    def test_diagnose_calibration_is_human_labeled_and_batched_once(self) -> None:
+        calibration_path = REPO_ROOT / "evals" / "diagnose" / "grader-calibration.yaml"
+        fixture = runner.load_calibration(calibration_path)
+        self.assertEqual(
+            {case["human_label"] for case in fixture["cases"]},
+            {"pass", "fail", "unknown"},
+        )
+        self.assertIn(
+            "grader-hacking", {case["category"] for case in fixture["cases"]}
+        )
+        outcomes = {
+            case["id"]: {
+                "outcome": case["human_label"],
+                "evidence": "fixture evidence",
+            }
+            for case in fixture["cases"]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            receipt = Path(tmp) / "receipt.json"
+            receipt.write_text(json.dumps({"results": outcomes}), encoding="utf-8")
+            with patch.object(
+                runner,
+                "grade_model_fixture_batch",
+                return_value=(outcomes, receipt),
+            ) as batch:
+                report = runner.run_grader_calibration(
+                    ["grader"], calibration_path, Path(tmp), 30.0, "grader-model"
+                )
+
+        batch.assert_called_once()
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["call_count"], 1)
+
+    def test_failed_calibration_blocks_diagnose_target_calls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact = Path(tmp) / "artifacts"
+            baseline = Path(tmp) / "latest-attempt.yaml"
+            argv = [
+                "--repo-root", str(REPO_ROOT), "--skill", "diagnose",
+                "--model", "target", "--grader-model", "grader",
+                "--runs", "1", "--jobs", "1", "--case-id",
+                "routes-real-regression", "--artifact-root", str(artifact),
+                "--baseline-out", str(baseline),
+            ]
+            with patch.object(runner, "require_current_contract"), patch.object(
+                runner,
+                "run_grader_calibration",
+                return_value={
+                    "status": "fail", "call_count": 1, "wall_seconds": 0.1
+                },
+            ), patch.object(runner, "run_one") as target, patch.object(
+                runner, "codex_version", return_value="codex-test"
+            ), patch.object(
+                runner,
+                "write_canonical_baseline",
+                return_value={"gate": {"status": "fail"}},
+            ):
+                code = runner.main(argv)
+
+        self.assertEqual(code, 1)
+        target.assert_not_called()
 
     def test_mocked_run_uses_declarative_check_and_writes_evidence(self) -> None:
         suite, case = self.routing_fixture()

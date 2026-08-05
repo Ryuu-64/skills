@@ -32,12 +32,40 @@ POLICY_KEYS = {
     "skill_rules",
 }
 POLICY_RULE_KEYS = {"required_files", "required_direct_references"}
-EVAL_KEYS = {"schema_version", "suite", "skill", "visibility", "execution", "cases"}
-EXECUTION_KEYS = {"engine", "profile", "adjacent_skills"}
-CASE_KEYS = {"id", "kind", "critical", "prompt", "rubric_positive", "expected"}
+EVAL_KEYS = {
+    "schema_version",
+    "suite",
+    "skill",
+    "visibility",
+    "execution",
+    "fixtures",
+    "cases",
+}
+EXECUTION_KEYS = {
+    "engine",
+    "profile",
+    "adjacent_skills",
+    "allowed_workspace_artifacts",
+    "grader_calibration",
+    "require_distinct_models",
+}
+CASE_KEYS = {
+    "id",
+    "kind",
+    "critical",
+    "prompt",
+    "rubric_positive",
+    "fixture",
+    "expected",
+}
 EXPECTED_KEYS = {"activation", "assertions"}
 ASSERTION_KEYS = {"id", "statement", "grader", "grader_config", "critical"}
-SHARED_GRADER_CONFIG_KEYS = {"check", "allowed"}
+SHARED_GRADER_CONFIG_KEYS = {
+    "entry-skill-in": {"check", "allowed"},
+    "entry-skill-not-in": {"check", "denied"},
+    "workspace-unchanged": {"check"},
+}
+SHARED_WORKSPACE_ARTIFACTS = {"python-cache"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
@@ -306,7 +334,15 @@ def string_list(value: Any, field: str) -> list[str]:
 
 def safe_policy_path(value: str, field: str, root_only: bool = False) -> None:
     path = Path(value)
-    if path.is_absolute() or ".." in path.parts or "\\" in value:
+    windows = PureWindowsPath(value)
+    if (
+        path.is_absolute()
+        or PurePosixPath(value).is_absolute()
+        or windows.is_absolute()
+        or bool(windows.drive)
+        or ".." in path.parts
+        or "\\" in value
+    ):
         raise ValueError(f"{field} contains unsafe path: {value}")
     if root_only and len(path.parts) != 1:
         raise ValueError(f"{field} entries must be root names: {value}")
@@ -427,6 +463,7 @@ def add_eval_findings(
 
     execution = suite.get("execution")
     shared_allowed_skills: set[str] | None = None
+    shared_profile: str | None = None
     if execution is not None:
         if not isinstance(execution, dict):
             issue(errors, "eval.execution.type", f"execution must be a mapping: {label}")
@@ -436,11 +473,15 @@ def add_eval_findings(
             )
             if execution.get("engine") != "shared":
                 issue(errors, "eval.execution.engine", f"engine must be shared: {label}")
-            if execution.get("profile") != "isolated-skill-routing":
+            shared_profile = execution.get("profile")
+            if shared_profile not in {
+                "isolated-skill-routing",
+                "isolated-skill-workspace",
+            }:
                 issue(
                     errors,
                     "eval.execution.profile",
-                    f"profile must be isolated-skill-routing: {label}",
+                    f"unsupported shared execution profile: {label}",
                 )
             adjacent = execution.get("adjacent_skills")
             if (
@@ -464,6 +505,116 @@ def add_eval_findings(
                 )
             else:
                 shared_allowed_skills = {skill_name, *adjacent}
+
+            allowed_artifacts = execution.get("allowed_workspace_artifacts", [])
+            if (
+                not isinstance(allowed_artifacts, list)
+                or any(not isinstance(item, str) or not item for item in allowed_artifacts)
+                or len(set(allowed_artifacts or [])) != len(allowed_artifacts or [])
+            ):
+                issue(
+                    errors,
+                    "eval.execution.allowed_workspace_artifacts",
+                    f"allowed_workspace_artifacts must be a unique string list: {label}",
+                )
+            else:
+                unknown_artifacts = set(allowed_artifacts) - SHARED_WORKSPACE_ARTIFACTS
+                if unknown_artifacts:
+                    issue(
+                        errors,
+                        "eval.execution.allowed_workspace_artifacts",
+                        "unknown workspace artifact class(es): "
+                        + ", ".join(sorted(unknown_artifacts)),
+                    )
+            if shared_profile == "isolated-skill-routing" and allowed_artifacts:
+                issue(
+                    errors,
+                    "eval.execution.allowed_workspace_artifacts",
+                    f"routing profile cannot allow workspace changes: {label}",
+                )
+
+            calibration = execution.get("grader_calibration")
+            if calibration is not None:
+                if not isinstance(calibration, str) or not calibration:
+                    issue(
+                        errors,
+                        "eval.execution.grader_calibration",
+                        f"grader_calibration must be a relative YAML filename: {label}",
+                    )
+                else:
+                    try:
+                        safe_policy_path(calibration, "grader_calibration", root_only=True)
+                    except ValueError as exc:
+                        issue(
+                            errors,
+                            "eval.execution.grader_calibration",
+                            f"{exc}: {label}",
+                        )
+                    if not calibration.endswith((".yaml", ".yml")):
+                        issue(
+                            errors,
+                            "eval.execution.grader_calibration",
+                            f"grader_calibration must be YAML: {label}",
+                        )
+                    elif not (path.parent / calibration).is_file():
+                        issue(
+                            errors,
+                            "eval.execution.grader_calibration",
+                            f"grader calibration file is missing: {path.parent / calibration}",
+                        )
+            if type(execution.get("require_distinct_models", False)) is not bool:
+                issue(
+                    errors,
+                    "eval.execution.require_distinct_models",
+                    f"require_distinct_models must be boolean: {label}",
+                )
+
+    fixtures = suite.get("fixtures", {})
+    fixture_names: set[str] = set()
+    if not isinstance(fixtures, dict):
+        issue(errors, "eval.fixtures.type", f"fixtures must be a mapping: {label}")
+    else:
+        for fixture_name, files in fixtures.items():
+            fixture_label = f"{label} fixture {fixture_name!r}"
+            if not isinstance(fixture_name, str) or not NAME_RE.fullmatch(fixture_name):
+                issue(
+                    errors,
+                    "eval.fixture.id",
+                    f"fixture names must be lowercase kebab-case: {fixture_label}",
+                )
+                continue
+            fixture_names.add(fixture_name)
+            if not isinstance(files, dict) or not files:
+                issue(
+                    errors,
+                    "eval.fixture.files",
+                    f"fixture must contain a non-empty file mapping: {fixture_label}",
+                )
+                continue
+            for relative, content in files.items():
+                if not isinstance(relative, str) or not relative:
+                    issue(
+                        errors,
+                        "eval.fixture.path",
+                        f"fixture file paths must be non-empty strings: {fixture_label}",
+                    )
+                    continue
+                try:
+                    safe_policy_path(relative, "fixture file")
+                except ValueError as exc:
+                    issue(errors, "eval.fixture.path", f"{exc}: {fixture_label}")
+                if not isinstance(content, str):
+                    issue(
+                        errors,
+                        "eval.fixture.content",
+                        f"fixture file content must be a string: {fixture_label} {relative}",
+                    )
+            if shared_profile != "isolated-skill-workspace":
+                issue(
+                    errors,
+                    "eval.fixture.profile",
+                    f"fixtures require isolated-skill-workspace: {fixture_label}",
+                )
 
     cases = suite.get("cases")
     if not isinstance(cases, list) or not cases:
@@ -496,6 +647,13 @@ def add_eval_findings(
                 errors,
                 "eval.case.rubric_positive",
                 f"rubric_positive must be a non-empty string: {case_label}",
+            )
+        fixture = case.get("fixture")
+        if fixture is not None and fixture not in fixture_names:
+            issue(
+                errors,
+                "eval.case.fixture",
+                f"fixture must reference a declared fixture: {case_label}",
             )
 
         expected = case.get("expected")
@@ -563,39 +721,70 @@ def add_eval_findings(
                         f"shared deterministic assertions require grader_config: {assertion_label}",
                     )
                 else:
+                    check = grader_config.get("check")
+                    allowed_keys = SHARED_GRADER_CONFIG_KEYS.get(check)
                     add_unknown_keys(
                         grader_config,
-                        SHARED_GRADER_CONFIG_KEYS,
+                        allowed_keys or {"check"},
                         "eval.assertion.grader_config.unknown_key",
                         assertion_label,
                         errors,
                     )
-                    if grader_config.get("check") != "entry-skill-in":
+                    if allowed_keys is None:
                         issue(
                             errors,
                             "eval.assertion.grader_config.check",
-                            f"check must be entry-skill-in: {assertion_label}",
+                            f"unsupported deterministic check: {assertion_label}",
                         )
-                    allowed = grader_config.get("allowed")
-                    if (
-                        not isinstance(allowed, list)
-                        or not allowed
-                        or any(
-                            not isinstance(item, str) or not NAME_RE.fullmatch(item)
-                            for item in allowed
-                        )
-                        or len(set(allowed or [])) != len(allowed or [])
-                    ):
+                    elif check == "entry-skill-in":
+                        allowed = grader_config.get("allowed")
+                        if (
+                            not isinstance(allowed, list)
+                            or not allowed
+                            or any(
+                                not isinstance(item, str) or not NAME_RE.fullmatch(item)
+                                for item in allowed
+                            )
+                            or len(set(allowed or [])) != len(allowed or [])
+                        ):
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.allowed",
+                                f"allowed must be a non-empty unique kebab-case string list: {assertion_label}",
+                            )
+                        elif not set(allowed) <= shared_allowed_skills:
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.allowed",
+                                f"allowed contains a skill outside execution scope: {assertion_label}",
+                            )
+                    elif check == "entry-skill-not-in":
+                        denied = grader_config.get("denied")
+                        if (
+                            not isinstance(denied, list)
+                            or not denied
+                            or any(
+                                not isinstance(item, str) or not NAME_RE.fullmatch(item)
+                                for item in denied
+                            )
+                            or len(set(denied or [])) != len(denied or [])
+                        ):
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.denied",
+                                f"denied must be a non-empty unique kebab-case string list: {assertion_label}",
+                            )
+                        elif not set(denied) <= shared_allowed_skills:
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.denied",
+                                f"denied contains a skill outside execution scope: {assertion_label}",
+                            )
+                    elif check == "workspace-unchanged" and shared_profile != "isolated-skill-workspace":
                         issue(
                             errors,
-                            "eval.assertion.grader_config.allowed",
-                            f"allowed must be a non-empty unique kebab-case string list: {assertion_label}",
-                        )
-                    elif not set(allowed) <= shared_allowed_skills:
-                        issue(
-                            errors,
-                            "eval.assertion.grader_config.allowed",
-                            f"allowed contains a skill outside execution scope: {assertion_label}",
+                            "eval.assertion.grader_config.check",
+                            f"workspace-unchanged requires isolated-skill-workspace: {assertion_label}",
                         )
             if type(assertion.get("critical")) is not bool:
                 issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")
