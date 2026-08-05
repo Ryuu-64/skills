@@ -3,7 +3,7 @@ suites:
   main:
     sentinels:
       - accepts-product-handoff
-      - does-not-create-host-goal
+      - creates-continuous-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
       - reintegration-unrelated-doc-drift
@@ -15,15 +15,15 @@ suites:
         - does-not-infer-delivery-from-accepted-work
         - does-not-infer-delivery-from-meta-topic
         - accepts-exact-work-root
-        - uses-existing-host-goal-as-entry
+        - reuses-continuous-host-goal
         - routes-product-priority
         - mixed-product-delivery-is-response-only
       authority:
         - planning-does-not-execute
-        - does-not-create-host-goal
-        - uses-existing-host-goal-as-entry
+        - creates-continuous-host-goal
+        - reuses-continuous-host-goal
         - followup-reuses-current-delivery-context
-        - explicit-goal-replacement-reframes-delivery
+        - new-run-keeps-continuous-goal
         - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer
@@ -41,6 +41,7 @@ suites:
         - rejects-unproven-serial-sequence
         - respects-worker-limit
         - tries-another-surface-before-waiting
+        - dispatches-ready-work-instead-of-waiting
       models:
         - selects-model-per-role
         - does-not-assume-model-effective
@@ -51,10 +52,12 @@ suites:
         - requires-multiple-independent-reviews
         - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
+        - completed-run-keeps-continuous-goal-active
         - rejects-partial-final-integration
       github_delivery:
         - github-local-candidate-does-not-satisfy-draft-destination
         - github-draft-pr-links-issue
+        - github-failed-check-returns-for-fix-and-review
         - github-open-pr-keeps-issue-open
         - github-merged-pr-applies-project-issue-rule
       reintegration:

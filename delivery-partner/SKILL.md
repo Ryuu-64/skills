@@ -31,17 +31,15 @@ Partner are response-only meta requests.
 
 ## Bind the Work
 
-Resolve exactly one self-contained schema 3 Product Partner handoff, exact work
-root, or already accepted upstream objective. Bind its accepted scope and stop
-condition as one exact delivery destination. Before using a Product handoff,
-pass the Product Handoff Gate in [Delivery protocol](references/delivery-protocol.md).
-Never guess a work root.
-An existing Codex Goal may be an upstream entry, but Delivery Partner does not
-create, replace, pause, resume, or clear host Goals.
+For each Delivery Run, resolve exactly one self-contained schema 3 Product
+Partner handoff, exact work root, or already accepted upstream objective. Bind
+its accepted scope and stop condition as one exact delivery destination. Before
+using a Product handoff, pass the Product Handoff Gate in
+[Delivery protocol](references/delivery-protocol.md). Never guess a work root.
 
-Treat follow-ups as deltas to the same upstream objective and Delivery Run.
-Reuse accepted research and settled conclusions unless the user replaces the
-objective or the accepted scope materially changes.
+Treat follow-ups as deltas to ongoing Delivery work. Reuse the applicable Run,
+accepted research, and settled conclusions for the same item; bind a newly
+accepted item to a distinct Run.
 
 ## Deliver
 
@@ -67,10 +65,7 @@ objective or the accepted scope materially changes.
    Apply the recorded reintegration policy to a derived candidate on the exact
    target, then repeat applicable verification and fresh review. Scope drift
    requires renewed Product acceptance.
-7. Before waiting, process returned or failed work and advance any other
-   in-scope item that is authorized, independent, and ready. Wait only when
-   remaining work is active or has an exact dependency, authority, ownership,
-   capability, state, review, verification, or worker-limit blocker.
+7. If any independent, accepted, dispatchable work remains, do not wait.
 
 “Continue”, urgency, idle workers, CI failure, context compaction, and a new
 batch do not transfer Writer ownership.

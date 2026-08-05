@@ -6,12 +6,21 @@ The Delivery core is authoritative for Delivery Run, assignment, candidate,
 review, and completion state. Codex task or subagent tools provide transport
 only.
 
-Using Delivery Partner does not authorize creating, replacing, pausing,
-resuming, or clearing a host Goal. An existing Codex Goal is an upstream entry
-or objective only; record its stable locator when available, but do not copy,
-replace, or manage its lifecycle. If the user explicitly requests a Codex Goal
-lifecycle action, leave the Delivery core for the host's Goal lifecycle
-workflow. Delivery may resume after that upstream action is complete.
+## Continuous Delivery Goal
+
+On explicit Delivery Partner activation, call `get_goal` before Delivery
+execution. Reuse an active continuous Delivery Goal. If none exists, call
+`create_goal` with an objective to continuously coordinate accepted delivery
+work through implementation, testing, review, and delivery, advancing multiple
+items concurrently when their conditions permit.
+
+The continuous Goal is not bound to an item, Issue, PR, Delivery Run, or
+delivery destination. Each accepted item keeps its own Delivery Run when state
+is required. Rebuild creates a successor Run under the same Goal. Completing a
+Run does not complete the Goal; complete the Goal only when the user explicitly
+ends continuous Delivery work and no required work remains, using
+`update_goal(status=complete)`. If a different unfinished Goal is active, do
+not overwrite or silently reuse it.
 
 - The current conversation may be the coordinator and, when Writer policy
   permits, one Writer. It may also perform bounded read-only research.
@@ -44,11 +53,11 @@ workflow. Delivery may resume after that upstream action is complete.
 
 ## User-Facing Task Links
 
-When a Delivery response asks the user to inspect, choose, resume, review, or
-wait on an exact Codex user-visible task, include a clickable Markdown deep
-link next to the task identity. Construct the destination only as
-`codex://threads/<exact-thread-id>`. Use a role-specific label when known, for
-example `[Open Writer task]`, `[Open Reviewer task]`, or `[Open Research task]`.
+Whenever content in an exact Codex user-visible task requires user action,
+include a clickable Markdown deep link next to the task identity. Construct the
+destination only as `codex://threads/<exact-thread-id>`. Use a role-specific
+label when known, for example `[Open Writer task]`, `[Open Reviewer task]`, or
+`[Open Research task]`.
 The link supplements the exact task handle; it does not replace identity
 resolution or prove task state. Providing the link does not navigate the app
 or imply that the task opened.
@@ -98,5 +107,5 @@ advanced. Reviews of the accepted contributor remain provenance only.
 If T advances after I was verified, preserve C and derive I2 on the new exact
 target; I's verification and review are stale. At publication, an exact target
 mismatch fails closed. Do not force or overwrite another contributor's work;
-return to reintegration. Creating a successor run or derived candidate does not
-create or replace a host Goal.
+return to reintegration. Keep successor runs and derived candidates under the
+same continuous Delivery Goal.

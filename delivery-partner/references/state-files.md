@@ -25,6 +25,7 @@ records. Never guess a root or combine runs.
 New state uses `delivery-files-v2` and records:
 
 - run identity, entry kind, immutable entry locator and SHA-256 digest;
+- exact host Goal locator when the host uses a continuous Delivery Goal;
 - for Product entry, the complete repository or `portable_inline` artifact
   identity, exact raw-handoff digest, and exact artifact review ID;
 - previous run or `none`, coordinator, and exact work root or `none`;
