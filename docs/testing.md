@@ -35,8 +35,8 @@ For skill-writing, the default is one run of every selected case. Add more `--ca
 known adjacent regression. Do not infer or auto-expand the case set from paths, keywords, Git history, or a
 model-generated impact map.
 
-Use `--runs 3` only for a directly relevant critical case. Critical cases are deliberately a small subset of
-the suite. A normal case remains a one-run check during ordinary development.
+Every selected case runs once, including critical cases. Critical cases are deliberately a small subset of
+the suite, and any critical failure or unknown still blocks the corresponding conclusion.
 
 The command requires explicit LLM authorization and model configuration. It records the selected cases,
 run count, hashes, trace/artifact locations, outcomes, and cost/timing receipt. A process exit code alone is
@@ -57,13 +57,11 @@ explicit request:
   --skill skill-writing \
   --allow-llm \
   --model <target-model> \
-  --grader-model <grader-model> \
-  --runs 3
+  --grader-model <grader-model>
 ```
 
-No `--case-id` means the full suite. The explicit `--runs 3` is required because the default one-run mode
-without a case selection is rejected. This keeps accidental full runs out of ordinary work while preserving
-the existing accepted-baseline contract.
+No `--case-id` means the full suite, with every case run once. Full behavior remains explicit because it is
+used only for release, baseline acceptance, or a direct request.
 
 ## Program checks followed by targeted LLM checks
 

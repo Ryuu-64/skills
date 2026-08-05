@@ -80,9 +80,9 @@ case ID；必要的相邻或历史回归 case 也由修改者显式加入。
 
 skill-writing runner 的默认策略：
 
-- 普通修改：每个选中 case 运行一次；这是 `llm-check` 和 target runner 的默认值。
-- 真正 critical 的 case：只有在该风险与本次修改直接相关时，显式使用 `--runs 3`。
-- full suite：不传 `--case-id` 并显式使用 `--runs 3`；只用于发布、baseline acceptance，
+- 每个选中 case 只运行一次；仓库正式 `behavior` 与 regression 入口固定传入并只接受 `--runs 1`。
+- critical case 也只运行一次；任一 `fail` 或 `unknown` 仍立即阻断对应结论。
+- full suite：不传 `--case-id`，每个 case 各运行一次；只用于发布、baseline acceptance，
   或用户明确要求完整运行。
 - 日常修改不得为了取得更响亮的结论自动运行 full。
 

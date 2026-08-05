@@ -41,7 +41,7 @@ metadata:
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
 8. 设计或迁移 skill eval 时，完整读取 [Validation](references/validation.md)。默认由 `skill-writing` 持有共享 engine、adapter/check registry 及其框架测试；具体 skill 只在 `cases.yaml` 中维护 cases、rubric / calibration、fixtures、tool / sandbox policy 和 forbidden behavior。Skill 自带的生产脚本仍保留自己的单元测试；只有共享机制无法表达且经过评审的特殊运行环境才保留专用 runner。
-9. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `program-check`；需要 LLM 证据时由修改者显式列出 case。普通 case 一次，只有与本次风险直接相关的少数 critical case 才显式跑三次；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
+9. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `program-check`；需要 LLM 证据时由修改者显式列出 case。每个选中 case 只运行一次，critical 和 full 也不重复；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
 10. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；将原子语义主张交给通过人工标签校准的 model/human grader，并在没有对应证据或合格 grader 时把该主张判为 `unknown`，不以词表扩写换取 pass。审查此类 grader 时，最终判断要报告当前 assertion 的 outcome，不能只说它“不能 pass”。
 
    遇到“为漏掉的表达继续补词表或 regex”的修复要求，完整处理必须：拒绝该修法；拆开复合 assertion 并重定其证据面；把开放语义交给已校准的 model/human rubric；对当前缺少对应证据或合格 grader 的主张报告 `unknown`。四步是责任边界，不是用户可见固定台词。

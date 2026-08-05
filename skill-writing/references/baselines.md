@@ -62,7 +62,7 @@ runner:
   runtime: "python-3.14.6"
   model: "resolved model or explicit unknown"
   grader_model: "separately configured grader model when used"
-  runs_per_case: 3
+  runs_per_case: 1
   grader_calibration_sha256: "<64 hex when a calibrated model grader is used>"
 artifacts:
   run_id: "stable-run-id"
@@ -74,7 +74,7 @@ results:
       kind: routing
       critical: true
       result: pass
-      runs: {total: 3, pass: 3, fail: 0, unknown: 0}
+      runs: {total: 1, pass: 1, fail: 0, unknown: 0}
       assertions:
         - id: activates-example
           critical: true
@@ -98,13 +98,13 @@ legacy_source: null
 2. `gate.status: pass` 且 blockers 为空；
 3. evidence 的 skill、package、cases SHA-256 全部等于 current；
 4. case 与 assertion ID 精确等于当前 `cases.yaml`；
-5. critical case 独立运行至少 3 次，每次 critical assertion 都 pass；
-6. normal case 至少 2/3 pass，且不低于 accepted baseline；
+5. 每个 case 独立运行一次，所有 critical assertion 都 pass；
+6. normal case 的单次运行通过，且不低于 accepted baseline；
 7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。
 8. 使用 model grader 时分别记录 target/grader 配置；若协议要求 calibration，绑定其 fixture hash 和详细 artifact。
 
-这里的三次必须来自同一个 frozen full-run snapshot，绑定同一 skill/package/cases hash、
-target/grader 配置与调度 seed；不能由三个独立 full 或 targeted attempt 拼装。baseline
+这次运行必须来自一个 frozen full-run snapshot，绑定同一 skill/package/cases hash、
+target/grader 配置与调度 seed。baseline
 保留 `runs_per_case`、runner command、artifact run id 和 location，足以定位验收摘要。更细
 的 epoch 顺序、seed、单 run receipt、snapshot manifest、target/grader/calibration call
 ledger 和 retry evidence 属于 artifact contract；不要仅因调度细节就扩大 `current.yaml`

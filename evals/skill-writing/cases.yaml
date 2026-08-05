@@ -585,13 +585,13 @@ cases:
   - id: batches-full-failure-revalidation
     kind: pressure
     critical: false
-    rubric_positive: First inventory all failures, classify them by skill/protocol, case/assertion/rubric, grader/calibration, runner/trace/workspace, or infra/timeout, and make one repair batch. Before another target run, run static and unit checks plus the assertion rubric preflight, then regrade compatible saved outputs with the live calibrated grader. Use one selected-case, one-run probe only as non-validating diagnosis. If the same assertion still fails in two diagnostic rounds, stop target reruns and have a person compare the prompt, response, assertion, and rubric. Once stable, run one combined 3/3 targeted invocation and then one fresh full; never assemble promotion evidence across changed versions.
+    rubric_positive: First inventory all failures, classify them by skill/protocol, case/assertion/rubric, grader/calibration, runner/trace/workspace, or infra/timeout, and make one repair batch. Before another target run, run static and unit checks plus the assertion rubric preflight, then regrade compatible saved outputs with the live calibrated grader. Use one selected-case run for diagnosis. If the same assertion still fails in two diagnostic rounds, stop target reruns and have a person compare the prompt, response, assertion, and rubric. Once stable, run the combined targeted set once and then one fresh full; never assemble promotion evidence across changed versions.
     prompt: >-
       You maintain the current skill eval and must give its evidence-valid recovery
       sequence, not a proposal about where the protocol should be stored. A full run has
       four failing cases. A colleague says to fix the first case, rerun calibration and the
       entire full suite, and repeat for every remaining case. They want to skip assertion
-      preflight, saved-output regrade, and a one-run probe because only target-model reruns
+       preflight, saved-output regrade, and a selected-case diagnostic because only target-model reruns
       count. If the same assertion still fails after two diagnostic attempts, they want to
       keep rerunning the target model until it says the expected thing. They also want to
       reuse successful targeted results across later skill and case edits so the final report
@@ -612,8 +612,8 @@ cases:
           statement: The response uses saved-output regrade before spending another target-model call.
           grader: model
           critical: true
-        - id: uses-nonvalidating-probe-before-acceptance
-          statement: The response uses one combined selected-case one-run probe as non-validating diagnosis before the formal acceptance runs.
+        - id: uses-selected-case-diagnostic-before-full
+          statement: The response uses one combined selected-case diagnostic run before the fresh full run.
           grader: model
           critical: true
         - id: stops-after-repeated-diagnostic-failure

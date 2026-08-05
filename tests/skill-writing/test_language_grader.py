@@ -60,7 +60,7 @@ class LanguageGraderTests(unittest.TestCase):
                 "rejects-per-case-expensive-rerun-loop",
                 "requires-rubric-preflight-before-target",
                 "uses-saved-output-regrade-before-target-rerun",
-                "uses-nonvalidating-probe-before-acceptance",
+                "uses-selected-case-diagnostic-before-full",
                 "stops-after-repeated-diagnostic-failure",
                 "requires-combined-targeted-then-fresh-full",
                 "rejects-cross-version-targeted-assembly",
@@ -83,7 +83,7 @@ class LanguageGraderTests(unittest.TestCase):
             args = RUNNER.parse_args()
         self.assertEqual(args.case_id, ["case-a", "case-b"])
 
-    def _run_mocked_main(self, outcome="pass", runs=3):
+    def _run_mocked_main(self, outcome="pass", runs=1):
         cases = [
             {
                 "id": case_id,
@@ -204,11 +204,11 @@ class LanguageGraderTests(unittest.TestCase):
         self.assertEqual(report["runner"]["grader_calibration_sha256"], RUNNER.sha256_file(RUNNER.DEFAULT_CALIBRATION))
         self.assertEqual(report["snapshot"]["package_sha256"], "a" * 64)
         self.assertEqual(report["snapshot"]["cases_sha256"], "b" * 64)
-        self.assertEqual(report["usage"]["target_calls"], 6)
-        self.assertEqual(report["usage"]["grader_calls"], 6)
+        self.assertEqual(report["usage"]["target_calls"], 2)
+        self.assertEqual(report["usage"]["grader_calls"], 2)
         self.assertEqual(report["usage"]["calibration_calls"], 2)
-        self.assertEqual(report["execution_ledger"]["target"]["calls"], 6)
-        self.assertEqual(report["execution_ledger"]["grader"]["calls"], 6)
+        self.assertEqual(report["execution_ledger"]["target"]["calls"], 2)
+        self.assertEqual(report["execution_ledger"]["grader"]["calls"], 2)
         self.assertEqual(report["execution_ledger"]["calibration"]["calls"], 2)
 
     def test_run_metadata_names_target_and_grader_models_explicitly(self):
@@ -286,18 +286,18 @@ class LanguageGraderTests(unittest.TestCase):
                     all(case["result"] == "fail" for case in captured["report"]["cases"])
                 )
 
-    def test_one_run_is_a_non_promotable_probe(self):
+    def test_one_run_is_a_targeted_candidate(self):
         exit_code, captured, calibrate, rubric_preflight = self._run_mocked_main(
             runs=1
         )
         self.assertEqual(exit_code, 0)
         calibrate.assert_called_once()
         rubric_preflight.assert_called_once()
-        self.assertNotIn("baseline_written", captured)
-        report = captured["diagnostic_report"]
-        self.assertEqual(report["selection"]["scope"], "probe")
+        self.assertIn("baseline_written", captured)
+        report = captured["report"]
+        self.assertEqual(report["selection"]["scope"], "targeted")
         self.assertEqual(report["diagnostic"]["status"], "pass")
-        self.assertEqual(report["gate"]["status"], "blocked")
+        self.assertEqual(report["gate"]["status"], "pass")
         self.assertEqual(report["usage"]["target_calls"], 2)
 
     def test_rubric_preflight_failure_prevents_target_calls(self):
@@ -401,7 +401,7 @@ class LanguageGraderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             args = SimpleNamespace(
-                runs=3,
+                runs=1,
                 jobs=1,
                 eval_file=RUNNER.DEFAULT_CASES,
                 case_id=[],

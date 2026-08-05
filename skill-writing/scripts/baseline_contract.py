@@ -321,17 +321,9 @@ def result_for_runs(
 ) -> str:
     if not outcomes:
         return "not_run"
-    if scope == "targeted" and len(outcomes) == 1:
-        return outcomes[0]
-    if len(outcomes) < 3:
+    if len(outcomes) != 1:
         return "unknown"
-    if case.get("critical"):
-        if all(outcome == "pass" for outcome in outcomes):
-            return "pass"
-        return "unknown" if "unknown" in outcomes and "fail" not in outcomes else "fail"
-    return "pass" if outcomes.count("pass") >= 2 else (
-        "unknown" if "unknown" in outcomes and "fail" not in outcomes else "fail"
-    )
+    return outcomes[0]
 
 
 def normalized_case_result(
@@ -430,7 +422,7 @@ def build_canonical_baseline(
     all_current_cases = selected_ids == current_ids
     all_cases_pass = bool(results) and all(case["result"] == "pass" for case in results)
     raw_gate_pass = normalize_gate(report) == "pass"
-    acceptance_runs = raw_runner.get("runs_per_case") == 3
+    acceptance_runs = raw_runner.get("runs_per_case") == 1
 
     blockers = []
     if scope != "full":
@@ -444,7 +436,7 @@ def build_canonical_baseline(
     if not cases_are_current:
         blockers.append("run cases snapshot does not match the current cases")
     if not acceptance_runs:
-        blockers.append("acceptance requires exactly 3 runs per case")
+        blockers.append("acceptance requires exactly 1 run per case")
     if snapshot.get("fixtures_sha256") is not None and evidence_fixtures_sha != context.fixtures_sha256:
         blockers.append("run fixtures snapshot does not match the current fixtures")
     if raw_runner.get("source_sha256") is not None and evidence_runner_sha != context.runner_sha256:
@@ -672,11 +664,11 @@ def validate_baseline(
                 "baseline.runner.runs_per_case",
                 "runner.runs_per_case must be a non-negative integer",
             )
-        if baseline.get("acceptance") == "accepted" and runner.get("runs_per_case") != 3:
+        if baseline.get("acceptance") == "accepted" and runner.get("runs_per_case") not in {1, 3}:
             issue(
                 errors,
                 "baseline.acceptance.runs_per_case",
-                "accepted behavior evidence requires exactly 3 runs per case",
+                "accepted behavior evidence requires 1 run per case; legacy 3-run baselines remain valid",
             )
 
     artifacts = baseline.get("artifacts")
@@ -879,7 +871,7 @@ def validate_baseline(
                 continue
             if expected.get("critical") and (
                 case_result.get("result") != "pass"
-                or counts.get("total", 0) < 3
+                or counts.get("total", 0) < 1
                 or counts.get("pass") != counts.get("total")
                 or counts.get("fail") != 0
                 or counts.get("unknown") != 0

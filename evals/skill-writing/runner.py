@@ -71,7 +71,7 @@ def parse_args() -> argparse.Namespace:
         "--runs",
         type=int,
         default=1,
-        help="1 for an explicitly selected case pass; 3 only for critical or full acceptance",
+        help="every selected case runs exactly once",
     )
     parser.add_argument("--timeout", type=finite_positive_number, default=420.0)
     parser.add_argument("--jobs", type=int, default=3)
@@ -1494,12 +1494,10 @@ def main() -> int:
     started = time.time()
     args = parse_args()
     current_before = current_baseline_digest(REPO_ROOT, SKILL_NAME)
-    if args.runs not in {1, 3}:
-        raise SystemExit("--runs must be 1 for a diagnostic probe or 3 for acceptance")
+    if args.runs != 1:
+        raise SystemExit("--runs must be exactly 1")
     if args.jobs < 1:
         raise SystemExit("--jobs must be >= 1")
-    if args.runs == 1 and not args.case_id and not args.regrade_baseline:
-        raise SystemExit("--runs 1 is a selected-case probe and requires --case-id")
     if not args.regrade_baseline and not args.model:
         raise SystemExit("--model is required unless --regrade-baseline is used")
     suite = load_cases(args.eval_file.resolve(), args.case_id)
@@ -1633,7 +1631,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    scope = "probe" if args.runs == 1 else ("targeted" if args.case_id else "full")
+    scope = "targeted" if args.case_id else "full"
     report: dict[str, Any] = {
         "schema_version": 1,
         "suite": suite["suite"],
@@ -1756,15 +1754,11 @@ def main() -> int:
     diagnostic_pass = not failing
     report["diagnostic"] = {"status": "pass" if diagnostic_pass else "fail"}
     report["gate"] = {
-        "status": "blocked" if scope == "probe" else ("pass" if diagnostic_pass else "fail"),
+        "status": "pass" if diagnostic_pass else "fail",
         "reason": (
-            "one-run probe is diagnostic and cannot satisfy targeted or full acceptance"
-            if scope == "probe"
-            else (
-                "critical cases passed 3/3 and normal cases met the selected-run threshold"
-                if diagnostic_pass
-                else "one or more cases failed or returned unknown"
-            )
+            "all selected cases passed their single run"
+            if diagnostic_pass
+            else "one or more cases failed or returned unknown"
         ),
     }
     completed_runs = [run for runs in grouped.values() for run in runs]

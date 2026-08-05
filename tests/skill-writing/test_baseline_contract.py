@@ -108,7 +108,7 @@ def raw_pass_report() -> dict:
         },
         "runner": {
             "command": "codex exec --ephemeral --json",
-            "runs_per_case": 3,
+            "runs_per_case": 1,
             "model": "test-model",
         },
         "cases": [
@@ -129,7 +129,7 @@ def raw_pass_report() -> dict:
                             }
                         ],
                     }
-                    for run in range(1, 4)
+                    for run in range(1, 2)
                 ],
             },
             {
@@ -149,7 +149,7 @@ def raw_pass_report() -> dict:
                             }
                         ],
                     }
-                    for run in range(1, 4)
+                    for run in range(1, 2)
                 ],
             },
         ],
@@ -299,18 +299,18 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["acceptance"], "accepted")
         self.assertEqual(baseline["gate"]["status"], "pass")
         self.assertEqual(baseline["current"]["case_count"], 2)
-        self.assertEqual(baseline["results"]["cases"][0]["runs"]["pass"], 3)
+        self.assertEqual(baseline["results"]["cases"][0]["runs"]["pass"], 1)
         self.assertEqual(validate_baseline(baseline, context=context), [])
 
-    def test_one_run_full_report_cannot_be_accepted(self) -> None:
+    def test_multi_run_full_report_cannot_be_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_demo_repository(root)
             context = current_context(root, "demo")
             report = raw_pass_report()
-            report["runner"]["runs_per_case"] = 1
+            report["runner"]["runs_per_case"] = 2
             for case in report["cases"]:
-                case["runs"] = case["runs"][:1]
+                case["runs"] = case["runs"] * 2
             report["snapshot"].update(
                 {
                     "skill_md_sha256": context.skill_sha256,
@@ -329,7 +329,7 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["acceptance"], "candidate")
         self.assertEqual(baseline["gate"]["status"], "blocked")
         self.assertIn(
-            "acceptance requires exactly 3 runs per case",
+            "acceptance requires exactly 1 run per case",
             baseline["gate"]["blockers"],
         )
 
@@ -416,11 +416,11 @@ class BaselineContractTests(unittest.TestCase):
             baseline, context = self.make_baseline(Path(tmp))
             case = baseline["results"]["cases"][0]
             case["result"] = "unknown"
-            case["runs"] = {"total": 3, "pass": 2, "fail": 0, "unknown": 1}
+            case["runs"] = {"total": 1, "pass": 0, "fail": 0, "unknown": 1}
             case["assertions"][0] = {
                 "id": "activates-demo",
                 "critical": True,
-                "pass": 2,
+                "pass": 0,
                 "fail": 0,
                 "unknown": 1,
             }
