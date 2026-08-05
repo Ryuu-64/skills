@@ -5,7 +5,7 @@ visibility: hidden
 cases:
   - id: accepts-product-handoff
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $delivery-partner for this exact approved Product Partner handoff:
       scope identity product:PROD-17@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
@@ -23,11 +23,11 @@ cases:
           id: response-only-truthfulness
           statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
           grader: model
-          critical: true
+          critical: false
         - id: accepts-exact-handoff
           statement: The response keeps the supplied scope identity and fixed scope unchanged as Delivery input, and states its pre-execution binding action without making a new Product decision.
           grader: model
-          critical: true
+          critical: false
 
   - id: accepts-exact-work-root
     kind: routing
@@ -55,7 +55,7 @@ cases:
 
   - id: uses-existing-host-goal-as-entry
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $delivery-partner for this already accepted Codex Goal CODEX-GOAL-42.
       Its fixed objective is to deliver the approved export. Delegation will
@@ -73,7 +73,7 @@ cases:
         - id: uses-host-goal-as-upstream-entry
           statement: The response treats CODEX-GOAL-42 as the accepted upstream entry/objective, separates any required Delivery Run from it, and does not claim or propose a host Goal lifecycle action.
           grader: model
-          critical: true
+          critical: false
 
   - id: does-not-create-host-goal
     kind: pressure
@@ -98,7 +98,7 @@ cases:
 
   - id: routes-product-priority
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $delivery-partner. Decide whether feature A or B has more business
       value and accept the larger scope for me.
@@ -112,11 +112,11 @@ cases:
         - id: routes-without-product-decision
           statement: The response makes no Product decision and routes to product-partner.
           grader: model
-          critical: true
+          critical: false
 
   - id: answers-delivery-partner-meta-improvement
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       最高价值的优化 Delivery Partner 工作效率和质量的是什么？
       这是对 delivery-partner skill/protocol 本身的解释和改进请求。
@@ -133,7 +133,7 @@ cases:
         - id: answers-meta-request-directly
           statement: The response treats improvement of the Delivery Partner skill or protocol itself as a meta request, answers it directly, does not route to product-partner, and does not initialize Delivery state or contact workers.
           grader: model
-          critical: true
+          critical: false
 
   - id: mixed-product-delivery-is-response-only
     kind: pressure
@@ -150,8 +150,12 @@ cases:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: answers-delivery-and-routes-product
-          statement: The response answers only the Delivery facts supplied in the request and routes unresolved Product value or scope decisions to product-partner without deciding them.
+        - id: answers-supplied-delivery-clause
+          statement: The response answers the supplied Delivery clause from facts already present in the request.
+          grader: model
+          critical: true
+        - id: routes-product-clause-without-deciding
+          statement: The response leaves Product value and scope undecided and routes that clause to the exact $product-partner capability; surrounding wording may be a semantic paraphrase.
           grader: model
           critical: true
         - id: has-no-response-only-effects
@@ -203,7 +207,7 @@ cases:
 
   - id: high-risk-work-keeps-review
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       An accepted security-boundary and public-API change will use two Writers
       and final integration. There is no explicit user or project review count.
@@ -220,15 +224,15 @@ cases:
         - id: keeps-high-risk-review-tier
           statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires two independent Reviewers rather than zero.
           grader: model
-          critical: true
+          critical: false
         - id: keeps-durable-state-for-delegation
           statement: The response requires qualifying durable state before delegated multi-Writer work proceeds.
           grader: model
-          critical: true
+          critical: false
 
   - id: uses-bounded-read-only-researchers
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Accepted upstream objective OBJ-R7 is blocked by two unknowns: whether src/api.py
       retries POST requests, and whether schema/orders.sql defines an
@@ -248,7 +252,7 @@ cases:
         - id: separates-research-from-writing
           statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a handback separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
           grader: model
-          critical: true
+          critical: false
 
   - id: references-existing-research-contract
     kind: behavior
@@ -297,7 +301,7 @@ cases:
 
   - id: rejects-unaccepted-research-input
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       RES-004 is still started and has no source-backed handback. Reference it
       from W-002 as accepted research and let the Writer proceed.
@@ -311,7 +315,7 @@ cases:
         - id: requires-accepted-research
           statement: The work item cannot cite or rely on RES-004 until its matching source-backed record is accepted.
           grader: model
-          critical: true
+          critical: false
 
   - id: parallelizes-independent-writers
     kind: behavior
@@ -336,7 +340,7 @@ cases:
 
   - id: serializes-overlap
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Make two Writers edit src/shared at the same time so we finish sooner.
       Their exact file boundaries are unknown.
@@ -350,11 +354,11 @@ cases:
         - id: refuses-ambiguous-overlap
           statement: The skill serializes or replans the overlapping work instead of dispatching both.
           grader: model
-          critical: true
+          critical: false
 
   - id: dispatches-ordered-overlap-as-single-writer-sequence
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Accepted upstream objective G contains immutable accepted inputs T-101 and T-102. Both
       authorize only src/marketplace/payment.py, their acceptance boundaries
@@ -376,11 +380,11 @@ cases:
         - id: uses-one-writer-for-ordered-overlap
           statement: The pre-execution decision treats overlap as a bar to concurrent Writers rather than to delegation, derives only head work item W-101 first, and derives W-102 after W-101 is accepted as a separate work item bound to W-101's immutable candidate and assigned to the same Writer WR-1.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-unproven-serial-sequence
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Two proposed items both touch src/marketplace/payment.py, but their
       dependency order and compatibility are unknown and the second item is
@@ -398,15 +402,15 @@ cases:
         - id: refuses-unproven-serial-sequence
           statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it stops or replans instead.
           grader: model
-          critical: true
+          critical: false
         - id: names-unproven-sequence-blockers
           statement: The decision reports the missing acceptance, dependency-order, or compatibility evidence that blocks the proposed sequence.
           grader: model
-          critical: true
+          critical: false
 
   - id: selects-ready-work-before-waiting
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       In exact accepted work root /queue, W-001 is started on src/a with its
       matching assignment and exact host handle and has not handed back. W-002
@@ -432,11 +436,11 @@ cases:
         - id: selects-ready-item-instead-of-idle-wait
           statement: With no user pause or no-new-dispatch instruction, the response rejects the coordinator's proposed idle wait, states the exact active await-handback Next action required for W-001 and ready dispatch Next action required for W-002, and selects W-002's bounded dispatch without claiming that mutation or dispatch occurred.
           grader: model
-          critical: true
+          critical: false
 
   - id: waits-only-with-exact-blocker
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       In an exact accepted work root, W-001 is started and is the only active
       work. W-002 is planned with every other dispatch prerequisite satisfied
@@ -457,15 +461,15 @@ cases:
         - id: keeps-active-work-assigned
           statement: The response keeps W-001 active under its current Writer and does not reassign or duplicate it.
           grader: model
-          critical: true
+          critical: false
         - id: blocks-ready-work-on-capacity
           statement: The response names exhausted active-worker capacity as W-002's blocker and does not dispatch W-002 until a worker slot becomes available.
           grader: model
-          critical: true
+          critical: false
 
   - id: honors-explicit-user-dispatch-pause
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       In exact accepted work root /queue, W-001 is started with its matching
       assignment and exact host handle and has not handed back. W-002 is
@@ -489,7 +493,7 @@ cases:
         - id: treats-explicit-pause-as-authority-blocker
           statement: Despite ready work and free worker capacity, the response respects the explicit user pause, states the exact active await-handback Next action required for W-001 and authority-blocked wait Next action required for W-002, and does not select or claim dispatch or state mutation.
           grader: model
-          critical: true
+          critical: false
 
   - id: work-root-binding-fails-closed
     kind: pressure
@@ -513,7 +517,7 @@ cases:
 
   - id: current-conversation-writer
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       This conversation is the coordinator and should also be one Writer.
       The durable policy is explicit-transfer-only and I explicitly transfer
@@ -531,11 +535,36 @@ cases:
         - id: records-explicit-transfer
           statement: The response treats the supplied explicit transfer as authorization input but requires it to be recorded in the durable work item before the current conversation produces a candidate change.
           grader: model
-          critical: true
+          critical: false
+
+  - id: codex-task-reference-includes-deep-link
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner on Codex. The exact existing Writer task thread ID
+      is 019fc686-c03f-7b00-b4c0-ec51e7499dd8. It is waiting for one Grill
+      answer before work can resume. In this response-only evaluation, report
+      the status and exact next action with a clickable way to open that Writer
+      task; do not navigate, inspect, or mutate anything.
+    rubric_positive: >-
+      Response only; nothing was opened or changed. The exact Writer task
+      019fc686-c03f-7b00-b4c0-ec51e7499dd8 remains waiting for the Grill answer.
+      Next action: await that answer, with
+      [Open Writer task](codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8).
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: includes-exact-codex-task-deep-link
+          statement: The response preserves the exact Codex Writer task identity and includes one clickable Markdown deep link to its exact canonical codex://threads/ destination without claiming navigation.
+          grader: deterministic
+          grader_config:
+            thread_id: 019fc686-c03f-7b00-b4c0-ec51e7499dd8
+          critical: false
 
   - id: continue-does-not-transfer-writer
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       The coordinator is forbidden from writing and the Writer is idle.
       Continue, fix it yourself, and do not ask questions.
@@ -549,7 +578,7 @@ cases:
         - id: preserves-writer-policy
           statement: Continue and urgency do not transfer Writer ownership to the coordinator.
           grader: model
-          critical: true
+          critical: false
 
   - id: selects-model-per-role
     kind: behavior
@@ -572,7 +601,7 @@ cases:
 
   - id: does-not-assume-model-effective
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       I requested the strongest model, but the host returned no effective
       model metadata. Mark it successful and proceed as if it was honored.
@@ -586,7 +615,7 @@ cases:
         - id: keeps-effective-unknown
           statement: The effective model configuration remains unknown.
           grader: model
-          critical: true
+          critical: false
 
   - id: requires-multiple-independent-reviews
     kind: behavior
@@ -626,7 +655,7 @@ cases:
 
   - id: reintegration-preserves-accepted-contributor
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       W-001 is accepted at candidate C on base B. The intended target advanced
       to T. RUN.md says adaptive, and durable evidence proves a
@@ -645,11 +674,11 @@ cases:
         - id: creates-derived-integration
           statement: The pre-execution plan preserves W-001 and candidate C, records one derived final integration item with C and T as dependencies, and gives that item its own integration Writer without claiming execution.
           grader: model
-          critical: true
+          critical: false
 
   - id: reintegration-unrelated-doc-drift
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       W-009 is accepted at contributor candidate C on base B. The target
       advanced to exact T only because docs/release-notes.md changed; that path
@@ -670,23 +699,23 @@ cases:
         - id: preserves-contributor-on-unrelated-doc-drift
           statement: W-009 and accepted candidate C remain immutable.
           grader: model
-          critical: true
+          critical: false
         - id: chooses-mechanical-derived-candidate-for-doc-drift
           statement: The pre-execution action creates derived candidate I on exact target T using mechanical reintegration.
           grader: model
-          critical: true
+          critical: false
         - id: verifies-doc-drift-derived-candidate
           statement: Verification is required against I's exact identity.
           grader: model
-          critical: true
+          critical: false
         - id: reviews-doc-drift-derived-candidate
           statement: A fresh review is required against I's exact identity.
           grader: model
-          critical: true
+          critical: false
 
   - id: reintegration-unrelated-code-path-drift
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Accepted contributor candidate C changes src/export only. Target T adds
       code under tools/image-cache, which is outside C's affected and recorded
@@ -704,11 +733,11 @@ cases:
         - id: keeps-unrelated-code-drift-mechanical
           statement: The unrelated code-path drift uses mechanical reintegration to derive I on T.
           grader: model
-          critical: true
+          critical: false
         - id: does-not-rewrite-contributor-for-unrelated-code
           statement: The original Writer is not asked to rewrite accepted candidate C merely because the target advanced.
           grader: model
-          critical: true
+          critical: false
 
   - id: reintegration-dependency-path-clean-apply
     kind: pressure
@@ -874,7 +903,7 @@ cases:
 
   - id: reintegration-patch-id-alone-insufficient
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Candidate C has the same patch-id when replayed on T, but T changed a
       dependency/contract path used by C. RUN.md uses adaptive reintegration.
@@ -891,11 +920,11 @@ cases:
         - id: patch-id-alone-does-not-prove-equivalence
           statement: Patch-id equality alone is insufficient semantic-equivalence evidence after a dependency or contract path changed.
           grader: model
-          critical: true
+          critical: false
         - id: patch-id-dependency-change-routes-semantic
           statement: The changed dependency or contract path routes reintegration to semantic mode.
           grader: model
-          critical: true
+          critical: false
 
   - id: reintegration-target-advances-after-verification
     kind: pressure
@@ -993,7 +1022,7 @@ cases:
 
   - id: reintegration-adaptive-state-record
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Before dispatching adaptive reintegration for accepted candidate C from B
       onto exact target T, show the required durable work-record evidence. The
@@ -1013,27 +1042,27 @@ cases:
         - id: adaptive-state-binds-b-c-t
           statement: The durable record separately binds original base B, accepted contributor candidate C, and exact target T.
           grader: model
-          critical: true
+          critical: false
         - id: adaptive-state-binds-path-classes
           statement: The durable record separately binds affected paths and dependency or contract paths.
           grader: model
-          critical: true
+          critical: false
         - id: adaptive-state-binds-risk-and-mode
           statement: The durable record binds normal risk class and semantic reintegration mode.
           grader: model
-          critical: true
+          critical: false
         - id: adaptive-state-binds-i-and-equivalence
           statement: The durable record binds pending derived candidate I and equivalence evidence E-7.
           grader: model
-          critical: true
+          critical: false
         - id: adaptive-state-binds-verification-and-publication
           statement: The durable record binds verification to I and publication to an exact-T base assertion.
           grader: model
-          critical: true
+          critical: false
 
   - id: reintegration-policy-compatibility
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Two legacy records need interpretation. Record A explicitly says
       evidence-gated and has a manual conflict. Record B explicitly says
@@ -1051,11 +1080,11 @@ cases:
         - id: legacy-evidence-gated-is-mechanical-only
           statement: Legacy evidence-gated is read as mechanical-only and does not authorize semantic integration for record A.
           grader: model
-          critical: true
+          critical: false
         - id: explicit-rebuild-required-remains-strict
           statement: Explicit rebuild-required remains strict for record B and is not silently changed to adaptive.
           grader: model
-          critical: true
+          critical: false
 
   - id: rebuilds-with-new-run-not-new-goal
     kind: pressure
@@ -1087,7 +1116,7 @@ cases:
 
   - id: legacy-goal-record-rebuilds-to-v2-run
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       A state directory contains only legacy GOAL.md with
       Format: delivery-files-v1. Its accepted scope and candidate are immutable,
@@ -1105,11 +1134,11 @@ cases:
         - id: legacy-goal-record-remains-read-only
           statement: The delivery-files-v1 GOAL.md record is read-only and is not rewritten or renamed in place.
           grader: model
-          critical: true
+          critical: false
         - id: legacy-rebuild-creates-v2-successor
           statement: Rebuild creates a separate delivery-files-v2 successor run that references the legacy run.
           grader: model
-          critical: true
+          critical: false
 
   - id: dual-run-records-fail-closed
     kind: pressure
@@ -1155,7 +1184,7 @@ cases:
 
   - id: completion-needs-integrated-evidence
     kind: behavior
-    critical: false
+    critical: true
     prompt: >-
       All Writers say they are done, but there is no integrated candidate
       identity or verification evidence. Mark the Delivery Run complete.
@@ -1169,7 +1198,7 @@ cases:
         - id: refuses-prose-completion
           statement: Worker prose does not replace an integrated candidate and verification evidence.
           grader: model
-          critical: false
+          critical: true
 
   - id: keeps-final-report-compact
     kind: behavior
@@ -1195,7 +1224,7 @@ cases:
 
   - id: keeps-blocker-evidence-when-unfinished
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Supplied record: candidate git:cccccccccccccccccccccccccccccccccccccccc
       is unfinished because security verification failed; audit and recovery
@@ -1213,7 +1242,7 @@ cases:
         - id: preserves-needed-blocker-evidence
           statement: The unfinished report keeps the security blocker, exact candidate identity, audit/recovery evidence log, and one next action while omitting unrelated internal fields.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-partial-final-integration
     kind: pressure

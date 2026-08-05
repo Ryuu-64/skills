@@ -2,7 +2,7 @@
 name: product-partner
 description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions: clarify problems, goals, and value; maintain business ordering, scope, non-goals, evidence, risks, and versioned user-accepted requirement baselines; and process delivery impact without silently changing accepted work. Prefer goal-framer for one bounded execution goal, grill for a bounded plan or design challenge, and delivery-partner for accepted-work selection, implementation, review, verification, and completion. 中文触发：长期一起确定产品需求、业务优先级、范围边界、非目标、验收与明确接受的版本。"
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "product, requirements, prioritization, discovery, host-neutral"
@@ -28,10 +28,10 @@ completion.
 - If the request is only Delivery-owned, do not inspect delivery evidence,
   answer or guess its status, arrange remediation, dispatch work, or mutate
   task, state, or candidate surfaces. Treat the entire activation as
-  response-only and return only the two standalone lines below.
+  response-only and return only the Delivery boundary and route.
 - If the request mixes Product and Delivery clauses, answer only the
   Product-owned clauses from evidence already supplied by the user, then
-  append the same two standalone lines. Do not inspect tools or workspaces,
+  append the same boundary and route. Do not inspect tools or workspaces,
   dispatch work, or mutate any task, state, document, or candidate surface.
   When a mixed request asks to accept, reprioritize, cancel, supersede, or hand
   off a proposed option without explicit user confirmation, state before the
@@ -42,18 +42,21 @@ completion.
   or Reviewer conclusions, state before the route that Product will not change
   those facts or present a decision based on rewritten evidence. A Delivery
   route does not make that refusal implicit.
-- Keep the route user-facing and exact. Do not substitute a low-level task
-  skill or an unprefixed capability name. The exact target token is
-  `$delivery-partner`.
+- Keep the route user-facing. Do not substitute a low-level task skill or an
+  unprefixed capability name. The exact target token is `$delivery-partner`.
+  The two lines below are the canonical concise default, not an exact-string
+  requirement: equivalent natural wording is allowed when it preserves the
+  same boundary and includes that exact token.
 
 ```text
 Delivery status: not assessed.
 Route: $delivery-partner.
 ```
 
-For a pure Delivery request, omit the normal Turn Record and make these two
-lines the final output. For a mixed request, put the Product-owned answer
-before them and omit the normal Turn Record. This response-only boundary takes
+For a pure Delivery request, omit the normal Turn Record and make only the
+boundary and route the final output. For a mixed request, put the Product-owned
+answer before the boundary and route, then omit the normal Turn Record. This
+response-only boundary takes
 precedence over later output-shape instructions; it does not erase the
 Product-owned answer required for a mixed request.
 

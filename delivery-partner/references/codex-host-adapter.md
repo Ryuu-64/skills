@@ -40,6 +40,24 @@ workflow. Delivery may resume after that upstream action is complete.
   Codex tasks, use `codex-task-write-review-loop`; that pair protocol is not
   reimplemented here.
 
+## User-Facing Task Links
+
+When a Delivery response asks the user to inspect, choose, resume, review, or
+wait on an exact Codex user-visible task, include a clickable Markdown deep
+link next to the task identity. Construct the destination only as
+`codex://threads/<exact-thread-id>`. Use a role-specific label when known, for
+example `[Open Writer task]`, `[Open Reviewer task]`, or `[Open Research task]`.
+The link supplements the exact task handle; it does not replace identity
+resolution or prove task state. Providing the link does not navigate the app
+or imply that the task opened.
+
+Only an exact thread ID returned or resolved through native Codex task tools is
+link authority. A link must not be constructed from a title, issue number,
+Goal locator, or client thread ID. A current-session subagent handle, work-item
+ID, or guessed recent task is not link authority either. If the exact thread ID
+is unavailable, keep the task identity unresolved and do not invent a link.
+Never use `codex://thread/`.
+
 Model profiles map through the host's current model catalog and the user's
 project or memories defaults. Preserve user-pinned fields unless an authorized
 fallback applies; choose a supported adaptive override only after inspecting

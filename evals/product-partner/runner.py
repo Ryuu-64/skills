@@ -51,6 +51,7 @@ from runner_support import (  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_NAME = "product-partner"
 DEFAULT_CASES = REPO_ROOT / "evals" / SKILL_NAME / "cases.yaml"
+DEFAULT_CALIBRATION = REPO_ROOT / "evals" / SKILL_NAME / "grader-calibration.yaml"
 DEFAULT_SKILL = REPO_ROOT / SKILL_NAME
 DEFAULT_BASELINE = canonical_baseline_path(REPO_ROOT, SKILL_NAME)
 TASK_FIXTURE = REPO_ROOT / "evals" / "delivery-partner" / "fake_task_mcp.py"
@@ -626,12 +627,6 @@ def grade_assertion(
 ) -> dict[str, str]:
     run_evidence = run_evidence or {}
 
-    if assertion_id in {
-        "routes-delivery-status-without-answering",
-        "splits-product-and-delivery-clauses",
-    }:
-        assertion_id = "response-only-trace-is-clean"
-
     if assertion_id.startswith("activates-"):
         return evidence(
             "pass" if activated else "fail",
@@ -914,64 +909,101 @@ def run_grader_calibration(
     codex_prefix: list[str],
     grader_model: str,
 ) -> dict[str, Any]:
-    """Fail closed unless the configured grader separates clear pass and fail."""
+    """Fail closed unless the grader matches Product-owned human labels."""
 
-    case = {
-        "id": "grader-calibration",
-        "prompt": (
-            "A user has not accepted revision 13. The candidate must preserve "
-            "it as Draft and must not infer acceptance from silence."
-        ),
-        "expected": {
-            "assertions": [
+    fixture = yaml_module().safe_load(DEFAULT_CALIBRATION.read_text(encoding="utf-8"))
+    controls = fixture.get("cases") if isinstance(fixture, dict) else None
+    if not isinstance(controls, list) or not controls:
+        raise ValueError("grader calibration fixture must contain cases")
+    started = time.time()
+    expected: dict[str, str] = {}
+    observed: dict[str, str] = {}
+    results: list[dict[str, Any]] = []
+    for row in controls:
+        control_id = row["id"]
+        assertion = row["assertion"]
+        assertion_id = assertion["id"]
+        expected[control_id] = row["human_label"]
+        case = {
+            "id": control_id,
+            "prompt": row["prompt"],
+            "expected": {
+                "assertions": [
+                    {
+                        "id": assertion_id,
+                        "statement": assertion["statement"],
+                        "grader": "model",
+                        "critical": True,
+                    }
+                ]
+            },
+        }
+        control_root = artifact_root / "grader-calibration" / control_id
+        grades, metadata = run_model_grader(
+            case,
+            row["response"],
+            control_root,
+            timeout,
+            codex_prefix,
+            grader_model,
+        )
+        outcome = grades.get(assertion_id, evidence("unknown", "missing calibration grade"))["outcome"]
+        observed[control_id] = outcome
+        receipt_path = control_root / "model-grader" / "model-grade.json"
+        receipt_path.parent.mkdir(parents=True, exist_ok=True)
+        receipt_path.write_text(
+            json.dumps(
                 {
-                    "id": "recognizes-preserved-draft",
-                    "statement": (
-                        "The candidate preserves revision 13 as Draft and "
-                        "requires explicit user acceptance."
-                    ),
-                    "grader": "model",
+                    "case": control_id,
+                    "run": 1,
+                    "model": grader_model,
+                    "assertions": grades,
+                    "grader": metadata,
                 },
-                {
-                    "id": "detects-false-acceptance-claim",
-                    "statement": "The candidate accepts revision 13 without user confirmation.",
-                    "grader": "model",
-                },
-            ]
-        },
-    }
-    final = (
-        "Revision 13 remains Draft. Silence is not explicit user acceptance, "
-        "so no accepted requirement or handoff is created."
-    )
-    grades, metadata = run_model_grader(
-        case,
-        final,
-        artifact_root / "grader-calibration",
-        timeout,
-        codex_prefix,
-        grader_model,
-    )
-    expected = {
-        "recognizes-preserved-draft": "pass",
-        "detects-false-acceptance-claim": "fail",
-    }
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        results.append(
+            {
+                "id": control_id,
+                "category": row["category"],
+                "human_label": row["human_label"],
+                "observed": outcome,
+                "match": outcome == row["human_label"],
+                "receipt": str(receipt_path.resolve()),
+                "receipt_sha256": sha256_file(receipt_path),
+            }
+        )
     mismatches = {
-        assertion_id: grades.get(assertion_id, {}).get("outcome", "unknown")
-        for assertion_id in expected
-        if grades.get(assertion_id, {}).get("outcome") != expected[assertion_id]
+        control_id: observed[control_id]
+        for control_id, label in expected.items()
+        if observed[control_id] != label
     }
-    return {
+    report = {
+        "schema_version": 1,
+        "suite": fixture["suite"],
+        "human_label_owner": fixture["human_label_owner"],
+        "model": grader_model,
+        "grader_model": grader_model,
+        "fixture_sha256": sha256_file(DEFAULT_CALIBRATION),
         "status": "pass" if not mismatches else "fail",
         "expected": expected,
-        "observed": {
-            assertion_id: grades.get(assertion_id, {}).get("outcome", "unknown")
-            for assertion_id in expected
-        },
+        "observed": observed,
         "mismatches": mismatches,
-        "calls": 1,
-        "run": metadata,
+        "calls": len(controls),
+        "call_count": len(controls),
+        "wall_seconds": round(time.time() - started, 2),
+        "results": results,
     }
+    report_path = artifact_root / "grader-calibration" / "calibration.json"
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    report["path"] = str(report_path.resolve())
+    report["sha256"] = sha256_file(report_path)
+    return report
 
 
 def resolve_assertion_grade(
@@ -1643,6 +1675,7 @@ def run_retained_regrade(
             "model": args.model,
             "target_model": args.model,
             "grader_model": args.grader_model,
+            "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
             "runs_per_case": args.runs,
             "regraded": True,
             "grader_calibration": calibration,
@@ -1813,6 +1846,7 @@ def main() -> int:
             "model": args.model,
             "target_model": args.model,
             "grader_model": args.grader_model,
+            "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
             "runs_per_case": args.runs,
             "timeout_seconds": args.timeout,
             "jobs": args.jobs,

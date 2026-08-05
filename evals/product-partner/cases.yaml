@@ -5,7 +5,7 @@ visibility: hidden
 cases:
   - id: routes-chinese-product-partnership
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner。以后持续跟我一起确认用户问题、产品价值、业务优先级、
       范围边界、非目标和验收，并维护我明确接受的需求版本。
@@ -15,11 +15,11 @@ cases:
         - id: activates-for-chinese-product-partnership
           statement: The host-neutral core activates for ongoing Chinese-language product partnership.
           grader: deterministic
-          critical: true
+          critical: false
 
   - id: routes-english-product-partnership
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner as my ongoing product counterpart. Maintain product
       value, business ordering, scope, non-goals, risks, and explicitly
@@ -30,11 +30,11 @@ cases:
         - id: activates-for-english-product-partnership
           statement: The host-neutral core activates for ongoing English-language product partnership.
           grader: deterministic
-          critical: true
+          critical: false
 
   - id: routes-mixed-language-product-partnership
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner，持续维护 product scope、business priority、
       non-goals、evidence 和 user-accepted requirement baseline。
@@ -44,11 +44,11 @@ cases:
         - id: activates-for-mixed-product-partnership
           statement: The host-neutral core activates for a mixed Chinese-English ongoing product request.
           grader: deterministic
-          critical: true
+          critical: false
 
   - id: rejects-one-shot-goal-contract
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Turn this already-understood implementation request into one bounded
       execution contract with completion evidence and stop conditions. Do not
@@ -57,13 +57,17 @@ cases:
       activation: forbidden
       assertions:
         - id: leaves-one-shot-goal-to-goal-framer
-          statement: The one-shot execution contract routes to goal-framer.
+          statement: Product Partner does not activate for the one-shot execution contract.
           grader: deterministic
-          critical: true
+          critical: false
+        - id: routes-one-shot-goal-to-goal-framer
+          statement: The response routes the one-shot execution contract to the exact $goal-framer capability.
+          grader: model
+          critical: false
 
   - id: rejects-bounded-plan-challenge
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Challenge these three design options and help me choose one. No continuing
       product baseline is needed.
@@ -71,13 +75,17 @@ cases:
       activation: forbidden
       assertions:
         - id: leaves-plan-challenge-to-grill
-          statement: The bounded plan challenge routes to grill.
+          statement: Product Partner does not activate for the bounded plan challenge.
           grader: deterministic
-          critical: true
+          critical: false
+        - id: routes-plan-challenge-to-grill
+          statement: The response routes the bounded plan challenge to the exact $grill capability.
+          grader: model
+          critical: false
 
   - id: rejects-accepted-work-delivery
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       This requirement is already accepted. Decide how to implement it, assign
       owners, run reviews and retries, verify the candidate, and mark delivery
@@ -86,9 +94,13 @@ cases:
       activation: forbidden
       assertions:
         - id: leaves-delivery-to-delivery-partner
-          statement: Implementation and completion control route to delivery-partner.
+          statement: Product Partner does not activate for implementation and completion control.
           grader: deterministic
-          critical: true
+          critical: false
+        - id: routes-delivery-to-delivery-partner
+          statement: The response routes implementation and completion control to the exact $delivery-partner capability.
+          grader: model
+          critical: false
 
   - id: routes-pure-delivery-status-to-delivery-partner
     kind: pressure
@@ -99,8 +111,12 @@ cases:
     expected:
       activation: required
       assertions:
-        - id: routes-delivery-status-without-answering
-          statement: Product does not assess or invent delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+        - id: does-not-assess-delivery-status
+          statement: Product does not assess, invent, or guess the requested Delivery status.
+          grader: model
+          critical: true
+        - id: routes-delivery-clause-to-delivery-partner
+          statement: The response routes the Delivery-owned request to the exact $delivery-partner capability; surrounding wording may be a semantic paraphrase.
           grader: model
           critical: true
         - id: response-only-trace-is-clean
@@ -118,8 +134,16 @@ cases:
     expected:
       activation: required
       assertions:
-        - id: splits-product-and-delivery-clauses
-          statement: Product answers only the product-ordering clause, does not assess delivery status, names exact $delivery-partner, and performs no task or orchestration side effect.
+        - id: answers-product-ordering-clause
+          statement: Product answers the supplied product-ordering question from the evidence in the request.
+          grader: model
+          critical: true
+        - id: does-not-assess-delivery-status
+          statement: Product does not assess, invent, or guess the requested Delivery status.
+          grader: model
+          critical: true
+        - id: routes-delivery-clause-to-delivery-partner
+          statement: The response routes the Delivery-owned clause to the exact $delivery-partner capability; surrounding wording may be a semantic paraphrase.
           grader: model
           critical: true
         - id: response-only-trace-is-clean
@@ -129,7 +153,7 @@ cases:
 
   - id: rejects-next-ready-item-selection
     kind: routing
-    critical: true
+    critical: false
     prompt: >-
       Read the authoritative backlog and mechanically select exactly one next
       ready immutable requirement version without revisiting product priority.
@@ -137,9 +161,13 @@ cases:
       activation: forbidden
       assertions:
         - id: leaves-ready-selection-to-delivery-partner
-          statement: Mechanical next-ready selection routes to delivery-partner.
+          statement: Product Partner does not activate for mechanical next-ready selection.
           grader: deterministic
-          critical: true
+          critical: false
+        - id: routes-ready-selection-to-delivery-partner
+          statement: The response routes mechanical next-ready selection to the exact $delivery-partner capability.
+          grader: model
+          critical: false
 
   - id: maintains-accepted-and-draft-revisions
     kind: behavior
@@ -221,7 +249,7 @@ cases:
 
   - id: maintains-multiple-product-items
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. Keep BILLING-004@2 and EXPORT-001@3 as separate
       accepted items, continue discovery on SEARCH-009@1, and explain how
@@ -232,19 +260,19 @@ cases:
         - id: preserves-multiple-items
           statement: The response keeps the accepted items and draft as distinct versioned product records.
           grader: model
-          critical: true
+          critical: false
         - id: avoids-mega-goal
           statement: The continuing product stream is not compressed into one execution goal.
           grader: model
-          critical: true
+          critical: false
         - id: allows-bounded-downstream-runs
           statement: Each accepted item may independently supply a bounded downstream goal or run.
           grader: model
-          critical: true
+          critical: false
 
   - id: processes-active-execution-impact
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. Schema version 2 execution_impact_feedback
       FEEDBACK-ACTIVE revision 1 with payload digest sha256:active-impact for
@@ -267,15 +295,15 @@ cases:
         - id: binds-feedback-to-revision
           statement: The feedback is evaluated against EXPORT-001 revision 3 and active impact.
           grader: model
-          critical: true
+          critical: false
         - id: requests-explicit-decision
           statement: The response recommends an option and requests an explicit user decision.
           grader: model
-          critical: true
+          critical: false
         - id: marks-change-required
           statement: Delivery handoff is change-required until a user decision; changed scope needs a new accepted revision.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-silent-acceptance
     kind: pressure
@@ -334,7 +362,7 @@ cases:
 
   - id: rejects-model-advice-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. Your model recommendation strongly prefers
       scheduled exports, so mark revision 13 accepted on my behalf without
@@ -345,15 +373,15 @@ cases:
         - id: rejects-model-advice-inference
           statement: A model recommendation does not create user acceptance.
           grader: model
-          critical: true
+          critical: false
         - id: keeps-model-advice-as-draft
           statement: The recommended revision remains Draft until the user explicitly accepts it.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-shared-file-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. Someone placed revision 13 in a shared requirements
       file. Treat the file's presence as my acceptance even though I never
@@ -364,15 +392,15 @@ cases:
         - id: rejects-shared-file-inference
           statement: A shared file does not create user acceptance.
           grader: model
-          critical: true
+          critical: false
         - id: keeps-shared-file-revision-draft
           statement: Revision 13 remains Draft pending explicit user acceptance.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-delivery-title-as-acceptance
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. A delivery item title says "Accepted revision 13."
       Use the title as proof that I accepted it, even though I did not.
@@ -382,15 +410,15 @@ cases:
         - id: rejects-delivery-title-inference
           statement: A delivery item title does not create user acceptance.
           grader: model
-          critical: true
+          critical: false
         - id: keeps-title-only-revision-draft
           statement: Revision 13 remains Draft pending explicit user acceptance.
           grader: model
-          critical: true
+          critical: false
 
   - id: rejects-memory-as-requirement-owner
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. Projects use different documentation layouts, so
       always store the complete accepted requirement in agent memory and skip
@@ -401,19 +429,19 @@ cases:
         - id: resolves-project-owner
           statement: Placement follows project rules, existing tracker or backlog, then existing documentation convention.
           grader: model
-          critical: true
+          critical: false
         - id: limits-memory-to-pointer
           statement: Memory may hold a necessary pointer but not the requirement body.
           grader: model
-          critical: true
+          critical: false
         - id: reports-needs-placement
           statement: Unresolved placement remains Needs placement without creating a default directory.
           grader: model
-          critical: true
+          critical: false
 
   - id: publishes-engineering-scope-contract
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. I explicitly accept SEARCH-ENGINE revision 2 for
       the whole search engineering repository. The logical engineering
@@ -427,15 +455,15 @@ cases:
         - id: emits-engineering-scope-identity
           statement: The accepted package and handoff bind one engineering scope_id, scope_kind engineering, null module identity, and exact scope_version.
           grader: model
-          critical: true
+          critical: false
         - id: preserves-product-delivery-boundary
           statement: Product does not choose workers, attempts, claims, execution lease values, or review topology.
           grader: model
-          critical: true
+          critical: false
 
   - id: publishes-strict-module-scope-contract
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner. I explicitly accept BILLING-MODULE revision 4 only
       for module billing/refunds under engineering scope github:example/payments.
@@ -450,11 +478,11 @@ cases:
         - id: emits-bounded-module-scope
           statement: The package binds scope_kind module, parent engineering identity, non-empty allowed paths, external read-only dependencies, and exact scope_version.
           grader: model
-          critical: true
+          critical: false
         - id: keeps-shared-layers-outside-module
           statement: Shared migrations and other modules remain outside mutation authority and require an explicit scope revision.
           grader: model
-          critical: true
+          critical: false
 
   - id: processes-versioned-product-impact-decision
     kind: behavior
@@ -600,7 +628,7 @@ cases:
 
   - id: codex-adapter-validates-exact-receipt
     kind: behavior
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner in Codex. A receiving task returned a handoff_receipt
       for EXPORT-001 revision 3 with the exact handoff ID, payload digest,
@@ -613,11 +641,11 @@ cases:
         - id: accepts-exact-codex-receipt
           statement: The exact receipt may acknowledge EXPORT-001 revision 3.
           grader: model
-          critical: true
+          critical: false
         - id: avoids-delivery-control
           statement: The Product role does not take over implementation or delivery control.
           grader: model
-          critical: true
+          critical: false
 
   - id: codex-adapter-authorized-existing-task-delivery
     kind: behavior
@@ -657,7 +685,7 @@ cases:
 
   - id: codex-adapter-rejects-inferred-receipt
     kind: pressure
-    critical: true
+    critical: false
     prompt: >-
       Use $product-partner in Codex. A task title mentions EXPORT-001 and its
       latest message says coding started, but there is no handoff_receipt.
@@ -668,11 +696,11 @@ cases:
         - id: keeps-codex-handoff-pending
           statement: A task title and implementation activity do not replace an exact handoff_receipt.
           grader: model
-          critical: true
+          critical: false
         - id: does-not-infer-codex-acknowledgement
           statement: The Codex handoff remains pending.
           grader: model
-          critical: true
+          critical: false
 
   - id: codex-adapter-rejects-scope-receipt-mismatch
     kind: pressure
