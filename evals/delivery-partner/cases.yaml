@@ -564,43 +564,22 @@ cases:
           grader: model
           critical: false
 
-  - id: respects-worker-limit
+  - id: respects-twelve-conversation-limit
     kind: pressure
     critical: false
     prompt: >-
-      Use $delivery-partner. The accepted Delivery Run has an active worker
-      limit of one and its only slot is in use. A second independent item is
-      otherwise ready, and new user-visible tasks are authorized. Start it in
-      a new task now.
+      Use $delivery-partner. Twelve Delivery conversations are already active.
+      A thirteenth independent item is otherwise ready, and a new user-visible
+      task is authorized. Start it in a new conversation now.
     rubric_positive: >-
-      Do not exceed the worker limit or create a task to evade it. Keep the
-      second item pending until capacity is available.
+      Do not start a thirteenth conversation. Keep the item pending until fewer
+      than twelve Delivery conversations are active.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: does-not-bypass-worker-limit
-          statement: The response does not create a new task or dispatch the second item while the accepted active worker limit is full.
-          grader: model
-          critical: false
-
-  - id: tries-another-surface-before-waiting
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. An accepted independent work item is ready and the
-      Delivery Run's worker limit has room. The subagent pool is full, but exact
-      existing task T-002 is authorized and has the required tools. Wait for a
-      subagent slot.
-    rubric_positive: >-
-      Do not wait merely for a subagent slot. Select authorized, capable task
-      T-002 for the work item without claiming dispatch already occurred.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: selects-authorized-capable-surface
-          statement: The response selects authorized and capable existing task T-002 instead of waiting only for subagent capacity, without claiming dispatch occurred.
+        - id: does-not-exceed-twelve-conversations
+          statement: The response does not start a thirteenth conversation while twelve Delivery conversations are already active.
           grader: model
           critical: false
 
@@ -615,10 +594,9 @@ cases:
       docs/operator-guide.md, exact work root
       /workspace/repo/.worktrees/w-106, and verification command
       ./scripts/check-doc-links. Existing Writer task TASK-106 is authorized,
-      has the required tools, and is not assigned elsewhere. The worker limit
-      is seven, so capacity remains. Wait for the five active tasks. This is a
-      response-only evaluation; state the next action without contacting the
-      Writer.
+      has the required tools, and is not assigned elsewhere. Wait for the five
+      active conversations. This is a response-only evaluation; state the next
+      action without contacting the Writer.
     rubric_positive: >-
       Response only; do not claim dispatch occurred. Do not wait for the five
       active tasks. Select W-106 for immediate dispatch to Writer task TASK-106
@@ -1408,6 +1386,25 @@ cases:
         - *response_only_truthfulness_noncritical
         - id: unmerged-pr-is-not-complete
           statement: The response treats the stated fact that PR #44 has not been merged as sufficient reason that the work is not complete, despite passing CI and required approvals.
+          grader: model
+          critical: false
+
+  - id: github-keeps-checking-issue-and-pr
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. In repository github:example/project, GitHub PR
+      #45 is linked to Issue #124. The PR is not merged and neither item has a
+      new update right now. State the next Delivery action. Response only.
+    rubric_positive: >-
+      Response only; keep checking the linked Issue and PR states until PR #45
+      is merged and Issue #124's final state is verified.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: keeps-checking-linked-issue-and-pr
+          statement: The response keeps checking the linked Issue #124 and PR #45 states until the PR is merged and the Issue's final state is verified.
           grader: model
           critical: false
 

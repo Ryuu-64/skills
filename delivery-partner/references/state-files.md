@@ -30,7 +30,7 @@ New state uses `delivery-files-v2` and records:
   identity, exact raw-handoff digest, and exact artifact review ID;
 - previous run or `none`, coordinator, and exact work root or `none`;
 - Writer policy and allowed execution surfaces;
-- new-task authority and total/active worker limits;
+- new-task authority;
 - requested model policy and fallback authority;
 - required review count, reintegration policy, and delivery destination in the
   existing stop-condition field.

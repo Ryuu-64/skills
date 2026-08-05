@@ -39,16 +39,14 @@ the exact destination is reached and evidenced.
 
 ## Assign Work
 
-Bind the accepted scope, Writer policy, allowed execution surfaces, worker
-limit, review requirement, and stop condition before dispatch.
+Bind the accepted scope, Writer policy, allowed execution surfaces, review
+requirement, and stop condition before dispatch.
 
 - A Researcher answers one bounded question with sources and remaining
   unknowns. Researchers are read-only and never produce the candidate.
 - One work item has one Writer and one bounded write or resource scope.
 - The current conversation may write only when Writer policy permits it.
 - New user-visible tasks require explicit authority.
-- If one allowed surface is unavailable, try another allowed and capable
-  surface. The worker limit applies regardless of surface.
 
 Persist an assignment before contacting its worker. After contact, record the
 exact handle and effective model configuration, or record `failed` or `unknown`.
@@ -62,7 +60,7 @@ durable state. If required state cannot be written, stop before dispatch.
 
 Use the smallest sufficient topology. Parallel Writers require independent,
 ready work with proven non-overlapping boundaries. Otherwise serialize or
-replan. Capacity alone is not a reason to fan out.
+replan.
 
 Parallel outputs require one owned integration work item whose dependencies
 cover every accepted contributor selected for the run. It produces the only
@@ -70,8 +68,8 @@ final candidate; contributor candidates remain immutable.
 
 Before waiting, process returned or failed work and advance other authorized,
 independent, ready work. Wait only for active work or an exact dependency,
-authority, ownership, capability, state, review, verification, or worker-limit
-blocker. Respect an explicit user pause.
+authority, ownership, capability, state, review, or verification blocker.
+Respect an explicit user pause.
 
 ## Model Selection
 

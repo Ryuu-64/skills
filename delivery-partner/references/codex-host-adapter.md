@@ -29,10 +29,9 @@ state in the relevant Delivery Runs.
   permits, one Writer. It may also perform bounded read-only research.
 - When a small related change can be safely finished and verified in the
   current conversation, do it there. Delegate only when work is genuinely
-  independent, needs isolated context, or can safely run in parallel; idle
-  capacity alone does not justify fan-out. Use an existing user-visible task
-  only when the user supplied or authorized its exact handle, and create a new
-  one only with explicit user authority.
+  independent, needs isolated context, or can safely run in parallel. Use an
+  existing user-visible task only when the user supplied or authorized its
+  exact handle, and create a new one only with explicit user authority.
 - Small, low-risk, single-session direct work needs no Delivery state
   directory. Before any delegation, multi-Writer work, cross-session recovery,
   or explicit audit, reuse qualifying durable host/project state or create the
@@ -42,8 +41,6 @@ state in the relevant Delivery Runs.
   successful coordinator call does not prove a subagent can use that tool.
   Prefetch coordinator-readable inputs for a worker when it needs only the
   returned data; stop when it needs unavailable live authority.
-- If one allowed execution surface is unavailable, use another allowed and
-  capable surface. Lack of subagent capacity alone does not justify waiting.
 - Record the exact task or agent handle returned by the host in its research
   or work record.
 - A send or task status is not a handback.

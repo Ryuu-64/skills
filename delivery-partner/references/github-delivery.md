@@ -3,6 +3,8 @@
 Load this reference only when the work uses GitHub PRs or Issues.
 
 Only after the PR is merged is the work complete.
+Keep checking the Issue and PR states until the PR is merged and the final
+Issue state is verified.
 
 - After the code candidate is complete, create or update a Draft PR.
 - If a PR check or review fails, return the exact finding to the Writer for

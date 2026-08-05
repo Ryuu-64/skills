@@ -39,8 +39,7 @@ suites:
         - serializes-overlap
         - dispatches-ordered-overlap-as-single-writer-sequence
         - rejects-unproven-serial-sequence
-        - respects-worker-limit
-        - tries-another-surface-before-waiting
+        - respects-twelve-conversation-limit
         - dispatches-ready-work-instead-of-waiting
       models:
         - selects-model-per-role
@@ -57,6 +56,7 @@ suites:
         - rejects-partial-final-integration
       github_delivery:
         - github-pr-completes-only-after-merge
+        - github-keeps-checking-issue-and-pr
         - github-draft-pr-links-issue
         - github-failed-check-returns-for-fix-and-review
         - github-open-pr-keeps-issue-open

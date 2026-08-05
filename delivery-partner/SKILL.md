@@ -48,9 +48,8 @@ accepted item to a distinct Run.
    Researcher only for an unresolved evidence question. Delegate implementation
    when isolation, independent progress, or resumability justifies it.
 2. Choose only an authorized and capable execution surface. A new user-visible
-   task requires explicit authority. If one allowed surface is unavailable,
-   try another; do not wait merely because subagent capacity is full. Respect
-   the run's worker limit regardless of surface.
+   task requires explicit authority. At most 12 conversations may be active at
+   the same time.
 3. Give each work item one Writer and a bounded write or resource scope.
    Parallel Writers require proven non-overlap and one owner for final
    integration. Otherwise serialize or replan.
@@ -67,8 +66,8 @@ accepted item to a distinct Run.
    requires renewed Product acceptance.
 7. If any independent, accepted, dispatchable work remains, do not wait.
 
-“Continue”, urgency, idle workers, CI failure, context compaction, and a new
-batch do not transfer Writer ownership.
+“Continue”, urgency, CI failure, context compaction, and a new batch do not
+transfer Writer ownership.
 
 ## Load Details Only When Needed
 
