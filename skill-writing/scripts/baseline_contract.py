@@ -301,9 +301,13 @@ def run_outcome(run: dict[str, Any], case: dict[str, Any]) -> str:
     return "pass"
 
 
-def result_for_runs(case: dict[str, Any], outcomes: list[str]) -> str:
+def result_for_runs(
+    case: dict[str, Any], outcomes: list[str], *, scope: str
+) -> str:
     if not outcomes:
         return "not_run"
+    if scope == "targeted" and len(outcomes) == 1:
+        return outcomes[0]
     if len(outcomes) < 3:
         return "unknown"
     if case.get("critical"):
@@ -318,6 +322,8 @@ def result_for_runs(case: dict[str, Any], outcomes: list[str]) -> str:
 def normalized_case_result(
     case: dict[str, Any],
     raw_case: dict[str, Any] | None,
+    *,
+    scope: str,
 ) -> dict[str, Any]:
     raw_case = raw_case or {}
     raw_runs = [run for run in raw_case.get("runs", []) if isinstance(run, dict)]
@@ -349,7 +355,7 @@ def normalized_case_result(
         "id": case["id"],
         "kind": case["kind"],
         "critical": bool(case["critical"]),
-        "result": result_for_runs(case, outcomes),
+        "result": result_for_runs(case, outcomes, scope=scope),
         "runs": run_counts,
         "assertions": assertion_results,
     }
@@ -380,7 +386,9 @@ def build_canonical_baseline(
     selected_ids = set(raw_cases)
     current_ids = {case["id"] for case in context.cases}
     results = [
-        normalized_case_result(case, raw_cases.get(case["id"]))
+        normalized_case_result(
+            case, raw_cases.get(case["id"]), scope=scope
+        )
         for case in context.cases
         if case["id"] in selected_ids or scope == "full"
     ]

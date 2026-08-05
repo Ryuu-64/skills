@@ -441,6 +441,42 @@ class BaselineContractTests(unittest.TestCase):
         self.assertEqual(baseline["gate"]["status"], "blocked")
         self.assertIn("targeted run cannot replace the full current baseline", baseline["gate"]["blockers"])
 
+    def test_one_run_targeted_pass_preserves_observed_case_result(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_demo_repository(root)
+            context = current_context(root, "demo")
+            report = raw_pass_report()
+            report["runner"]["runs_per_case"] = 1
+            report["snapshot"].update(
+                {
+                    "skill_md_sha256": context.skill_sha256,
+                    "package_sha256": context.package_sha256,
+                    "cases_sha256": context.cases_sha256,
+                }
+            )
+            report["cases"] = report["cases"][:1]
+            report["cases"][0]["runs"] = report["cases"][0]["runs"][:1]
+            baseline = build_canonical_baseline(
+                report,
+                context=context,
+                artifact_root=root / "evals" / "demo" / "artifacts" / "targeted-one",
+                scope="targeted",
+                run_id="targeted-one",
+            )
+
+        self.assertEqual(baseline["results"]["cases"][0]["result"], "pass")
+        self.assertEqual(baseline["acceptance"], "candidate")
+        self.assertEqual(baseline["gate"]["status"], "blocked")
+        self.assertIn(
+            "targeted run cannot replace the full current baseline",
+            baseline["gate"]["blockers"],
+        )
+        self.assertNotIn(
+            "one or more current cases did not satisfy the gate",
+            baseline["gate"]["blockers"],
+        )
+
     def test_mapping_assertions_and_skill_sha_snapshot_are_normalized(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
