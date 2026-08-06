@@ -16,7 +16,9 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import validate_baselines
-import validate_skill
+from skill_validation import common as validation_common
+from skill_validation import policy as validation_policy
+from skill_validation import validator as validate_skill
 from baseline_contract import (
     behavior_runner_path,
     build_canonical_baseline,
@@ -408,8 +410,8 @@ def structure_check(repo_root: Path, skills: Sequence[str]) -> dict[str, Any]:
 def skill_checks(repo_root: Path, skills: Sequence[str]) -> list[dict[str, Any]]:
     policy_path = repo_root / ".skill-writing.yaml"
     try:
-        yaml = validate_skill.yaml_module()
-        policy = validate_skill.load_policy(policy_path, yaml)
+        yaml = validation_common.yaml_module()
+        policy = validation_policy.load_policy(policy_path, yaml)
     except (RuntimeError, ValueError) as exc:
         return [
             {

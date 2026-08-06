@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 import tempfile
@@ -11,13 +10,11 @@ from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNNER_PATH = REPO_ROOT / "skill-writing" / "scripts" / "run_skill_eval.py"
-SPEC = importlib.util.spec_from_file_location("shared_eval_runner", RUNNER_PATH)
-runner = importlib.util.module_from_spec(SPEC)
-assert SPEC.loader is not None
-SPEC.loader.exec_module(runner)
+SCRIPTS_ROOT = RUNNER_PATH.parent
+if str(SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_ROOT))
 
-import eval_assertions as assertions  # noqa: E402
-import eval_execution as execution  # noqa: E402
+from eval_runner import assertions, execution, runner  # noqa: E402
 
 from validate_repository import regression_artifact_errors  # noqa: E402
 
@@ -170,7 +167,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 target_command=command,
                 grader_command=command,
                 runner_source_sha256="d" * 64,
-                runner_modules_sha256={"eval_execution.py": "f" * 64},
+                runner_modules_sha256={"eval_runner/execution.py": "f" * 64},
                 runner_support_sha256="e" * 64,
             )
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

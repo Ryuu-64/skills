@@ -13,7 +13,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from eval_assertions import grade_assertions, required_reads_before_final
+from .assertions import grade_assertions, required_reads_before_final
 from model_grader_support import (
     execution_failures,
     first_skill_read,
