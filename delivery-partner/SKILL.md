@@ -31,14 +31,6 @@ preservation action from supplied evidence, then route the Product decision.
 Planning authorizes only a plan. Requests to explain or improve Delivery
 Partner are response-only meta requests.
 
-## Bind the Work
-
-For each Delivery Run, resolve exactly one self-contained schema 3 Product
-Partner handoff, exact work root, or already accepted upstream objective. Bind
-its accepted scope and stop condition as one exact delivery destination. Before
-using a Product handoff, pass the Product Handoff Gate in
-[Delivery protocol](references/delivery-protocol.md). Never guess a work root.
-
 Treat follow-ups as deltas to ongoing Delivery work. Reuse the applicable Run,
 accepted research, and settled conclusions for the same item; bind a newly
 accepted item to a distinct Run.
