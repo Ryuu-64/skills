@@ -6,7 +6,7 @@ Delivery Partner MUST NOT create GitHub Issues.
 
 ## PR Lifecycle
 
-The work is complete only after the PR is merged or closed, and the related
+The work is complete only after the PR is merged or closed and the related
 Issue is closed. Keep checking the Issue and PR states until the PR is merged
 or closed and the final Issue state is verified.
 
@@ -21,7 +21,7 @@ or closed and the final Issue state is verified.
 
 ### Active claim registry
 
-The Coordinator maintains a registry of what each active work item is changing.
+The Coordinator keeps a registry of what each active work item is changing.
 
 At the start of each work item, declare `integration_claims`: the areas and
 public rules the work item will change.
@@ -44,7 +44,7 @@ If integration conflicts:
 
 - abort the attempt;
 - return the PR to its Writer to fix;
-- record the conflict; and
+- record the conflict;
 - reschedule the work.
 
 If public rules conflict, send it to the responsible domain owner for a

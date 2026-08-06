@@ -5,8 +5,8 @@ Load this reference only when durable Delivery state is required.
 ## When Required
 
 Use durable state only for delegation, multiple Writers, cross-session
-recovery, or explicit audit. Small direct work needs no Delivery state. Use
-one exact root:
+recovery, or explicit audit. Small direct work needs no Delivery state. Use one
+exact root:
 
 ```text
 <state-root>/
@@ -17,15 +17,16 @@ one exact root:
 └── COMPLETE.md
 ```
 
-The coordinator is the only writer. Workers return handbacks; they never edit
-this directory. Use local record IDs in filenames and store host handles inside
-records. Never guess a root or combine runs.
+The coordinator is the only writer. Writer, Researcher, and Reviewer only
+return handbacks; they never edit this directory. Use local record IDs in
+filenames and store host handles inside records. Never guess a root or combine
+runs.
 
 ## RUN.md
 
 Record only what the run needs:
 
-- run identity and entry (the requirement statement, work root, or accepted
+- run identity and entry (requirement statement, work root, or accepted
   upstream objective);
 - coordinator, Writer policy, and allowed execution surfaces;
 - new-task authority;

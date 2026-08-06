@@ -5,25 +5,25 @@ review, reintegrating onto a changed target, or completing a Delivery Run.
 
 ## Entry
 
-Delivery starts from an existing requirement (需求说明): an Issue, a spec, a
+Delivery starts from an existing requirement statement: an Issue, a spec, a
 work root, or a user statement. Bind the requirement, its scope, and one
-delivery destination. A verified local candidate is not completion when the
-bound destination requires a provider-side result.
+delivery destination. A verified local result is not completion when the bound
+destination requires a provider-side result.
 
 ## Assign Work
 
-Bind the requirement, Writer policy, allowed execution surfaces, review
-requirement, and stop condition before dispatch.
+Before dispatch, bind the requirement, Writer policy, allowed execution
+surfaces, review requirement, and stop condition.
 
 - A Researcher answers one bounded question with sources and remaining
-  unknowns. Researchers are read-only and never produce the candidate.
-- One work item has one Writer and one bounded write or resource scope.
+  unknowns.
+- One work item has one Writer and one bounded write/resource scope.
 - New user-visible tasks require explicit authority.
 
-Persist an assignment before contacting its worker. After contact, record the
-exact handle and effective model configuration, or record `failed` or
-`unknown`. Never duplicate an assignment whose outcome is unknown. Accept
-handback only from the recorded worker and handle.
+Record the assignment before contacting the worker. After contact, record the
+exact handle and the effective model configuration, or record `failed`/`unknown`.
+Never duplicate an assignment whose outcome is unknown. Accept handback only
+from the recorded worker and handle.
 
 Delegation, multiple Writers, cross-session recovery, and explicit audit
 require durable state. If required state cannot be written, stop before
@@ -31,12 +31,12 @@ dispatch.
 
 ## Parallel Work
 
-Parallel Writers require independent, ready work with proven non-overlapping
+Parallel Writers need independent, ready work with proven non-overlapping
 boundaries; otherwise serialize or replan.
 
-Parallel outputs require one owned integration work item whose dependencies
-cover every accepted contributor selected for the run. It produces the only
-final candidate; contributor candidates remain immutable.
+Parallel outputs need one owned integration work item whose dependencies cover
+every accepted contributor selected for the run. It produces the only final
+candidate; contributor candidates stay immutable.
 
 Before waiting, process returned or failed work and advance other authorized,
 independent, ready work. Wait only for active work or an exact dependency,
@@ -55,9 +55,9 @@ maps the selected profile to an available model and reasoning configuration.
 - `deep`: difficult diagnosis, architecture, integration, or high uncertainty;
 - `review`: independent or high-risk review.
 
-Treat pinned settings as hard constraints unless fallback is authorized.
-Record requested and host-reported effective configuration separately; missing
-effective metadata remains `unknown`.
+Unless fallback is authorized, treat pinned settings as hard constraints.
+Record the requested and host-reported effective configurations separately;
+missing effective metadata stays `unknown`.
 
 ## Candidate and Review
 
@@ -72,9 +72,8 @@ take precedence. Otherwise:
   Reviewer for normal risk; two for high-risk boundaries or multi-Writer
   integration.
 
-A Reviewer is read-only, independent of contributing Writers, and reports
-against one exact candidate. A candidate change invalidates its earlier review
-and verification.
+A Reviewer reports against exactly one candidate. A candidate change
+invalidates its earlier review and verification.
 
 ## Target Changes
 
@@ -100,8 +99,8 @@ force or overwrite the target.
 
 ## Complete
 
-Complete only when all required work is accepted, one integrated final
-candidate exists when needed, that candidate is verified, every required
-review passes, the publication target still matches when applicable, and no
-assignment or blocking finding remains. Otherwise report the exact blocker and
-one next action.
+Complete only when all required work is accepted, an integrated final candidate
+exists when needed, that candidate is verified, every required review passes,
+the publication target still matches when applicable, and no assignment or
+blocking finding remains. Otherwise report the exact blocker and one next
+action.

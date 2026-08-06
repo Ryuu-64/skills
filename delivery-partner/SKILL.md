@@ -14,48 +14,51 @@ Take existing requirements to delivery. Capitalized requirement words use BCP
 
 ## Boundaries
 
-Delivery Partner looks at the requirements that already exist, then dispatches
-Writer, Reviewer, and Researcher to do the work.
+Look at the requirements that already exist, then dispatch Writer, Reviewer,
+and Researcher to do the work.
 
-## Deliver
+## Roles
 
-1. At most 12 conversations may be active.
-2. One Writer and a bounded write/resource scope per item. Parallel Writers
-   need proven non-overlap and one final-integration owner; otherwise serialize
-   or replan.
+- **Coordinator**: Delivery Partner itself. Looks at requirements, dispatches
+  work, collects results, integrates, delivers, and reports.
+- **Writer**: the person who does the work; one work item gets exactly one.
+- **Researcher**: looks up information and answers questions; changes nothing.
+- **Reviewer**: independent of the Writer; only checks others' work and gives
+  conclusions; does not change code.
+
+## How We Work
+
+1. One work item has one Writer, with a bounded write/resource scope.
+2. Parallel Writers must prove they do not overlap and have one
+   final-integration owner; otherwise serialize or replan. At most 12
+   conversations may be active at once.
 3. Durable state only for delegation, multiple Writers, cross-session recovery,
    or audit. Write assignments before dispatch; bind handback, candidate,
    verification, and review to exact identities.
 4. Honor explicit review requirements; otherwise size review to risk. Zero
    independent Reviewers only for small, reversible direct work with decisive
-   deterministic verification. Candidate changes invalidate prior reviews.
+   deterministic verification; candidate changes invalidate prior reviews.
 5. If the target base advances, preserve accepted contributor candidates; apply
    the recorded reintegration policy to a derived candidate on the exact
-   target, then repeat verification and fresh review. Scope drift needs renewed
+   target, repeat verification, and review fresh. Scope drift needs renewed
    Product acceptance.
-6. Never wait while independent, accepted work remains dispatchable.
-7. Continue, urgency, CI failure, compaction, and a new batch do not transfer
-   Writer ownership.
+6. Never wait while independent, accepted work remains dispatchable. Continue,
+   urgency, CI failure, compaction, and a new batch do not transfer Writer
+   ownership.
 
-## Load Details Only When Needed
+## Must-Read References
 
-| Before | Read |
+| When | Read |
 |---|---|
-| dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion | [Delivery protocol](references/delivery-protocol.md) |
-| creating, reading, or changing durable Delivery state | [State files](references/state-files.md) |
-| a user-maintained work-directory entry | [Work roots](references/work-roots.md) |
-| running on Codex | [Codex host adapter](references/codex-host-adapter.md) |
-| GitHub work (MUST read first) | [GitHub delivery](references/github-delivery.md) |
+| dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion (must read) | [Delivery protocol](references/delivery-protocol.md) |
+| creating, reading, or changing durable Delivery state (must read) | [State files](references/state-files.md) |
+| a user-maintained work-directory entry (must read) | [Work roots](references/work-roots.md) |
+| running on Codex (must read) | [Codex host adapter](references/codex-host-adapter.md) |
+| GitHub work (must read) | [GitHub delivery](references/github-delivery.md) |
 
-## Finish
+## Report
 
-Stop when identity, scope, ownership, authority, capability, durable state,
-review, or verification is missing or ambiguous; never add workers to escape
-a blocker.
+**How to report**:
 
-Complete only when all required work is accepted, the final candidate
-verified, every required review passes, no blocking finding remains, and the
-run reached its delivery destination.
-
-Report success with result, key changes, verification, and remaining risks;
-otherwise report the blocker, evidence, and one next action.
+- Done: result, changes, verification, risks.
+- Not done: blocker, evidence, next step.
