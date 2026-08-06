@@ -32,18 +32,12 @@ Keep changing work state in the relevant Delivery Runs.
   can safely run in parallel. Use an existing user-visible task only when the
   user supplied or authorized its exact handle; create a new one only with
   explicit user authority.
-- Small, low-risk, single-session direct work needs no Delivery state
-  directory. Before any delegation, multi-Writer work, cross-session recovery,
-  or explicit audit, reuse qualifying durable host/project state or create the
-  minimal Delivery state the core protocol requires.
 - Confirm before each dispatch that the chosen surface can access every needed
   tool and accepts any requested model/reasoning override. A visible schema or
   successful coordinator call does not prove a subagent can use that tool.
 - Record the exact task or agent handle the host returns in its research or
   work record.
 - A send or task status is not a handback.
-- A Researcher returns source-backed findings.
-- A Reviewer reports against exactly one candidate.
 - When the user requests a fixed Writer/Reviewer loop between exact existing
   Codex tasks, use `codex-task-write-review-loop`; that pair protocol is not
   reimplemented here.
