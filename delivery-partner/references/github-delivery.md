@@ -36,9 +36,14 @@ Do not proactively update subsequent PRs after a PR advances the integration
 destination.
 
 When a subsequent PR reaches the integration lane, attempt to integrate it with
-the current destination. If integration conflicts, abort the attempt. Its
-Writer fixes it. The Coordinator returns the finding, records it, and
-reschedules work.
+the current destination.
+
+If integration conflicts:
+
+- abort the attempt;
+- return the PR to its Writer to fix;
+- record the conflict; and
+- reschedule the work.
 
 If public rules conflict, send it to the responsible domain owner for a
 decision.

@@ -801,6 +801,8 @@ def evidence(outcome: str, text: str) -> dict[str, str]:
 
 
 def critical_run_passed(run: dict[str, Any]) -> bool:
+    if "result" in run and run["result"] != "pass":
+        return False
     critical_assertions = [
         assertion for assertion in run["assertions"] if assertion["critical"]
     ]

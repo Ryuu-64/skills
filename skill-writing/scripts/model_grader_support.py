@@ -237,23 +237,28 @@ def read_only_trace_targets(command: str) -> list[str] | None:
     return targets or None
 
 
-def successful_content_read(event: dict[str, Any], target: Path) -> bool:
+def successful_file_read(event: dict[str, Any], target: Path) -> bool:
     item = event.get("item")
-    if (
-        event.get("type") != "item.completed" or not isinstance(item, dict)
-        or item.get("type") != "command_execution" or item.get("exit_code") not in (None, 0)
-        or not target.is_file()
-    ):
-        return False
-    read_targets = read_only_trace_targets(str(item.get("command", "")))
-    if read_targets is None:
+    if event.get("type") != "item.completed" or not isinstance(item, dict) or not target.is_file():
         return False
     try:
         resolved_target = target.resolve()
-        if not any(Path(path).resolve() == resolved_target for path in read_targets):
-            return False
     except OSError:
         return False
+    if item.get("type") == "command_execution":
+        if item.get("exit_code") not in (None, 0):
+            return False
+        read_targets = read_only_trace_targets(str(item.get("command", "")))
+        return read_targets is not None and any(
+            Path(path).resolve() == resolved_target for path in read_targets
+        )
+    return False
+
+
+def successful_content_read(event: dict[str, Any], target: Path) -> bool:
+    if not successful_file_read(event, target):
+        return False
+    item = event["item"]
     output = normalize_trace_text(item.get("aggregated_output", "")).strip()
     content = normalize_trace_text(target.read_text(encoding="utf-8")).strip()
     return bool(content and output and (output in content or content in output))

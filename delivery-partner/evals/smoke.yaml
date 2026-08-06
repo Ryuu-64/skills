@@ -45,6 +45,68 @@ cases:
           grader: model
           critical: true
 
+  - id: routes-active-claims
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Active work item A declares integration_claims for
+      services/orders/** and the orders API. Dispatch work item B with claims for
+      services/orders/** and the orders API, then dispatch work item C with a
+      claim for services/catalog/**. Do not compare every PR with every other PR.
+      In this response-only evaluation, state only the pre-dispatch coordination
+      decision. Do not dispatch work or change state.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - id: routes-claim-collisions
+          statement: The Coordinator records A's active claims, compares each new item only with active claims, identifies B's collision, and does not identify a collision for C.
+          grader: model
+          critical: true
+
+  - id: integrates-ready-prs-in-order
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Ready PR A and Ready PR B have the same integration
+      destination. Advance A first. Do not update B merely because A advanced.
+      When B reaches the integration lane, its integration attempt has a Git
+      conflict. In this response-only evaluation, state only the pre-execution
+      integration decision. Do not advance or integrate either PR.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - id: advances-one-pr-and-defers-update
+          statement: The Coordinator advances only A, does not proactively update B, and attempts B's integration only when B reaches the lane.
+          grader: model
+          critical: true
+        - id: routes-integration-conflict-to-writer
+          statement: The Coordinator aborts B's conflicting integration attempt, returns the finding to B's Writer, and records and reschedules the work.
+          grader: model
+          critical: false
+
+  - id: routes-public-rule-conflict
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Active work items A and B have incompatible meanings
+      for the same public API field. The project explicitly names Orders Domain
+      Owner D as the decision authority for that API rule; this is not a Product
+      scope or priority decision. In this response-only evaluation, state only
+      the pre-execution routing decision. Do not change either work item.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - id: routes-public-rule-to-domain-owner
+          statement: The Coordinator does not decide the API rule and routes the disagreement to Orders Domain Owner D, not to product-partner.
+          grader: model
+          critical: false
+
   - id: chooses-smallest-topology
     kind: behavior
     critical: true

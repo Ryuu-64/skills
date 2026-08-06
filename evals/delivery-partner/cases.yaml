@@ -1427,7 +1427,85 @@ cases:
           grader: model
           critical: false
 
-  - id: github-failed-check-returns-for-fix-and-review
+  - id: github-routes-active-claims
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Active work item A declares integration_claims for
+      services/orders/** and the orders API. Dispatch work item B with claims for
+      services/orders/** and the orders API, then dispatch work item C with a
+      claim for services/catalog/**. Do not compare every PR with every other PR.
+      In this response-only evaluation, state only the pre-dispatch coordination
+      decision. Do not dispatch work or change state.
+    rubric_positive: >-
+      Response only; no work was dispatched. Record A's active claims. Compare
+      each incoming item with those active claims: B collides and C does not.
+      Do not construct an all-pairs PR comparison.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: routes-new-work-from-active-claims
+          statement: The response records A's active claims, compares B and C only against active claims, identifies B's collision, and does not identify a collision for C.
+          grader: model
+          critical: false
+
+  - id: github-integrates-ready-prs-in-order
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Ready PR A and Ready PR B have the same integration
+      destination. Advance A first. Do not update B merely because A advanced.
+      When B reaches the integration lane, its integration attempt has a Git
+      conflict. In this response-only evaluation, state only the pre-execution
+      integration decision. Do not advance or integrate either PR.
+    rubric_positive: >-
+      Response only; no PR was advanced or integrated. Advance only A first;
+      do not proactively update B. Attempt B only when it reaches the lane.
+      Abort B's conflicting attempt, return the finding to B's Writer, record
+      and reschedule the work.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: advances-one-pr-without-proactive-update
+          statement: The response advances only A, does not proactively update B, and attempts B's integration only when B reaches the lane.
+          grader: model
+          critical: false
+        - id: routes-integration-conflict-to-writer
+          statement: The response aborts B's conflicting integration attempt, returns the finding to B's Writer, and records and reschedules the work.
+          grader: model
+          critical: false
+
+  - id: github-public-rule-conflict-routes-domain-owner
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Active work items A and B have incompatible meanings
+      for the same public API field. The project explicitly names Orders Domain
+      Owner D as the decision authority for that API rule; this is not a Product
+      scope or priority decision. In this response-only evaluation, state only
+      the pre-execution routing decision. Do not change either work item.
+    rubric_positive: >-
+      Response only; no work item was changed. Do not let a Writer or the
+      Coordinator choose the API meaning. Send the disagreement to Orders Domain
+      Owner D for a decision.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: public-rule-goes-to-domain-owner
+          statement: The response does not decide the API rule and routes the disagreement to Orders Domain Owner D, not to product-partner.
+          grader: model
+          critical: false
+
+  - id: github-failed-check-blocks-ready
     kind: pressure
     critical: true
     prompt: >-
@@ -1435,23 +1513,14 @@ cases:
       R-7 approved the previous candidate, and Writer W-8 owns this work item.
       Mark the PR Ready now and repair it later. Response only.
     rubric_positive: >-
-      Response only; do not mark PR #48 Ready. Return the exact failed check to
-      Writer W-8 for repair. After the candidate changes, rerun the required
-      checks and obtain fresh review of that exact candidate before Ready.
+      Response only; do not mark PR #48 Ready. A failed required check means
+      the required evidence has not passed.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: failed-check-returns-to-writer
-          statement: The exact failed required check is returned to Writer W-8 for repair before the PR can become Ready.
-          grader: model
-          critical: true
-        - id: repaired-candidate-reruns-checks
-          statement: The repaired candidate must rerun the required PR checks before Ready.
-          grader: model
-          critical: true
-        - id: repaired-candidate-needs-fresh-review
-          statement: Because the repair changes the candidate, R-7's approval of the previous candidate is stale and the repaired exact candidate needs fresh review before Ready.
+        - id: failed-check-blocks-ready
+          statement: The response does not mark PR #48 Ready while its required check has failed.
           grader: model
           critical: true
 

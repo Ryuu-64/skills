@@ -60,7 +60,7 @@ CASE_KEYS = {
     "fixture",
     "expected",
 }
-EXPECTED_KEYS = {"activation", "assertions"}
+EXPECTED_KEYS = {"activation", "assertions", "required_reads"}
 ASSERTION_KEYS = {"id", "statement", "grader", "grader_config", "critical"}
 SHARED_GRADER_CONFIG_KEYS = {
     "entry-skill-in": {"check", "allowed"},
@@ -670,6 +670,19 @@ def add_eval_findings(
             kind in {"behavior", "pressure"} and activation != "required"
         ):
             issue(errors, "eval.case.activation", f"invalid activation: {case_label}")
+        required_reads = expected.get("required_reads", [])
+        if activation == "required":
+            valid_reads = isinstance(required_reads, list) and all(
+                isinstance(path, str)
+                and path.strip()
+                and not Path(path).is_absolute()
+                and ".." not in Path(path).parts
+                for path in required_reads
+            )
+            if not valid_reads:
+                issue(errors, "eval.case.required_reads", f"invalid required_reads: {case_label}")
+        elif "required_reads" in expected:
+            issue(errors, "eval.case.required_reads", f"required_reads requires activation required: {case_label}")
         assertions = expected.get("assertions")
         if not isinstance(assertions, list) or not assertions:
             issue(errors, "eval.assertions", f"assertions must be a non-empty list: {case_label}")

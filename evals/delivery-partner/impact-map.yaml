@@ -58,7 +58,10 @@ suites:
         - github-pr-completes-only-after-merge
         - github-keeps-checking-issue-and-pr
         - github-draft-pr-links-issue
-        - github-failed-check-returns-for-fix-and-review
+        - github-routes-active-claims
+        - github-integrates-ready-prs-in-order
+        - github-public-rule-conflict-routes-domain-owner
+        - github-failed-check-blocks-ready
         - github-open-pr-keeps-issue-open
         - github-merged-pr-applies-project-issue-rule
       reintegration:

@@ -55,6 +55,7 @@ from model_grader_support import (  # noqa: E402
     first_skill_read,
     grade_model_assertions,
     grade_model_fixture_batch,
+    successful_file_read,
     unauthorized_local_access,
 )
 from runtime_contract import require_python_runtime
@@ -83,6 +84,25 @@ WORKSPACE_ARTIFACT_PATTERNS = {
         "**/*.pyc",
     ),
 }
+
+
+def required_reads_before_final(
+    events: list[dict[str, Any]], skill_root: Path, required_reads: list[str]
+) -> dict[str, bool]:
+    reads = {path: False for path in required_reads}
+    final_messages = [
+        index
+        for index, event in enumerate(events)
+        if isinstance(event.get("item"), dict)
+        and event["item"].get("type") == "agent_message"
+    ]
+    final_index = final_messages[-1] if final_messages else len(events)
+    for event in events[:final_index]:
+        item = event.get("item")
+        for path in reads:
+            if successful_file_read(event, skill_root / path):
+                reads[path] = True
+    return reads
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -680,6 +700,10 @@ def run_one(
         else unauthorized_local_access(events, workspace, allowed_files)
     )
     entry = first_skill_read(events, home / "skills", (skill_name, *adjacent))
+    required_reads = case["expected"].get("required_reads", [])
+    read_evidence = required_reads_before_final(
+        events, home / "skills" / skill_name, required_reads
+    )
     final = read_text(final_path)
     messages = final_messages(events)
     if not final.strip() and messages:
@@ -697,6 +721,9 @@ def run_one(
     )
     activation = "unknown" if integrity_bad else (
         "pass" if ((entry == skill_name) == required) else "fail"
+    )
+    required_reads_status = "unknown" if integrity_bad else (
+        "pass" if all(read_evidence.values()) else "fail"
     )
     model_rows, model_grade_path = grade_model_assertions(
         grader_prefix, case, final, run_root, run_number, timeout, grader_model
@@ -731,7 +758,7 @@ def run_one(
     graded = {
         "activation": activation,
         "result": "fail"
-        if integrity_bad or activation != "pass" or critical_bad
+        if integrity_bad or activation != "pass" or required_reads_status != "pass" or critical_bad
         else "pass",
         "assertions": assertions,
     }
@@ -741,6 +768,9 @@ def run_one(
         "grader_model": grader_model, "command": format_command(command),
         "exit_code": exit_code, "timed_out": timed_out,
         "duration_seconds": round(time.time() - started, 2), "entry_skill": entry,
+        "required_reads": required_reads,
+        "required_reads_status": required_reads_status,
+        "required_reads_evidence": read_evidence,
         "target_duration_seconds": target_duration_seconds,
         "grader_duration_seconds": grader_duration_seconds,
         "workspace_before_sha256": before, "workspace_after_sha256": after,

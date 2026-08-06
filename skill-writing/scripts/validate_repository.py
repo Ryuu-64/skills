@@ -1158,6 +1158,7 @@ def artifact_errors(
                 }
             )
     runner = attempt.get("runner")
+    shared_runner = isinstance(runner, dict) and runner.get("name") == "shared-skill-eval"
     if not isinstance(runner, dict) or runner.get("model") != expected_model:
         errors.append(
             {
@@ -1177,8 +1178,8 @@ def artifact_errors(
         )
     if expected_grader_model is not None:
         support_contracts = {
-            "model_grader_support_sha256": repo_root / "evals" / "model_grader_support.py",
-            "runner_support_sha256": repo_root / "evals" / "runner_support.py",
+            "model_grader_support_sha256": repo_root / "skill-writing" / "scripts" / "model_grader_support.py",
+            "runner_support_sha256": repo_root / "skill-writing" / "scripts" / "runner_support.py",
         }
         for field, support_path in support_contracts.items():
             support_hash = file_sha256_or_none(support_path)
@@ -1288,7 +1289,7 @@ def artifact_errors(
                     / "grader-calibration"
                     / "model-grader"
                     / "fixture-batch-grade.json"
-                    if skill == "diagnose"
+                    if skill == "diagnose" or shared_runner
                     else artifact_root
                     / "grader-calibration"
                     / case_id
@@ -1315,7 +1316,7 @@ def artifact_errors(
                     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
                     outcome = (
                         receipt["results"][case_id]["outcome"]
-                        if skill == "diagnose"
+                        if skill == "diagnose" or shared_runner
                         else receipt["assertions"][contract["assertion_id"]]["outcome"]
                     )
                 except (OSError, UnicodeError, json.JSONDecodeError, TypeError, KeyError):
@@ -1326,7 +1327,7 @@ def artifact_errors(
                     and outcome == contract["human_label"]
                     and (
                         (
-                            skill == "diagnose"
+                            (skill == "diagnose" or shared_runner)
                             and batch_calibration_receipt_valid(
                                 receipt,
                                 expected_grader_model,
@@ -1334,7 +1335,7 @@ def artifact_errors(
                             )
                         )
                         or (
-                            skill != "diagnose"
+                            skill != "diagnose" and not shared_runner
                             and receipt.get("case") == case_id
                             and receipt.get("run") == 1
                         )
@@ -1422,7 +1423,7 @@ def artifact_errors(
         generic_calibration_calls = (
             1
             if expected_grader_model is not None
-            and skill in {"diagnose", "skill-writing"}
+            and (skill in {"diagnose", "skill-writing"} or shared_runner)
             else len(expected_calibration)
             if expected_grader_model is not None
             else 0
@@ -1635,7 +1636,9 @@ def artifact_errors(
                     or preflight.get("cases_sha256") != current_cases_hash
                     or preflight.get("grader_calibration_sha256") != fixture_hash
                     or preflight.get("model_grader_support_sha256")
-                    != file_sha256_or_none(repo_root / "evals" / "model_grader_support.py")
+                    != file_sha256_or_none(
+                        repo_root / "skill-writing" / "scripts" / "model_grader_support.py"
+                    )
                     or set(reported) != set(expected_preflight)
                 ):
                     errors.append(
@@ -1752,7 +1755,7 @@ def artifact_errors(
                     }
                 )
             if expected_grader_model is not None and (
-                metadata.get("target_model") != expected_model
+                metadata.get("target_model", metadata.get("model")) != expected_model
                 or metadata.get("grader_model") != expected_grader_model
             ):
                 errors.append(
@@ -1761,7 +1764,7 @@ def artifact_errors(
                         "message": f"target/grader configuration mismatch: {metadata_path}",
                     }
                 )
-            if skill == "delivery-partner":
+            if skill == "delivery-partner" and not shared_runner:
                 binding = metadata.get("skill_binding")
                 expected_snapshot_skill = (
                     artifact_root / "snapshot" / "skills" / skill / "SKILL.md"
@@ -1871,7 +1874,7 @@ def artifact_errors(
                         "message": f"model grade identity mismatch: {grade_path}",
                     }
                 )
-            if skill == "delivery-partner":
+            if skill == "delivery-partner" and not shared_runner:
                 calibration = metadata.get("grader_calibration")
                 receipts = calibration.get("receipts") if isinstance(calibration, dict) else None
                 expected_controls = {

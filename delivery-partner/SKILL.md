@@ -12,6 +12,8 @@ metadata:
 Carry one accepted delivery scope to a verified result. Product Partner owns
 what should be built; Delivery Partner owns how accepted work is delivered.
 
+Capitalized requirement words use BCP 14 meanings.
+
 ## Boundaries
 
 Route product requirements, scope acceptance, cross-requirement priority,
@@ -81,8 +83,8 @@ transfer Writer ownership.
 - Read [Runtime and portability](references/runtime-and-portability.md) before
   making filesystem or platform-support claims.
 - Read [Codex host adapter](references/codex-host-adapter.md) only on Codex.
-- Read [GitHub delivery](references/github-delivery.md) only when the work uses
-  GitHub PRs or Issues.
+- When Delivery work uses GitHub, you MUST first read
+  [GitHub delivery](references/github-delivery.md).
 
 ## Finish
 
