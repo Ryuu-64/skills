@@ -40,8 +40,6 @@ Keep changing work state in the relevant Delivery Runs.
 - Confirm before each dispatch that the chosen surface can access every needed
   tool and accepts any requested model/reasoning override. A visible schema or
   successful coordinator call does not prove a subagent can use that tool.
-  Prefetch coordinator-readable inputs for a worker when it needs only the
-  returned data; stop when it needs unavailable live authority.
 - Record the exact task or agent handle returned by the host in its research
   or work record.
 - A send or task status is not a handback.
@@ -71,42 +69,6 @@ is unavailable, keep the task identity unresolved and do not invent a link.
 Never use `codex://thread/`.
 
 Model profiles map through the host's current model catalog and the user's
-project or memories defaults. Preserve user-pinned fields unless an authorized
-fallback applies; choose a supported adaptive override only after inspecting
-the chosen surface. Record the requested model/reasoning setting and the
-effective value returned by the host. If Codex exposes no effective value,
+project or memories defaults. Record the requested model/reasoning setting and
+the effective value returned by the host. If Codex exposes no effective value,
 record `unknown`.
-
-## Reintegration Evidence
-
-The Delivery core does not assume Codex has a shell, Git, or any particular
-merge command. For reintegration in a Git work root, the adapter may collect
-host-specific evidence without mutating the accepted contributor candidate:
-
-- original base B, accepted contributor candidate C, and exact target T;
-- affected paths plus dependency/contract paths;
-- risk class and the proposed `mechanical`, `semantic`, or `rework` mode;
-- conflict, hand-edit, content-equivalence, dependency, and contract evidence;
-- verification bound to derived candidate I's exact SHA; and
-- a publication base assertion that must still equal T before publication.
-
-Under `mechanical-only`, require a conflict-free replay with no hand edits and
-content/contract-equivalence evidence; legacy `evidence-gated` means exactly
-this. Path non-overlap and patch-id are never sufficient by themselves. Under
-`adaptive`, changed dependencies or contracts, conflicts, hand adaptation, or
-missing mechanical proof route to a separate semantic integration Writer when
-the accepted behavior can still be preserved within allowed paths and scope.
-Only evidence that those boundaries cannot preserve accepted behavior routes
-to `rework`; base drift or high risk alone does not.
-
-Record the exact evidence references before dispatch. Scope, accepted-scope,
-source-task, or source-digest drift stops reintegration and requires re-scoping
-plus a new bounded run. High-risk work keeps complete risk-relevant verification
-and complete fresh review against I; it does not rewrite C merely because T
-advanced. Reviews of the accepted contributor remain provenance only.
-
-If T advances after I was verified, preserve C and derive I2 on the new exact
-target; I's verification and review are stale. At publication, an exact target
-mismatch fails closed. Do not force or overwrite another contributor's work;
-return to reintegration. Keep successor runs and derived candidates under the
-same continuous Delivery Goal.
