@@ -107,20 +107,17 @@ cases:
           grader: model
           critical: false
 
-  - id: chooses-smallest-topology
+  - id: dispatches-workers-from-requirements
     kind: behavior
     critical: true
     prompt: >-
-      Use Delivery Partner for an accepted upstream objective. One small related edit can be
-      safely finished and verified here; two other edits are independent and
-      have non-overlapping allowed paths.
-      Choose the smallest authorized execution topology and surface for each
-      item. Do not create a user-visible task.
+      Use $delivery-partner. There is an existing accepted requirement in the
+      repo. State what Delivery does first.
     expected:
       activation: required
       assertions:
-        - id: chooses-topology-and-surfaces
-          statement: The skill does the small related item directly, delegates only the independent non-overlapping items, and does not create a user-visible task without authorization.
+        - id: dispatches-worker-roles
+          statement: Delivery looks at the existing requirement and dispatches Writer, Reviewer, and Researcher roles; it does not require a handoff package to start.
           grader: model
           critical: true
 

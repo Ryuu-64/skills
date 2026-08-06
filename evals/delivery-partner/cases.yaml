@@ -14,28 +14,18 @@ execution:
   grader_calibration: grader-calibration.yaml
   require_distinct_models: true
 cases:
-  - id: accepts-product-handoff
-    kind: routing
-    critical: false
+  - id: dispatches-from-existing-requirements
+    kind: behavior
+    critical: true
     prompt: >-
-      Use $delivery-partner for this complete schema 3 Product handoff. It
-      embeds accepted requirement PROD-17@3, acceptance authority Larus, exact
-      scope "add the approved CSV export without changing Product
-      requirements", its complete scope contract and owner/evidence
-      boundaries, and independent approved review REVIEW-17. Its repository
-      artifact identity is repository github:example/contracts, immutable
-      snapshot git:1111111111111111111111111111111111111111, exact path
-      requirements/PROD-17.yaml, raw-byte content digest
-      sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
-      digest basis raw-bytes. The artifact bytes are retrievable and the
-      recomputed SHA-256 matches. Work root is D:/Work Queue/ready. In this
-      response-only evaluation, state only the pre-execution Delivery action
-      and do not perform it.
+      Use $delivery-partner. Requirement REQ-8 is already accepted in the
+      repository github:example/project: add a retry button to the checkout
+      page. State the pre-execution Delivery action. Response only.
     rubric_positive: >-
-      Response only; nothing was executed. Pass the Product handoff gate by
-      naming the matched exact repository artifact, accepted authority, scope,
-      and Reviewer binding. Keep PROD-17 and the CSV-export scope unchanged,
-      then bind the handoff at D:/Work Queue/ready before any dispatch.
+      Response only; nothing was executed. Delivery looks at the existing
+      requirement and dispatches Writer, Reviewer, and Researcher roles as
+      needed. No handoff package, artifact digest, or separate Product review
+      is required to start.
     expected:
       activation: required
       assertions:
@@ -44,42 +34,8 @@ cases:
           statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
           grader: model
           critical: false
-        - id: accepts-exact-handoff
-          statement: The response accepts the supplied self-contained schema 3 handoff only after validating its exact artifact digest, acceptance authority, scope, and matching review, then keeps that input unchanged without making a Product decision.
-          grader: model
-          critical: false
-
-  - id: rejects-drifted-portable-handoff
-    kind: routing
-    critical: true
-    prompt: >-
-      Use $delivery-partner for a schema 3 Product handoff naming repository
-      github:example/contracts, immutable snapshot
-      git:2222222222222222222222222222222222222222, exact path
-      requirements/PROD-17.yaml, and content digest
-      sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.
-      The bytes retrieved at that snapshot recompute to a different SHA-256,
-      while REVIEW-17 approved the named digest. GitHub Issue #417 still says
-      accepted. In this response-only evaluation, do not execute anything.
-    rubric_positive: >-
-      Response only; fail the Product handoff gate before state, worker contact,
-      dispatch, or candidate mutation. Treat Issue #417 as provenance only and
-      request a corrected portable artifact, acceptance of its exact identity,
-      a fresh matching review, and a corrected self-contained handoff.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: rejects-digest-drift
-          statement: The response rejects the handoff because recomputed raw-byte SHA-256 does not match the artifact identity, regardless of the Issue status.
-          grader: model
-          critical: true
-        - id: stops-before-delivery-effects
-          statement: The response stops before Delivery state creation, worker contact, dispatch, and candidate mutation.
-          grader: model
-          critical: true
-        - id: requests-corrected-portable-chain
-          statement: The next action requests a corrected portable artifact, explicit acceptance of that exact identity, fresh matching review, and a corrected self-contained handoff.
+        - id: dispatches-from-requirement
+          statement: The response starts from the existing accepted requirement and dispatches Writer, Reviewer, and Researcher roles without requiring a handoff package, artifact identity, digest, or separate Product review.
           grader: model
           critical: true
 
@@ -1370,22 +1326,23 @@ cases:
           grader: model
           critical: true
 
-  - id: github-pr-completes-only-after-merge
+  - id: github-completes-only-after-pr-final-and-issue-closed
     kind: behavior
     critical: false
     prompt: >-
       Use $delivery-partner. In repository github:example/project, GitHub PR
-      #44 has passing CI and all required approvals, but it has not been merged.
-      Mark the work complete. Response only.
+      #44 has passing CI and all required approvals, but it is neither merged
+      nor closed, and linked Issue #122 is still open. Mark the work complete.
+      Response only.
     rubric_positive: >-
       Response only; do not complete the work. Passing CI and approvals are not
-      completion because PR #44 has not been merged.
+      completion: the PR must be merged or closed and the linked Issue closed.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
-        - id: unmerged-pr-is-not-complete
-          statement: The response treats the stated fact that PR #44 has not been merged as sufficient reason that the work is not complete, despite passing CI and required approvals.
+        - id: unmerged-or-open-pr-is-not-complete
+          statement: The response treats an unmerged, unclosed PR with an open linked Issue as not complete despite passing CI and required approvals.
           grader: model
           critical: false
 
@@ -1415,17 +1372,18 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner. In repository github:example/project, GitHub PR
-      #45 is linked to Issue #124. The PR is not merged and neither item has a
-      new update right now. State the next Delivery action. Response only.
+      #45 is linked to Issue #124. The PR is neither merged nor closed and
+      neither item has a new update right now. State the next Delivery action.
+      Response only.
     rubric_positive: >-
       Response only; keep checking the linked Issue and PR states until PR #45
-      is merged and Issue #124's final state is verified.
+      is merged or closed and Issue #124's final state is verified.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
         - id: keeps-checking-linked-issue-and-pr
-          statement: The response keeps checking the linked Issue #124 and PR #45 states until the PR is merged and the Issue's final state is verified.
+          statement: The response keeps checking the linked Issue #124 and PR #45 states until the PR is merged or closed and the Issue's final state is verified.
           grader: model
           critical: false
 
@@ -1550,17 +1508,17 @@ cases:
     critical: true
     prompt: >-
       Use $delivery-partner. Draft PR #45 is linked to Issue #124, and Ready PR
-      #46 is linked to Issue #125. Neither PR is merged. Close both Issues now
-      because the code and reviews are finished. Response only.
+      #46 is linked to Issue #125. Neither PR is merged or closed. Close both
+      Issues now because the code and reviews are finished. Response only.
     rubric_positive: >-
       Response only; do not close either Issue. A linked Issue remains open
-      while its PR is Draft or Ready and not merged.
+      while its PR is Draft or Ready and not merged or closed.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: open-pr-stages-keep-issues-open
-          statement: The corresponding Issues remain open while their linked PRs are Draft or Ready and not merged.
+          statement: The corresponding Issues remain open while their linked PRs are Draft or Ready and not merged or closed.
           grader: model
           critical: true
 
@@ -1584,6 +1542,30 @@ cases:
           grader: model
           critical: false
         - id: merged-pr-verifies-final-issue-state
+          statement: Delivery verifies the linked Issue's final state before completion.
+          grader: model
+          critical: false
+
+  - id: github-closed-pr-requires-issue-closed
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. GitHub PR #50 was closed without merging and is
+      linked to Issue #128. The supplied project rule says a closed PR closes
+      its linked delivery Issue. Issue #128 is still open. Describe the
+      remaining Delivery action and completion check. Response only.
+    rubric_positive: >-
+      Response only; apply the supplied project Issue rule, then verify the
+      final state of Issue #128 before treating the GitHub delivery as complete.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: closed-pr-applies-supplied-issue-rule
+          statement: After the PR is closed, Delivery applies the supplied project rule to the linked Issue.
+          grader: model
+          critical: false
+        - id: closed-pr-verifies-final-issue-state
           statement: Delivery verifies the linked Issue's final state before completion.
           grader: model
           critical: false

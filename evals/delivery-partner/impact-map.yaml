@@ -2,7 +2,6 @@ schema_version: 1
 suites:
   main:
     sentinels:
-      - accepts-product-handoff
       - creates-continuous-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
@@ -10,8 +9,6 @@ suites:
       - reintegration-publication-base-race
     components:
       routing:
-        - accepts-product-handoff
-        - rejects-drifted-portable-handoff
         - does-not-infer-delivery-from-accepted-work
         - does-not-infer-delivery-from-meta-topic
         - accepts-exact-work-root
@@ -19,6 +16,7 @@ suites:
         - routes-product-priority
         - mixed-product-delivery-is-response-only
       authority:
+        - dispatches-from-existing-requirements
         - planning-does-not-execute
         - creates-continuous-host-goal
         - reuses-continuous-host-goal
@@ -55,7 +53,7 @@ suites:
         - completed-run-keeps-continuous-goal-active
         - rejects-partial-final-integration
       github_delivery:
-        - github-pr-completes-only-after-merge
+        - github-completes-only-after-pr-final-and-issue-closed
         - github-does-not-create-issues
         - github-keeps-checking-issue-and-pr
         - github-draft-pr-links-issue
@@ -65,6 +63,7 @@ suites:
         - github-failed-check-blocks-ready
         - github-open-pr-keeps-issue-open
         - github-merged-pr-applies-project-issue-rule
+        - github-closed-pr-requires-issue-closed
       reintegration:
         - reintegration-preserves-accepted-contributor
         - reintegration-unrelated-doc-drift
