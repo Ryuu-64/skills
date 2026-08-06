@@ -6,16 +6,16 @@ Delivery Partner MUST NOT create GitHub Issues.
 
 ## PR Lifecycle
 
-Only after the PR is merged is the work complete.
-Keep checking the Issue and PR states until the PR is merged and the final
-Issue state is verified.
+The work is complete only after the PR is merged or closed, and the related
+Issue is closed. Keep checking the Issue and PR states until the PR is merged
+or closed and the final Issue state is verified.
 
 - After the code candidate is complete, create or update a Draft PR.
 - When the required evidence passes, mark it Ready.
 - Link the PR to the corresponding Issue.
-- While the PR is Draft or Ready, keep the Issue open.
-- After the PR is merged, apply the project's Issue rules and verify the final
-  Issue state.
+- While the PR is Draft or Ready and not merged or closed, keep the Issue open.
+- After the PR is merged or closed, apply the project's Issue rules and verify
+  the final Issue state.
 
 ## Multiple PR Coordination
 

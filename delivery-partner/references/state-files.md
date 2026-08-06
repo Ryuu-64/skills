@@ -2,10 +2,11 @@
 
 Load this reference only when durable Delivery state is required.
 
-## Layout
+## When Required
 
-Use durable state for delegation, multiple Writers, cross-session recovery, or
-explicit audit. Small direct work needs no Delivery state. Use one exact root:
+Use durable state only for delegation, multiple Writers, cross-session
+recovery, or explicit audit. Small direct work needs no Delivery state. Use
+one exact root:
 
 ```text
 <state-root>/
@@ -22,22 +23,14 @@ records. Never guess a root or combine runs.
 
 ## RUN.md
 
-New state uses `delivery-files-v2` and records:
+Record only what the run needs:
 
-- run identity, entry kind, immutable entry locator and SHA-256 digest;
-- exact host Goal locator when the host uses a continuous Delivery Goal;
-- for Product entry, the complete repository or `portable_inline` artifact
-  identity, exact raw-handoff digest, and exact artifact review ID;
-- previous run or `none`, coordinator, and exact work root or `none`;
-- Writer policy and allowed execution surfaces;
+- run identity and entry (the requirement statement, work root, or accepted
+  upstream objective);
+- coordinator, Writer policy, and allowed execution surfaces;
 - new-task authority;
 - requested model policy and fallback authority;
-- required review count, reintegration policy, and delivery destination in the
-  existing stop-condition field.
-
-Embed the complete accepted entry when no immutable locator exists. Do not
-store transcripts, prompts, secrets, or new Product decisions. Verify the entry
-identity and digest before resume.
+- required review count, reintegration policy, and delivery destination.
 
 A lone `GOAL.md` with `delivery-files-v1` is a read-only legacy Delivery Run,
 not a host Goal. Never rewrite it in place. If `RUN.md` and `GOAL.md` coexist,
@@ -47,14 +40,13 @@ stop. A rebuild writes a new v2 run that points to the legacy run.
 
 Create `research/RES-NNN.md` before contact. Record:
 
-- status; bounded question; allowed sources;
-- Researcher, assignment, exact host handle;
+- status, bounded question, and allowed sources;
+- Researcher, assignment, and exact host handle;
 - requested and host-reported effective model configuration;
 - sources, findings, remaining unknowns, and next action.
 
-Reference an existing immutable research contract instead of copying it.
-Accept findings only from the recorded Researcher and handle. Accepted research
-is immutable.
+Accept findings only from the recorded Researcher and handle. Accepted
+research is immutable.
 
 ## Work Record
 
@@ -64,20 +56,15 @@ Create `work/W-NNN.md` before contact. Record:
 - source task and digest when the entry is a work root;
 - Writer, Writer authority, execution surface, assignment, and exact handle;
 - requested and effective model configuration;
-- immutable candidate, base or lineage, verification evidence, and next action;
+- candidate, base or lineage, verification evidence, and next action;
 - whether it is final integration.
 
 For reintegration also record the accepted contributor, exact target, affected
 and dependency paths, risk, mode, equivalence limits, derived candidate,
 publication-base assertion, and superseded derived candidate if any.
 
-One item has one Writer. Parallel active items require explicit non-overlapping
-boundaries. Unknown dispatch outcome freezes the item; never duplicate it.
-
-For a work-root entry, every non-final work item binds one exact top-level
-`*.task.md` file and its SHA-256. Recheck it before accepting handback, review,
-integration, and completion. Final integration uses `Source task: derived` and
-names every accepted contributor and candidate.
+One item has one Writer. Unknown dispatch outcome freezes the item; never
+duplicate it.
 
 Accepted work and contributor candidates are immutable. Target advance creates
 a new derived integration record; it never rewrites the contributor or reuses
@@ -85,16 +72,19 @@ the old derived candidate's review.
 
 ## Review Record
 
-Write one `reviews/<work>/<candidate>/R-NNN.md` per independent Reviewer. Record:
+Prefer existing project review evidence (PR review, CODEOWNERS, required
+checks, protected branches); do not write a parallel review record when those
+exist. When an independent Reviewer is used, write one
+`reviews/<work>/<candidate>/R-NNN.md` per Reviewer and record:
 
 - work and exact immutable candidate;
 - Reviewer identity and `Read-only: yes`;
 - requested and effective model configuration;
 - `approved` or `changes-requested`, with evidence.
 
-The Reviewer must be independent of contributing Writers. One Reviewer gets one
-record per candidate. Candidate changes use a new directory; review records are
-immutable. When required reviews are zero, create none.
+One Reviewer gets one record per candidate. Candidate changes use a new
+directory; review records are immutable. When required reviews are zero, create
+none.
 
 ## COMPLETE.md
 

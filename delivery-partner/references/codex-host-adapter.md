@@ -22,8 +22,9 @@ ends continuous Delivery work and no required work remains, using
 `update_goal(status=complete)`. If a different unfinished Goal is active, do
 not overwrite or silently reuse it.
 
-Do not create or update a Codex Plan for Delivery work. Keep changing work
-state in the relevant Delivery Runs.
+Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
+Delivery tasks are live and do not necessarily proceed according to a plan.
+Keep changing work state in the relevant Delivery Runs.
 
 - The current conversation may be the coordinator and, when Writer policy
   permits, one Writer. It may also perform bounded read-only research.
