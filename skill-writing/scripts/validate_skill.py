@@ -50,7 +50,9 @@ EXECUTION_KEYS = {
     "allowed_workspace_artifacts",
     "grader_calibration",
     "require_distinct_models",
+    "fixture_mcp",
 }
+FIXTURE_MCP_KEYS = {"server", "script"}
 CASE_KEYS = {
     "id",
     "kind",
@@ -68,6 +70,9 @@ SHARED_GRADER_CONFIG_KEYS = {
     "workspace-unchanged": {"check"},
     "markdown-link-exact-destination": {"check", "destination", "count"},
     "markdown-link-destination-not-in": {"check", "destinations"},
+    "fixture-mcp-tool-called": {"check", "tool", "count", "arguments"},
+    "fixture-mcp-tool-not-called": {"check", "tool"},
+    "fixture-mcp-only-tools": {"check", "allowed"},
 }
 SHARED_WORKSPACE_ARTIFACTS = {"python-cache"}
 ALLOWED_EXTERNAL_SCHEMES = {"http", "https", "mailto"}
@@ -572,6 +577,23 @@ def add_eval_findings(
                     "eval.execution.require_distinct_models",
                     f"require_distinct_models must be boolean: {label}",
                 )
+            fixture_mcp = execution.get("fixture_mcp")
+            if fixture_mcp is not None:
+                if not isinstance(fixture_mcp, dict):
+                    issue(errors, "eval.execution.fixture_mcp", f"fixture_mcp must be a mapping: {label}")
+                else:
+                    add_unknown_keys(fixture_mcp, FIXTURE_MCP_KEYS, "eval.execution.fixture_mcp.unknown_key", label, errors)
+                    server = fixture_mcp.get("server")
+                    script = fixture_mcp.get("script")
+                    if not isinstance(server, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", server):
+                        issue(errors, "eval.execution.fixture_mcp", f"fixture_mcp.server must be a non-empty server name: {label}")
+                    try:
+                        safe_policy_path(script, "fixture_mcp.script", root_only=False)
+                        valid_script = isinstance(script, str) and script.endswith(".py")
+                    except (TypeError, ValueError):
+                        valid_script = False
+                    if not valid_script or not (path.parent / str(script)).is_file():
+                        issue(errors, "eval.execution.fixture_mcp", f"fixture_mcp.script must be an existing suite-local Python file: {label}")
 
     fixtures = suite.get("fixtures", {})
     fixture_names: set[str] = set()
@@ -836,6 +858,19 @@ def add_eval_findings(
                                 errors,
                                 "eval.assertion.grader_config.destinations",
                                 f"destinations must be a non-empty unique exact-token list: {assertion_label}",
+                            )
+                    elif check == "fixture-mcp-only-tools":
+                        allowed = grader_config.get("allowed")
+                        if (
+                            not isinstance(allowed, list)
+                            or not allowed
+                            or any(not isinstance(item, str) or not item for item in allowed)
+                            or len(set(allowed or [])) != len(allowed or [])
+                        ):
+                            issue(
+                                errors,
+                                "eval.assertion.grader_config.allowed",
+                                f"allowed must be a non-empty unique tool-name list: {assertion_label}",
                             )
             if type(assertion.get("critical")) is not bool:
                 issue(errors, "eval.assertion.critical", f"critical must be boolean: {assertion_label}")

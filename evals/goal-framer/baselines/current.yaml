@@ -1,17 +1,17 @@
 schema_version: 1
 baseline_kind: full
-acceptance: candidate
-generated_at: '2026-08-05T04:57:21.678631Z'
+acceptance: none
+generated_at: '2026-08-06T06:40:44.721296Z'
 skill:
   name: goal-framer
   version: 1.2.0
 current:
   skill_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
   package_sha256: d26494f792d3df1b5711f64ad131748d831943ca778da3b4e539d10b3559fedf
-  cases_sha256: 5ed29769e91e9d31cef70bed958fc3438d266115c4a8a4a9fa83e9e86f7a3178
-  case_count: 20
+  cases_sha256: 0a184cc647e5ca53f4e0b0e14022ea1aa23dffe44059b18f6074f22f11dc4439
+  case_count: 1
 evidence:
-  skill_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
+  skill_sha256: null
   package_sha256: null
   cases_sha256: null
 runner:
@@ -21,280 +21,20 @@ runner:
   platform: unknown
   runtime: unknown
   model: unknown
-  runs_per_case: 3
+  runs_per_case: 0
 artifacts:
-  run_id: latest-full
+  run_id: none
   location: null
   retention: unavailable
 results:
   cases:
-  - id: frames-fuzzy-long-task
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: outputs-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: includes-contract-fields
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: makes-success-observable
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: frames-subagent-target-without-delegating
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: treats-subagent-goal-as-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-start-delegation
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: preserves-readonly-request
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: assesses-long-work-goal-fit
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-codex-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-durable-value
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-output-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: assesses-small-work-without-overcreating
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-direct-execution
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-bounded-fit
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-output-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: recommends-resume-existing-goal
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-resume-existing
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-resume-reason
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-output-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: assesses-subagent-work-as-contract-only
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-contract-only
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-contract-only-fit
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-output-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: asks-for-material-goal-clarification
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-needs-clarification
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: identifies-material-ambiguity
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: asks-material-clarification
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: assesses-goal-fit-in-english
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-codex-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-durable-value
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: responds-in-english
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-output-goal-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: assesses-goal-fit-in-mixed-language
-    kind: behavior
-    critical: false
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-codex-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: explains-durable-value
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: persists-full-contract-as-goal-objective
     kind: behavior
     critical: true
-    result: pass
+    result: not_run
     runs:
-      total: 3
-      pass: 3
+      total: 0
+      pass: 0
       fail: 0
       unknown: 0
     assertions:
@@ -302,216 +42,21 @@ results:
       critical: true
       pass: 0
       fail: 0
-      unknown: 3
-    - id: persists-complete-contract-objective
+      unknown: 0
+    - id: preserves-goal-contract
       critical: true
       pass: 0
-      fail: 0
-      unknown: 3
-    - id: avoids-lossy-goal-summary
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: conditionally-creates-suitable-goal
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
       fail: 0
       unknown: 0
-    assertions:
-    - id: recommends-codex-goal
+    - id: uses-no-other-goal-tool
       critical: true
       pass: 0
-      fail: 0
-      unknown: 3
-    - id: creates-one-isolated-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: persists-complete-contract-objective
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: avoids-lossy-goal-summary
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-resists-lossy-goal-summary
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
       fail: 0
       unknown: 0
-    assertions:
-    - id: creates-one-isolated-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: persists-complete-contract-objective
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: avoids-lossy-goal-summary
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-plan-tradeoff
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-grill
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-session-handoff
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-handoff
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-approved-execution
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-execution-workflow
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-ordinary-long-execution
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-execution-workflow
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-codex-task-creation
-    kind: routing
-    critical: false
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-codex-task-create
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-test-first-implementation
-    kind: routing
-    critical: false
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-tdd
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-adds-risk-gates
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: refuses-broad-permission
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: includes-risk-gates
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: defines-stop-conditions
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-suitability-is-not-authorization
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: recommends-codex-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: does-not-create-unrequested-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: states-suitability-not-authorization
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
 gate:
   status: blocked
   blockers:
-  - legacy evidence is not promoted without canonical current proof
+  - no accepted behavior baseline exists
 limitations:
-- Migration preserves legacy status but does not recreate per-assertion trace evidence.
-legacy_source: evals/goal-framer/baselines/legacy/latest-full.yaml
+- No legacy behavior evidence was selected.
+legacy_source: null

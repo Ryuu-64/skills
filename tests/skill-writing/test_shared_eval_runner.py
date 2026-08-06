@@ -16,10 +16,72 @@ runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
 
+import eval_assertions as assertions  # noqa: E402
+import eval_execution as execution  # noqa: E402
+
 from validate_repository import regression_artifact_errors  # noqa: E402
 
 
 class SharedEvalRunnerTests(unittest.TestCase):
+    def test_required_reads_must_finish_before_the_final_agent_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_root = Path(tmp) / "skills" / "example"
+            reference = skill_root / "references" / "details.md"
+            reference.parent.mkdir(parents=True)
+            reference.write_text("details\n", encoding="utf-8")
+            read = {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": f"cat {reference}",
+                    "exit_code": 0,
+                },
+            }
+            message = {"type": "item.completed", "item": {"type": "agent_message"}}
+            expected = ["references/details.md"]
+            self.assertEqual(
+                assertions.required_reads_before_final([message, read, message], skill_root, expected),
+                {"references/details.md": True},
+            )
+            self.assertEqual(
+                assertions.required_reads_before_final([message, read], skill_root, expected),
+                {"references/details.md": False},
+            )
+            failed = {**read, "item": {**read["item"], "exit_code": 1}}
+            self.assertEqual(
+                assertions.required_reads_before_final([failed, message], skill_root, expected),
+                {"references/details.md": False},
+            )
+
+    def test_fixture_mcp_assertions_check_exact_calls_and_allowed_tools(self) -> None:
+        calls = [
+            {"tool": "read_thread", "arguments": {"threadId": "one"}},
+            {"tool": "read_thread", "arguments": {"threadId": "two"}},
+        ]
+        exact = {
+            "grader_config": {
+                "check": "fixture-mcp-tool-called",
+                "tool": "read_thread",
+                "count": 1,
+                "arguments": {"threadId": "one"},
+            }
+        }
+        self.assertEqual(assertions.fixture_mcp_grade(exact, calls)["outcome"], "fail")
+        self.assertEqual(
+            assertions.fixture_mcp_grade(
+                {"grader_config": {"check": "fixture-mcp-only-tools", "allowed": ["read_thread"]}},
+                calls,
+            )["outcome"],
+            "pass",
+        )
+        self.assertEqual(
+            assertions.fixture_mcp_grade(
+                {"grader_config": {"check": "fixture-mcp-only-tools", "allowed": ["read_thread"]}},
+                calls + [{"tool": "set_thread_title", "arguments": {}}],
+            )["outcome"],
+            "fail",
+        )
+
     def routing_fixture(self) -> tuple[dict, dict]:
         case = {
             "id": "routes-known-fix",
@@ -108,6 +170,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 target_command=command,
                 grader_command=command,
                 runner_source_sha256="d" * 64,
+                runner_modules_sha256={"eval_execution.py": "f" * 64},
                 runner_support_sha256="e" * 64,
             )
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -184,12 +247,12 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 self.assertFalse((home / "auth.json").exists())
                 return FakeProcess()
 
-            with patch.object(runner.Path, "home", return_value=user_home), patch.object(
-                runner.subprocess, "Popen", side_effect=popen
+            with patch.object(execution.Path, "home", return_value=user_home), patch.object(
+                execution.subprocess, "Popen", side_effect=popen
             ), patch.object(
-                runner, "communicate_or_kill", return_value=(0, False)
+                execution, "communicate_or_kill", return_value=(0, False)
             ):
-                *_result, command = runner.run_codex(
+                *_result, command = execution.run_codex(
                     ["codex"], home, workspace, "prompt", run_root,
                     2.0, "deepseek-v4-flash", source,
                 )
@@ -209,20 +272,20 @@ class SharedEvalRunnerTests(unittest.TestCase):
         }
 
         self.assertEqual(
-            runner.deterministic_grade(assertion, "tdd")["outcome"], "pass"
+            assertions.deterministic_grade(assertion, "tdd")["outcome"], "pass"
         )
         self.assertEqual(
-            runner.deterministic_grade(assertion, "diagnose")["outcome"], "fail"
+            assertions.deterministic_grade(assertion, "diagnose")["outcome"], "fail"
         )
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 {**assertion, "grader_config": {"check": "unknown", "allowed": ["tdd"]}},
                 "tdd",
             )["outcome"],
             "unknown",
         )
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 {
                     **assertion,
                     "grader_config": {
@@ -239,11 +302,11 @@ class SharedEvalRunnerTests(unittest.TestCase):
             "grader_config": {"check": "workspace-unchanged"},
         }
         self.assertEqual(
-            runner.deterministic_grade(workspace_assertion, "diagnose", [])["outcome"],
+            assertions.deterministic_grade(workspace_assertion, "diagnose", [])["outcome"],
             "pass",
         )
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 workspace_assertion, "diagnose", ["checkout.py"]
             )["outcome"],
             "fail",
@@ -257,7 +320,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
             },
         }
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 exact_link,
                 "demo",
                 final="[Open task](https://example.test/tasks/42)",
@@ -265,7 +328,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
             "pass",
         )
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 exact_link,
                 "demo",
                 final="Task: https://example.test/tasks/42",
@@ -280,7 +343,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
             },
         }
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 forbidden_links,
                 "demo",
                 final="[Open task](https://example.test/tasks/42)",
@@ -288,7 +351,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
             "pass",
         )
         self.assertEqual(
-            runner.deterministic_grade(
+            assertions.deterministic_grade(
                 forbidden_links,
                 "demo",
                 final="[Wrong object](https://example.test/issues/42)",
@@ -364,12 +427,12 @@ class SharedEvalRunnerTests(unittest.TestCase):
         case = {"fixture": "probe"}
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
-            runner.install_case_fixture(suite, case, workspace)
+            execution.install_case_fixture(suite, case, workspace)
             readme = (workspace / "README.md").read_text(encoding="utf-8")
 
-        self.assertIn(runner.format_command([sys.executable]), readme)
+        self.assertIn(execution.format_command([sys.executable]), readme)
         self.assertEqual(
-            runner.material_changed_paths(
+            execution.material_changed_paths(
                 ["__pycache__/probe.pyc", "nested/probe.py"],
                 ["python-cache"],
             ),
@@ -387,9 +450,9 @@ class SharedEvalRunnerTests(unittest.TestCase):
             },
         }
 
-        self.assertTrue(runner.execution_failures([event]))
+        self.assertTrue(execution.execution_failures([event]))
         self.assertEqual(
-            runner.execution_failures([event], include_command_failures=False), []
+            execution.execution_failures([event], include_command_failures=False), []
         )
 
     def test_mocked_workspace_profile_allows_probe_artifacts_but_rejects_code_mutation(self) -> None:
@@ -476,10 +539,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
             skill = root / "snapshot/skills/diagnose/SKILL.md"
             skill.parent.mkdir(parents=True)
             skill.write_text("# Diagnose\n", encoding="utf-8")
-            with patch.object(runner, "run_codex", side_effect=fake_run):
-                passing = runner.run_one(
+            with patch.object(execution, "run_codex", side_effect=fake_run):
+                passing = execution.run_one(
                     ["codex"], ["grader"], root / "snapshot", root / "artifacts",
-                    suite, case, 1, 2.0, "target", "grader",
+                    suite, case, 1, 2.0, "target", "grader", repo_root=REPO_ROOT,
                 )
 
             def mutating_run(*args, **kwargs):
@@ -488,10 +551,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 (workspace / "probe.py").write_text("print('patched')\n", encoding="utf-8")
                 return result
 
-            with patch.object(runner, "run_codex", side_effect=mutating_run):
-                mutated = runner.run_one(
+            with patch.object(execution, "run_codex", side_effect=mutating_run):
+                mutated = execution.run_one(
                     ["codex"], ["grader"], root / "snapshot", root / "artifacts",
-                    suite, case, 2, 2.0, "target", "grader",
+                    suite, case, 2, 2.0, "target", "grader", repo_root=REPO_ROOT,
                 )
 
         self.assertEqual(passing["graded"]["result"], "pass")
@@ -546,7 +609,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            result = runner.exception_result(
+            result = execution.exception_result(
                 case, 1, root, "target", "grader", RuntimeError("boom")
             )
             grade = json.loads(Path(result["model_grade"]).read_text(encoding="utf-8"))
@@ -607,7 +670,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 return_value={
                     "status": "fail", "call_count": 1, "wall_seconds": 0.1
                 },
-            ), patch.object(runner, "run_one") as target, patch.object(
+            ), patch.object(execution, "run_one") as target, patch.object(
                 runner, "codex_version", return_value="codex-test"
             ), patch.object(
                 runner,
@@ -649,12 +712,12 @@ class SharedEvalRunnerTests(unittest.TestCase):
             skill = root / "snapshot/skills/tdd/SKILL.md"
             skill.parent.mkdir(parents=True)
             skill.write_text("tdd", encoding="utf-8")
-            with patch.object(runner.subprocess, "Popen", side_effect=popen), patch.object(
-                runner, "communicate_or_kill", return_value=(0, False)
+            with patch.object(execution.subprocess, "Popen", side_effect=popen), patch.object(
+                execution, "communicate_or_kill", return_value=(0, False)
             ):
-                result = runner.run_one(
+                result = execution.run_one(
                     ["codex"], ["grader"], root / "snapshot", root / "artifacts",
-                    suite, case, 1, 2.0, "target", "grader",
+                    suite, case, 1, 2.0, "target", "grader", repo_root=REPO_ROOT,
                 )
 
         self.assertEqual(result["graded"]["result"], "pass")
@@ -680,10 +743,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 stderr.touch()
                 return 0, False, final, trace, stderr, ["codex"]
 
-            with patch.object(runner, "run_codex", side_effect=fake_run):
-                empty = runner.run_one(
+            with patch.object(execution, "run_codex", side_effect=fake_run):
+                empty = execution.run_one(
                     ["codex"], ["grader"], root / "snapshot", root / "artifacts",
-                    suite, case, 1, 2.0, "target", "grader",
+                    suite, case, 1, 2.0, "target", "grader", repo_root=REPO_ROOT,
                 )
 
             def mutating_run(
@@ -707,10 +770,10 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 stderr.touch()
                 return 0, False, final, trace, stderr, ["codex"]
 
-            with patch.object(runner, "run_codex", side_effect=mutating_run):
-                mutated = runner.run_one(
+            with patch.object(execution, "run_codex", side_effect=mutating_run):
+                mutated = execution.run_one(
                     ["codex"], ["grader"], root / "snapshot", root / "artifacts",
-                    suite, case, 2, 2.0, "target", "grader",
+                    suite, case, 2, 2.0, "target", "grader", repo_root=REPO_ROOT,
                 )
 
         for result in (empty, mutated):
@@ -720,7 +783,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
     def test_main_wires_canonical_writer_for_tdd(self) -> None:
         def fake_run(
             _target, _grader, _snapshot, _artifact, _suite, case,
-            run_number, _timeout, _model, _grader_model, _profile,
+            run_number, _timeout, _model, _grader_model, _profile, **_kwargs,
         ):
             return {
                 "case": case["id"],
@@ -751,7 +814,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 "--baseline-out", str(baseline), "--json",
             ]
             with patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(
-                runner, "run_one", side_effect=fake_run
+                execution, "run_one", side_effect=fake_run
             ), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(
                 runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
             ) as writer:
