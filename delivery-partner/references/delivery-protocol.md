@@ -75,6 +75,10 @@ take precedence. Otherwise:
 A Reviewer reports against exactly one candidate. A candidate change
 invalidates its earlier review and verification.
 
+If a work item's write-review loop reaches 3 rounds without approval, treat it
+as failed: stop reworking and confirm the next step with the user. A Researcher
+detour back to the Writer does not reset the count.
+
 ## Target Changes
 
 Preserve every accepted contributor when the target base advances. Apply the

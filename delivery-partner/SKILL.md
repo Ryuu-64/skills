@@ -26,6 +26,29 @@ and Researcher to do the work.
 - **Reviewer**: independent of the Writer; only checks others' work and gives
   conclusions; does not change code.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    S([Start]) --> A[Coordinator: Confirm existing requirements]
+    A[Coordinator: Confirm existing requirements] --> B[Coordinator: Define delivery target]
+    B --> C[Coordinator: Dispatch Writer to execute<br/>Researcher to research]
+    C --> D[Writer: Return results]
+    D --> E[Coordinator: Verify]
+    E --> F{Coordinator: Review needed?}
+    F -->|No| G[Coordinator: Deliver]
+    F -->|Yes| R[Reviewer: Review]
+    R -->|Rejected| C
+    R -->|Approved| G
+    R -. Failed after 3 rounds .-> I[Coordinator: Await user input]
+    G --> H[Coordinator: Report]
+    C -. Input required or failed .-> I[Coordinator: Await user input]
+    E -. Scope or target changed .-> I
+    H[Coordinator: Report] --> END([End])
+```
+
+Delivery: PR merged / Issue closed.
+
 ## How We Work
 
 1. One work item has one Writer, with a bounded write/resource scope.
@@ -45,6 +68,9 @@ and Researcher to do the work.
 6. Never wait while independent, accepted work remains dispatchable. Continue,
    urgency, CI failure, compaction, and a new batch do not transfer Writer
    ownership.
+7. When one work item's write-review loop reaches 3 rounds without approval,
+   treat it as failed: stop reworking and confirm the next step with the user.
+   A Researcher detour back to the Writer does not reset the count.
 
 ## Must-Read References
 
