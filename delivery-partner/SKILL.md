@@ -44,7 +44,6 @@ Writer, Reviewer, and Researcher to do the work.
 | dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion | [Delivery protocol](references/delivery-protocol.md) |
 | creating, reading, or changing durable Delivery state | [State files](references/state-files.md) |
 | a user-maintained work-directory entry | [Work roots](references/work-roots.md) |
-| filesystem or platform-support claims | [Runtime and portability](references/runtime-and-portability.md) |
 | running on Codex | [Codex host adapter](references/codex-host-adapter.md) |
 | GitHub work (MUST read first) | [GitHub delivery](references/github-delivery.md) |
 

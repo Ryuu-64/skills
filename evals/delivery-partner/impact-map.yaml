@@ -104,10 +104,6 @@ path_rules:
       main:
         - routing
         - work_roots
-  - pattern: delivery-partner/references/runtime-and-portability.md
-    suites:
-      main:
-        - authority
   - pattern: delivery-partner/references/codex-host-adapter.md
     suites:
       main:
