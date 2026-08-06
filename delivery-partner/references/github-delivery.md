@@ -2,19 +2,43 @@
 
 Load this reference only when the work uses GitHub PRs or Issues.
 
+## PR Lifecycle
+
 Only after the PR is merged is the work complete.
 Keep checking the Issue and PR states until the PR is merged and the final
 Issue state is verified.
 
 - After the code candidate is complete, create or update a Draft PR.
-- If a PR check or review fails, return the exact finding to the Writer for
-  repair. After the candidate changes, rerun required checks and obtain fresh
-  review of that exact candidate.
 - When the required evidence passes, mark it Ready.
 - Link the PR to the corresponding Issue.
 - While the PR is Draft or Ready, keep the Issue open.
 - After the PR is merged, apply the project's Issue rules and verify the final
   Issue state.
 
-Use the project's base branch, branch protection, commit shape, and provider
-mechanics.
+## Multiple PR Coordination
+
+### Active claim registry
+
+The Coordinator maintains a registry of what each active work item is changing.
+
+At the start of each work item, declare `integration_claims`: the areas and
+public rules the work item will change.
+
+Do not compare every PR. When dispatching new work, the Coordinator checks only
+whether its claims collide with claims from active work items.
+
+### Single integration lane
+
+For the same integration destination, the Coordinator advances only one Ready
+PR at a time, in dependency and hotspot order.
+
+Do not proactively update subsequent PRs after a PR advances the integration
+destination.
+
+When a subsequent PR reaches the integration lane, attempt to integrate it with
+the current destination. If integration conflicts, abort the attempt. Its
+Writer fixes it. The Coordinator returns the finding, records it, and
+reschedules work.
+
+If public rules conflict, send it to the responsible domain owner for a
+decision.
