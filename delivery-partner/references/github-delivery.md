@@ -2,6 +2,8 @@
 
 Load this reference only when the work uses GitHub PRs or Issues.
 
+Delivery Partner MUST NOT create GitHub Issues.
+
 ## PR Lifecycle
 
 Only after the PR is merged is the work complete.
