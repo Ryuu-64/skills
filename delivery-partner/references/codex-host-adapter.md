@@ -38,9 +38,6 @@ Keep changing work state in the relevant Delivery Runs.
 - Record the exact task or agent handle the host returns in its research or
   work record.
 - A send or task status is not a handback.
-- When the user requests a fixed Writer/Reviewer loop between exact existing
-  Codex tasks, use `codex-task-write-review-loop`; that pair protocol is not
-  reimplemented here.
 
 Model profiles map through the host's current model catalog and the user's
 project or memories defaults. Record the requested model/reasoning setting and
