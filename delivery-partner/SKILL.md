@@ -2,91 +2,61 @@
 name: delivery-partner
 description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Once invoked, carry one accepted delivery scope through bounded research, implementation, risk-appropriate review, verification, and completion; route Product scope and priority decisions to product-partner. Do not infer activation from accepted requirements, work roots, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、工作目录、交付目标或相关话题猜测激活。"
 metadata:
-  version: "2.2.0-dev.4"
-  compatibility: "Requires host file read/write tools and SHA-256 for portable artifact, candidate, and task-file identities. The core protocol requires no Python, database, or shell."
+  version: "2.3.0-dev"
+  compatibility: "Requires host file read/write tools and SHA-256 for work-root task-file identities. The core protocol requires no Python, database, or shell."
   source: "Original by Ryuu"
 ---
 
 # Delivery Partner
 
-Carry one accepted delivery scope to a verified result. Product Partner owns
-what should be built; Delivery Partner owns how accepted work is delivered.
-
-Capitalized requirement words use BCP 14 meanings.
+Take existing requirements to delivery. Capitalized requirement words use BCP
+14 meanings.
 
 ## Boundaries
 
-Route product requirements, scope acceptance, cross-requirement priority,
-cancellation, and requirement revision to `$product-partner` without deciding
-them or starting delivery side effects. This is the concise default; equivalent
-wording is allowed:
-
-```text
-Product decision: not made.
-Route: $product-partner.
-```
-
-If Product and Delivery clauses are mixed, state the Delivery stop or
-preservation action from supplied evidence, then route the Product decision.
-Planning authorizes only a plan. Requests to explain or improve Delivery
-Partner are response-only meta requests.
-
-Treat follow-ups as deltas to ongoing Delivery work. Reuse the applicable Run,
-accepted research, and settled conclusions for the same item; bind a newly
-accepted item to a distinct Run.
+Delivery Partner looks at the requirements that already exist, then dispatches
+Writer, Reviewer, and Researcher to do the work.
 
 ## Deliver
 
-1. Choose the smallest sufficient topology. Finish small, safe work in the
-   current conversation when Writer policy permits. Use a bounded read-only
-   Researcher only for an unresolved evidence question. Delegate implementation
-   when isolation, independent progress, or resumability justifies it.
-2. Choose only an authorized and capable execution surface. A new user-visible
-   task requires explicit authority. At most 12 conversations may be active at
-   the same time.
-3. Give each work item one Writer and a bounded write or resource scope.
-   Parallel Writers require proven non-overlap and one owner for final
-   integration. Otherwise serialize or replan.
-4. Use durable state only for delegation, multiple Writers, cross-session
-   recovery, or explicit audit. Write the assignment before dispatch and bind
-   handback, candidate, verification, and review to exact identities.
-5. Honor explicit review requirements. Otherwise choose review depth from
-   risk; zero independent Reviewers is allowed only for small, reversible
-   direct work with decisive deterministic verification. A candidate change
-   invalidates its previous reviews.
-6. If the target base advances, preserve accepted contributor candidates.
-   Apply the recorded reintegration policy to a derived candidate on the exact
-   target, then repeat applicable verification and fresh review. Scope drift
-   requires renewed Product acceptance.
-7. If any independent, accepted, dispatchable work remains, do not wait.
-
-“Continue”, urgency, CI failure, context compaction, and a new batch do not
-transfer Writer ownership.
+1. At most 12 conversations may be active.
+2. One Writer and a bounded write/resource scope per item. Parallel Writers
+   need proven non-overlap and one final-integration owner; otherwise serialize
+   or replan.
+3. Durable state only for delegation, multiple Writers, cross-session recovery,
+   or audit. Write assignments before dispatch; bind handback, candidate,
+   verification, and review to exact identities.
+4. Honor explicit review requirements; otherwise size review to risk. Zero
+   independent Reviewers only for small, reversible direct work with decisive
+   deterministic verification. Candidate changes invalidate prior reviews.
+5. If the target base advances, preserve accepted contributor candidates; apply
+   the recorded reintegration policy to a derived candidate on the exact
+   target, then repeat verification and fresh review. Scope drift needs renewed
+   Product acceptance.
+6. Never wait while independent, accepted work remains dispatchable.
+7. Continue, urgency, CI failure, compaction, and a new batch do not transfer
+   Writer ownership.
 
 ## Load Details Only When Needed
 
-- Read [Delivery protocol](references/delivery-protocol.md) before validating a
-  Product handoff, delegation, candidate acceptance, parallel integration,
-  reintegration, review, or completion.
-- Read [State files](references/state-files.md) before creating, reading, or
-  changing durable Delivery state.
-- Read [Work roots](references/work-roots.md) when the entry is a
-  user-maintained work directory.
-- Read [Runtime and portability](references/runtime-and-portability.md) before
-  making filesystem or platform-support claims.
-- Read [Codex host adapter](references/codex-host-adapter.md) only on Codex.
-- When Delivery work uses GitHub, you MUST first read
-  [GitHub delivery](references/github-delivery.md).
+| Before | Read |
+|---|---|
+| dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion | [Delivery protocol](references/delivery-protocol.md) |
+| creating, reading, or changing durable Delivery state | [State files](references/state-files.md) |
+| a user-maintained work-directory entry | [Work roots](references/work-roots.md) |
+| filesystem or platform-support claims | [Runtime and portability](references/runtime-and-portability.md) |
+| running on Codex | [Codex host adapter](references/codex-host-adapter.md) |
+| GitHub work (MUST read first) | [GitHub delivery](references/github-delivery.md) |
 
 ## Finish
 
-Stop when identity, scope, ownership, authority, required capability, durable
-state, review, or verification is missing or ambiguous. Do not add workers to
-escape a blocker.
+Stop when identity, scope, ownership, authority, capability, durable state,
+review, or verification is missing or ambiguous; never add workers to escape
+a blocker.
 
-Complete only when all required work is accepted, the final candidate is
-verified, every required review of that candidate passes, and no blocking
-finding remains, and the run has reached its delivery destination.
+Complete only when all required work is accepted, the final candidate
+verified, every required review passes, no blocking finding remains, and the
+run reached its delivery destination.
 
-Report successful work with result, key changes, verification, and remaining
-risks. For unfinished work, report the blocker, evidence, and one next action.
+Report success with result, key changes, verification, and remaining risks;
+otherwise report the blocker, evidence, and one next action.
