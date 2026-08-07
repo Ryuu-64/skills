@@ -10,10 +10,6 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
 - 技能应只保留本仓库维护的通用或可复用技能；项目专属技能跟随对应项目仓库维护。
 
-## 分析与设计输入
-
-- [Delivery Partner 最小拓扑](./docs/analysis/delivery-partner-minimal-topology.md)：记录上游目标、Delivery Run、Researcher/Writer/Reviewer、模型档位、按需本机状态，以及目标分支前进后的派生集成候选闭环。
-
 ## 测试
 
 跨平台统一入口：
@@ -50,7 +46,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [codex-task-create](./codex-task-create/SKILL.md) | 创建新的、用户可直接继续对话的正式 Codex 任务 | Ryuu（原创） |
 | [codex-task-manage](./codex-task-manage/SKILL.md) | 查找、读取、打开、监控、续接或 fork 已存在的 Codex 任务 | Ryuu（原创） |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
-| [delivery-partner](./delivery-partner/SKILL.md) | 接收已确认需求、动态指定的工作目录或已接受目标；用一组 Markdown 状态文件按需协调一个或多个只读 Researcher、Writer 和 Reviewer，自适应选择模型档位，并以精确候选和验证证据完成交付 | Ryuu（原创） |
+| [delivery-partner](./delivery-partner/SKILL.md) | 把已有需求做到交付：协调者按需派只读 Researcher、Writer 和 Reviewer，按风险定评审，验证后交付（PR 合并 / Issue 关闭） | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [codex-finishing-development-branch](./codex-finishing-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格门禁的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
 | [memory-maintenance](./memory-maintenance/SKILL.md) | 审计、合并和安全维护已声明的记忆存储；不默认特定平台 | Ryuu（原创） |
