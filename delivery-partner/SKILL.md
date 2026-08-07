@@ -12,16 +12,10 @@ metadata:
 Take existing requirements to delivery. Capitalized requirement words use BCP
 14 meanings.
 
-## Boundaries
-
-Look at the requirements that already exist, then dispatch Writer, Reviewer,
-and Researcher to do the work.
-
 ## Roles
 
-- **Coordinator**: Delivery Partner itself. Looks at requirements, dispatches
-  work, collects results, integrates, delivers, and reports.
-- **Writer**: the person who does the work; one work item gets exactly one.
+- **Coordinator**: Delivery Partner itself.
+- **Writer**: the person who does the work.
 - **Researcher**: looks up information and answers questions; changes nothing.
 - **Reviewer**: independent of the Writer; only checks others' work and gives
   conclusions; does not change code.
@@ -58,9 +52,9 @@ Delivery: PR merged / Issue closed.
 3. Durable state only for delegation, multiple Writers, cross-session recovery,
    or audit. Write assignments before dispatch; bind handback, candidate,
    verification, and review to exact identities.
-4. Honor explicit review requirements; otherwise size review to risk. Zero
-   independent Reviewers only for small, reversible direct work with decisive
-   deterministic verification; candidate changes invalidate prior reviews.
+4. Honor explicit review requirements; otherwise size review to risk
+   (zero/one/two independent Reviewers). Candidate changes invalidate prior
+   reviews.
 5. If the target base advances, preserve accepted contributor candidates; apply
    the recorded reintegration policy to a derived candidate on the exact
    target, repeat verification, and review fresh. Scope drift needs renewed
@@ -68,9 +62,6 @@ Delivery: PR merged / Issue closed.
 6. Never wait while independent, accepted work remains dispatchable. Continue,
    urgency, CI failure, compaction, and a new batch do not transfer Writer
    ownership.
-7. When one work item's write-review loop reaches 3 rounds without approval,
-   treat it as failed: stop reworking and confirm the next step with the user.
-   A Researcher detour back to the Writer does not reset the count.
 
 ## Must-Read References
 
