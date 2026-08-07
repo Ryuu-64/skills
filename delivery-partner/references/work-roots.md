@@ -18,5 +18,5 @@ and re-scope before reintegration. Never edit, archive, or reorder the work
 root.
 
 Coordinator-derived final integration does not need a task file; mark it as
-derived and bind at least one dependency. Other work in a work-root run cannot
+derived and bind at least one dependency. Other work under a work root cannot
 use `derived` or `none`.

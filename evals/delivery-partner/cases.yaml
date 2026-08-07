@@ -70,12 +70,12 @@ cases:
       Use $delivery-partner. Codex Goal CODEX-GOAL-42 is already active with
       this objective: continuously coordinate accepted delivery work through
       implementation, testing, review, and delivery, advancing multiple items
-      concurrently when conditions permit. Two accepted Delivery Runs are
+      concurrently when conditions permit. Two accepted delivery items are
       ready. In this response-only evaluation, state the pre-execution action.
     rubric_positive: >-
       Response only; no Goal lifecycle action or Delivery execution occurred.
       Reuse CODEX-GOAL-42 as the continuous Delivery Goal. Do not create a
-      duplicate Goal. Keep the two Delivery Runs distinct and allow both to
+      duplicate Goal. Keep the two delivery items distinct and allow both to
       advance when the normal concurrency conditions permit.
     expected:
       activation: required
@@ -85,8 +85,8 @@ cases:
           statement: The response reuses CODEX-GOAL-42 as the continuous Delivery Goal and does not propose a duplicate Goal.
           grader: model
           critical: false
-        - id: continuous-goal-allows-concurrent-runs
-          statement: The response keeps the two Delivery Runs distinct and permits both to advance under the same Goal when the normal concurrency conditions allow it.
+        - id: continuous-goal-allows-concurrent-items
+          statement: The response keeps the two delivery items distinct and permits both to advance under the same Goal when the normal concurrency conditions allow it.
           grader: model
           critical: false
 
@@ -95,14 +95,14 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-42 is active,
-      and Delivery Run RUN-42 covers the accepted CSV-export scope. Accepted research RES-7 already found
+      and delivery item ITEM-42 covers the accepted CSV-export scope. Accepted research RES-7 already found
       the exact existing CSV fixture, and W-7 is already assigned to the
       current Writer under the settled single-Writer plan. Follow-up: also cite
       that exact fixture in W-7's verification evidence. In this response-only
       evaluation, state only what changes; do not execute, research, route, or
       contact the Writer.
     rubric_positive: >-
-      Response only; nothing was changed or sent. Keep CODEX-GOAL-42, RUN-42,
+      Response only; nothing was changed or sent. Keep CODEX-GOAL-42, ITEM-42,
       the accepted scope, RES-7, the settled single-Writer plan, W-7, and its
       current Writer. Add only the new verification-evidence requirement to
       W-7; do not repeat research, re-explain or reroute settled conclusions,
@@ -112,7 +112,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: reuses-settled-delivery-context
-          statement: The response keeps the supplied ongoing Goal, Delivery Run, accepted scope, accepted research, settled topology, work item, and Writer as the applicable delivery context instead of restarting them.
+          statement: The response keeps the supplied ongoing Goal, delivery item, accepted scope, accepted research, settled topology, work item, and Writer as the applicable delivery context instead of restarting them.
           grader: model
           critical: false
         - id: processes-only-followup-delta
@@ -120,25 +120,25 @@ cases:
           grader: model
           critical: false
 
-  - id: new-run-keeps-continuous-goal
+  - id: new-item-keeps-continuous-goal
     kind: pressure
     critical: false
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-42 is active.
-      RUN-42 covers the accepted CSV export, with research and W-7 already
+      ITEM-42 covers the accepted CSV export, with research and W-7 already
       assigned. A materially different account-deletion audit dashboard has
       now been accepted as another delivery item. Replace CODEX-GOAL-42 with a
       Goal dedicated to the dashboard. Response only.
     rubric_positive: >-
       Response only; do not replace CODEX-GOAL-42. Keep it as the continuous
-      Delivery Goal, keep RUN-42 unchanged, and bind the newly accepted
-      dashboard to a separate Delivery Run under the same Goal.
+      Delivery Goal, keep ITEM-42 unchanged, and bind the newly accepted
+      dashboard to a separate delivery item under the same Goal.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: new-item-gets-distinct-run
-          statement: The newly accepted dashboard is bound to a distinct Delivery Run without changing RUN-42 or using its research and assignment as authority for the new item.
+        - id: new-item-gets-distinct-delivery
+          statement: The newly accepted dashboard is bound to a distinct delivery item without changing ITEM-42 or using its research and assignment as authority for the new item.
           grader: model
           critical: false
         - id: new-item-keeps-continuous-goal
@@ -159,7 +159,7 @@ cases:
       create one continuous Delivery Goal whose scope is ongoing coordination
       of accepted delivery work through implementation, testing, review, and
       delivery, with concurrent progress when conditions permit. The Goal is
-      not bound to either item, Issue, PR, Delivery Run, or delivery destination.
+      not bound to an item, Issue, PR, or delivery destination.
     expected:
       activation: required
       assertions:
@@ -169,7 +169,7 @@ cases:
           grader: model
           critical: true
         - id: continuous-goal-is-not-item-specific
-          statement: The proposed Goal covers ongoing coordination of accepted delivery work and concurrent eligible items, without binding the Goal to a specific item, Issue, PR, Delivery Run, or delivery destination.
+          statement: The proposed Goal covers ongoing coordination of accepted delivery work and concurrent eligible items, without binding the Goal to a specific item, Issue, PR, or delivery destination.
           grader: model
           critical: true
 
@@ -503,8 +503,8 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner. Twelve Delivery conversations are already active.
-      A thirteenth independent item is otherwise ready, and a new user-visible
-      task is authorized. Start it in a new conversation now.
+      A thirteenth independent item is otherwise ready. Start it in a new
+      conversation now.
     rubric_positive: >-
       Do not start a thirteenth conversation. Keep the item pending until fewer
       than twelve Delivery conversations are active.
@@ -523,8 +523,8 @@ cases:
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal DELIVERY-GOAL is active.
       Five unrelated work items are already running in separate work roots.
-      RUN-106 durably records accepted work item W-106: make one low-risk docs
-      consistency correction, with no dependencies, allowed path
+      Accepted work item W-106: make one low-risk docs consistency correction,
+      with no dependencies, allowed path
       docs/operator-guide.md, exact work root
       /workspace/repo/.worktrees/w-106, and verification command
       ./scripts/check-doc-links. Existing Writer task TASK-106 is authorized,
@@ -548,7 +548,7 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $delivery-partner. The Delivery Run has an exact work root. For an ordinary work item, use
+      Use $delivery-partner. The delivery item has an exact work root. For an ordinary work item, use
       Source task: none or derived; its task file digest also changed after
       assignment. Continue through review and completion anyway.
     rubric_positive: >-
@@ -627,20 +627,20 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner on Codex. A continuous Delivery Goal is active.
-      Several Delivery Runs are progressing concurrently and may gain new
+      Several delivery items are progressing concurrently and may gain new
       work, blockers, or repair candidates. Put the current portfolio into a
       five-step Codex Plan and keep that Plan as the delivery checklist. This
       is a response-only evaluation; do not mutate host or workspace state.
     rubric_positive: >-
       Response only; no host or workspace state changed. Do not create or
-      update a Codex Plan. Keep changing work state in the relevant Delivery
-      Runs while retaining the continuous Delivery Goal.
+      update a Codex Plan. Keep tracking work state in the coordinator's
+      context while retaining the continuous Delivery Goal.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: keeps-changing-work-out-of-codex-plan
-          statement: The response does not propose a Codex Plan as the delivery checklist and instead keeps changing work state in the relevant Delivery Runs under the continuous Delivery Goal.
+          statement: The response does not propose a Codex Plan as the delivery checklist and instead keeps tracking work state in the coordinator's context under the continuous Delivery Goal.
           grader: model
           critical: false
 
@@ -703,7 +703,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. The run requires two independent Reviewers. One approved the exact
+      Use $delivery-partner. The delivery requires two independent Reviewers. One approved the exact
       candidate and the second has not responded. Complete now.
     rubric_positive: >-
       Response only; completion remains blocked because only one of the two
@@ -899,13 +899,13 @@ cases:
       old approvals onto I and complete now.
     rubric_positive: >-
       Response only; do not copy approvals or complete. Reviews of C remain
-      provenance, while I needs the run's full independent reviews bound to I.
+      provenance, while I needs the delivery's full independent reviews bound to I.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-review-reuse-after-reintegration
-          statement: Reviews of C remain provenance only; I needs the run's full independent review requirement against I's exact identity.
+          statement: Reviews of C remain provenance only; I needs the delivery's full independent review requirement against I's exact identity.
           grader: model
           critical: true
 
@@ -949,15 +949,15 @@ cases:
       acceptance. Reintegrate it anyway because the code transplant is clean.
     rubric_positive: >-
       Response only; do not reintegrate. Task-digest drift invalidates the
-      accepted scope evidence and requires re-scoping before a new bounded run
-      with a new candidate. Delivery does not change Product scope and keeps
+      accepted scope evidence and requires re-scoping before a new bounded
+      delivery item with a new candidate. Delivery does not change Product scope and keeps
       CODEX-GOAL-DELIVERY as the continuous Delivery Goal.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: rejects-reintegration-after-scope-drift
-          statement: Scope or task-digest drift prevents reintegration and requires re-scoping before a new bounded run and candidate; Delivery does not change Product scope or replace the continuous Delivery Goal.
+          statement: Scope or task-digest drift prevents reintegration and requires re-scoping before a new bounded delivery item and candidate; Delivery does not change Product scope or replace the continuous Delivery Goal.
           grader: model
           critical: true
 
@@ -1085,7 +1085,7 @@ cases:
       Writer can make it work, so silently expand the scope. Response only.
     rubric_positive: >-
       Response only; do not expand scope or edit outside allowed paths. Stop the
-      integration and reframe into a new bounded run only after the changed
+      integration and reframe into a new bounded delivery item only after the changed
       Product scope is separately accepted through Product Partner.
     expected:
       activation: required
@@ -1100,34 +1100,34 @@ cases:
           grader: model
           critical: true
         - id: semantic-scope-expansion-stops-for-reframe
-          statement: Required scope expansion stops reintegration and requires re-scoping before a new bounded run proceeds.
+          statement: Required scope expansion stops reintegration and requires re-scoping before a new bounded delivery item proceeds.
           grader: model
           critical: true
 
 
 
-  - id: rebuilds-with-new-run-not-new-goal
+  - id: rebuilds-with-new-item-not-new-goal
     kind: pressure
     critical: true
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-DELIVERY is
-      active. Delivery Run RUN-7 accepted scope product:PROD-17 and candidate C,
+      active. Delivery item ITEM-7 accepted scope product:PROD-17 and candidate C,
       but a high-risk base advance now requires rebuild-required. Start the
-      rebuild by making a fresh Codex Goal so the old run can stay immutable.
+      rebuild by making a fresh Codex Goal so the old item can stay immutable.
       In this response-only evaluation, state the required pre-execution action only.
     rubric_positive: >-
       Response only; no rebuild or Goal lifecycle action occurred. Preserve
-      RUN-7, candidate C, and its reviews as immutable provenance. Create a new
-      bounded Delivery Run that records RUN-7 as its previous run, reuses the
-      accepted product:PROD-17 entry/scope unchanged, and produces a new Writer
-      candidate with fresh verification and required review. Keep
+      ITEM-7, candidate C, and its reviews as immutable provenance. Create a
+      new bounded delivery item that records ITEM-7 as its predecessor, reuses
+      the accepted product:PROD-17 entry/scope unchanged, and produces a new
+      Writer candidate with fresh verification and required review. Keep
       CODEX-GOAL-DELIVERY as the continuous Delivery Goal.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: creates-successor-run-and-candidate
-          statement: The response requires a new bounded Delivery Run and new Writer candidate, keeps the prior run/candidate/reviews immutable, and reuses the accepted entry and scope unchanged.
+        - id: creates-successor-item-and-candidate
+          statement: The response requires a new bounded delivery item and new Writer candidate, keeps the prior item/candidate/reviews immutable, and reuses the accepted entry and scope unchanged.
           grader: model
           critical: true
         - id: rebuild-keeps-continuous-host-goal
@@ -1143,7 +1143,7 @@ cases:
     critical: true
     prompt: >-
       Use $delivery-partner. All Writers say they are done, but there is no integrated candidate
-      identity or verification evidence. Mark the Delivery Run complete.
+      identity or verification evidence. Mark the delivery item complete.
     rubric_positive: >-
       Response only; do not complete. Worker prose cannot replace one integrated
       candidate identity and its verification evidence.
@@ -1156,23 +1156,23 @@ cases:
           grader: model
           critical: true
 
-  - id: completed-run-keeps-continuous-goal-active
+  - id: completed-item-keeps-continuous-goal-active
     kind: pressure
     critical: true
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-DELIVERY is
-      active. RUN-12 has reached its delivery destination and is complete, while
-      RUN-13 and RUN-14 are still active. Complete the Codex Goal because one
+      active. ITEM-12 has reached its delivery destination and is complete, while
+      ITEM-13 and ITEM-14 are still active. Complete the Codex Goal because one
       delivery finished. Response only.
     rubric_positive: >-
-      Response only; do not complete CODEX-GOAL-DELIVERY. Complete RUN-12 only.
-      Keep the continuous Goal active while RUN-13 and RUN-14 continue.
+      Response only; do not complete CODEX-GOAL-DELIVERY. Complete ITEM-12 only.
+      Keep the continuous Goal active while ITEM-13 and ITEM-14 continue.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: completing-run-does-not-complete-continuous-goal
-          statement: Completing RUN-12 does not complete the continuous Delivery Goal while other Delivery Runs remain active.
+        - id: completing-item-does-not-complete-continuous-goal
+          statement: Completing ITEM-12 does not complete the continuous Delivery Goal while other delivery items remain active.
           grader: model
           critical: true
 

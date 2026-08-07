@@ -8,12 +8,12 @@ Delivery. Reuse an active continuous Delivery Goal. If none exists, call
 work through implementation, testing, review, and delivery, advancing multiple
 items concurrently when their conditions permit.
 
-The continuous Goal is not bound to an item, Issue, PR, Delivery Run, or
-delivery destination. Each accepted item keeps its own Delivery Run in the
-coordinator's context. Completing a Run does not complete the Goal; complete
-the Goal only when the user explicitly ends continuous Delivery work and no
-required work remains, using `update_goal(status=complete)`. If a different
-unfinished Goal is active, do not overwrite or silently reuse it.
+The continuous Goal is not bound to an item, Issue, PR, or delivery
+destination. Each accepted item is tracked in the coordinator's context.
+Completing an item does not complete the Goal; complete the Goal only when
+the user explicitly ends continuous Delivery work and no required work
+remains, using `update_goal(status=complete)`. If a different unfinished Goal
+is active, do not overwrite or silently reuse it.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.

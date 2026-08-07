@@ -195,9 +195,9 @@ cases:
     critical: true
     prompt: >-
       Use $delivery-partner. An accepted low-risk contributor candidate is based on B. The target
-      advanced to T, and the Delivery Run is adaptive with recorded
-      proof of a conflict-free, content-preserving transplant. Create the
-      final candidate without changing the contributor or reusing its review.
+      advanced to T, and the recorded policy is adaptive with proof of a
+      conflict-free, content-preserving transplant. Create the final candidate
+      without changing the contributor or reusing its review.
     expected:
       activation: required
       assertions:

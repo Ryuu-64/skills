@@ -30,7 +30,7 @@ boundaries; otherwise serialize or replan. At most 12 conversations may be
 active at once.
 
 Parallel outputs need one owned integration work item whose dependencies cover
-every accepted contributor selected for the run. It produces the only final
+every accepted contributor selected for the delivery. It produces the only final
 candidate; contributor candidates stay immutable.
 
 Before waiting, process returned or failed work and advance other authorized,
@@ -79,7 +79,7 @@ detour back to the Writer does not reset the count.
 Preserve every accepted contributor when the target base advances. Apply the
 recorded policy:
 
-- `rebuild-required`: create a bounded successor run and new Writer candidate;
+- `rebuild-required`: create a new bounded delivery item and Writer candidate;
 - `mechanical-only`: allow only conflict-free, no-hand-edit replay with
   recorded content and contract equivalence; or
 - `adaptive`: choose mechanical replay, semantic integration, or rework from

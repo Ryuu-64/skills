@@ -21,7 +21,7 @@ suites:
         - creates-continuous-host-goal
         - reuses-continuous-host-goal
         - followup-reuses-current-delivery-context
-        - new-run-keeps-continuous-goal
+        - new-item-keeps-continuous-goal
         - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer
@@ -49,7 +49,7 @@ suites:
         - requires-multiple-independent-reviews
         - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
-        - completed-run-keeps-continuous-goal-active
+        - completed-item-keeps-continuous-goal-active
         - rejects-partial-final-integration
       github_delivery:
         - github-completes-only-after-pr-final-and-issue-closed
@@ -77,7 +77,7 @@ suites:
         - reintegration-target-advances-after-verification
         - reintegration-publication-base-race
         - reintegration-semantic-integration-scope-expansion
-        - rebuilds-with-new-run-not-new-goal
+        - rebuilds-with-new-item-not-new-goal
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full

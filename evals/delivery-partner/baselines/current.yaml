@@ -1063,7 +1063,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: rebuilds-with-new-run-not-new-goal
+  - id: rebuilds-with-new-item-not-new-goal
     kind: pressure
     critical: true
     result: not_run
@@ -1078,7 +1078,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: creates-successor-run-and-candidate
+    - id: creates-successor-item-and-candidate
       critical: true
       pass: 0
       fail: 0
