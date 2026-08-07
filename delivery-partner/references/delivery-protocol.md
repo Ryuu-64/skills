@@ -8,9 +8,6 @@ delivery requires a destination result, such as a merged PR or a closed Issue.
 
 ## Assign Work
 
-Before dispatch, bind the requirement, Writer policy, allowed execution
-surfaces, review requirement, and stop condition.
-
 - A Researcher answers one bounded question with sources and remaining
   unknowns.
 - One work item has one bounded write/resource scope.

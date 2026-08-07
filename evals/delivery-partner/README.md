@@ -11,7 +11,7 @@ not maintain a separate Python runner or fake host tools. Positive
 orchestration cases evaluate the bounded response-only decision and required
 records, not a claim that delivery actions ran.
 
-The exact 2.0 candidate has not been run through this LLM behavior runner.
+The current candidate has not been run through this LLM behavior runner.
 `baselines/current.yaml` therefore remains `acceptance: none`. Static contract
 tests and validation cannot change that behavior status.
 
