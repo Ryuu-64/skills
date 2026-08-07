@@ -1,11 +1,5 @@
 # Codex Host Adapter
 
-Load this reference only when Delivery runs on Codex.
-
-The Delivery core has final say over Delivery Run, assignment, candidate,
-review, and completion state. Codex task or subagent tools provide transport
-only.
-
 ## Continuous Delivery Goal
 
 After explicit Delivery Partner activation, call `get_goal` before starting
