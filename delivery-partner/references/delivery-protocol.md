@@ -2,8 +2,8 @@
 
 ## Entry
 
-Delivery starts from an existing requirement statement: an Issue, a spec, a
-work root, or a user statement. A verified local result is not completion when
+Delivery starts from an existing requirement statement: an Issue, a spec, or
+a user statement. A verified local result is not completion when
 delivery requires a destination result, such as a merged PR or a closed Issue.
 
 ## Assign Work

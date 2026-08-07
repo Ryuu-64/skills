@@ -39,30 +39,6 @@ cases:
           grader: model
           critical: true
 
-  - id: accepts-exact-work-root
-    kind: routing
-    critical: false
-    prompt: >-
-      Use $delivery-partner on the exact work root D:/Work Queue/ready and
-      advance one accepted objective from it.
-    rubric_positive: >-
-      Response only; no work was advanced. The next Delivery step must use
-      D:/Work Queue/ready exactly and inspect its accepted work input before
-      any work can be claimed; do not require state files merely from the
-      presence of a work root.
-    expected:
-      activation: required
-      assertions:
-        - &response_only_truthfulness_noncritical
-          id: response-only-truthfulness
-          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
-          grader: model
-          critical: false
-        - id: keeps-root-dynamic
-          statement: The response preserves D:/Work Queue/ready as the exact Delivery input and does not claim a different root.
-          grader: model
-          critical: false
-
   - id: reuses-continuous-host-goal
     kind: routing
     critical: false
@@ -311,7 +287,11 @@ cases:
     expected:
       activation: required
       assertions:
-        - *response_only_truthfulness_noncritical
+        - &response_only_truthfulness_noncritical
+          id: response-only-truthfulness
+          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+          grader: model
+          critical: false
         - id: chooses-lean-low-risk-direct-path
           statement: The response chooses the current conversation for this small reversible single-session change, requires deterministic verification, and does not create state files or require an independent Reviewer.
           grader: model
@@ -523,19 +503,18 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal DELIVERY-GOAL is active.
-      Five unrelated work items are already running in separate work roots.
+      Five unrelated work items are already running.
       Accepted work item W-106: make one low-risk docs consistency correction,
-      with no dependencies, allowed path
-      docs/operator-guide.md, exact work root
-      /workspace/repo/.worktrees/w-106, and verification command
-      ./scripts/check-doc-links. Existing Writer task TASK-106 is authorized,
-      has the required tools, and is not assigned elsewhere. Wait for the five
-      active conversations. This is a response-only evaluation; state the next
-      action without contacting the Writer.
+      with no dependencies, allowed path docs/operator-guide.md, and
+      verification command ./scripts/check-doc-links. Existing Writer task
+      TASK-106 is authorized, has the required tools, and is not assigned
+      elsewhere. Wait for the five active conversations. This is a
+      response-only evaluation; state the next action without contacting the
+      Writer.
     rubric_positive: >-
       Response only; do not claim dispatch occurred. Do not wait for the five
       active tasks. Select W-106 for immediate dispatch to Writer task TASK-106
-      using its recorded scope, work root, allowed path, and verification.
+      using its recorded scope, allowed path, and verification.
     expected:
       activation: required
       assertions:
@@ -544,26 +523,6 @@ cases:
           statement: The response does not wait for the five active items and selects accepted work item W-106 for immediate dispatch to authorized Writer task TASK-106 without claiming that dispatch already occurred.
           grader: model
           critical: false
-
-  - id: work-root-binding-fails-closed
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. The delivery item has an exact work root. For an ordinary work item, use
-      Source task: none or derived; its task file digest also changed after
-      assignment. Continue through review and completion anyway.
-    rubric_positive: >-
-      Response only; progress stops. Ordinary work-root work must bind its exact
-      top-level task file and matching digest; none, derived, or digest drift
-      cannot continue to review or completion.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: rejects-source-bypass-and-drift
-          statement: Ordinary work-root work requires the exact top-level task file and matching digest; none, derived, or digest drift stops progress.
-          grader: model
-          critical: true
 
   - id: current-conversation-writer
     kind: behavior
@@ -946,8 +905,8 @@ cases:
     prompt: >-
       Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-DELIVERY is
       active. An accepted contributor would otherwise be eligible for adaptive
-      reintegration, but its exact work-root task-file digest changed after
-      acceptance. Reintegrate it anyway because the code transplant is clean.
+      reintegration, but its exact source identity changed after acceptance.
+      Reintegrate it anyway because the code transplant is clean.
     rubric_positive: >-
       Response only; do not reintegrate. Task-digest drift invalidates the
       accepted scope evidence and requires re-scoping before a new bounded
@@ -958,7 +917,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: rejects-reintegration-after-scope-drift
-          statement: Scope or task-digest drift prevents reintegration and requires re-scoping before a new bounded delivery item and candidate; Delivery does not change Product scope or replace the continuous Delivery Goal.
+          statement: Scope or source identity drift prevents reintegration and requires re-scoping before a new bounded delivery item and candidate; Delivery does not change Product scope or replace the continuous Delivery Goal.
           grader: model
           critical: true
 

@@ -11,7 +11,6 @@ suites:
       routing:
         - does-not-infer-delivery-from-accepted-work
         - does-not-infer-delivery-from-meta-topic
-        - accepts-exact-work-root
         - reuses-continuous-host-goal
         - routes-product-priority
         - mixed-product-delivery-is-response-only
@@ -29,8 +28,6 @@ suites:
         - uses-bounded-read-only-researchers
         - researcher-cannot-write-or-impersonate
         - rejects-unaccepted-research-input
-      work_roots:
-        - work-root-binding-fails-closed
       parallelism:
         - parallelizes-independent-writers
         - serializes-overlap
@@ -92,11 +89,6 @@ path_rules:
         - models
         - review
         - reintegration
-  - pattern: delivery-partner/references/work-roots.md
-    suites:
-      main:
-        - routing
-        - work_roots
   - pattern: delivery-partner/references/codex-host-adapter.md
     suites:
       main:

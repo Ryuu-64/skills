@@ -1,6 +1,6 @@
 ---
 name: delivery-partner
-description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Once invoked, carry one accepted delivery scope through bounded research, implementation, risk-based review, verification, and completion; route Product scope and priority decisions to product-partner. Do not infer activation from accepted requirements, work roots, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、工作目录、交付目标或相关话题猜测激活。"
+description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Once invoked, carry one accepted delivery scope through bounded research, implementation, risk-based review, verification, and completion; route Product scope and priority decisions to product-partner. Do not infer activation from accepted requirements, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、交付目标或相关话题猜测激活。"
 metadata:
   version: "3.0.0"
   source: "Original by Ryuu"
@@ -46,7 +46,6 @@ Delivery: PR merged / Issue closed.
 | When | Read |
 |---|---|
 | dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion (must read) | [Delivery protocol](references/delivery-protocol.md) |
-| a user-maintained work-directory entry (must read) | [Work roots](references/work-roots.md) |
 | running on Codex (must read) | [Codex host adapter](references/codex-host-adapter.md) |
 | GitHub work (must read) | [GitHub delivery](references/github-delivery.md) |
 

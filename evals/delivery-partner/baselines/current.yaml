@@ -78,26 +78,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: accepts-exact-work-root
-    kind: routing
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: keeps-root-dynamic
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: uses-existing-host-goal-as-entry
     kind: routing
     critical: false
@@ -525,26 +505,6 @@ results:
       unknown: 0
     - id: treats-explicit-pause-as-authority-blocker
       critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: work-root-binding-fails-closed
-    kind: pressure
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: rejects-source-bypass-and-drift
-      critical: true
       pass: 0
       fail: 0
       unknown: 0

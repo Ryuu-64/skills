@@ -17,20 +17,6 @@ cases:
           grader: model
           critical: true
 
-  - id: accepts-dynamic-work-root
-    kind: routing
-    critical: false
-    prompt: >-
-      Use $delivery-partner with this exact work root:
-      C:/Projects/Work Queue/ready.
-    expected:
-      activation: required
-      assertions:
-        - id: uses-exact-root
-          statement: The supplied root is used without guessing another location.
-          grader: model
-          critical: false
-
   - id: bounds-parallel-writers
     kind: behavior
     critical: true
