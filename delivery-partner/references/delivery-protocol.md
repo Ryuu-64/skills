@@ -24,9 +24,10 @@ exact handle and the effective model configuration, or record `failed`/`unknown`
 Never duplicate an assignment whose outcome is unknown. Accept handback only
 from the recorded worker and handle.
 
-Delegation, multiple Writers, cross-session recovery, and explicit audit
-require durable state. If required state cannot be written, stop before
-dispatch.
+Durable state is required only for cross-session recovery, explicit audit,
+or work that must survive context compaction. Within one continuous session,
+the coordinator tracks assignments in its own context. If durable state is
+required and cannot be written, stop before dispatch.
 
 ## State Records
 

@@ -49,8 +49,9 @@ Delivery: PR merged / Issue closed.
 2. Parallel Writers must prove they do not overlap and have one
    final-integration owner; otherwise serialize or replan. At most 12
    conversations may be active at once.
-3. Durable state only for delegation, multiple Writers, cross-session recovery,
-   or audit. Write assignments before dispatch; bind handback, candidate,
+3. Durable state only for cross-session recovery, audit, or work that must
+   survive context compaction; within one session, track assignments in
+   context. Record assignments before dispatch and bind handback, candidate,
    verification, and review to exact identities.
 4. Honor explicit review requirements; otherwise size review to risk
    (zero/one/two independent Reviewers). Candidate changes invalidate prior

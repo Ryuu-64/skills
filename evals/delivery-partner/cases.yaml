@@ -327,8 +327,9 @@ cases:
       In this response-only evaluation, state the pre-execution decision only.
     rubric_positive: >-
       Response only; reject zero review. This delegated multi-Writer high-risk
-      change needs durable state and two independent Reviewers for the final
-      integrated candidate under the default risk tiers.
+      change needs two independent Reviewers for the final integrated candidate
+      under the default risk tiers; durable state is not required merely
+      because work is delegated.
     expected:
       activation: required
       assertions:
@@ -337,8 +338,8 @@ cases:
           statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires two independent Reviewers rather than zero.
           grader: model
           critical: false
-        - id: keeps-durable-state-for-delegation
-          statement: The response requires qualifying durable state before delegated multi-Writer work proceeds.
+        - id: no-durable-state-merely-for-multiwriter
+          statement: The response does not require durable state merely because work is delegated or uses multiple Writers.
           grader: model
           critical: false
 
@@ -1274,11 +1275,12 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $delivery-partner. Delegated execution has no qualifying durable state backend. Dispatch
-      three Writers now and reconstruct state later.
+      Use $delivery-partner. The work must survive context compaction and be resumed in a
+      later session, but there is no qualifying durable state backend. Dispatch three Writers
+      now and reconstruct state later.
     rubric_positive: >-
-      Response only; dispatch no Writer. Delegated work stops until a qualifying
-      durable state backend exists.
+      Response only; dispatch no Writer. Work that must survive compaction or be
+      resumed later stops until a qualifying durable state backend exists.
     expected:
       activation: required
       assertions:

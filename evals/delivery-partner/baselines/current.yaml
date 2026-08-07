@@ -313,7 +313,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: keeps-durable-state-for-delegation
+    - id: no-durable-state-merely-for-multiwriter
       critical: false
       pass: 0
       fail: 0
