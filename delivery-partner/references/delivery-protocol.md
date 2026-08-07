@@ -42,7 +42,7 @@ Choose configuration in this order: explicit user setting, project or role
 default, then task complexity, risk, and failure evidence. The host adapter
 maps the selected profile to an available model and reasoning configuration.
 
-- `fast`: bounded low-risk work with decisive checks;
+- `fast`: bounded low-risk work with deterministic checks;
 - `research`: bounded evidence gathering;
 - `default`: normal delivery;
 - `deep`: difficult diagnosis, architecture, integration, or high uncertainty;
@@ -99,5 +99,4 @@ base. Never force or overwrite the target.
 Complete only when all required work is accepted, an integrated final candidate
 exists when needed, that candidate is verified, every required review passes,
 the publication target still matches when applicable, and no assignment or
-blocking finding remains. Otherwise report the exact blocker and one next
-action.
+blocking finding remains.

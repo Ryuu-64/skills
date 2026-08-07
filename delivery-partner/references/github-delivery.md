@@ -4,9 +4,6 @@ Delivery Partner MUST NOT create GitHub Issues.
 
 ## PR Lifecycle
 
-Keep checking the Issue and PR states until the PR is merged or closed and the
-final Issue state is verified.
-
 - After the implementation is complete, create or update a Draft PR.
 - When the required evidence passes, mark it Ready.
 - Link the PR to the corresponding Issue.
