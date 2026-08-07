@@ -1,7 +1,5 @@
 # GitHub Delivery
 
-Load this reference only when the work uses GitHub PRs or Issues.
-
 Delivery Partner MUST NOT create GitHub Issues.
 
 ## PR Lifecycle

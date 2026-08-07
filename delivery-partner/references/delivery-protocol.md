@@ -1,13 +1,10 @@
 # Delivery Protocol
 
-Load this reference before dispatching work, accepting a candidate, requesting
-review, reintegrating onto a changed target, or completing a Delivery Run.
-
 ## Entry
 
 Delivery starts from an existing requirement statement: an Issue, a spec, a
 work root, or a user statement. A verified local result is not completion when
-the destination requires a provider-side result.
+delivery requires a destination result, such as a merged PR or a closed Issue.
 
 ## Assign Work
 
@@ -16,7 +13,7 @@ surfaces, review requirement, and stop condition.
 
 - A Researcher answers one bounded question with sources and remaining
   unknowns.
-- One work item has one Writer and one bounded write/resource scope.
+- One work item has one bounded write/resource scope.
 - New user-visible tasks require explicit authority.
 
 Record the assignment before contacting the worker. After contact, record the
@@ -30,7 +27,8 @@ writes no state files.
 ## Parallel Work
 
 Parallel Writers need independent, ready work with proven non-overlapping
-boundaries; otherwise serialize or replan.
+boundaries; otherwise serialize or replan. At most 12 conversations may be
+active at once.
 
 Parallel outputs need one owned integration work item whose dependencies cover
 every accepted contributor selected for the run. It produces the only final
@@ -39,7 +37,8 @@ candidate; contributor candidates stay immutable.
 Before waiting, process returned or failed work and advance other authorized,
 independent, ready work. Wait only for active work or an exact dependency,
 authority, ownership, capability, state, review, or verification blocker.
-Respect an explicit user pause.
+Respect an explicit user pause. Continue, urgency, CI failure, compaction, and
+a new batch do not transfer Writer ownership.
 
 ## Model Selection
 
@@ -63,8 +62,7 @@ Bind every candidate to verification evidence. Explicit review requirements
 take precedence. Otherwise:
 
 - Prefer existing project review and verification evidence: PR review,
-  CODEOWNERS, required checks, and protected branches. Do not write a parallel
-  review record when those exist.
+  CODEOWNERS, required checks, and protected branches.
 - Size review to risk: zero independent Reviewers only for small, reversible
   direct work with decisive deterministic verification; one independent
   Reviewer for normal risk; two for high-risk boundaries or multi-Writer
