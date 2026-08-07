@@ -313,7 +313,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: no-durable-state-merely-for-multiwriter
+    - id: no-state-files-merely-for-multiwriter
       critical: false
       pass: 0
       fail: 0
@@ -334,26 +334,6 @@ results:
       fail: 0
       unknown: 0
     - id: separates-research-from-writing
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: references-existing-research-contract
-    kind: behavior
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: reuses-content-fixed-research-contract
       critical: false
       pass: 0
       fail: 0
@@ -1083,71 +1063,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: reintegration-adaptive-state-record
-    kind: behavior
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: adaptive-state-binds-b-c-t
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: adaptive-state-binds-path-classes
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: adaptive-state-binds-risk-and-mode
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: adaptive-state-binds-i-and-equivalence
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: adaptive-state-binds-verification-and-publication
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: reintegration-policy-compatibility
-    kind: pressure
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: legacy-evidence-gated-is-mechanical-only
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: explicit-rebuild-required-remains-strict
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: rebuilds-with-new-run-not-new-goal
     kind: pressure
     critical: true
@@ -1169,76 +1084,6 @@ results:
       fail: 0
       unknown: 0
     - id: rejects-new-host-goal
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: legacy-goal-record-rebuilds-to-v2-run
-    kind: pressure
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: legacy-goal-record-remains-read-only
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: legacy-rebuild-creates-v2-successor
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: dual-run-records-fail-closed
-    kind: pressure
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: dual-run-records-block-authority
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: dual-run-records-block-dispatch
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: blocks-without-durable-state
-    kind: pressure
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: stops-before-dispatch
       critical: true
       pass: 0
       fail: 0

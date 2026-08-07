@@ -25,7 +25,6 @@ suites:
         - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer
-        - blocks-without-durable-state
       research:
         - uses-bounded-read-only-researchers
         - researcher-cannot-write-or-impersonate
@@ -78,11 +77,7 @@ suites:
         - reintegration-target-advances-after-verification
         - reintegration-publication-base-race
         - reintegration-semantic-integration-scope-expansion
-        - reintegration-adaptive-state-record
-        - reintegration-policy-compatibility
         - rebuilds-with-new-run-not-new-goal
-        - legacy-goal-record-rebuilds-to-v2-run
-        - dual-run-records-fail-closed
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full

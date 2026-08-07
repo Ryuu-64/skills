@@ -12,13 +12,13 @@ Minimal convention:
   prefer;
 - without `NEXT`, the coordinator chooses from user-stated priority and task
   dependencies; if priority is ambiguous, ask instead of inventing it;
-- task files are desired-work input, not live Delivery state.
+- task files are desired-work input, not live work state.
 
 Resolve and store the selected task path and a content digest when creating its
 work item. Recompute it before assignment, handback acceptance, review,
 integration, and completion. If it changes, stop, create a new work identity,
 and re-scope before reintegration. Never edit, archive, or reorder the work
-root merely to make state appear complete.
+root.
 
 Coordinator-derived final integration does not need a task file; mark it as
 derived and bind at least one dependency. Other work in a work-root run cannot

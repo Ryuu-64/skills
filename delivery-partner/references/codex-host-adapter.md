@@ -15,8 +15,8 @@ work through implementation, testing, review, and delivery, advancing multiple
 items concurrently when their conditions permit.
 
 The continuous Goal is not bound to an item, Issue, PR, Delivery Run, or
-delivery destination. Each accepted item keeps its own Delivery Run when state
-is required. Rebuild creates a successor Run under the same Goal. Completing a
+delivery destination. Each accepted item keeps its own Delivery Run in the
+coordinator's context. Rebuild creates a successor Run under the same Goal. Completing a
 Run does not complete the Goal; complete the Goal only when the user explicitly
 ends continuous Delivery work and no required work remains, using
 `update_goal(status=complete)`. If a different unfinished Goal is active, do
@@ -24,7 +24,8 @@ not overwrite or silently reuse it.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
-Keep changing work state in the relevant Delivery Runs.
+Keep changing work state in the coordinator's context for the relevant
+Delivery Run.
 
 - The current conversation can be the coordinator and, when Writer policy
   permits, also one Writer; it can also do bounded read-only research.
@@ -35,8 +36,7 @@ Keep changing work state in the relevant Delivery Runs.
 - Confirm before each dispatch that the chosen surface can access every needed
   tool and accepts any requested model/reasoning override. A visible schema or
   successful coordinator call does not prove a subagent can use that tool.
-- Record the exact task or agent handle the host returns in its research or
-  work record.
+- Record the exact task or agent handle the host returns.
 - A send or task status is not a handback.
 
 Model profiles map through the host's current model catalog and the user's
