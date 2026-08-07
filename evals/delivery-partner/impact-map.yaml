@@ -97,8 +97,6 @@ path_rules:
         - models
         - review
         - reintegration
-  - pattern: delivery-partner/references/state-files.md
-    gate: full
   - pattern: delivery-partner/references/work-roots.md
     suites:
       main:

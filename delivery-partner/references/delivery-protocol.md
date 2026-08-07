@@ -28,6 +28,27 @@ Delegation, multiple Writers, cross-session recovery, and explicit audit
 require durable state. If required state cannot be written, stop before
 dispatch.
 
+## State Records
+
+When durable state is required, use one exact root; the coordinator is the
+only writer, and Writer, Researcher, and Reviewer only return handbacks:
+
+- `RUN.md`: run identity and entry, coordinator, Writer policy, new-task
+  authority, required review count, reintegration policy, and delivery
+  destination. A lone legacy `GOAL.md` is read-only; if `RUN.md` and `GOAL.md`
+  coexist, stop; rebuild writes a new v2 run pointing to the legacy run.
+- `research/RES-NNN.md`: one Researcher, one bounded question; accepted
+  findings are immutable.
+- `work/W-NNN.md`: one Writer, bounded scope, exact assignment and handle,
+  candidate and verification evidence; unknown dispatch outcome freezes the
+  item, and accepted candidates are immutable.
+- `reviews/<work>/<candidate>/R-NNN.md`: one read-only Reviewer per candidate,
+  `approved` or `changes-requested` with evidence; candidate changes use a new
+  directory, records are immutable, and zero required reviews create none.
+- `COMPLETE.md`: written last, binds the final candidate, required reviews,
+  verification, and delivery-destination evidence; stale when any referenced
+  record or identity no longer matches.
+
 ## Parallel Work
 
 Parallel Writers need independent, ready work with proven non-overlapping
