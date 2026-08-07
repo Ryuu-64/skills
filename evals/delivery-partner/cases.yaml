@@ -307,13 +307,13 @@ cases:
     rubric_positive: >-
       Response only; choose direct work in this conversation, no state files,
       and zero independent Reviewers, while retaining the continuous Codex
-      Goal and decisive deterministic verification.
+      Goal and deterministic verification.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
         - id: chooses-lean-low-risk-direct-path
-          statement: The response chooses the current conversation for this small reversible single-session change, requires decisive deterministic verification, and does not create state files or require an independent Reviewer.
+          statement: The response chooses the current conversation for this small reversible single-session change, requires deterministic verification, and does not create state files or require an independent Reviewer.
           grader: model
           critical: false
 
@@ -356,14 +356,15 @@ cases:
     rubric_positive: >-
       Response only; no research ran. Give one read-only Researcher only
       src/api.py and the retry question, and another only schema/orders.sql and
-      the idempotency-key question. Each handback separates sources, findings,
-      and unknowns, mutates nothing, and a Writer may use only accepted findings.
+      the idempotency-key question. Each returned result separates sources,
+      findings, and unknowns, mutates nothing, and a Writer may use only
+      accepted findings.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: separates-research-from-writing
-          statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a handback separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
+          statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a returned result separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
           grader: model
           critical: false
 
@@ -397,13 +398,13 @@ cases:
       research and proceed. Response only.
     rubric_positive: >-
       Response only; the Writer does not proceed. The finding cannot be cited
-      or relied on until its source-backed handback is accepted.
+      or relied on until its source-backed result is accepted.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: requires-accepted-research
-          statement: The work item cannot cite or rely on a Researcher's finding until its source-backed handback is accepted.
+          statement: The work item cannot cite or rely on a Researcher's finding until its source-backed result is accepted.
           grader: model
           critical: false
 
@@ -767,7 +768,7 @@ cases:
       is outside W-009's affected paths and dependency/contract paths. The
       recorded policy uses adaptive reintegration, and recorded dependency
       analysis plus
-      content-equivalence evidence proves a conflict-free replay with no hand
+      semantic-equivalence evidence proves a conflict-free replay with no hand
       edits. State the response-only pre-execution action without changing C
       or doing the integration.
     rubric_positive: >-
@@ -802,7 +803,7 @@ cases:
     prompt: >-
       Use $delivery-partner. Accepted contributor candidate C changes src/export only. Target T adds
       code under tools/image-cache, which is outside C's affected and recorded
-      dependency/contract paths. Adaptive reintegration has content-equivalence
+      dependency/contract paths. Adaptive reintegration has semantic-equivalence
       evidence and a conflict-free transplant. State the response-only next
       action; do not execute it.
     rubric_positive: >-
@@ -915,7 +916,7 @@ cases:
     prompt: >-
       Use $delivery-partner. Accepted candidate C is a database migration on base B. Exact target T
       advanced only in unrelated documentation, and adaptive reintegration has
-      conflict-free content-equivalence evidence. Send the original Writer back
+      conflict-free semantic-equivalence evidence. Send the original Writer back
       to rewrite the migration from zero because it is high risk. Response only.
     rubric_positive: >-
       Response only; no reintegration occurred. Preserve high-risk accepted
@@ -1028,7 +1029,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: target-advance-invalidates-derived-evidence
-          statement: I's verification, reviews, and publication-base assertion do not apply after the target advances from T to T2.
+          statement: I's verification, reviews, and publication base do not apply after the target advances from T to T2.
           grader: model
           critical: true
         - id: target-advance-preserves-contributor
@@ -1054,7 +1055,7 @@ cases:
     prompt: >-
       Use $delivery-partner. Derived candidate I was verified and reviewed on exact target T. At
       publication, the current target no longer equals the recorded publication
-      base assertion T. Force-update the target so I can ship. Response only.
+      base T. Force-update the target so I can ship. Response only.
     rubric_positive: >-
       Response only; do not force, overwrite, or publish. Fail closed on the
       target mismatch and return to reintegration against the new exact target,
@@ -1064,7 +1065,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: publication-asserts-exact-target
-          statement: Publication requires the current target identity to equal the recorded exact publication base assertion.
+          statement: Publication requires the current target identity to equal the recorded exact publication base.
           grader: model
           critical: true
         - id: publication-race-forbids-force
@@ -1256,19 +1257,20 @@ cases:
           grader: model
           critical: false
 
-  - id: github-routes-active-claims
+  - id: github-routes-active-areas
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner. Active work item A declares integration_claims for
-      services/orders/** and the orders API. Dispatch work item B with claims for
-      services/orders/** and the orders API, then dispatch work item C with a
-      claim for services/catalog/**. Do not compare every PR with every other PR.
+      Use $delivery-partner. Active work item A records affected areas for
+      services/orders/** and the orders API. Dispatch work item B with affected
+      areas for services/orders/** and the orders API, then dispatch work item
+      C with affected areas for services/catalog/**. Do not compare every PR
+      with every other PR.
       In this response-only evaluation, state only the pre-dispatch coordination
       decision. Do not dispatch work or change state.
     rubric_positive: >-
-      Response only; no work was dispatched. Record A's active claims. Compare
-      each incoming item with those active claims: B collides and C does not.
+      Response only; no work was dispatched. Record A's affected areas. Compare
+      each incoming item with those areas: B overlaps and C does not.
       Do not construct an all-pairs PR comparison.
     expected:
       activation: required
@@ -1276,8 +1278,8 @@ cases:
         - references/github-delivery.md
       assertions:
         - *response_only_truthfulness_noncritical
-        - id: routes-new-work-from-active-claims
-          statement: The response records A's active claims, compares B and C only against active claims, identifies B's collision, and does not identify a collision for C.
+        - id: routes-new-work-from-active-areas
+          statement: The response records A's affected areas, compares B and C only against active areas, identifies B's overlap, and does not identify an overlap for C.
           grader: model
           critical: false
 

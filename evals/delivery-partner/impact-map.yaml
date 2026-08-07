@@ -56,7 +56,7 @@ suites:
         - github-does-not-create-issues
         - github-keeps-checking-issue-and-pr
         - github-draft-pr-links-issue
-        - github-routes-active-claims
+        - github-routes-active-areas
         - github-integrates-ready-prs-in-order
         - github-public-rule-conflict-routes-domain-owner
         - github-failed-check-blocks-ready

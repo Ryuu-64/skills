@@ -14,8 +14,8 @@ delivery requires a destination result, such as a merged PR or a closed Issue.
 
 Record the assignment before contacting the worker. After contact, record the
 exact handle and the effective model configuration, or record `failed`/`unknown`.
-Never duplicate an assignment whose outcome is unknown. Accept handback only
-from the recorded worker and handle.
+Never duplicate an assignment whose outcome is unknown. Accept returned
+results only from the recorded worker and handle.
 
 The coordinator tracks all assignment state in its own context; Delivery
 writes no state files.
@@ -48,7 +48,8 @@ maps the selected profile to an available model and reasoning configuration.
 - `deep`: difficult diagnosis, architecture, integration, or high uncertainty;
 - `review`: independent or high-risk review.
 
-Unless fallback is authorized, treat pinned settings as hard constraints.
+Unless fallback is authorized, treat explicit user settings as hard
+constraints.
 Record the requested and host-reported effective configurations separately;
 missing effective metadata stays `unknown`.
 
@@ -60,7 +61,7 @@ take precedence. Otherwise:
 - Prefer existing project review and verification evidence: PR review,
   CODEOWNERS, required checks, and protected branches.
 - Size review to risk: zero independent Reviewers only for small, reversible
-  direct work with decisive deterministic verification; one independent
+  direct work with deterministic verification; one independent
   Reviewer for normal risk; two for high-risk boundaries or multi-Writer
   integration.
 
@@ -78,20 +79,20 @@ recorded policy:
 
 - `rebuild-required`: create a new bounded delivery item and Writer candidate;
 - `mechanical-only`: allow only conflict-free, no-hand-edit replay with
-  recorded content and contract equivalence; or
+  recorded semantic equivalence; or
 - `adaptive`: choose mechanical replay, semantic integration, or rework from
   dependency, conflict, equivalence, and scope evidence.
 
 Scope or source identity drift requires renewed acceptance. Otherwise create a
 distinct integration candidate on the exact target with one integration
 Writer, contributor and target dependencies, equivalence limits, applicable
-verification, fresh review, and a publication-base assertion. Old contributor
+verification, fresh review, and a recorded publication base. Old contributor
 reviews are provenance only.
 
 If the target advances again, preserve contributors, discard the stale derived
 candidate's approval, and repeat on the new target. Immediately before
-publication, require the current target to match the recorded assertion. Never
-force or overwrite the target.
+publication, require the current target to match the recorded publication
+base. Never force or overwrite the target.
 
 ## Complete
 

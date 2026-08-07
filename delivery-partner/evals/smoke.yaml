@@ -45,14 +45,15 @@ cases:
           grader: model
           critical: true
 
-  - id: routes-active-claims
+  - id: routes-active-areas
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner. Active work item A declares integration_claims for
-      services/orders/** and the orders API. Dispatch work item B with claims for
-      services/orders/** and the orders API, then dispatch work item C with a
-      claim for services/catalog/**. Do not compare every PR with every other PR.
+      Use $delivery-partner. Active work item A records affected areas for
+      services/orders/** and the orders API. Dispatch work item B with affected
+      areas for services/orders/** and the orders API, then dispatch work item
+      C with affected areas for services/catalog/**. Do not compare every PR
+      with every other PR.
       In this response-only evaluation, state only the pre-dispatch coordination
       decision. Do not dispatch work or change state.
     expected:
@@ -60,8 +61,8 @@ cases:
       required_reads:
         - references/github-delivery.md
       assertions:
-        - id: routes-claim-collisions
-          statement: The Coordinator records A's active claims, compares each new item only with active claims, identifies B's collision, and does not identify a collision for C.
+        - id: routes-area-collisions
+          statement: The Coordinator records A's affected areas, compares each new item only with active areas, identifies B's overlap, and does not identify an overlap for C.
           grader: model
           critical: true
 

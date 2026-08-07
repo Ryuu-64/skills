@@ -22,10 +22,10 @@ Delivery tasks are live and do not necessarily proceed according to a plan.
 - Delegate only when work is genuinely independent, needs isolated context, or
   can safely run in parallel. Use an existing user-visible task only when the
   user supplied or authorized its exact handle.
-- Confirm before each dispatch that the chosen surface can access every needed
+- Confirm before each dispatch that the chosen environment can access every needed
   tool and accepts any requested model/reasoning override. A visible schema or
   successful coordinator call does not prove a subagent can use that tool.
-- A send or task status is not a handback.
+- A send or task status is not a returned result.
 
 Model profiles map through the host's current model catalog and the user's
 project or memories defaults.

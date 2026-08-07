@@ -12,7 +12,7 @@ Minimal convention:
   dependencies; if priority is ambiguous, ask instead of inventing it.
 
 Resolve and store the selected task path and a content digest when creating its
-work item. Recompute it before assignment, handback acceptance, review,
+work item. Recompute it before assignment, result acceptance, review,
 integration, and completion. If it changes, stop, create a new work identity,
 and re-scope before reintegration. Never edit, archive, or reorder the work
 root.
