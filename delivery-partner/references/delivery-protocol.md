@@ -13,7 +13,7 @@ delivery requires a destination result, such as a merged PR or a closed Issue.
 - One work item has one bounded write/resource scope.
 
 Record the assignment before contacting the worker. After contact, record the
-exact handle and the effective model configuration, or record `failed`/`unknown`.
+exact handle or `failed`/`unknown`.
 Never duplicate an assignment whose outcome is unknown. Accept returned
 results only from the recorded worker and handle.
 
@@ -31,10 +31,9 @@ every accepted contributor selected for the delivery. It produces the only final
 candidate; contributor candidates stay immutable.
 
 Before waiting, process returned or failed work and advance other authorized,
-independent, ready work. Wait only for active work or an exact dependency,
-authority, ownership, capability, state, review, or verification blocker.
-Respect an explicit user pause. Continue, urgency, CI failure, compaction, and
-a new batch do not transfer Writer ownership.
+independent, ready work. Wait only for active work or an exact blocker.
+Continue, urgency, CI failure, compaction, and a new batch do not transfer
+Writer ownership.
 
 ## Model Selection
 
@@ -48,8 +47,6 @@ maps the selected profile to an available model and reasoning configuration.
 - `deep`: difficult diagnosis, architecture, integration, or high uncertainty;
 - `review`: independent or high-risk review.
 
-Unless fallback is authorized, treat explicit user settings as hard
-constraints.
 Record the requested and host-reported effective configurations separately;
 missing effective metadata stays `unknown`.
 
@@ -69,8 +66,7 @@ A Reviewer reports against exactly one candidate. A candidate change
 invalidates its earlier review and verification.
 
 If a work item's write-review loop reaches 3 rounds without approval, treat it
-as failed: stop reworking and confirm the next step with the user. A Researcher
-detour back to the Writer does not reset the count.
+as failed: stop reworking and confirm the next step with the user.
 
 ## Target Changes
 
