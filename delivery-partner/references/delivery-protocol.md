@@ -6,9 +6,8 @@ review, reintegrating onto a changed target, or completing a Delivery Run.
 ## Entry
 
 Delivery starts from an existing requirement statement: an Issue, a spec, a
-work root, or a user statement. Bind the requirement, its scope, and one
-delivery destination. A verified local result is not completion when the bound
-destination requires a provider-side result.
+work root, or a user statement. A verified local result is not completion when
+the destination requires a provider-side result.
 
 ## Assign Work
 

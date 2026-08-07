@@ -64,8 +64,7 @@ For reintegration also record the accepted contributor, exact target, affected
 and dependency paths, risk, mode, equivalence limits, derived candidate,
 publication-base assertion, and superseded derived candidate if any.
 
-One item has one Writer. Unknown dispatch outcome freezes the item; never
-duplicate it.
+Unknown dispatch outcome freezes the item.
 
 Accepted work and contributor candidates are immutable. Target advance creates
 a new derived integration record; it never rewrites the contributor or reuses
@@ -73,9 +72,7 @@ the old derived candidate's review.
 
 ## Review Record
 
-Prefer existing project review evidence (PR review, CODEOWNERS, required
-checks, protected branches); do not write a parallel review record when those
-exist. When an independent Reviewer is used, write one
+When an independent Reviewer is used, write one
 `reviews/<work>/<candidate>/R-NNN.md` per Reviewer and record:
 
 - work and exact immutable candidate;

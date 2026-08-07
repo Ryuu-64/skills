@@ -40,9 +40,8 @@ Keep changing work state in the relevant Delivery Runs.
 - A send or task status is not a handback.
 
 Model profiles map through the host's current model catalog and the user's
-project or memories defaults. Record the requested model/reasoning setting and
-the effective value the host returns. If Codex exposes no effective value,
-record `unknown`.
+project or memories defaults. Record model configuration per the Delivery
+protocol; if Codex exposes no effective value, record `unknown`.
 
 ## User-Facing Task Links
 
