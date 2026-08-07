@@ -15,7 +15,7 @@ Take existing requirements to delivery. Capitalized requirement words use BCP
 ## Roles
 
 - **Coordinator**: Delivery Partner itself.
-- **Writer**: the person who does the work.
+- **Writer**: the person who does the work; one work item gets exactly one.
 - **Researcher**: looks up information and answers questions; changes nothing.
 - **Reviewer**: independent of the Writer; only checks others' work and gives
   conclusions; does not change code.
@@ -45,7 +45,7 @@ Delivery: PR merged / Issue closed.
 
 ## How We Work
 
-1. One work item has one Writer, with a bounded write/resource scope.
+1. Each work item has a bounded write/resource scope.
 2. Parallel Writers must prove they do not overlap and have one
    final-integration owner; otherwise serialize or replan. At most 12
    conversations may be active at once.
