@@ -14,7 +14,6 @@ surfaces, review requirement, and stop condition.
 - A Researcher answers one bounded question with sources and remaining
   unknowns.
 - One work item has one bounded write/resource scope.
-- New user-visible tasks require explicit authority.
 
 Record the assignment before contacting the worker. After contact, record the
 exact handle and the effective model configuration, or record `failed`/`unknown`.
