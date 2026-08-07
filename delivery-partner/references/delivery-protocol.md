@@ -85,8 +85,8 @@ recorded policy:
 
 Scope or source identity drift requires renewed acceptance. Otherwise create a
 distinct integration candidate on the exact target with one integration
-Writer, contributor and target dependencies, equivalence limits, applicable
-verification, fresh review, and a recorded publication base. Old contributor
+Writer, contributor and target dependencies, applicable verification, fresh
+review, and a recorded publication base. Old contributor
 reviews are provenance only.
 
 If the target advances again, preserve contributors, discard the stale derived

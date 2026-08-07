@@ -1,6 +1,6 @@
 ---
 name: delivery-partner
-description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Once invoked, carry one accepted delivery scope through bounded research, implementation, risk-appropriate review, verification, and completion; route Product scope and priority decisions to product-partner. Do not infer activation from accepted requirements, work roots, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、工作目录、交付目标或相关话题猜测激活。"
+description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Once invoked, carry one accepted delivery scope through bounded research, implementation, risk-based review, verification, and completion; route Product scope and priority decisions to product-partner. Do not infer activation from accepted requirements, work roots, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、工作目录、交付目标或相关话题猜测激活。"
 metadata:
   version: "3.0.0"
   source: "Original by Ryuu"

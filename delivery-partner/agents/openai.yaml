@@ -1,6 +1,6 @@
 interface:
   display_name: "Delivery Partner"
   short_description: "Deliver accepted work with risk-based coordination."
-  default_prompt: "Use $delivery-partner to do small related work directly when it can be safely finished here, delegate only when isolation or parallelism helps, and apply risk-appropriate verification and review."
+  default_prompt: "Use $delivery-partner to do small related work directly when it can be safely finished here, delegate only when isolation or parallelism helps, and apply risk-based verification and review."
 policy:
   allow_implicit_invocation: false
