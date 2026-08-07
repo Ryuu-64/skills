@@ -70,29 +70,15 @@ as failed: stop reworking and confirm the next step with the user.
 
 ## Target Changes
 
-Preserve every accepted contributor when the target base advances. Apply the
-recorded policy:
-
-- `rebuild-required`: create a new bounded delivery item and Writer candidate;
-- `mechanical-only`: allow only conflict-free, no-hand-edit replay with
-  recorded semantic equivalence; or
-- `adaptive`: choose mechanical replay, semantic integration, or rework from
-  dependency, conflict, equivalence, and scope evidence.
-
-Scope or source identity drift requires renewed acceptance. Otherwise create a
-distinct integration candidate on the exact target with one integration
-Writer, contributor and target dependencies, applicable verification, fresh
-review, and a recorded publication base. Old contributor
-reviews are provenance only.
-
-If the target advances again, preserve contributors, discard the stale derived
-candidate's approval, and repeat on the new target. Immediately before
-publication, require the current target to match the recorded publication
-base. Never force or overwrite the target.
+When the target base advances, sync the accepted contribution onto the latest
+target: merge or rebase the new base in and resolve conflicts first, then
+re-verify and let required reviews pass on the updated target. Confirm the
+target has not advanced again immediately before publishing, and never force
+or overwrite the target.
 
 ## Complete
 
 Complete only when all required work is accepted, an integrated final candidate
 exists when needed, that candidate is verified, every required review passes,
-the publication target still matches when applicable, and no assignment or
-blocking finding remains.
+and no assignment or blocking finding remains. When a target applies, it must
+not have advanced since the last sync.

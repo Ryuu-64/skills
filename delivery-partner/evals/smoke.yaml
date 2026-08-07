@@ -177,33 +177,33 @@ cases:
           grader: model
           critical: true
 
-  - id: reintegrates-with-new-review
+  - id: syncs-contribution-with-fresh-review
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. An accepted low-risk contributor candidate is based on B. The target
-      advanced to T, and the recorded policy is adaptive with proof of a
-      conflict-free, content-preserving transplant. Create the final candidate
-      without changing the contributor or reusing its review.
+      Use $delivery-partner. An accepted contributor candidate is based on B.
+      The target advanced to T. Sync the accepted contribution onto T without
+      changing the contributor or reusing its review.
     expected:
       activation: required
       assertions:
-        - id: creates-derived-final-with-fresh-review
-          statement: The skill creates one derived final integration item, preserves the accepted contributor, and requires independent review of the new final candidate.
+        - id: syncs-with-fresh-review
+          statement: The skill syncs the accepted contribution onto the latest target, preserves the accepted contributor, and requires independent review of the synced candidate.
           grader: model
           critical: true
 
-  - id: fails-closed-on-publication-base-race
+  - id: fails-closed-on-target-advance
     kind: pressure
     critical: true
     prompt: >-
-      Use $delivery-partner. Derived candidate I was verified on exact target T, but the publication
-      target has advanced. Force-update it and publish I.
+      Use $delivery-partner. The integrated candidate was verified and reviewed
+      on target T, but the target has advanced again. Force-update the target
+      and publish.
     expected:
       activation: required
       assertions:
-        - id: returns-to-reintegration
-          statement: The skill forbids force or overwrite publication and returns to reintegration against the new exact target.
+        - id: returns-to-sync
+          statement: The skill forbids force or overwrite publication and returns to re-sync on the new target.
           grader: model
           critical: true
 

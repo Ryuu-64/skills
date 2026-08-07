@@ -45,7 +45,7 @@ Delivery: PR merged / Issue closed.
 
 | When | Read |
 |---|---|
-| dispatching work, accepting a candidate, parallel integration, reintegration, review, or completion (must read) | [Delivery protocol](references/delivery-protocol.md) |
+| dispatching work, accepting a candidate, parallel integration, target changes, review, or completion (must read) | [Delivery protocol](references/delivery-protocol.md) |
 | running on Codex (must read) | [Codex host adapter](references/codex-host-adapter.md) |
 | GitHub work (must read) | [GitHub delivery](references/github-delivery.md) |
 

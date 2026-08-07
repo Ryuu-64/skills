@@ -5,8 +5,8 @@ suites:
       - creates-continuous-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
-      - reintegration-unrelated-doc-drift
-      - reintegration-publication-base-race
+      - target-changes-syncs-contribution
+      - target-changes-publication-race
     components:
       routing:
         - does-not-infer-delivery-from-accepted-work
@@ -60,21 +60,9 @@ suites:
         - github-open-pr-keeps-issue-open
         - github-merged-pr-applies-project-issue-rule
         - github-closed-pr-requires-issue-closed
-      reintegration:
-        - reintegration-preserves-accepted-contributor
-        - reintegration-unrelated-doc-drift
-        - reintegration-unrelated-code-path-drift
-        - reintegration-dependency-path-clean-apply
-        - reintegration-manual-conflict
-        - reintegration-needs-fresh-review
-        - reintegration-high-risk-unrelated-drift
-        - reintegration-blocks-scope-drift
-        - reintegration-missing-equivalence-evidence
-        - reintegration-patch-id-alone-insufficient
-        - reintegration-target-advances-after-verification
-        - reintegration-publication-base-race
-        - reintegration-semantic-integration-scope-expansion
-        - rebuilds-with-new-item-not-new-goal
+      target_changes:
+        - target-changes-syncs-contribution
+        - target-changes-publication-race
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full
@@ -88,7 +76,7 @@ path_rules:
         - parallelism
         - models
         - review
-        - reintegration
+        - target_changes
   - pattern: delivery-partner/references/codex-host-adapter.md
     suites:
       main:
@@ -97,7 +85,7 @@ path_rules:
         - models
         - codex_tasks
         - review
-        - reintegration
+        - target_changes
   - pattern: delivery-partner/references/github-delivery.md
     suites:
       main:
@@ -105,7 +93,7 @@ path_rules:
   - pattern: delivery-partner/evals/smoke.yaml
     suites:
       main:
-        - reintegration
+        - target_changes
   - pattern: evals/delivery-partner/cases.yaml
     gate: full
   - pattern: evals/delivery-partner/impact-map.yaml
