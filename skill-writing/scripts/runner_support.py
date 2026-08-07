@@ -825,7 +825,7 @@ def case_result(
     run_passes = [critical_run_passed(run) for run in runs]
     if case["critical"]:
         return "pass" if all(run_passes) else "fail"
-    return "pass" if sum(run_passes) >= min(2, len(run_passes)) else "fail"
+    return "pass" if sum(run_passes) >= math.ceil(2 * len(run_passes) / 3) else "fail"
 
 
 def canonical_baseline_path(repo_root: Path, skill_name: str) -> Path:

@@ -2115,6 +2115,7 @@ cases:
                 target_model="target-model",
                 grader_model="grader-model",
                 schedule_seed=17,
+                runs=1,
                 selected_case_ids={"affected"},
             )
 
@@ -2137,14 +2138,14 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
-    def test_regression_requires_one_run_and_distinct_models(self) -> None:
+    def test_regression_accepts_scoped_runs_and_requires_distinct_models(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_cases(root)
             args = self.regression_args(root)
             args.runs = 3
             report = regression_report(args)
-            self.assertIn(
+            self.assertNotIn(
                 "regression.runs_required",
                 {error["code"] for error in report["errors"]},
             )
@@ -2238,6 +2239,7 @@ cases:
                 target_model="target-model",
                 grader_model="grader-model",
                 schedule_seed=17,
+                runs=1,
                 selected_case_ids={"affected"},
             )
 

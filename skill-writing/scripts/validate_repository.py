@@ -938,6 +938,7 @@ def regression_artifact_errors(
     target_model: str,
     grader_model: str,
     schedule_seed: int,
+    runs: int,
     selected_case_ids: set[str],
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     """Require the artifact-only evidence that a regression receipt summarizes."""
@@ -995,13 +996,13 @@ def regression_artifact_errors(
                         "message": f"runner is missing {key}",
                     }
                 )
-        if runner.get("runs_per_case") != 1:
+        if runner.get("runs_per_case") != runs:
             errors.append(
                 {
                     "code": "regression.runner_config",
                     "message": (
-                        "runner.runs_per_case must be exactly 1 for "
-                        "program-and-llm-check"
+                        f"runner.runs_per_case must equal the requested "
+                        f"--runs value ({runs})"
                     ),
                 }
             )
@@ -2635,15 +2636,6 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
-    if args.runs != 1:
-        return regression_failure(
-            repo_root,
-            skill,
-            code="regression.runs_required",
-            message="program-and-llm-check requires exactly 1 run per selected case",
-            affected_case_ids=declared["affected"],
-            adjacent_case_ids=declared["adjacent"],
-        )
     if args.schedule_seed is None:
         return regression_failure(
             repo_root,
@@ -2717,6 +2709,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             target_model=args.model,
             grader_model=args.grader_model,
             schedule_seed=args.schedule_seed,
+            runs=args.runs,
             selected_case_ids=set(selected),
         )
     behavior_errors = behavior.get("errors", [])

@@ -565,12 +565,11 @@ class SharedEvalRunnerTests(unittest.TestCase):
             runner.require_distinct_models("same", "same", True)
 
     def test_shared_run_count_policy_rejects_ambiguous_or_unscoped_runs(self) -> None:
-        with self.assertRaisesRegex(SystemExit, "must be 1 .* or 3"):
+        with self.assertRaisesRegex(SystemExit, "requires at least one explicit --case-id"):
             runner.main(
                 [
                     "--repo-root", str(REPO_ROOT), "--skill", "tdd",
-                    "--model", "target", "--runs", "2", "--case-id",
-                    "routes-test-first-known-fix",
+                    "--model", "target", "--runs", "2",
                 ]
             )
         with self.assertRaisesRegex(SystemExit, "requires at least one"):
@@ -588,6 +587,52 @@ class SharedEvalRunnerTests(unittest.TestCase):
                     "rejects-service-risk-review",
                 ]
             )
+
+    def test_scoped_multirun_is_accepted(self) -> None:
+        def fake_run(
+            _target, _grader, _snapshot, _artifact, _suite, case,
+            run_number, _timeout, _model, _grader_model, _profile, **_kwargs,
+        ):
+            return {
+                "case": case["id"],
+                "run": run_number,
+                "graded": {
+                    "activation": "pass",
+                    "result": "pass",
+                    "assertions": [
+                        {
+                            "id": row["id"], "critical": row["critical"],
+                            "grader": row["grader"], "outcome": "pass",
+                            "evidence": "mock",
+                        }
+                        for row in case["expected"]["assertions"]
+                    ],
+                },
+            }
+
+        with tempfile.TemporaryDirectory(
+            dir=REPO_ROOT / "evals" / "tdd"
+        ) as tmp:
+            artifact = Path(tmp)
+            baseline = artifact / "attempt.yaml"
+            argv = [
+                "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
+                "--runs", "2", "--jobs", "1", "--case-id",
+                "routes-test-first-known-fix", "--artifact-root", str(artifact),
+                "--baseline-out", str(baseline), "--json",
+            ]
+            with patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(
+                execution, "run_one", side_effect=fake_run
+            ), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(
+                runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
+            ) as writer:
+                code = runner.main(argv)
+                report = writer.call_args.args[0]
+
+        self.assertEqual(code, 0)
+        self.assertEqual(report["runner"]["runs_per_case"], 2)
+        self.assertEqual(report["cases"][0]["runs"][0]["run"], 1)
+        self.assertEqual(report["cases"][0]["runs"][1]["run"], 2)
 
     def test_exception_result_preserves_model_grade_artifacts(self) -> None:
         case = {
@@ -839,6 +884,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                     target_model="m",
                     grader_model="m",
                     schedule_seed=1,
+                    runs=1,
                     selected_case_ids={"routes-test-first-known-fix"},
                 )
 

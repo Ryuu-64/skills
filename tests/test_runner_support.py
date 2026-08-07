@@ -235,6 +235,33 @@ class RunnerSupportTests(unittest.TestCase):
 
         self.assertEqual(runner_support.case_result(case, runs), "pass")
 
+    def test_case_result_non_critical_uses_two_thirds_pass_rate(self):
+        case = {"critical": False}
+        def run_row(passed: bool) -> dict:
+            return {
+                "activation": "pass",
+                "assertions": [
+                    {"critical": False, "outcome": "pass" if passed else "fail"}
+                ],
+            }
+
+        four_runs_two_passes = [
+            run_row(True), run_row(True), run_row(False), run_row(False),
+        ]
+        four_runs_three_passes = [
+            run_row(True), run_row(True), run_row(True), run_row(False),
+        ]
+
+        # ceil(2 * 4 / 3) = 3 passes required for a non-critical case.
+        self.assertEqual(
+            runner_support.case_result(case, four_runs_two_passes, expected_runs=4),
+            "fail",
+        )
+        self.assertEqual(
+            runner_support.case_result(case, four_runs_three_passes, expected_runs=4),
+            "pass",
+        )
+
     def test_run_staged_uses_seeded_case_rounds_without_duplicate_case_runs(self):
         cases = [
             {"id": "alpha", "critical": False},

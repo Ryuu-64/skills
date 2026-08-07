@@ -287,12 +287,17 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = args.repo_root.resolve()
     skill_name = args.skill
     suite = load_suite(repo_root, skill_name, args.case_id)
-    if args.runs not in {1, 3}:
-        raise SystemExit("--runs must be 1 for a targeted check or 3 for acceptance")
+    if args.runs not in {1, 3} and not args.case_id:
+        raise SystemExit("--runs N (N not in {1, 3}) requires at least one explicit --case-id")
     if args.runs == 1 and not args.case_id:
         raise SystemExit("--runs 1 requires at least one explicit --case-id")
     if args.runs == 3 and args.case_id:
-        normal = [case["id"] for case in suite["cases"] if not case["critical"]]
+        selected_ids = set(args.case_id)
+        normal = [
+            case["id"]
+            for case in suite["cases"]
+            if case["id"] in selected_ids and not case["critical"]
+        ]
         if normal:
             raise SystemExit("--runs 3 targeted checks accept only critical cases; normal case(s): " + ", ".join(normal))
     artifact_root = (args.artifact_root or repo_root / "evals" / skill_name / "artifacts" / "full-validation").resolve()
