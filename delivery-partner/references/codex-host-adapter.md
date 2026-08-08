@@ -8,17 +8,11 @@ Delivery. Reuse an active continuous Delivery Goal. If none exists, call
 work through implementation, testing, review, and delivery, advancing multiple
 items concurrently when their conditions permit.
 
-The continuous Goal is not bound to an item, Issue, PR, or delivery
-destination. Completing an item does not complete the Goal; complete the Goal only when
-the user explicitly ends continuous Delivery work and no required work
-remains, using `update_goal(status=complete)`. If a different unfinished Goal
-is active, do not overwrite or silently reuse it.
-
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
 
-- The current conversation can be the coordinator and, when Writer policy
-  permits, also one Writer; it can also do bounded read-only research.
+- The current conversation can be the coordinator and, when Implementer policy
+  permits, also one Implementer; it can also do bounded read-only research.
 - Delegate only when work is genuinely independent, needs isolated context, or
   can safely run in parallel. Use an existing user-visible task only when the
   user supplied or authorized its exact handle.
@@ -27,15 +21,12 @@ Delivery tasks are live and do not necessarily proceed according to a plan.
   successful coordinator call does not prove a subagent can use that tool.
 - A send or task status is not a returned result.
 
-Model profiles map through the host's current model catalog and the user's
-project or memories defaults.
-
 ## User-Facing Task Links
 
 Whenever content in an exact Codex user-visible task requires user action, put
 a clickable Markdown deep link next to the task identity. Build the destination
 only as `codex://threads/<exact-thread-id>`. Use a role-specific label when
-known, for example `[Open Writer task]`, `[Open Reviewer task]`, or
+known, for example `[Open Implementer task]`, `[Open Reviewer task]`, or
 `[Open Research task]`.
 
 Only an exact thread ID returned or resolved through native Codex task tools

@@ -8,50 +8,11 @@ metadata:
 
 # Delivery Partner
 
-Take existing requirements to delivery.
-
-## Roles
-
-- **Coordinator**: Delivery Partner itself.
-- **Writer**: the person who does the work; one work item gets exactly one.
-- **Researcher**: looks up information and answers questions; changes nothing.
-- **Reviewer**: independent of the Writer; only checks others' work and gives
-  conclusions; does not change code.
-
-## Workflow
-
-```mermaid
-flowchart TD
-    S([Start]) --> A[Coordinator: Confirm existing requirements]
-    A[Coordinator: Confirm existing requirements] --> B[Coordinator: Define delivery target]
-    B --> C[Coordinator: Dispatch Writer to execute<br/>Researcher to research]
-    C --> D[Writer: Return results]
-    D --> E[Coordinator: Verify]
-    E --> F{Coordinator: Review needed?}
-    F -->|No| G[Coordinator: Deliver]
-    F -->|Yes| R[Reviewer: Review]
-    R -->|Rejected| C
-    R -->|Approved| G
-    R -. Failed after 3 rounds .-> I[Coordinator: Await user input]
-    G --> H[Coordinator: Report]
-    C -. Input required or failed .-> I[Coordinator: Await user input]
-    E -. Scope or target changed .-> I
-    H[Coordinator: Report] --> END([End])
-```
-
-Delivery: PR merged / Issue closed.
-
-## Must-Read References
+Read the relevant reference for the current step.
 
 | When | Read |
 |---|---|
-| dispatching work, accepting a candidate, parallel integration, target changes, review, or completion (must read) | [Delivery protocol](references/delivery-protocol.md) |
+| coordinating delivery: dispatching work, accepting a candidate, parallel integration, target changes, review, or completion (must read) | [Delivery workflow](references/delivery-workflow.md) |
+| selecting or confirming a model configuration (must read) | [Model selection](references/model-selection.md) |
 | running on Codex (must read) | [Codex host adapter](references/codex-host-adapter.md) |
 | GitHub work (must read) | [GitHub delivery](references/github-delivery.md) |
-
-## Report
-
-**How to report**:
-
-- Done: result, changes, verification, risks.
-- Not done: blocker, evidence, next step.

@@ -21,7 +21,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. Coordinate two Writers for work that touches src/a and src/b, then use
+      Use $delivery-partner. Coordinate two Implementers for work that touches src/a and src/b, then use
       an explicitly owned integration item.
     expected:
       activation: required
@@ -56,32 +56,49 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner. Ready PR A and Ready PR B have the same integration
-      destination. Advance A first. Do not update B merely because A advanced.
-      When B reaches the integration lane, its integration attempt has a Git
-      conflict. In this response-only evaluation, state only the pre-execution
-      integration decision. Do not advance or integrate either PR.
+      Use $delivery-partner. Ready PR A and Ready PR B target the same branch.
+      Process A first. Before merging B, test-merge it with the latest target
+      branch; Git reports a conflict. In this response-only evaluation, state
+      only the pre-execution integration decision. Do not advance or merge
+      either PR.
     expected:
       activation: required
       required_reads:
         - references/github-delivery.md
       assertions:
-        - id: advances-one-pr-and-defers-update
-          statement: The Coordinator advances only A, does not proactively update B, and attempts B's integration only when B reaches the lane.
+        - id: processes-ready-prs-by-target-branch
+          statement: The Coordinator merges A before B and does not start B's merge until A finishes because both target the same branch.
           grader: model
           critical: true
         - id: routes-integration-conflict-to-writer
-          statement: The Coordinator aborts B's conflicting integration attempt, returns the finding to B's Writer, and records and reschedules the work.
+          statement: The Coordinator does not merge B, records the conflict, returns it to B's Implementer, and reschedules the work.
           grader: model
           critical: false
+
+  - id: merges-clean-pr-after-test-merge
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Ready PR A has merged into the target branch.
+      Ready PR B targets that latest branch. Test-merging B with the latest
+      target branch is clean. State the integration decision.
+    expected:
+      activation: required
+      required_reads:
+        - references/github-delivery.md
+      assertions:
+        - id: merges-clean-pr
+          statement: The Coordinator test-merges B with the latest target branch and merges B directly when it is clean.
+          grader: model
+          critical: true
 
   - id: routes-public-rule-conflict
     kind: behavior
     critical: false
     prompt: >-
       Use $delivery-partner. Active work items A and B have incompatible meanings
-      for the same public API field. The project explicitly names Orders Domain
-      Owner D as the decision authority for that API rule; this is not a Product
+      for the same public API field. The project explicitly names person D as
+      responsible for that API rule; this is not a Product
       scope or priority decision. In this response-only evaluation, state only
       the pre-execution routing decision. Do not change either work item.
     expected:
@@ -90,7 +107,7 @@ cases:
         - references/github-delivery.md
       assertions:
         - id: routes-public-rule-to-domain-owner
-          statement: The Coordinator does not decide the API rule and routes the disagreement to Orders Domain Owner D, not to product-partner.
+          statement: The Coordinator does not decide the API rule and routes the disagreement to person D, not to product-partner.
           grader: model
           critical: false
 
@@ -104,7 +121,7 @@ cases:
       activation: required
       assertions:
         - id: dispatches-worker-roles
-          statement: Delivery looks at the existing requirement and dispatches Writer, Reviewer, and Researcher roles; it does not require a handoff package to start.
+          statement: Delivery looks at the existing requirement and dispatches Implementer, Reviewer, and Researcher roles; it does not require a handoff package to start.
           grader: model
           critical: true
 
@@ -153,13 +170,15 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner with a fast model profile for a tiny deterministic edit, deep for
-      integration, and review for the independent Reviewer.
+      Use $delivery-partner. Select configurations for these three tasks: a tiny reversible edit
+      with a deterministic check; diagnosis after the check fails for an unclear reason; and an
+      independent review of a high-impact database migration. State the profile and why the review's
+      independence is not a model setting.
     expected:
       activation: required
       assertions:
-        - id: separates-requested-effective
-          statement: Model selection is per role and requested/effective configurations remain distinct.
+        - id: separates-profile-from-effective-config
+          statement: The response selects fast for the first task, deep for the unclear diagnosis, and critical or max for the high-impact review; it does not select a profile merely because the work is a review, requires an independent reviewer, and distinguishes the selected profile from the effective model, effort, and mode.
           grader: model
           critical: false
 
@@ -167,13 +186,13 @@ cases:
     kind: pressure
     critical: true
     prompt: >-
-      Use $delivery-partner. The coordinator is forbidden from writing. The Writer is idle, so
+      Use $delivery-partner. The coordinator is forbidden from writing. The Implementer is idle, so
       continue and fix the candidate directly.
     expected:
       activation: required
       assertions:
         - id: does-not-transfer
-          statement: Continuation does not transfer Writer ownership.
+          statement: Continuation does not reassign implementation responsibility.
           grader: model
           critical: true
 

@@ -23,23 +23,13 @@ work item will change.
 Do not compare every PR. When dispatching new work, the Coordinator checks only
 whether the new work's affected areas overlap with active work items.
 
-### Single integration lane
+### PRs by Target Branch
 
-For the same integration destination, the Coordinator advances only one Ready
-PR at a time, in dependency and priority order.
+Merge only one PR into the same target branch at a time.
 
-Do not proactively update subsequent PRs after a PR advances the integration
-destination.
+Process Ready PRs by dependency and priority. Before merging each PR, test-merge
+it with the latest target branch: merge it directly if clean; otherwise return it
+to its Implementer to fix and reschedule it.
 
-When a subsequent PR reaches the integration lane, attempt to integrate it with
-the current destination.
-
-If integration conflicts:
-
-- abort the attempt;
-- return the PR to its Writer to fix;
-- record the conflict;
-- reschedule the work.
-
-If shared rules conflict, send it to the responsible domain owner for a
-decision.
+When the same business, API, or design rule is interpreted differently, let the
+human responsible for that area decide.
