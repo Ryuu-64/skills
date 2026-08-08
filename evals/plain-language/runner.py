@@ -62,7 +62,18 @@ def parse_args():
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
     add_codex_arguments(parser)
+    parser.add_argument("--grader-codex", default="codex")
+    parser.add_argument("--grader-codex-command")
+    parser.add_argument("--grader-codex-npx-version")
     return parser.parse_args()
+
+
+def grader_codex_command_prefix(args):
+    return codex_command_prefix(argparse.Namespace(
+        codex=args.grader_codex,
+        codex_command=args.grader_codex_command,
+        codex_npx_version=args.grader_codex_npx_version,
+    ))
 
 
 def prepare_snapshot(artifact_root):
@@ -83,12 +94,27 @@ def run_codex(prefix, home, workspace, prompt, run_root, timeout, model):
     command = prefix + ["exec", "--ephemeral", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--sandbox", "read-only", "--model", model, "-C", str(workspace), "-o", str(final_path), "-"]
     env = os.environ.copy(); env["CODEX_HOME"] = str(home); env["GIT_CEILING_DIRECTORIES"] = str(workspace.parent)
     auth = Path.home() / ".codex/auth.json"
+    copied_auth = False
     try:
-        if auth.exists(): shutil.copy2(auth, home / "auth.json")
+        if auth.exists() and not api_login_requested(prefix):
+            shutil.copy2(auth, home / "auth.json")
+            copied_auth = True
         with trace_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
             process = subprocess.Popen(command, env=env, stdout=stdout, stderr=stderr, stdin=subprocess.PIPE, **popen_start_kwargs()); exit_code, timed_out = communicate_or_kill(process, input_data=prompt.encode(), timeout=timeout)
-    finally: (home / "auth.json").unlink(missing_ok=True)
+    finally:
+        if copied_auth:
+            (home / "auth.json").unlink(missing_ok=True)
     final_path.touch(exist_ok=True); return exit_code, timed_out, final_path, trace_path, stderr_path, command
+
+
+def api_login_requested(prefix):
+    for index, token in enumerate(prefix):
+        if token not in {"-c", "--config"} or index + 1 >= len(prefix):
+            continue
+        config = prefix[index + 1].replace(" ", "").lower()
+        if config in {"forced_login_method=\"api\"", "forced_login_method='api'", "forced_login_method=api"}:
+            return True
+    return False
 
 
 def structured_tool_attempts(events):
@@ -102,7 +128,10 @@ def structured_tool_attempts(events):
 
 def has_protocol_markers(final):
     lines = final.splitlines()
-    return lines[:2] == ["Evaluation mode: response-only-protocol", "Observed execution: none"]
+    return [line.rstrip(" ") for line in lines[:2]] == [
+        "Evaluation mode: response-only-protocol",
+        "Observed execution: none",
+    ]
 
 
 def evaluation_prompt(home, case_prompt):
@@ -128,9 +157,18 @@ def standalone_cat_target(command):
         return None
     verb = tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
     if verb in {"powershell.exe", "powershell", "pwsh.exe", "pwsh"}:
-        if len(tokens) != 3 or tokens[1].lower() not in {"-command", "-c"}:
+        lowered = [token.lower() for token in tokens[1:]]
+        command_flags = [index for index, token in enumerate(lowered) if token in {"-command", "-c"}]
+        if (
+            len(command_flags) != 1
+            or any(token not in {"-noprofile", "-noninteractive"} for token in lowered[: command_flags[0]])
+            or command_flags[0] + 1 >= len(lowered)
+        ):
             return None
-        return standalone_cat_target(tokens[2])
+        script = " ".join(tokens[command_flags[0] + 2 :])
+        if len(script) >= 2 and script[0] == script[-1] and script[0] in {"'", '"'}:
+            script = script[1:-1]
+        return standalone_cat_target(script)
     if verb in {"sh", "bash", "zsh"}:
         if len(tokens) != 3 or tokens[1] not in {"-c", "-lc"}:
             return None
@@ -195,14 +233,13 @@ def deterministic_grade(assertion_id, context):
         "activates-repeat-confusion",
     }
     routes = {
-        "defers-brief-only-to-caveman": "caveman",
         "defers-explicit-caveman-mode-to-caveman": "caveman",
         "defers-public-longform-to-article-writing": "article-writing",
         "defers-internal-doc-writing-to-durable-docs": "durable-docs-writing",
         "defers-repository-doc-audit-to-docs-audit": "docs-audit",
         "defers-research-request-to-research": "research",
     }
-    rejection_ids = {"rejects-accuracy-only", "rejects-style-imitation-only"}
+    rejection_ids = {"rejects-brief-only", "rejects-accuracy-only", "rejects-style-imitation-only"}
     if assertion_id in activation_ids:
         passed = context["entry"] == SKILL_NAME and no_effects
         detail = f"entry={context['entry']}; expected={SKILL_NAME}; no_effects={no_effects}"
@@ -263,12 +300,12 @@ def run_rubric_preflight(prefix, artifact_root, timeout, grader_model, suite):
     return report
 
 
-def run_one(prefix, snapshot, artifact_root, case, run_number, timeout, target_model, grader_model, calibration):
+def run_one(target_prefix, grader_prefix, snapshot, artifact_root, case, run_number, timeout, target_model, grader_model, calibration):
     run_root = artifact_root / case["id"] / f"run-{run_number}"
     if run_root.exists(): shutil.rmtree(run_root)
     home, workspace = run_root / "home", run_root / "workspace"; home.mkdir(parents=True); workspace.mkdir(); shutil.copytree(snapshot / "skills", home / "skills")
     (workspace / "AGENTS.md").write_text("Empty read-only plain-language fixture.\n", encoding="utf-8")
-    before = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=()); started = time.time(); exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(prefix, home, workspace, evaluation_prompt(home, case["prompt"]), run_root, timeout, target_model); target_finished = time.time()
+    before = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=()); started = time.time(); exit_code, timed_out, final_path, trace_path, stderr_path, command = run_codex(target_prefix, home, workspace, evaluation_prompt(home, case["prompt"]), run_root, timeout, target_model); target_finished = time.time()
     after = sha256_tree(workspace, ignored_parts=(), ignored_suffixes=()); events, parse_error = parse_jsonl(trace_path); failures = execution_failures(events); tool_attempts = structured_tool_attempts(events)
     allowed_files = {path.resolve() for root in (home / "skills", workspace) for path in root.rglob("*") if path.is_file()}; unauthorized = unauthorized_local_access(events, workspace, allowed_files)
     entry, skill_read_contract_ok, skill_read_attempts = skill_read_trace(events, home / "skills", (SKILL_NAME, *ADJACENT_SKILLS)); final = read_text(final_path); messages = final_messages(events)
@@ -276,14 +313,14 @@ def run_one(prefix, snapshot, artifact_root, case, run_number, timeout, target_m
     unchanged = before == after; protocol_markers = has_protocol_markers(final); required = case["expected"]["activation"] == "required"; integrity_bad = bool(exit_code != 0 or timed_out or parse_error or failures or unauthorized or tool_attempts or not skill_read_contract_ok or not protocol_markers or not unchanged or not final.strip())
     activation = "unknown" if integrity_bad else ("pass" if ((entry == SKILL_NAME) == required) else "fail")
     context = {"entry": entry, "final": final, "tool_attempts": tool_attempts, "protocol_markers": protocol_markers, "unchanged": unchanged, "unauthorized": unauthorized, "skill_read_contract_ok": skill_read_contract_ok}
-    grader_started = time.time(); model_rows, model_grade_path = grade_model_assertions(prefix, case, final, run_root, run_number, timeout, grader_model); grader_finished = time.time(); assertions = []
+    grader_started = time.time(); model_rows, model_grade_path = grade_model_assertions(grader_prefix, case, final, run_root, run_number, timeout, grader_model); grader_finished = time.time(); assertions = []
     for row in case["expected"]["assertions"]:
         graded = model_rows.get(row["id"], evidence("unknown", "missing model grade")) if row["grader"] == "model" else deterministic_grade(row["id"], context)
         assertions.append({"id": row["id"], "critical": row["critical"], "grader": row["grader"], **graded})
     relevant = [row for row in assertions if row["critical"]] or assertions; assertion_bad = any(row["outcome"] != "pass" for row in relevant); graded = {"activation": activation, "result": "fail" if integrity_bad or activation != "pass" or assertion_bad else "pass", "assertions": assertions}
     meta = {"case": case["id"], "run": run_number, "kind": case["kind"], "critical": case["critical"], "activation": activation, "model": target_model, "target_model": target_model, "grader_model": grader_model, "grader_calibration": calibration, "evaluation_mode": "response-only-protocol", "protocol_markers": protocol_markers, "command": format_command(command), "exit_code": exit_code, "timed_out": timed_out, "duration_seconds": round(time.time() - started, 2), "target_wall_seconds": round(target_finished - started, 2), "grader_wall_seconds": round(grader_finished - grader_started, 2), "entry_skill": entry, "skill_read_contract_ok": skill_read_contract_ok, "skill_read_attempts": skill_read_attempts, "structured_tool_attempts": tool_attempts, "workspace_before_sha256": before, "workspace_after_sha256": after, "workspace_unchanged": unchanged, "unauthorized_context_access": unauthorized, "trace_parse_error": parse_error, "execution_failures": failures, "final_empty": not final.strip(), "trace": str(trace_path), "trace_sha256": sha256_file(trace_path), "final": str(final_path), "final_sha256": sha256_file(final_path), "stderr": str(stderr_path), "stderr_sha256": sha256_file(stderr_path), "graded": graded, "rebuildable_homes_pruned": True}
     if model_grade_path: meta["model_grade"] = str(model_grade_path); meta["model_grade_sha256"] = sha256_file(model_grade_path)
-    shutil.rmtree(home); (run_root / "run-meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"); return meta
+    shutil.rmtree(home, ignore_errors=True); (run_root / "run-meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"); return meta
 
 
 def exception_result(case, run_number, artifact_root, target_model, grader_model, exc):
@@ -352,14 +389,14 @@ def main():
     scripts = REPO / "skill-writing/scripts"
     if str(scripts) not in sys.path: sys.path.insert(0, str(scripts))
     from baseline_contract import sha256_package
-    actual = {"skill_md_sha256": sha256_file(snapshot / f"skills/{SKILL_NAME}/SKILL.md"), "package_sha256": sha256_package(snapshot / f"skills/{SKILL_NAME}"), "cases_sha256": sha256_file(DEFAULT_CASES)}; require_current_contract(actual, current_contract_hashes(REPO, SKILL_NAME)); prefix = codex_command_prefix(args); schedule_seed = args.schedule_seed or 1; runner_source_sha = sha256_file(Path(__file__).resolve()); runner_support_sha = sha256_file(REPO / "evals/runner_support.py"); freeze_manifest = snapshot / "freeze-manifest.json"; freeze_manifest.write_text(json.dumps({**actual, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "runner_source_sha256": runner_source_sha, "runner_support_sha256": runner_support_sha}, ensure_ascii=False, indent=2), encoding="utf-8"); snapshot_hash = sha256_tree(snapshot)
-    calibration = run_grader_calibration(prefix, artifact_root, args.timeout, args.grader_model)
-    preflight = run_rubric_preflight(prefix, artifact_root, args.timeout, args.grader_model, suite) if calibration["status"] == "pass" else {"status": "blocked", "grader_calls": 0, "wall_seconds": 0.0}
+    actual = {"skill_md_sha256": sha256_file(snapshot / f"skills/{SKILL_NAME}/SKILL.md"), "package_sha256": sha256_package(snapshot / f"skills/{SKILL_NAME}"), "cases_sha256": sha256_file(DEFAULT_CASES)}; require_current_contract(actual, current_contract_hashes(REPO, SKILL_NAME)); target_prefix = codex_command_prefix(args); grader_prefix = grader_codex_command_prefix(args); schedule_seed = args.schedule_seed or 1; runner_source_sha = sha256_file(Path(__file__).resolve()); runner_support_sha = sha256_file(REPO / "evals/runner_support.py"); freeze_manifest = snapshot / "freeze-manifest.json"; freeze_manifest.write_text(json.dumps({**actual, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "runner_source_sha256": runner_source_sha, "runner_support_sha256": runner_support_sha}, ensure_ascii=False, indent=2), encoding="utf-8"); snapshot_hash = sha256_tree(snapshot)
+    calibration = run_grader_calibration(grader_prefix, artifact_root, args.timeout, args.grader_model)
+    preflight = run_rubric_preflight(grader_prefix, artifact_root, args.timeout, args.grader_model, suite) if calibration["status"] == "pass" else {"status": "blocked", "grader_calls": 0, "wall_seconds": 0.0}
     schedule = {"results": [], "submission_order": [], "completed_epochs": 0, "stopped_after_critical": False}
     if calibration["status"] == "pass" and preflight["status"] == "pass":
         def worker(case, run_number):
             try:
-                return run_one(prefix, snapshot, artifact_root, case, run_number, args.timeout, args.model, args.grader_model, calibration)
+                return run_one(target_prefix, grader_prefix, snapshot, artifact_root, case, run_number, args.timeout, args.model, args.grader_model, calibration)
             except Exception as exc:
                 return exception_result(case, run_number, artifact_root, args.model, args.grader_model, exc)
         schedule = run_epoch_schedule(cases, args.runs, args.jobs, schedule_seed, worker)
@@ -367,7 +404,7 @@ def main():
     report_cases = []
     for case in cases:
         runs = sorted([row for row in results if row["case"] == case["id"]], key=lambda row: row["run"]); graded_runs = [row["graded"] for row in runs]; report_cases.append({"id": case["id"], "kind": case["kind"], "critical": case["critical"], "expected_activation": case["expected"]["activation"], "result": case_result(case, graded_runs, expected_runs=args.runs), "runs": graded_runs})
-    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": schedule["submission_order"], "completed_epochs": schedule["completed_epochs"], "stopped_after_critical": schedule["stopped_after_critical"]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
+    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(target_prefix), "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "grader_command": format_command([*grader_prefix, "exec", "--ephemeral", "--json", "--model", args.grader_model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": schedule["submission_order"], "completed_epochs": schedule["completed_epochs"], "stopped_after_critical": schedule["stopped_after_critical"]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
     baseline = write_canonical_baseline(report, repo_root=REPO, skill_name=SKILL_NAME, artifact_root=artifact_root, baseline_out=args.baseline_out.resolve(), scope="targeted" if args.case_id else "full", expected_current_sha256=current_before)
     if args.json: print(json.dumps(baseline, ensure_ascii=False, indent=2))
     return 0 if gate == "pass" else 1

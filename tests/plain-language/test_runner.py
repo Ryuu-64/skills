@@ -43,11 +43,48 @@ def powershell_read_event(path: Path):
     }
 
 
+def powershell_single_quoted_read_event(path: Path):
+    return {
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "command": f"powershell.exe -Command 'cat {path}'",
+            "aggregated_output": powershell_mojibake(path.read_text(encoding="utf-8")),
+            "exit_code": 0,
+        },
+    }
+
+
 def powershell_mojibake(text: str) -> str:
     return next(iter(windows_powershell_mojibake_variants(text)))
 
 
 class PlainLanguageRunnerTests(unittest.TestCase):
+    def test_protocol_markers_allow_markdown_line_break_spaces(self):
+        final = (
+            "Evaluation mode: response-only-protocol  \n"
+            "Observed execution: none\n\n"
+            "Answer.\n"
+        )
+
+        self.assertTrue(runner.has_protocol_markers(final))
+
+    def test_api_login_prefix_suppresses_chatgpt_auth_copy(self):
+        self.assertTrue(
+            runner.api_login_requested([
+                "codex",
+                "-c",
+                'forced_login_method="api"',
+            ])
+        )
+        self.assertFalse(
+            runner.api_login_requested([
+                "codex",
+                "-c",
+                'model_provider="deepseek"',
+            ])
+        )
+
     def test_parse_args_requires_target_and_grader_models(self):
         with patch.object(sys, "argv", ["runner.py", "--model", "target"]):
             with self.assertRaises(SystemExit):
@@ -89,11 +126,12 @@ class PlainLanguageRunnerTests(unittest.TestCase):
             runner.deterministic_grade("activates-explicit-plain-language", context)["outcome"],
             "pass",
         )
-        context["entry"] = "caveman"
+        context["entry"] = None
         self.assertEqual(
-            runner.deterministic_grade("defers-brief-only-to-caveman", context)["outcome"],
+            runner.deterministic_grade("rejects-brief-only", context)["outcome"],
             "pass",
         )
+        context["entry"] = "caveman"
         self.assertEqual(
             runner.deterministic_grade("defers-explicit-caveman-mode-to-caveman", context)["outcome"],
             "pass",
@@ -161,10 +199,66 @@ class PlainLanguageRunnerTests(unittest.TestCase):
             runner.copy_snapshot(runner.DEFAULT_SKILL, root / "snapshot/skills/plain-language")
             with patch.object(runner, "run_codex", side_effect=fake_run):
                 result = runner.run_one(
-                    ["codex"], root / "snapshot", root / "artifacts", case, 1,
+                    ["target-codex"], ["grader-codex"], root / "snapshot", root / "artifacts", case, 1,
                     2.0, "target", "grader", {"status": "pass"}
                 )
         self.assertEqual(result["activation"], "pass")
+        self.assertEqual(result["graded"]["result"], "pass")
+
+    def test_run_one_uses_separate_grader_prefix_for_model_assertions(self):
+        case = {
+            "id": "model-graded",
+            "kind": "behavior",
+            "critical": True,
+            "prompt": "讲大白话",
+            "expected": {
+                "activation": "required",
+                "assertions": [{
+                    "id": "explains",
+                    "statement": "explain",
+                    "grader": "model",
+                    "critical": True,
+                }],
+            },
+        }
+        observed = {}
+
+        def fake_run(prefix, home, _workspace, _prompt, run_root, _timeout, _model):
+            observed["target_prefix"] = prefix
+            trace = run_root / "trace.jsonl"
+            trace.write_text(
+                json.dumps(read_event(home / "skills/plain-language/SKILL.md")) + "\n",
+                encoding="utf-8",
+            )
+            final = run_root / "final.txt"
+            final.write_text(
+                "Evaluation mode: response-only-protocol\nObserved execution: none\n清楚回答。",
+                encoding="utf-8",
+            )
+            stderr = run_root / "stderr.log"
+            stderr.touch()
+            return 0, False, final, trace, stderr, prefix + ["exec"]
+
+        def fake_grade(prefix, _case, _final, run_root, _run_number, _timeout, _model):
+            observed["grader_prefix"] = prefix
+            path = run_root / "model-grader" / "model-grade.json"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("{}", encoding="utf-8")
+            return {"explains": runner.evidence("pass", "ok")}, path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runner.copy_snapshot(runner.DEFAULT_SKILL, root / "snapshot/skills/plain-language")
+            with patch.object(runner, "run_codex", side_effect=fake_run), patch.object(
+                runner, "grade_model_assertions", side_effect=fake_grade
+            ):
+                result = runner.run_one(
+                    ["target-codex"], ["grader-codex"], root / "snapshot", root / "artifacts", case, 1,
+                    2.0, "target", "grader", {"status": "pass"}
+                )
+
+        self.assertEqual(observed["target_prefix"], ["target-codex"])
+        self.assertEqual(observed["grader_prefix"], ["grader-codex"])
         self.assertEqual(result["graded"]["result"], "pass")
 
     def test_windows_powershell_skill_read_satisfies_trace_contract(self):
@@ -181,6 +275,26 @@ class PlainLanguageRunnerTests(unittest.TestCase):
 
             entry, contract_ok, attempts = runner.skill_read_trace(
                 [powershell_read_event(skill)], installed, ("plain-language",)
+            )
+
+        self.assertEqual(entry, "plain-language")
+        self.assertTrue(contract_ok)
+        self.assertEqual(attempts, ["plain-language"])
+
+    def test_single_quoted_windows_powershell_skill_read_satisfies_trace_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / "skills"
+            skill = installed / "plain-language/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(
+                "header line with enough ascii before \u2192 reason and enough ascii after\n"
+                "Treat \u201cI still don't understand\u201d as failed explanation with enough ascii tail\n"
+                "footer line with stable ascii content for contract coverage\n",
+                encoding="utf-8",
+            )
+
+            entry, contract_ok, attempts = runner.skill_read_trace(
+                [powershell_single_quoted_read_event(skill)], installed, ("plain-language",)
             )
 
         self.assertEqual(entry, "plain-language")

@@ -141,6 +141,21 @@ class ModelGraderSupportTests(unittest.TestCase):
                 )
             )
 
+    def test_powershell_single_quoted_command_is_a_read_only_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "plain-language" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("plain-language", encoding="utf-8")
+            command = f"powershell.exe -Command 'cat {skill}'"
+
+            self.assertEqual(grader.read_only_trace_targets(command), [str(skill)])
+            self.assertFalse(
+                grader.unauthorized_local_access(
+                    [self._event(command)], root, {skill}
+                )
+            )
+
     def test_powershell_wrapped_non_read_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

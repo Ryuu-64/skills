@@ -122,6 +122,12 @@ def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str,
     return sorted(entries, key=lambda entry: entry[0])
 
 
+def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str, Path]]:
+    """Return files keyed and sorted by canonical POSIX relative-path strings."""
+    entries = [(path.relative_to(root).as_posix(), path) for path in paths]
+    return sorted(entries, key=lambda entry: entry[0])
+
+
 def sha256_package(root: Path) -> str:
     digest = hashlib.sha256()
     ignored_names = {
