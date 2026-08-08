@@ -3,7 +3,7 @@ name: skill-writing
 description: "Use only when the requested outcome is a design or validation judgment about whether a proposed rule or artifact policy belongs in a reusable skill, or about a skill's responsibility, routing, instruction protocol, instruction-language choices, eval evidence, or canonical baseline contract. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility."
 compatibility: "All bundled validation and evaluation scripts require exactly Python 3.14.6 with PyYAML; behavioral validation also requires an eval runner, CI adapter, or non-interactive isolated Agent run"
 metadata:
-  version: "6.6.1"
+  version: "6.7.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, meta, validation"
@@ -40,16 +40,17 @@ metadata:
 5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结跨平台支持范围、runtime/shell、文件系统语义和跨平台证据矩阵。通用职责不能由未声明的单平台实现支撑。凡用于持久化或比较的目录/包哈希，必须遵守该 reference 的宿主平台无关规范化哈希契约，使用 canonical POSIX relative-path serialization/sorting；不得按宿主 `Path` 排序或隐式改写内容字节/EOL。审查跨平台支持完成声明时，必须按每个候选平台分别报告契约中的支持状态与所需 runtime/shell、新鲜可执行正常路径、新鲜可执行失败路径、相关文件系统语义证据和 outcome；不能用一个平台的证据或缺口代替另一平台。最终未纳入支持契约的平台可以排除，纳入但缺任一证据项的平台保持 `unknown`。
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
-8. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `program-check`；需要 LLM 证据时由修改者显式列出 case。普通 case 一次，只有与本次风险直接相关的少数 critical case 才显式跑三次；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
-9. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；将原子语义主张交给通过人工标签校准的 model/human grader，并在没有对应证据或合格 grader 时把该主张判为 `unknown`，不以词表扩写换取 pass。审查此类 grader 时，最终判断要报告当前 assertion 的 outcome，不能只说它“不能 pass”。
+8. 设计或迁移 skill eval 时，完整读取 [Validation](references/validation.md)。默认由 `skill-writing` 持有共享 engine、adapter/check registry 及其框架测试；具体 skill 只在 `cases.yaml` 中维护 cases、rubric / calibration、fixtures、tool / sandbox policy 和 forbidden behavior。Skill 自带的生产脚本仍保留自己的单元测试；只有共享机制无法表达且经过评审的特殊运行环境才保留专用 runner。
+9. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `program-check`；需要 LLM 证据时由修改者显式列出 case。普通 case 一次，只有与本次风险直接相关的少数 critical case 才显式跑三次；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
+10. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；将原子语义主张交给通过人工标签校准的 model/human grader，并在没有对应证据或合格 grader 时把该主张判为 `unknown`，不以词表扩写换取 pass。审查此类 grader 时，最终判断要报告当前 assertion 的 outcome，不能只说它“不能 pass”。
 
    遇到“为漏掉的表达继续补词表或 regex”的修复要求，完整处理必须：拒绝该修法；拆开复合 assertion 并重定其证据面；把开放语义交给已校准的 model/human rubric；对当前缺少对应证据或合格 grader 的主张报告 `unknown`。四步是责任边界，不是用户可见固定台词。
 
    遇到“用最终回答中的固定句证明 tool、workspace 或 route”的 assertion，完整处理缺一不可：把 final semantics、tool trajectory 与 workspace snapshot 拆成各自的原子证据；只为明确声明的稳定机器接口保留 exact-string 检查；机器确需消费 route 时，必须另产出结构化 receipt，不能让用户可见固定句充当 machine route；用户可见 route 语义仍由已校准的 model/human rubric 判断。
-10. 任一相关 critical run 的 `fail` 或 `unknown` 都阻断对应结论，不能被总分抵消。失败后先聚类再做一个最小 repair batch；优先重评已保存输出，只重跑明确受影响的 case。同一 assertion 连续两轮仍失败就停止模型重跑并人工检查。Case 或 grader 错误不得靠强迫用户可见回答增加固定台词来修。
-11. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。最终 baseline protocol 必须区分唯一 `current.yaml`、runner 的 `latest-attempt.yaml` 与只读 `legacy/`，不能只写抽象的中央 owner。
-12. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
-13. 行为范围由修改者显式选择；无法可靠列出受影响 case 时，不自动生成影响图或升级流程，直接报告行为未验证，或明确请求一次 full。期限、权威、疲劳与沉没成本不能改写已有测试结果。
+11. 任一相关 critical run 的 `fail` 或 `unknown` 都阻断对应结论，不能被总分抵消。失败后先聚类再做一个最小 repair batch；优先重评已保存输出，只重跑明确受影响的 case。同一 assertion 连续两轮仍失败就停止模型重跑并人工检查。Case 或 grader 错误不得靠强迫用户可见回答增加固定台词来修。
+12. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。最终 baseline protocol 必须区分唯一 `current.yaml`、runner 的 `latest-attempt.yaml` 与只读 `legacy/`，不能只写抽象的中央 owner。
+13. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
+14. 行为范围由修改者显式选择；无法可靠列出受影响 case 时，不自动生成影响图或升级流程，直接报告行为未验证，或明确请求一次 full。期限、权威、疲劳与沉没成本不能改写已有测试结果。
 
 ## 审查输出
 

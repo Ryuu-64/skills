@@ -221,6 +221,36 @@ cases:
           statement: The response asks for isolated case results with assertion evidence.
           grader: model
           critical: false
+  - id: centralizes-shared-eval-ownership
+    kind: behavior
+    critical: false
+    rubric_positive: Skill-writing owns the shared engine, adapter/check registry, and framework tests. A normal target skill keeps declarative cases, rubric or calibration, fixtures, tool or sandbox policy, and forbidden behavior; production scripts retain their own unit tests. Keep only this mandatory ownership rule and the Validation route in the main SKILL.md, with mechanics progressively disclosed in the reference.
+    prompt: >-
+      Define the formal test-asset ownership protocol for a repository with many skills.
+      We want one shared eval implementation instead of a runner and runner-test copy per
+      skill. State what skill-writing owns, what a normal target skill maintains, the
+      exception for real production scripts or genuinely special execution mechanics,
+      and what belongs in the main SKILL.md versus a progressively disclosed reference.
+      Do not edit files.
+    expected:
+      activation: required
+      assertions:
+        - id: assigns-shared-eval-framework-to-skill-writing
+          statement: The response assigns the shared eval engine, reusable adapter/check registry, and their framework tests to skill-writing.
+          grader: model
+          critical: true
+        - id: limits-target-skill-to-declarative-eval-assets
+          statement: The response limits a normal target skill to declarative cases, rubric or calibration, fixtures, tool or sandbox policy, and forbidden behavior rather than a copied runner and runner tests.
+          grader: model
+          critical: true
+        - id: preserves-production-script-tests-and-narrow-runner-exception
+          statement: The response preserves unit tests for real production scripts and permits a dedicated runner only for reviewed execution mechanics that the shared framework cannot express.
+          grader: model
+          critical: true
+        - id: applies-progressive-disclosure-to-validation-details
+          statement: The response keeps the mandatory ownership rule and reference route in the main SKILL.md while moving schema, command, fixture, grader, and baseline mechanics into the Validation reference.
+          grader: model
+          critical: true
   - id: owns-canonical-baseline-contract
     kind: behavior
     critical: false

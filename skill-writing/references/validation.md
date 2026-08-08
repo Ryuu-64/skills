@@ -2,6 +2,15 @@
 
 ## 共享 eval runner
 
+### 资产所有权
+
+- `skill-writing` 持有共享 eval engine、adapter/check registry、schema、隔离与取证机制，以及这些框架组件的单元测试和契约测试。
+- 具体 skill 默认只在 `evals/<skill>/cases.yaml` 及其同目录数据文件中维护 cases、rubric / calibration、fixtures、相邻 skill、tool / sandbox policy 和 forbidden behavior；不得复制共享 runner 或框架测试。
+- 具体 skill 自带的生产 `scripts/`、parser 或转换器仍由该 skill 持有并保留自己的单元测试；行为 eval 不能替代产品代码测试。
+- 新证据机制优先实现为受控的共享 adapter/check 并在 `tests/skill-writing/` 测试一次。只有共享机制无法表达且经过评审的特殊运行环境，才允许保留 skill 专用 runner；不得用任意 executable hook 把 `cases.yaml` 变成隐式脚本语言。
+
+主 `SKILL.md` 只保留上述默认所有权、例外门禁和本 reference 的加载条件；schema 字段、执行 profile、fixture 落盘、grader 校准、baseline 和命令细节在本 reference 渐进披露。
+
 可由统一隔离运行器表达的 skill，不再维护自己的 Python runner。该 skill 在
 `evals/<skill>/cases.yaml` 中声明：
 
