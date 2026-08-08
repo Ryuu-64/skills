@@ -1,14 +1,14 @@
 # Coverage Planning
 
-Load this reference for investigations, comparisons, best-practice questions, ecosystem or adoption research, recommendations, uncertain terminology, or any conclusion that depends on multiple kinds of evidence.
+Load this reference for Question Research involving comparisons, best-practice questions, ecosystem or adoption research, recommendations, uncertain terminology, or any conclusion that depends on multiple kinds of evidence.
 
-Do not load it mechanically for a narrow Orientation request, a single version or field lookup, a closed source pack, or a purely local diagnosis.
+Do not load it mechanically for narrow Topic Research, a single version or field lookup, a closed source pack, or a purely local diagnosis.
 
 ## 1. Write a Research Contract
 
 Before broad search, define:
 
-- the output to support;
+- the stated use to support;
 - time, geography, technical stack, population, and user constraints;
 - explicit non-goals and prohibited extrapolations;
 - the decisions or conclusions that evidence could change.

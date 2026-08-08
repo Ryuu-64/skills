@@ -1,4 +1,4 @@
 interface:
   display_name: "Research"
-  short_description: "Source-backed topic research and claim verification"
-  default_prompt: "Use $research to investigate this topic and return a source-traceable answer."
+  short_description: "Source-backed topic, question, claim, and sufficiency research"
+  default_prompt: "Use $research to select the appropriate mode, depth, and evidence surface, then return source-traceable findings."

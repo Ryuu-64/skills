@@ -1,18 +1,16 @@
 # Quality Evaluation
 
-Use this reference when the user asks whether research is enough, when a high-impact investigation is closing, or when existing material may be too narrow, homogeneous, or difficult to verify.
+Use this reference when the user asks whether research is enough for a stated use, when a high-impact question is closing, or when existing material may be too narrow, homogeneous, or difficult to verify.
 
-## Name the Target
+## State the Intended Use
 
-Classify the intended output:
+Write one concrete sentence describing what the findings must enable. Use the user's words or name the downstream handoff directly. Examples:
 
-- `orientation`: a basic explanation of what something is;
-- `answer`: a bounded factual or technical answer;
-- `public-writing`: a publishable article or argument;
-- `decision`: a product, engineering, financial, organizational, or other consequential choice;
-- `systematic-review-plan`: a reproducible evidence-review protocol rather than an ordinary research answer.
+- answer whether a specific API supports a required behavior;
+- let a buyer choose between two named products under stated constraints;
+- let a planner begin implementation planning without reopening the core technical direction.
 
-Evidence that is enough for a lower target must not be promoted to a higher one without further support.
+Do not maintain a fixed target taxonomy. Different uses can require different evidence even when their output format looks the same. Research judges whether the evidence supports the stated use; the downstream skill judges whether its own artifact is ready.
 
 ## Six Checks
 
@@ -27,16 +25,12 @@ Mark each `ok`, `partial`, or `missing`:
 | Traceability | Can each material claim be followed to inspectable evidence? |
 | AI-specific risk | Were fabricated citations, search pollution, citation-chain duplication, collage synthesis, and over-analogy checked? |
 
-## Sufficiency Verdicts
+## Sufficiency Verdict
 
-- `sufficient-for-orientation`
-- `sufficient-for-answer`
-- `sufficient-for-public-writing`
-- `sufficient-for-decision`
-- `sufficient-for-systematic-review-plan`
-- `insufficient`
+- `sufficient for the stated use`: the evidence is adequate for the concrete use named above;
+- `insufficient`: one or more remaining evidence gaps could change or block that use.
 
-Say explicitly when research is enough for one target but not another.
+Name the stated use in the verdict. If the user names several uses, judge each separately without promoting them into permanent categories.
 
 ## Stop Test
 
@@ -46,7 +40,7 @@ Research may stop when:
 - important disagreement and counterevidence are represented;
 - limits and non-inferences are written;
 - new sources mostly repeat existing evidence;
-- the current target does not require stronger evidence;
+- the stated use does not require stronger evidence;
 - the answer states what new evidence would change it.
 
 Research must not be called sufficient when:
@@ -61,7 +55,7 @@ Research must not be called sufficient when:
 
 Return, in order:
 
-1. `Verdict`: enough for what, and not enough for what;
-2. `Blocking gaps`: only gaps that affect the target;
+1. `Verdict`: sufficient or insufficient for the stated use, naming that use;
+2. `Blocking gaps`: only gaps that affect the stated use;
 3. `Next checks`: at most three highest-information actions, or state that searching can stop;
 4. `Boundary`: what the available evidence cannot establish.

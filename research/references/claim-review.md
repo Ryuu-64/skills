@@ -46,4 +46,4 @@ Return:
 | Claim | Type and boundary | Evidence | Verdict | Confidence | Revision or unresolved risk |
 | --- | --- | --- | --- | --- | --- |
 
-Then summarize the claims that block the intended output and list at most three highest-information next checks.
+Then summarize the claims that block the stated use and list at most three highest-information next checks.

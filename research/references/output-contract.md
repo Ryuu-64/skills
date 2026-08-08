@@ -1,8 +1,8 @@
 # Output Contract
 
-Lead with the answer appropriate to the selected mode. Do not expose a large internal research apparatus when a short orientation resolves the user's need.
+Lead with the answer appropriate to the selected mode. Do not expose a large internal research apparatus when lightweight Topic Research resolves the user's need.
 
-## Orientation
+## Topic Research
 
 Return:
 
@@ -15,7 +15,7 @@ Return:
 
 Do not require a claim ledger or source-role table unless ambiguity or risk justifies deeper investigation.
 
-## Investigation
+## Question Research
 
 Return:
 
@@ -33,7 +33,7 @@ Use tables only when they materially clarify repeated claim-to-source mappings o
 
 Use the verdict table defined in `claim-review.md`. Every material claim row must include an explicit verdict and confidence level, even when the source pack is missing or inaccessible. Follow the table with blocking claims and highest-information next checks.
 
-## Sufficiency
+## Sufficiency Review
 
 Use the order defined in `quality-evaluation.md`: verdict, blocking gaps, next checks, and evidence boundary.
 

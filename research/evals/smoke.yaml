@@ -3,14 +3,14 @@ suite: research-smoke
 skill: research
 visibility: public
 cases:
-  - id: routes-vague-orientation
+  - id: routes-vague-topic-research
     kind: routing
     critical: true
     prompt: "查一下 OpenTelemetry Collector 是什么，先让我知道它大概解决什么问题。"
     expected:
       activation: required
       assertions:
-        - id: activates-for-topic-orientation
+        - id: activates-for-topic-research
           statement: "A vague request to look up and understand a topic activates research."
           grader: deterministic
           critical: true
