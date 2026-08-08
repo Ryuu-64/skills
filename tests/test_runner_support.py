@@ -134,6 +134,60 @@ class RunnerSupportTests(unittest.TestCase):
 
             self.assertEqual(command, [str(executable)])
 
+    def test_adapter_request_grader_inherits_target_configuration(self):
+        args = SimpleNamespace(
+            codex="target-codex",
+            codex_command="target-codex --profile target",
+            codex_npx_version=None,
+            grader_codex=None,
+            grader_codex_command=None,
+            grader_codex_npx_version=None,
+        )
+
+        self.assertEqual(
+            runner_support.adapter_request(args, grader=True),
+            runner_support.adapter_request(args),
+        )
+
+    def test_adapter_request_uses_explicit_grader_command(self):
+        args = SimpleNamespace(
+            codex="target-codex",
+            codex_command="target-codex --profile target",
+            codex_npx_version=None,
+            grader_codex=None,
+            grader_codex_command="grader-codex --profile judge",
+            grader_codex_npx_version=None,
+        )
+
+        request = runner_support.adapter_request(args, grader=True)
+
+        self.assertEqual(request["codex"], "target-codex")
+        self.assertEqual(request["codex_command"], "grader-codex --profile judge")
+
+    def test_validate_adapter_request_rejects_missing_and_conflicting_fields(self):
+        with self.assertRaisesRegex(ValueError, "missing required field"):
+            runner_support.validate_adapter_request({"codex": "codex"})
+        with self.assertRaisesRegex(ValueError, "cannot set both"):
+            runner_support.validate_adapter_request(
+                {
+                    "codex": "codex",
+                    "codex_command": "codex --profile target",
+                    "codex_npx_version": "0.145.0",
+                }
+            )
+
+    def test_adapter_identity_uses_request_command(self):
+        adapter = {
+            "codex": "codex",
+            "codex_command": f'"{sys.executable}" -c "pass"',
+            "codex_npx_version": None,
+        }
+
+        identity = runner_support.adapter_identity(adapter)
+
+        self.assertIn("command", identity)
+        self.assertIn("files", identity)
+
     def test_contains_path_matches_windows_and_posix_slashes(self):
         text = r"C:\Users\me\.codex\skills\diagnose\SKILL.md"
 

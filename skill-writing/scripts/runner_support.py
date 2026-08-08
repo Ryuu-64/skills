@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from file_hashing import sha256_file
+
 
 _UNSET_CURRENT_DIGEST = object()
 
@@ -67,6 +69,51 @@ def codex_command_prefix(args: argparse.Namespace) -> list[str]:
     if resolved and Path(resolved).is_file():
         return [resolved]
     return [str(codex)]
+
+
+def adapter_request(
+    args: argparse.Namespace,
+    *,
+    grader: bool = False,
+) -> dict[str, str | None]:
+    if grader and not any(
+        getattr(args, name, None)
+        for name in ("grader_codex", "grader_codex_command", "grader_codex_npx_version")
+    ):
+        return adapter_request(args)
+    prefix = "grader_" if grader else ""
+    request = {
+        "codex": str(getattr(args, f"{prefix}codex", None) or getattr(args, "codex", None) or "codex"),
+        "codex_command": getattr(args, f"{prefix}codex_command", None),
+        "codex_npx_version": getattr(args, f"{prefix}codex_npx_version", None),
+    }
+    validate_adapter_request(request)
+    return request
+
+
+def validate_adapter_request(adapter: dict[str, str | None]) -> None:
+    missing = {"codex", "codex_command", "codex_npx_version"} - adapter.keys()
+    if missing:
+        raise ValueError("adapter request is missing required field(s): " + ", ".join(sorted(missing)))
+    if not isinstance(adapter["codex"], str) or not adapter["codex"].strip():
+        raise ValueError("adapter request codex must be a non-empty string")
+    if any(
+        value is not None and (not isinstance(value, str) or not value.strip())
+        for value in (adapter["codex_command"], adapter["codex_npx_version"])
+    ):
+        raise ValueError("adapter command settings must be non-empty strings or null")
+    if adapter["codex_command"] and adapter["codex_npx_version"]:
+        raise ValueError("adapter request cannot set both codex_command and codex_npx_version")
+
+
+def adapter_identity(adapter: dict[str, str | None]) -> dict[str, Any]:
+    validate_adapter_request(adapter)
+    namespace = argparse.Namespace(
+        codex=adapter["codex"],
+        codex_command=adapter["codex_command"],
+        codex_npx_version=adapter["codex_npx_version"],
+    )
+    return command_identity(codex_command_prefix(namespace))
 
 
 def split_command(command: str) -> list[str]:
@@ -215,14 +262,6 @@ def yaml_module() -> Any:
             "PyYAML is required. Install skill-writing/scripts/requirements.txt."
         ) from exc
     return yaml
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def file_sha256_or_none(path: Path) -> str | None:

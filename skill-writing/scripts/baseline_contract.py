@@ -12,6 +12,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable
 from urllib.parse import urlsplit
 
+from file_hashing import sha256_file
+
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 RESULTS = {"pass", "fail", "unknown", "not_run"}
@@ -112,14 +114,6 @@ def yaml_module() -> Any:
             "PyYAML is required. Install skill-writing/scripts/requirements.txt."
         ) from exc
     return yaml
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str, Path]]:

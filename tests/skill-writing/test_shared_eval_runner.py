@@ -189,10 +189,6 @@ class SharedEvalRunnerTests(unittest.TestCase):
             ]
         )
         self.assertEqual(
-            runner.grader_command_prefix(target),
-            runner.codex_command_prefix(target),
-        )
-        self.assertEqual(
             runner.adapter_request(target, grader=True),
             runner.adapter_request(target),
         )
@@ -203,16 +199,6 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 "--codex-command", "target-codex --profile deepseek",
                 "--grader-codex-command", "grader-codex --profile judge",
             ]
-        )
-        self.assertEqual(
-            runner.grader_command_prefix(explicit),
-            runner.codex_command_prefix(
-                runner.argparse.Namespace(
-                    codex=explicit.codex,
-                    codex_command=explicit.grader_codex_command,
-                    codex_npx_version=None,
-                )
-            ),
         )
         self.assertEqual(
             runner.adapter_request(explicit, grader=True)["codex_command"],

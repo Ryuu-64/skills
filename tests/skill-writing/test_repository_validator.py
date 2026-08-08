@@ -860,6 +860,31 @@ cases:
         )
         self.assertEqual(command[command.index("--schedule-seed") + 1], "17")
 
+    def test_behavior_rejects_conflicting_adapter_before_starting_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, "diagnose", runner="pass\n")
+            args = parse_args(
+                [
+                    "behavior", "--repo-root", str(root), "--skill", "diagnose",
+                    "--allow-llm", "--model", "target-model",
+                    "--grader-model", "grader-model", "--case-id", "case-a",
+                    "--codex-command", "target-codex --profile target",
+                    "--codex-npx-version", "0.145.0",
+                ]
+            )
+            with patch("validate_repository.run_process") as process:
+                report = behavior_report(args)
+
+        self.assertIn(
+            "behavior.adapter_request",
+            {error["code"] for error in report["errors"]},
+        )
+        runner_calls = [
+            call for call in process.call_args_list if "--artifact-root" in call.args[0]
+        ]
+        self.assertEqual(runner_calls, [])
+
     def test_default_behavior_requires_explicit_case_selection(self) -> None:
         for skill, extra in (
             ("skill-writing", ["--grader-model", "grader-model"]),

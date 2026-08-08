@@ -22,10 +22,11 @@ if str(SHARED_SUPPORT) not in sys.path:
 from . import execution
 from runner_support import (  # noqa: E402
     add_codex_arguments,
+    adapter_identity,
+    adapter_request,
     canonical_baseline_path,
     case_result,
     codex_command_prefix,
-    command_identity,
     copy_snapshot,
     current_baseline_digest,
     current_contract_hashes,
@@ -78,17 +79,6 @@ def load_suite(repo_root: Path, skill_name: str, case_ids: list[str]) -> dict[st
     }:
         raise SystemExit(f"unsupported shared profile for {skill_name}")
     return suite
-
-
-def grader_command_prefix(args: argparse.Namespace) -> list[str]:
-    if not any((args.grader_codex, args.grader_codex_command, args.grader_codex_npx_version)):
-        return codex_command_prefix(args)
-    values = argparse.Namespace(
-        codex=args.grader_codex or args.codex,
-        codex_command=args.grader_codex_command,
-        codex_npx_version=args.grader_codex_npx_version,
-    )
-    return codex_command_prefix(values)
 
 
 def load_calibration(path: Path) -> dict[str, Any]:
@@ -217,19 +207,6 @@ def prepare_snapshot(repo_root: Path, skill_name: str, adjacent_skills: list[str
     return snapshot
 
 
-def adapter_request(args: argparse.Namespace, *, grader: bool = False) -> dict[str, str | None]:
-    if grader and not any(getattr(args, name, None) for name in (
-        "grader_codex", "grader_codex_command", "grader_codex_npx_version",
-    )):
-        return adapter_request(args)
-    prefix = "grader_" if grader else ""
-    return {
-        "codex": str(getattr(args, f"{prefix}codex", None) or args.codex),
-        "codex_command": getattr(args, f"{prefix}codex_command", None),
-        "codex_npx_version": getattr(args, f"{prefix}codex_npx_version", None),
-    }
-
-
 def freeze_snapshot(
     snapshot: Path, *, skill_name: str, contract: dict[str, str], target_model: str,
     grader_model: str, schedule_seed: int, target_adapter: dict[str, str | None],
@@ -315,18 +292,18 @@ def main(argv: list[str] | None = None) -> int:
         "cases_sha256": sha256_file(cases_path),
     }
     require_current_contract(actual, current_contract_hashes(repo_root, skill_name))
-    target_prefix = codex_command_prefix(args)
-    grade_prefix = grader_command_prefix(args)
+    target_adapter = adapter_request(args)
+    grader_adapter = adapter_request(args, grader=True)
+    target_prefix = codex_command_prefix(argparse.Namespace(**target_adapter))
+    grade_prefix = codex_command_prefix(argparse.Namespace(**grader_adapter))
     grader_model = args.grader_model or args.model
     execution_config = suite["execution"]
     require_distinct_models(args.model, grader_model, execution_config.get("require_distinct_models", False))
     schedule_seed = args.schedule_seed or 1
     if schedule_seed < 1:
         raise SystemExit("--schedule-seed must be >= 1")
-    target_adapter = adapter_request(args)
-    grader_adapter = adapter_request(args, grader=True)
-    target_command = command_identity(target_prefix)
-    grader_command = command_identity(grade_prefix)
+    target_command = adapter_identity(target_adapter)
+    grader_command = adapter_identity(grader_adapter)
     runner_source_sha256 = sha256_file(SHARED_SUPPORT / "run_skill_eval.py")
     runner_modules_sha256 = {
         name: sha256_file(SHARED_SUPPORT / name)
