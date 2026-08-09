@@ -1461,67 +1461,14 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message=f"{skill} has model-graded assertions and requires an explicit --grader-model",
             model=args.model,
         )
-    if args.runs == 1 and not args.case_id:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.probe_selection_required",
-            message="the default one-run llm-check requires at least one explicit --case-id",
-            model=args.model,
-        )
-    if skill in {"skill-writing", "diagnose"} and args.runs not in {1, 3}:
+    if args.runs != 1:
         return behavior_failure(
             repo_root,
             skill,
             code="behavior.runs_contract",
-            message=f"{skill} accepts --runs 1 for a targeted check or --runs 3 for acceptance",
+            message=f"{skill} requires exactly --runs 1 for every behavior run",
             model=args.model,
         )
-    if skill == "diagnose" and args.runs == 3 and args.case_id:
-        try:
-            suite = yaml_module().safe_load(
-                (repo_root / "evals" / skill / "cases.yaml").read_text(
-                    encoding="utf-8"
-                )
-            )
-            contracts = {
-                row["id"]: row
-                for row in suite["cases"]
-                if isinstance(row, dict) and isinstance(row.get("id"), str)
-            }
-            missing = sorted(set(args.case_id) - set(contracts))
-            normal = [
-                case_id
-                for case_id in args.case_id
-                if case_id in contracts and contracts[case_id].get("critical") is not True
-            ]
-        except (OSError, UnicodeError, TypeError, KeyError, AttributeError) as exc:
-            return behavior_failure(
-                repo_root,
-                skill,
-                code="behavior.case_contract_invalid",
-                message=f"cannot validate diagnose case criticality: {exc}",
-                model=args.model,
-            )
-        if missing:
-            return behavior_failure(
-                repo_root,
-                skill,
-                code="behavior.case_selection_invalid",
-                message=f"unknown diagnose case id(s): {', '.join(missing)}",
-                model=args.model,
-            )
-        if normal:
-            return behavior_failure(
-                repo_root,
-                skill,
-                code="behavior.normal_case_repeated",
-                message=(
-                    "--runs 3 targeted checks accept only critical cases; normal case(s): "
-                    + ", ".join(normal)
-                ),
-                model=args.model,
-            )
     if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
         return behavior_failure(
             repo_root,
@@ -1697,6 +1644,15 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
                 "program-and-llm-check requires different target and grader "
                 "model configurations"
             ),
+            affected_case_ids=declared["affected"],
+            adjacent_case_ids=declared["adjacent"],
+        )
+    if args.runs != 1:
+        return regression_failure(
+            repo_root,
+            skill,
+            code="regression.runs_required",
+            message="program-and-llm-check requires exactly 1 run per selected case",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )

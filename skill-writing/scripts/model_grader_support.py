@@ -255,13 +255,109 @@ def successful_file_read(event: dict[str, Any], target: Path) -> bool:
     return False
 
 
-def successful_content_read(event: dict[str, Any], target: Path) -> bool:
-    if not successful_file_read(event, target):
+def normalize_content_output(text: object) -> str:
+    return str(text).replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def content_read_matches(output: object, content: str) -> bool:
+    """Match one complete file read, including Windows PowerShell mojibake."""
+    normalized_output = normalize_content_output(output)
+    normalized_content = normalize_content_output(content)
+    if content and normalized_output == normalized_content:
+        return True
+    if not normalized_output or not normalized_content:
         return False
-    item = event["item"]
-    output = normalize_trace_text(item.get("aggregated_output", "")).strip()
-    content = normalize_trace_text(target.read_text(encoding="utf-8")).strip()
-    return bool(content and output and (output in content or content in output))
+    return normalized_output in windows_powershell_mojibake_variants(
+        normalized_content
+    )
+
+
+def file_content_read_matches(output: object, target: Path) -> bool:
+    """Compare a captured read with the real file, including PowerShell decoding."""
+    content = target.read_text(encoding="utf-8")
+    if content_read_matches(output, content):
+        return True
+    normalized_output = normalize_content_output(output)
+    powershell = shutil.which("powershell.exe") or shutil.which("powershell")
+    if not powershell:
+        return False
+    env = os.environ.copy()
+    env["CODEX_SKILL_READ_TARGET"] = str(target)
+    try:
+        replay = subprocess.run(
+            [
+                powershell,
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Get-Content -LiteralPath $env:CODEX_SKILL_READ_TARGET",
+            ],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+            **popen_start_kwargs(),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return replay.returncode == 0 and normalized_output == normalize_content_output(
+        replay.stdout
+    )
+
+
+def windows_powershell_mojibake_variants(content: str) -> set[str]:
+    variants = set()
+    for encoding in ("cp936",):
+        decoded = content.encode("utf-8").decode(encoding, errors="replace")
+        characters = []
+        index = 0
+        while index < len(decoded):
+            character = decoded[index]
+            if character == "\ufffd":
+                characters.append("?")
+                if (
+                    index + 1 < len(decoded)
+                    and decoded[index + 1] not in "\n\t"
+                    and 32 <= ord(decoded[index + 1]) <= 126
+                ):
+                    index += 2
+                    continue
+            else:
+                characters.append(character)
+            index += 1
+        variants.add("".join(characters))
+    return variants
+
+
+def successful_content_read(event: dict[str, Any], target: Path) -> bool:
+    item = event.get("item")
+    if (
+        event.get("type") != "item.completed"
+        or not isinstance(item, dict)
+        or item.get("type") != "command_execution"
+        or item.get("exit_code") not in (None, 0)
+        or not target.is_file()
+    ):
+        return False
+    read_targets = read_only_trace_targets(str(item.get("command", "")))
+    if read_targets is None:
+        return False
+    try:
+        resolved_target = target.resolve()
+        resolved_reads = [Path(path).resolve() for path in read_targets]
+    except OSError:
+        return False
+    if resolved_target not in resolved_reads:
+        return False
+    output = item.get("aggregated_output", "")
+    if len(read_targets) == 1:
+        return file_content_read_matches(output, target)
+    content = normalize_content_output(target.read_text(encoding="utf-8"))
+    return bool(content and content in normalize_content_output(output))
 
 
 def first_skill_read(events: list[dict[str, Any]], installed: Path, names: tuple[str, ...]) -> str | None:

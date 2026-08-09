@@ -885,7 +885,7 @@ cases:
         ]
         self.assertEqual(runner_calls, [])
 
-    def test_default_behavior_requires_explicit_case_selection(self) -> None:
+    def test_behavior_rejects_multiple_runs(self) -> None:
         for skill, extra in (
             ("skill-writing", ["--grader-model", "grader-model"]),
             ("article-writing", []),
@@ -901,6 +901,8 @@ cases:
                         "--allow-llm",
                         "--model",
                         "target-model",
+                        "--runs",
+                        "3",
                         *extra,
                     ]
                 )
@@ -909,7 +911,7 @@ cases:
 
                 self.assertEqual(report["status"], "fail")
                 self.assertIn(
-                    "behavior.probe_selection_required",
+                    "behavior.runs_contract",
                     {error["code"] for error in report["errors"]},
                 )
 
@@ -937,7 +939,7 @@ cases:
 
         self.assertEqual(report["status"], "fail")
         self.assertIn(
-            "behavior.normal_case_repeated",
+            "behavior.runs_contract",
             {error["code"] for error in report["errors"]},
         )
     @patch("validate_repository.unit_checks", return_value=[])
@@ -1200,7 +1202,7 @@ cases:
                 "platform": "test",
                 "runtime": "python-test",
                 "model": "test-model",
-                "runs_per_case": 3,
+                "runs_per_case": 1,
                 "model_graded_assertions": grader == "model",
             },
             "cases": [
@@ -1213,7 +1215,7 @@ cases:
                                 "activates-fixture": "pass",
                             },
                         }
-                        for _ in range(3)
+                        for _ in range(1)
                     ],
                 }
             ],
@@ -1240,14 +1242,14 @@ cases:
         (artifact_root / "raw-report.yaml").write_text(
             """report: true
 usage:
-  target_calls: 3
+  target_calls: 1
   grader_calls: 0
   calibration_calls: 0
   wall_time_seconds: 1.0
 """,
             encoding="utf-8",
         )
-        for run_number in range(1, 4):
+        for run_number in range(1, 2):
             run_root = artifact_root / "routes-fixture" / f"run-{run_number}"
             run_root.mkdir(parents=True)
             trace_path = run_root / "trace.jsonl"
@@ -1423,7 +1425,7 @@ usage:
             root = Path(tmp)
             attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
             self.write_artifacts(artifact_root)
-            (artifact_root / "routes-fixture" / "run-2" / "run-meta.json").unlink()
+            (artifact_root / "routes-fixture" / "run-1" / "run-meta.json").unlink()
 
             report = self.assess(root, attempt_path, artifact_root, attempt)
 
@@ -1434,7 +1436,7 @@ usage:
             root = Path(tmp)
             attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
             self.write_artifacts(artifact_root)
-            metadata = artifact_root / "routes-fixture" / "run-2" / "run-meta.json"
+            metadata = artifact_root / "routes-fixture" / "run-1" / "run-meta.json"
             metadata.write_text("not-json\n", encoding="utf-8")
 
             report = self.assess(root, attempt_path, artifact_root, attempt)
@@ -1446,7 +1448,7 @@ usage:
             root = Path(tmp)
             attempt_path, artifact_root, attempt = self.write_contract_fixture(root)
             self.write_artifacts(artifact_root)
-            trace = artifact_root / "routes-fixture" / "run-2" / "trace.jsonl"
+            trace = artifact_root / "routes-fixture" / "run-1" / "trace.jsonl"
             trace.write_text("changed\n", encoding="utf-8")
 
             report = self.assess(root, attempt_path, artifact_root, attempt)
@@ -1528,11 +1530,11 @@ usage:
                 },
                 "schedule": {
                     "seed": 17,
-                    "epochs": [["routes-fixture"]] * 3,
-                    "completed_runs": 3,
+                    "epochs": [["routes-fixture"]],
+                    "completed_runs": 1,
                 },
                 "usage": {
-                    "target_calls": 3,
+                    "target_calls": 1,
                     "grader_calls": 0,
                     "calibration_calls": 0,
                     "wall_time_seconds": 1.0,
@@ -2163,14 +2165,14 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
-    def test_regression_accepts_scoped_runs_and_requires_distinct_models(self) -> None:
+    def test_regression_requires_one_run_and_distinct_models(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_cases(root)
             args = self.regression_args(root)
             args.runs = 3
             report = regression_report(args)
-            self.assertNotIn(
+            self.assertIn(
                 "regression.runs_required",
                 {error["code"] for error in report["errors"]},
             )

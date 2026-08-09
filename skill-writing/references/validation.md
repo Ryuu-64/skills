@@ -73,7 +73,7 @@ Current baseline 的 hash、case 或 assertion 与仓库不再一致时报告 `s
 结果只能写成“`program-check` 通过/失败”，并列出命令、退出码和失败项。不得把它改写成“行为已验证”
 或“full 已通过”。
 
-## 行为测试：显式、小范围、低重复
+## 行为测试：显式、小范围、单次运行
 
 行为测试不根据 Git diff、关键词、路径映射或模型判断自动扩张。修改者必须明确列出要运行的
 case ID；必要的相邻或历史回归 case 也由修改者显式加入。
@@ -98,8 +98,7 @@ python3.14 skill-writing/scripts/validate_repository.py llm-check \
   --case-id <case-id>
 ```
 
-需要重复一个直接相关的 critical case 时，显式追加 `--runs 3`。`--allow-llm`、target model、
-grader model 和 case ID 都必须由调用方给出；缺失时 fail closed。
+`--allow-llm`、target model、grader model 和 case ID 都必须由调用方给出；缺失时 fail closed。
 
 需要先做完整程序检查，再对一个 skill 运行明确的 affected/adjacent LLM case 时，使用
 `program-and-llm-check --skill <name>`。它保留固定 seed、独立 target/grader、显式 case 集合和

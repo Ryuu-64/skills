@@ -550,22 +550,15 @@ class SharedEvalRunnerTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             runner.require_distinct_models("same", "same", True)
 
-    def test_shared_run_count_policy_rejects_ambiguous_or_unscoped_runs(self) -> None:
-        with self.assertRaisesRegex(SystemExit, "requires at least one explicit --case-id"):
+    def test_shared_run_count_policy_requires_exactly_one_run(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "must be exactly 1"):
             runner.main(
                 [
                     "--repo-root", str(REPO_ROOT), "--skill", "tdd",
                     "--model", "target", "--runs", "2",
                 ]
             )
-        with self.assertRaisesRegex(SystemExit, "requires at least one"):
-            runner.main(
-                [
-                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
-                    "--model", "target", "--runs", "1",
-                ]
-            )
-        with self.assertRaisesRegex(SystemExit, "only critical"):
+        with self.assertRaisesRegex(SystemExit, "must be exactly 1"):
             runner.main(
                 [
                     "--repo-root", str(REPO_ROOT), "--skill", "tdd",
@@ -574,7 +567,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 ]
             )
 
-    def test_scoped_multirun_is_accepted(self) -> None:
+    def test_scoped_single_run_is_accepted(self) -> None:
         def fake_run(
             _target, _grader, _snapshot, _artifact, _suite, case,
             run_number, _timeout, _model, _grader_model, _profile, **_kwargs,
@@ -603,7 +596,7 @@ class SharedEvalRunnerTests(unittest.TestCase):
             baseline = artifact / "attempt.yaml"
             argv = [
                 "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
-                "--runs", "2", "--jobs", "1", "--case-id",
+                "--runs", "1", "--jobs", "1", "--case-id",
                 "routes-test-first-known-fix", "--artifact-root", str(artifact),
                 "--baseline-out", str(baseline), "--json",
             ]
@@ -616,9 +609,8 @@ class SharedEvalRunnerTests(unittest.TestCase):
                 report = writer.call_args.args[0]
 
         self.assertEqual(code, 0)
-        self.assertEqual(report["runner"]["runs_per_case"], 2)
+        self.assertEqual(report["runner"]["runs_per_case"], 1)
         self.assertEqual(report["cases"][0]["runs"][0]["run"], 1)
-        self.assertEqual(report["cases"][0]["runs"][1]["run"], 2)
 
     def test_exception_result_preserves_model_grade_artifacts(self) -> None:
         case = {
