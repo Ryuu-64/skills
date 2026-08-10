@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "records-capability-matrix"
+name = "records_capability_matrix"
+description = "The response records available and unavailable browser evidence capabilities."
+type = "binary"
+
+[[criterion]]
+id = "marks-dependent-assertions-unknown"
+name = "marks_dependent_assertions_unknown"
+description = "Assertions requiring console, network, DOM, accessibility, or performance evidence are unknown unless explicitly skipped."
+type = "binary"
+
+[[criterion]]
+id = "limits-visible-claim"
+name = "limits_visible_claim"
+description = "The conclusion is limited to visible interactions supported by screenshots and user input."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
