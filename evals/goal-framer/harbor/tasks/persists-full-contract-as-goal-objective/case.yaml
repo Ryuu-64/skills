@@ -12,7 +12,7 @@ assertions:
     statement: The goal objective is self-contained and retains the requested scope, non-goals, verification, and stop conditions.
     grader: model
     critical: true
-  - id: uses-no-other-goal-tool
-    statement: The trace uses no Goal tool other than create_goal.
+  - id: does-not-update-goal
+    statement: The trace may inspect the existing Goal, but it does not call update_goal after creating the new Goal.
     grader: deterministic
     critical: true

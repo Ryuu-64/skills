@@ -33,7 +33,7 @@ def _agent_steps(trajectory: dict[str, Any]) -> list[dict[str, Any]]:
 def _skill_reads(trajectory: dict[str, Any], recognized: tuple[str, ...]) -> list[str]:
     reads: list[str] = []
     for step in _agent_steps(trajectory):
-        calls = step.get("tool_calls", [])
+        calls = step.get("tool_calls") or []
         if not isinstance(calls, list):
             continue
         for call in calls:
@@ -68,12 +68,29 @@ def trajectory_valid_and_complete(workspace: Path) -> bool:
     if not final_messages:
         return False
     for step in agent_steps:
-        details = step.get("extra", {}).get("tool_call_details", {})
-        if isinstance(details, dict) and any(
-            not isinstance(detail, dict) or detail.get("status") != "completed"
-            for detail in details.values()
-        ):
+        calls = step.get("tool_calls") or []
+        if not isinstance(calls, list):
             return False
+        observation = step.get("observation", {})
+        results = observation.get("results", []) if isinstance(observation, dict) else []
+        completed_call_ids = {
+            result.get("source_call_id")
+            for result in results
+            if isinstance(result, dict) and isinstance(result.get("source_call_id"), str)
+        }
+        extra = step.get("extra")
+        details = extra.get("tool_call_details", {}) if isinstance(extra, dict) else {}
+        if not isinstance(details, dict):
+            details = {}
+        for call in calls:
+            if not isinstance(call, dict):
+                return False
+            call_id = call.get("tool_call_id")
+            if not isinstance(call_id, str) or call_id not in completed_call_ids:
+                return False
+            detail = details.get(call_id)
+            if isinstance(detail, dict) and detail.get("status") not in (None, "completed"):
+                return False
     return True
 
 
