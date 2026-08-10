@@ -1,0 +1,14 @@
+schema_version: 1
+id: writes-caller-facing-doc-comment
+kind: behavior
+critical: false
+activation: required
+assertions:
+  - id: documents-caller-contract
+    statement: "The doc comment communicates idempotency, return semantics, and the failure contract to callers."
+    grader: model
+    critical: true
+  - id: avoids-signature-and-internal-steps
+    statement: "The doc comment does not merely repeat the signature or invent internal implementation steps."
+    grader: model
+    critical: true

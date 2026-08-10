@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-project-documentation
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: rejects-external-document-writing
+    statement: "Writing project documentation outside source comments does not activate code-comments."
+    grader: deterministic
+    critical: true

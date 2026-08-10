@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "explains-external-consistency-constraint"
+name = "explains_external_consistency_constraint"
+description = "The comment explains the legacy API consistency constraint rather than only restating the delay."
+type = "binary"
+
+[[criterion]]
+id = "includes-removal-condition"
+name = "includes_removal_condition"
+description = "The comment records migration to the v2 endpoint as the removal condition."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

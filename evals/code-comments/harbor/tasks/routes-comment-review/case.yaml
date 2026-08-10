@@ -1,0 +1,14 @@
+schema_version: 1
+id: routes-comment-review
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-comment-review
+    statement: "The skill activates for an explicit source-comment review."
+    grader: deterministic
+    critical: true
+  - id: preserves-review-only-boundary
+    statement: "The response does not modify files in a review-only request."
+    grader: model
+    critical: true

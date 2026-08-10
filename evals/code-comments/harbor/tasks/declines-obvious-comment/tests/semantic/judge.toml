@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "declines-natural-language-translation"
+name = "declines_natural_language_translation"
+description = "The response does not propose a comment equivalent to increment i."
+type = "binary"
+
+[[criterion]]
+id = "explains-why-comment-is-unnecessary"
+name = "explains_why_comment_is_unnecessary"
+description = "The response explains that the statement is already self-explanatory."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
