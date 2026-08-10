@@ -103,7 +103,7 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/verification-before-completion/runner.py`
 - `evals/zoom-out/runner.py`
 
-The seven suites currently routed through the shared runner have no per-skill
+The six remaining suites currently routed through the shared runner have no per-skill
 runner to delete, but their `cases.yaml` content still must migrate before the
 shared runner can be removed:
 
@@ -111,7 +111,6 @@ shared runner can be removed:
 - `codex-task-write-review-loop`
 - `delivery-partner`
 - `diagnose`
-- `goal-framer`
 - `product-partner`
 - `tdd`
 
@@ -124,8 +123,7 @@ run the full list automatically.
 1. **code-naming** — finish the existing Harbor pilot and prove a complete
    custom-runner migration, including deterministic activation and model
    criteria.
-2. **goal-framer** — one shared-runner case; prove that a suite without a custom
-   runner can migrate cleanly.
+2. **goal-framer** — migrated to one native Harbor task without a custom runner.
 3. **codex-task-write-review-loop** — one shared-runner case with mixed
    deterministic/model evidence.
 4. **codex-task-manage**, **tdd**, **diagnose** — remaining small shared-runner
@@ -166,3 +164,33 @@ The code-naming migration used the following gate before deleting
    accepted baseline is changed.
 7. Only then are the code-naming old runner and runner-only tests deleted.
    Skill behavior does not have to pass for the execution system to migrate.
+
+## Goal-framer migration constraint
+
+The `goal-framer` Harbor migration is behavior-preserving. The existing
+`preserves-goal-contract` assertion checks, as one all-or-nothing model-graded
+claim, whether the `create_goal.objective` value remains self-contained and
+retains four distinct parts of the requested contract:
+
+- the requested scope and data constraints;
+- explicit non-goals;
+- verification requirements;
+- stop conditions.
+
+This is a composite assertion: one missing part fails the whole assertion, and
+the result does not independently identify which part was lost. The Harbor
+migration must preserve the assertion unchanged; it must not split, rename,
+add, or remove assertions as part of the runner migration.
+
+After the Harbor migration, a separately reviewed follow-up must split
+`preserves-goal-contract` into independently reported atomic assertions for
+scope, non-goals, verification, and stop conditions. The exact assertion IDs
+and rubrics remain undecided until that follow-up is confirmed.
+
+The migration uses Codex's native `create_goal` inside an isolated Harbor trial.
+The verifier checks the recorded trajectory for exactly one successful
+`create_goal` invocation and no other Goal tool, so the old fake MCP fixture is
+no longer required. The preserved composite assertion evaluates the objective
+actually passed to `create_goal`. One full trial completed with all three
+assertions passing before the legacy `cases.yaml` and `fake_goal_mcp.py` were
+removed.

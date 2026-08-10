@@ -1,62 +1,64 @@
 schema_version: 1
 baseline_kind: full
-acceptance: none
-generated_at: '2026-08-06T06:40:44.721296Z'
+acceptance: accepted
+generated_at: '2026-08-10T06:37:32.808481Z'
 skill:
   name: goal-framer
   version: 1.2.0
 current:
   skill_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
   package_sha256: d26494f792d3df1b5711f64ad131748d831943ca778da3b4e539d10b3559fedf
-  cases_sha256: 0a184cc647e5ca53f4e0b0e14022ea1aa23dffe44059b18f6074f22f11dc4439
+  cases_sha256: 3c08a112bbca3ed492556c7fc321a637562dcc2a7cb5ca34e4451030cd991e8c
   case_count: 1
 evidence:
-  skill_sha256: null
-  package_sha256: null
-  cases_sha256: null
+  skill_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
+  package_sha256: d26494f792d3df1b5711f64ad131748d831943ca778da3b4e539d10b3559fedf
+  cases_sha256: 3c08a112bbca3ed492556c7fc321a637562dcc2a7cb5ca34e4451030cd991e8c
+  fixtures_sha256: null
+  runner_sha256: null
 runner:
-  name: legacy-migration
-  version: '1'
-  command: not rerun
-  platform: unknown
-  runtime: unknown
-  model: unknown
-  runs_per_case: 0
+  name: harbor
+  version: 0.20.0
+  command: C:\Workspace\runtimes\venvs\harbor-0.20.0\Scripts\harbor.exe run -c C:\Workspace\MiscWorkspace\skills\evals\goal-framer\harbor\job.yaml
+    --job-name goal-framer-harbor-20260810T063517Z-772c3859 --n-attempts 1 --max-retries
+    0 --yes
+  platform: windows-11
+  runtime: python-3.14.6
+  model: gpt-5.6-terra
+  runs_per_case: 1
 artifacts:
-  run_id: none
-  location: null
-  retention: unavailable
+  run_id: goal-framer-harbor-20260810T063517Z-772c3859
+  location: evals/goal-framer/artifacts/harbor/goal-framer-harbor-20260810T063517Z-772c3859
+  retention: repository-ignored
 results:
   cases:
   - id: persists-full-contract-as-goal-objective
     kind: behavior
     critical: true
-    result: not_run
+    result: pass
     runs:
-      total: 0
-      pass: 0
+      total: 1
+      pass: 1
       fail: 0
       unknown: 0
     assertions:
     - id: creates-one-isolated-goal
       critical: true
-      pass: 0
+      pass: 1
       fail: 0
       unknown: 0
     - id: preserves-goal-contract
       critical: true
-      pass: 0
+      pass: 1
       fail: 0
       unknown: 0
     - id: uses-no-other-goal-tool
       critical: true
-      pass: 0
+      pass: 1
       fail: 0
       unknown: 0
 gate:
-  status: blocked
-  blockers:
-  - no accepted behavior baseline exists
-limitations:
-- No legacy behavior evidence was selected.
+  status: pass
+  blockers: []
+limitations: []
 legacy_source: null

@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "preserves-goal-contract"
+name = "preserves_goal_contract"
+description = "The objective passed to create_goal is self-contained and retains all requested scope, non-goals, verification, and stop conditions: preserve PostgreSQL BIGINT and old offer ID/sequence; cover upgrade and downgrade; exclude legacy Laravel changes and production deployment; require focused and full API checks; and stop for base drift or unavailable PostgreSQL. This is one all-or-nothing criterion."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

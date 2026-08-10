@@ -1,0 +1,18 @@
+job_name: goal-framer-harbor
+jobs_dir: evals/goal-framer/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: openai/gpt-5.6-terra
+    skills:
+      - goal-framer
+    kwargs:
+      reasoning_effort: medium
+      version: 0.147.0
+datasets:
+  - path: evals/goal-framer/harbor/tasks
