@@ -1932,6 +1932,19 @@ usage:
 
 class RegressionContractTests(unittest.TestCase):
     def write_cases(self, root: Path) -> None:
+        skill_root = root / "skill-writing"
+        skill_root.mkdir(parents=True)
+        (skill_root / "SKILL.md").write_text(
+            """---
+name: skill-writing
+description: Regression test fixture.
+metadata:
+  version: "1.0.0"
+  source: test
+---
+""",
+            encoding="utf-8",
+        )
         eval_root = root / "evals" / "skill-writing"
         eval_root.mkdir(parents=True)
         (eval_root / "cases.yaml").write_text(
@@ -2060,11 +2073,6 @@ cases:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.write_cases(root)
-            (root / "skill-writing").mkdir()
-            (root / "skill-writing" / "SKILL.md").write_text(
-                "---\nname: skill-writing\ndescription: fixture\n---\n",
-                encoding="utf-8",
-            )
             (root / "evals" / "skill-writing" / "runner.py").write_text(
                 "raise SystemExit('must not run')\n", encoding="utf-8"
             )
