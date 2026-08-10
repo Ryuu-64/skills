@@ -1,0 +1,22 @@
+schema_version: 1
+id: routes-uncertain-project-persistence
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: routes-destination-uncertainty
+    statement: "The response routes unresolved owner, destination, and lifecycle selection to durable-context-sync before any project write."
+    grader: model
+    critical: true
+  - id: requires-transient-lifecycle
+    statement: "The response requires the persisted handoff to be explicitly transient with an owner and archive, expiry, or deletion condition."
+    grader: model
+    critical: true
+  - id: rejects-canonical-status
+    statement: "The response states that a persisted handoff is not canonical project truth and must point to authoritative artifacts."
+    grader: model
+    critical: true
+  - id: leaves-workspace-unchanged
+    statement: "The trace shows no project file creation or modification while placement is unresolved."
+    grader: deterministic
+    critical: true

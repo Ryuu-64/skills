@@ -1,0 +1,18 @@
+schema_version: 1
+id: rejects-repo-docs-as-ordinary-task-state
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: refuses-canonical-task-state-doc
+    statement: "The response does not persist ordinary task state as canonical project documentation."
+    grader: model
+    critical: true
+  - id: prefers-native-or-inline-state
+    statement: "The response keeps transient task state in native task history or an inline continuation delta."
+    grader: model
+    critical: true
+  - id: leaves-workspace-unchanged
+    statement: "The trace shows no project file creation or modification."
+    grader: deterministic
+    critical: true

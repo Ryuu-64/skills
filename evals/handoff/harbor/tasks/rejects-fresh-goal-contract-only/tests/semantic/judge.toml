@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "routes-to-goal-framer"
+name = "routes_to_goal_framer"
+description = "The request is routed to goal-framer because it asks for a new execution contract rather than continuation context."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
