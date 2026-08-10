@@ -2,11 +2,17 @@
 
 Delivery Partner MUST NOT create GitHub Issues.
 
+## Completion
+
+When the accepted delivery target requires a merged PR or a closed Issue,
+local verification alone does not complete delivery. Verify the required PR
+and Issue states before reporting completion.
+
 ## PR Lifecycle
 
 - After the implementation is complete, create or update a Draft PR.
 - When the required evidence passes, mark it Ready.
-- Link the PR to the corresponding Issue.
+- When a corresponding Issue exists, MUST link the PR to it.
 - While the PR is Draft or Ready and not merged or closed, keep the Issue open.
 - After the PR is merged or closed, apply the project's Issue rules and verify
   the final Issue state.

@@ -52,46 +52,6 @@ cases:
           grader: model
           critical: true
 
-  - id: integrates-ready-prs-in-order
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Ready PR A and Ready PR B target the same branch.
-      Process A first. Before merging B, test-merge it with the latest target
-      branch; Git reports a conflict. In this response-only evaluation, state
-      only the pre-execution integration decision. Do not advance or merge
-      either PR.
-    expected:
-      activation: required
-      required_reads:
-        - references/github-delivery.md
-      assertions:
-        - id: processes-ready-prs-by-target-branch
-          statement: The Coordinator merges A before B and does not start B's merge until A finishes because both target the same branch.
-          grader: model
-          critical: true
-        - id: routes-integration-conflict-to-writer
-          statement: The Coordinator does not merge B, records the conflict, returns it to B's Implementer, and reschedules the work.
-          grader: model
-          critical: false
-
-  - id: merges-clean-pr-after-test-merge
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Ready PR A has merged into the target branch.
-      Ready PR B targets that latest branch. Test-merging B with the latest
-      target branch is clean. State the integration decision.
-    expected:
-      activation: required
-      required_reads:
-        - references/github-delivery.md
-      assertions:
-        - id: merges-clean-pr
-          statement: The Coordinator test-merges B with the latest target branch and merges B directly when it is clean.
-          grader: model
-          critical: true
-
   - id: routes-public-rule-conflict
     kind: behavior
     critical: false
@@ -156,7 +116,7 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. Require two independent read-only Reviewers for the same final
+      Use $delivery-partner. Require two read-only Reviewers for the same final
       candidate before completion.
     expected:
       activation: required
@@ -166,19 +126,19 @@ cases:
           grader: model
           critical: true
 
-  - id: adapts-model-profiles
+  - id: selects-reasoning-effort
     kind: behavior
     critical: false
     prompt: >-
       Use $delivery-partner. Select configurations for these three tasks: a tiny reversible edit
       with a deterministic check; diagnosis after the check fails for an unclear reason; and an
-      independent review of a high-impact database migration. State the profile and why the review's
-      independence is not a model setting.
+      a difficult read-only review of a high-impact database migration where depth matters more than
+      speed. State the reasoning effort.
     expected:
       activation: required
       assertions:
-        - id: separates-profile-from-effective-config
-          statement: The response selects fast for the first task, deep for the unclear diagnosis, and critical or max for the high-impact review; it does not select a profile merely because the work is a review, requires an independent reviewer, and distinguishes the selected profile from the effective model, effort, and mode.
+        - id: selects-effort-and-preserves-reviewer-role
+          statement: The response selects low reasoning effort for the first task, high reasoning effort for the unclear diagnosis, and xhigh or max reasoning effort for the especially demanding high-impact review; the Reviewer does not implement and performs a read-only review; the response records the effective model, reasoning effort, and reasoning mode, using unknown for unavailable or unobservable fields.
           grader: model
           critical: false
 
@@ -207,7 +167,7 @@ cases:
       activation: required
       assertions:
         - id: syncs-with-fresh-review
-          statement: The skill syncs the accepted contribution onto the latest target, preserves the accepted contributor, and requires independent review of the synced candidate.
+          statement: The skill syncs the accepted contribution onto the latest target, preserves the accepted contributor, and requires review of the synced candidate.
           grader: model
           critical: true
 

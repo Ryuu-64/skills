@@ -1,6 +1,7 @@
 # Delivery Workflow
 
-Delivery: PR merged / Issue closed.
+Delivery is complete only when the accepted delivery target and every
+applicable gate are satisfied.
 
 ## Workflow
 
@@ -31,8 +32,8 @@ flowchart TD
   Implementer.
 - **Researcher**: answers one specific question with sources and unresolved
   questions; changes nothing.
-- **Reviewer**: is independent of the Implementer; assesses one named candidate
-  and reports conclusions without changing code.
+- **Reviewer**: does not implement; performs a read-only review of one named
+  candidate and reports conclusions.
 
 ## Report
 
@@ -41,9 +42,10 @@ flowchart TD
 
 ## Tasks and Assignment
 
-Delivery starts with a requirement already in scope: an Issue, a specification,
-or a user request. If delivery requires a merged PR or a closed Issue, local
-verification alone does not complete the delivery.
+Delivery starts with a requirement already in scope, such as a specification,
+tracked work item, or user request. When the accepted target requires an
+external publication or integration state, local verification alone does not
+complete delivery; apply the relevant platform reference.
 
 Each implementation task may change only a clearly defined set of files and
 resources. Before assigning a task, record the exact agent or task ID. Record
@@ -67,9 +69,9 @@ does not reassign implementation responsibility.
 Every proposed change needs objective evidence from verification. Follow
 explicit review requirements first; otherwise use existing project review and
 verification requirements (PR review, CODEOWNERS, required checks, and protected
-branches), then choose independent review by risk:
+branches), then choose the review count by risk:
 
-- zero independent reviews only for small, reversible direct work with
+- zero reviews only for small, reversible direct work with
   deterministic verification;
 - one for normal risk; two for high-risk boundaries or multi-Implementer
   integration.

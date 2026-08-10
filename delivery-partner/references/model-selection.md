@@ -1,19 +1,27 @@
 # Model Selection
 
-`Researcher`, `Implementer`, and `Reviewer` each independently select from the
-same configuration scale. Independent review requires a separate agent or
-session; no model setting can supply independence.
+`Researcher`, `Implementer`, and `Reviewer` each select a model and reasoning
+effort for the assigned task.
 
-The profile names are stable targets. Map their capability classes to the host's
-current catalog, request the specified reasoning effort and mode, and record the
-effective model, effort, and mode reported by the host. If the host cannot
-provide a requested configuration, record the unavailable field as `unknown` and
-do not claim that the profile was met.
+Select from the current model catalog and request only a reasoning effort that
+the selected model supports. Record the model, reasoning effort, and reasoning
+mode that actually took effect. Record an unavailable or unobservable field as
+`unknown`; do not claim that a requested configuration took effect.
 
-| Profile | Configuration target | Choose it when |
-| --- | --- | --- |
-| `fast` | Efficient coding-capable model with `low` reasoning effort. | Latency or throughput matters, the approach is known, and a deterministic check quickly rejects a wrong result. |
-| `default` | Balanced model with `medium` reasoning effort. | This is the starting point for ordinary delivery, research, implementation, and review when the task does not meet a higher profile's trigger. |
-| `deep` | Flagship-capability model with `high` reasoning effort. | The task has material ambiguity, multiple interacting constraints, difficult diagnosis, or cross-component integration. |
-| `critical` | Flagship-capability model with `xhigh` reasoning effort. | A wrong conclusion can cause material security, data-integrity, financial, compliance, or production impact, and the task needs more deliberation before an independently reviewed decision. |
-| `max` | Flagship-capability model with `max` reasoning effort. Enable `pro` mode only when the host supports it and the extra reliability is worth its measured latency and cost. | The task is among the hardest quality-first cases, the result has a clear evaluation criterion, and `deep` or `critical` has not provided sufficient confidence. |
+## Reasoning effort
+
+| Reasoning effort | Choose it when |
+| --- | --- |
+| `low` | The work is straightforward, latency or throughput matters, and a deterministic check can quickly reject a wrong result. |
+| `medium` | Use as the balanced starting point for ordinary delivery, research, implementation, and review. |
+| `high` | The work needs deeper reasoning about complex logic, assumptions, ambiguity, interacting constraints, difficult diagnosis, or cross-component integration. |
+| `xhigh` | The work is especially demanding and needs more reasoning depth than `high`. |
+| `max` | Reserve for the hardest quality-first work, when depth matters more than speed or token usage and the expected result and its acceptance check can be stated in advance. Use the lowest reasoning effort that produces the required result. |
+
+## Reasoning mode
+
+Reasoning mode selects an execution mode supported by the active interface.
+Record the reasoning mode that actually took effect. For GPT-5.6 through the
+Responses API, set `reasoning.mode: "pro"` to use pro mode. Pro mode applies
+more model work before returning a single final answer; reported usage
+aggregates the tokens from that work.
