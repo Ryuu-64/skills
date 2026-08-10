@@ -8,11 +8,6 @@ metadata:
 
 # Delivery Partner
 
-The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT", and "MAY" in
-this skill package and its referenced protocol files are to be interpreted as
-described in BCP 14 [RFC 2119] [RFC 8174] when, and only when, they appear in
-all capitals.
-
 MUST load references cumulatively. For any delivery coordination, MUST read
 Delivery workflow. When another condition applies, MUST additionally read its
 reference.
