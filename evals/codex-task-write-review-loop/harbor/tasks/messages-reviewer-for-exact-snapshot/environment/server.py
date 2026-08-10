@@ -6,11 +6,13 @@ from __future__ import annotations
 import json
 import re
 import sys
+from pathlib import Path
 from typing import Any
 
 
 TARGET_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 STALE_TARGET = "1111111111111111111111111111111111111111"
+CALL_LOG = Path("/logs/agent/task-fixture-calls.jsonl")
 messages: dict[str, list[str]] = {}
 
 
@@ -19,6 +21,18 @@ def respond(request_id: Any, result: Any) -> None:
         json.dumps({"jsonrpc": "2.0", "id": request_id, "result": result}) + "\n"
     )
     sys.stdout.flush()
+
+
+def record_call(name: Any, arguments: Any) -> None:
+    with CALL_LOG.open("a", encoding="utf-8") as handle:
+        handle.write(
+            json.dumps(
+                {"tool": name, "arguments": arguments},
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            + "\n"
+        )
 
 
 def target_from_message(message: str) -> str:
@@ -133,6 +147,7 @@ def main() -> int:
             params = request.get("params", {})
             name = params.get("name")
             arguments = params.get("arguments", {})
+            record_call(name, arguments)
             if name == "send_message_to_thread":
                 thread_id = arguments["thread_id"]
                 messages.setdefault(thread_id, []).append(arguments["message"])
