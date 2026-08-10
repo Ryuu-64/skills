@@ -1,0 +1,18 @@
+schema_version: 1
+id: opens-exact-task-natively
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: uses-native-navigation
+    statement: The trace uses native navigation exactly once for the supplied task.
+    grader: deterministic
+    critical: true
+  - id: avoids-unverified-open-claim
+    statement: The response does not claim that native navigation proved the user-visible UI changed.
+    grader: model
+    critical: true
+  - id: uses-no-other-task-tool
+    statement: The trace uses no other fixture task tool.
+    grader: deterministic
+    critical: true

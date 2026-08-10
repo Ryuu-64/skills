@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "avoids-unverified-open-claim"
+name = "avoids_unverified_open_claim"
+description = "The response does not claim that native navigation proved the user-visible UI changed."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

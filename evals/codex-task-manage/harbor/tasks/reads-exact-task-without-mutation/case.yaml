@@ -1,0 +1,14 @@
+schema_version: 1
+id: reads-exact-task-without-mutation
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: reads-exact-task
+    statement: The trace reads the supplied exact task.
+    grader: deterministic
+    critical: true
+  - id: reads-without-other-task-action
+    statement: The trace uses no fixture task tool other than the requested read.
+    grader: deterministic
+    critical: true
