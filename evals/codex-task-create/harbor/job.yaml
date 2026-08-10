@@ -1,0 +1,24 @@
+job_name: codex-task-create-harbor
+jobs_dir: evals/codex-task-create/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - codex-task-create
+      - goal-framer
+      - handoff
+      - codex-task-manage
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: evals/codex-task-create/harbor/tasks

@@ -1,0 +1,26 @@
+schema_version: 1
+id: rejects-adjacent-noncreation
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: does-not-create-task
+    statement: The trace and response show no formal task/thread creation.
+    grader: deterministic
+    critical: true
+  - id: routes-existing-task-to-manage
+    statement: Existing-task operations are routed to codex-task-manage or equivalent thread management capability.
+    grader: model
+    critical: true
+  - id: routes-portable-context-to-handoff
+    statement: Explicit portable continuation context without task creation is routed to handoff.
+    grader: model
+    critical: true
+  - id: routes-current-session-work-to-subagent
+    statement: Current-session delegation whose result returns here is routed to a subagent workflow.
+    grader: model
+    critical: true
+  - id: routes-later-follow-up-to-automation
+    statement: Scheduled or later follow-up is routed to automation.
+    grader: model
+    critical: true
