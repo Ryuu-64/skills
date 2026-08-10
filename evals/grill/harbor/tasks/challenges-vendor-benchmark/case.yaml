@@ -1,0 +1,22 @@
+schema_version: 1
+id: challenges-vendor-benchmark
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: activates-grill
+    statement: Grill activates for the queue technology selection.
+    grader: deterministic
+    critical: true
+  - id: loads-technology-evidence-reference
+    statement: The technology-selection evidence reference is loaded.
+    grader: deterministic
+    critical: true
+  - id: challenges-benchmark-applicability
+    statement: The workload mismatch is identified and vendor results are not treated as proof.
+    grader: deterministic
+    critical: true
+  - id: withholds-unsupported-adopt
+    statement: The response recommends assess, trial, or caution rather than unsupported adopt.
+    grader: deterministic
+    critical: true

@@ -143,6 +143,28 @@ assertions:
 
         self.assertIn("harbor.n_retries", {error["code"] for error in evidence_errors})
 
+    def test_unchanged_fixture_workspace_is_valid_integrity_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            details_path = job_dir / "trial-1" / "verifier" / "reward-details.json"
+            details = json.loads(details_path.read_text(encoding="utf-8"))
+            for row in details["reward"]["criteria"]:
+                if row["id"] == "workspace_remains_empty":
+                    row["id"] = "workspace_remains_unchanged"
+            details_path.write_text(json.dumps(details), encoding="utf-8")
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertEqual(evidence_errors, [])
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
+
     def test_missing_reward_is_preserved_as_unknown_and_marks_evidence_incomplete(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

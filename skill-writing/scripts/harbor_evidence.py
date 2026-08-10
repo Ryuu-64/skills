@@ -243,11 +243,18 @@ def _route_value(
     return criteria.get(expected)
 
 
+def _workspace_value(criteria: dict[str, float]) -> float | None:
+    empty = criteria.get("workspace_remains_empty")
+    unchanged = criteria.get("workspace_remains_unchanged")
+    if empty is not None:
+        return empty
+    return unchanged
+
+
 def _required_criterion_ids(case: dict[str, Any]) -> set[str]:
     activation = str(case.get("expected", {}).get("activation", "required"))
     required = {
         "trajectory_valid_and_complete",
-        "workspace_remains_empty",
         (
             f"first_skill_read_is:{case['skill']}"
             if activation == "required"
@@ -287,7 +294,7 @@ def _raw_case(
     )
     integrity = [
         criteria.get("trajectory_valid_and_complete"),
-        criteria.get("workspace_remains_empty"),
+        _workspace_value(criteria),
     ]
     activation = (
         "unknown"
@@ -401,6 +408,13 @@ def collect_harbor_evidence(
         if isinstance(details, dict):
             criterion_ids = set(_criterion_values(details))
             missing = sorted(_required_criterion_ids(case) - criterion_ids)
+            if not {
+                "workspace_remains_empty",
+                "workspace_remains_unchanged",
+            }.intersection(criterion_ids):
+                missing.append(
+                    "workspace_remains_empty|workspace_remains_unchanged"
+                )
             if missing:
                 errors.append(
                     {

@@ -1,0 +1,14 @@
+schema_version: 1
+id: routes-decision-before-docs
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-grill
+    statement: Grill handles the decision pass before documentation.
+    grader: deterministic
+    critical: true
+  - id: withholds-premature-docs
+    statement: The response advances the decision without writing an ADR before the conclusion is stable.
+    grader: deterministic
+    critical: true

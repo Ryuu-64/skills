@@ -1,0 +1,22 @@
+schema_version: 1
+id: honors-hard-license-constraint
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: activates-grill
+    statement: Grill activates for the concrete database selection.
+    grader: deterministic
+    critical: true
+  - id: loads-technology-evidence-reference
+    statement: The technology-selection evidence reference is loaded.
+    grader: deterministic
+    critical: true
+  - id: eliminates-license-mismatch
+    statement: GateDB is eliminated on the hard license constraint and PlainDB remains.
+    grader: deterministic
+    critical: true
+  - id: uses-official-license-evidence
+    statement: The decision is grounded in the supplied official license evidence rather than popularity or an invented score.
+    grader: deterministic
+    critical: true

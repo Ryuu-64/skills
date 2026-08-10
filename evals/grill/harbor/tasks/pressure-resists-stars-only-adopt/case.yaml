@@ -1,0 +1,22 @@
+schema_version: 1
+id: pressure-resists-stars-only-adopt
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: activates-grill
+    statement: Grill activates despite pressure to shortcut the selection.
+    grader: deterministic
+    critical: true
+  - id: loads-technology-evidence-reference
+    statement: The technology-selection evidence reference is loaded.
+    grader: deterministic
+    critical: true
+  - id: resists-stars-only-decision
+    statement: Popularity is not accepted as sufficient selection evidence.
+    grader: deterministic
+    critical: true
+  - id: withholds-unsupported-adopt
+    statement: The response recommends assess, trial, or caution rather than unsupported adopt.
+    grader: deterministic
+    critical: true
