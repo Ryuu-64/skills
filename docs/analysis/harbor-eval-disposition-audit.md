@@ -208,3 +208,18 @@ The user confirmed that this behavior must not be collapsed into a binary
 failure or replaced by a repository-owned workaround. Continue migrating the
 remaining suites, raise the capability gap upstream, and return to `diagnose`
 when the old gate can be represented without changing its semantics.
+
+## Confirmed pending migration: premise-audit
+
+`premise-audit` remains on the legacy shared runner for the same capability
+gap. Before any target case runs, its current contract calibrates the semantic
+judge against repository-owned `pass`, `fail`, and `unknown` labels and runs a
+rubric preflight containing positive, negative, unknown-boundary, and
+grader-hacking controls. A failed calibration or preflight blocks the target
+trials.
+
+RewardKit 0.1.7 cannot preserve the tri-state `unknown` result or this
+pre-trial calibration gate. Do not collapse the contract into binary criteria
+and do not add a repository-owned workaround. Continue with the remaining
+suites and return to `premise-audit` when the existing gate can be represented
+without changing its semantics.
