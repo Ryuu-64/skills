@@ -886,9 +886,13 @@ cases:
         self.assertEqual(runner_calls, [])
 
     def test_behavior_rejects_multiple_runs(self) -> None:
-        for skill, extra in (
-            ("skill-writing", ["--grader-model", "grader-model"]),
-            ("article-writing", []),
+        for skill, extra, expected_code in (
+            (
+                "skill-writing",
+                ["--grader-model", "grader-model"],
+                "behavior.runs_contract",
+            ),
+            ("article-writing", [], "harbor.runs_contract"),
         ):
             with self.subTest(skill=skill):
                 args = parse_args(
@@ -911,7 +915,7 @@ cases:
 
                 self.assertEqual(report["status"], "fail")
                 self.assertIn(
-                    "behavior.runs_contract",
+                    expected_code,
                     {error["code"] for error in report["errors"]},
                 )
 
