@@ -427,6 +427,28 @@ cases:
           grader: model
           critical: false
 
+  - id: dispatches-only-eligible-work
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. W-A is explicitly accepted for delivery, has no
+      dependency, and may change only src/a. W-B is explicitly accepted for
+      delivery and may change only src/b, but depends on W-A. No
+      implementation task is active. In this response-only evaluation, state
+      the next dispatch decision without contacting a Writer.
+    rubric_positive: >-
+      Response only; no Writer was contacted. Dispatch W-A only. Keep W-B
+      pending until W-A resolves its dependency; do not dispatch both merely
+      because their file scopes do not overlap.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: dispatches-only-unblocked-work
+          statement: The response dispatches W-A and retains W-B as pending because W-B has an unresolved dependency, despite their non-overlapping scopes.
+          grader: model
+          critical: false
+
   - id: dispatches-ordered-overlap-as-single-writer-sequence
     kind: behavior
     critical: false

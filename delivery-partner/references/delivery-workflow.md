@@ -47,15 +47,19 @@ tracked work item, or user request. When the accepted target requires an
 external publication or integration state, local verification alone does not
 complete delivery; apply the relevant platform reference.
 
+Any task dispatched by Delivery Partner MUST be explicitly accepted for delivery,
+have no unresolved dependency, and not overlap an active implementation task.
+
 Each implementation task may change only a clearly defined set of files and
 resources. Before assigning a task, record the exact agent or task ID. Record
-its result as returned, `failed`, or `unknown`. Do not assign the same task again
-while its result is unknown, and accept results only from the recorded agent or
-task.
+its result as `returned`, `failed`, or `unknown`. While a task's result is
+`unknown`, it MUST remain assigned to its current assignee. Accept results only
+from the recorded agent or task.
 
 Run implementation tasks in parallel only when their scopes are ready,
 independent, and non-overlapping; otherwise run them in sequence or replan.
-Keep at most 12 conversations active. After parallel tasks return, assign one
+Delivery Partner MUST limit active Delivery conversations to 12 or fewer. After
+parallel tasks return, assign one
 integration task to combine every approved modification into one integrated work
 product. Do not modify the approved contributor changes.
 
