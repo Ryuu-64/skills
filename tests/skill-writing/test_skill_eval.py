@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from validate_repository import (  # noqa: E402
+from skill_eval import (  # noqa: E402
     assess_behavior_result,
     assess_probe_result,
     batch_calibration_receipt_valid,
@@ -61,7 +61,7 @@ def write_skill(
         (eval_root / "runner.py").write_text(runner, encoding="utf-8")
 
 
-class RepositoryValidatorTests(unittest.TestCase):
+class SkillEvalTests(unittest.TestCase):
     def test_discovers_only_root_skills(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -193,7 +193,7 @@ cases: []
                 ]
             )
             with patch(
-                "validate_repository.run_process",
+                "skill_eval.run_process",
                 return_value={
                     "status": "fail", "exit_code": 1, "command": ["fake"],
                     "stdout": "", "stderr": "stopped",
@@ -546,8 +546,8 @@ cases: []
                 self.killed = True
 
         process = StubbornProcess()
-        with patch("validate_repository.subprocess.Popen", return_value=process), patch(
-            "validate_repository.kill_process_tree"
+        with patch("skill_eval.subprocess.Popen", return_value=process), patch(
+            "skill_eval.kill_process_tree"
         ):
             result = run_process(["fake"], Path.cwd(), timeout=0.01)
 
@@ -567,14 +567,14 @@ cases: []
 
     def test_readable_commands_and_legacy_aliases_share_canonical_modes(self) -> None:
         pairs = (
-            ("program-check", "fast"),
-            ("llm-check", "behavior"),
-            ("program-and-llm-check", "regression"),
+            ("check", "fast"),
+            ("run", "behavior"),
+            ("check-and-run", "regression"),
         )
         for canonical, legacy in pairs:
             canonical_args = [canonical]
             legacy_args = [legacy]
-            if canonical != "program-check":
+            if canonical != "check":
                 canonical_args.extend(("--skill", "diagnose"))
                 legacy_args.extend(("--skill", "diagnose"))
             with self.subTest(canonical=canonical, legacy=legacy):
@@ -587,26 +587,26 @@ cases: []
 
     def test_llm_check_requires_one_explicit_skill_and_keeps_case_selection(self) -> None:
         parsed = parse_args(
-            ["llm-check", "--skill", "diagnose", "--case-id", "case-a"]
+            ["run", "--skill", "diagnose", "--case-id", "case-a"]
         )
         self.assertEqual(parsed.skill, "diagnose")
         self.assertEqual(parsed.case_id, ["case-a"])
 
         result = subprocess.run(
-            [sys.executable, str(SCRIPTS / "validate_repository.py"), "llm-check"],
+            [sys.executable, str(SCRIPTS / "skill_eval.py"), "run"],
             check=False,
             capture_output=True,
             text=True,
         )
         self.assertEqual(result.returncode, 2)
-        self.assertIn("llm-check requires --skill <name>", result.stderr)
+        self.assertIn("run requires --skill <name>", result.stderr)
 
-        for command in ("llm-check", "program-and-llm-check"):
+        for command in ("run", "check-and-run"):
             with self.subTest(command=command):
                 repeated = subprocess.run(
                     [
                         sys.executable,
-                        str(SCRIPTS / "validate_repository.py"),
+                        str(SCRIPTS / "skill_eval.py"),
                         command,
                         "--skill",
                         "diagnose",
@@ -624,15 +624,15 @@ cases: []
                 )
 
     def test_program_check_route_never_calls_llm(self) -> None:
-        report = {"status": "pass", "mode": "program-check"}
-        with patch("validate_repository.require_python_runtime"), patch(
-            "validate_repository.program_check_report", return_value=report
+        report = {"status": "pass", "mode": "check"}
+        with patch("skill_eval.require_python_runtime"), patch(
+            "skill_eval.program_check_report", return_value=report
         ) as program_check, patch(
-            "validate_repository.behavior_report"
+            "skill_eval.behavior_report"
         ) as llm_check, patch(
-            "validate_repository.regression_report"
-        ) as combined_check, patch("validate_repository.emit") as emit:
-            canonical_exit = main(["program-check", "--repo-root", "/repo"])
+            "skill_eval.regression_report"
+        ) as combined_check, patch("skill_eval.emit") as emit:
+            canonical_exit = main(["check", "--repo-root", "/repo"])
             legacy_exit = main(["fast", "--repo-root", "/repo"])
 
         self.assertEqual((canonical_exit, legacy_exit), (0, 0))
@@ -645,11 +645,11 @@ cases: []
         calls: list[tuple[str, str | None]] = []
 
         def program_check(*_args, **_kwargs):
-            calls.append(("program-check", None))
+            calls.append(("check", None))
             return {"status": "pass"}
 
         def llm_check(args):
-            calls.append(("llm-check", args.skill))
+            calls.append(("run", args.skill))
             return {
                 "status": "fail",
                 "tool_execution": {"status": "not_run"},
@@ -662,7 +662,7 @@ cases: []
 
         args = parse_args(
             [
-                "program-and-llm-check",
+                "check-and-run",
                 "--skill",
                 "diagnose",
                 "--allow-llm",
@@ -677,31 +677,31 @@ cases: []
             ]
         )
         with patch(
-            "validate_repository.regression_case_sets",
+            "skill_eval.regression_case_sets",
             return_value=({"affected": ["case-a"], "adjacent": []}, []),
-        ), patch("validate_repository.program_check_report", side_effect=program_check), patch(
-            "validate_repository.behavior_report", side_effect=llm_check
+        ), patch("skill_eval.program_check_report", side_effect=program_check), patch(
+            "skill_eval.behavior_report", side_effect=llm_check
         ):
             report = regression_report(args)
 
-        self.assertEqual(calls, [("program-check", None), ("llm-check", "diagnose")])
+        self.assertEqual(calls, [("check", None), ("run", "diagnose")])
         self.assertEqual(args.runs, 1)
-        self.assertEqual(report["mode"], "program-and-llm-check")
+        self.assertEqual(report["mode"], "check-and-run")
         self.assertEqual(report["program_check"]["status"], "pass")
         self.assertIs(report["fast"], report["program_check"])
 
     def test_help_names_what_each_validation_command_checks(self) -> None:
         result = subprocess.run(
-            [sys.executable, str(SCRIPTS / "validate_repository.py"), "--help"],
+            [sys.executable, str(SCRIPTS / "skill_eval.py"), "--help"],
             check=False,
             capture_output=True,
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         help_text = " ".join(result.stdout.split())
-        self.assertIn("program-check", help_text)
-        self.assertIn("llm-check", help_text)
-        self.assertIn("program-and-llm-check", help_text)
+        self.assertIn("check", help_text)
+        self.assertIn("run", help_text)
+        self.assertIn("check-and-run", help_text)
         self.assertIn("does not call an LLM", help_text)
         self.assertIn("exactly one", help_text)
 
@@ -834,7 +834,7 @@ cases:
                 ]
             )
             with patch(
-                "validate_repository.run_process",
+                "skill_eval.run_process",
                 return_value={
                     "status": "fail",
                     "exit_code": 1,
@@ -873,7 +873,7 @@ cases:
                     "--codex-npx-version", "0.145.0",
                 ]
             )
-            with patch("validate_repository.run_process") as process:
+            with patch("skill_eval.run_process") as process:
                 report = behavior_report(args)
 
         self.assertIn(
@@ -942,9 +942,9 @@ cases:
             "behavior.runs_contract",
             {error["code"] for error in report["errors"]},
         )
-    @patch("validate_repository.unit_checks", return_value=[])
+    @patch("skill_eval.unit_checks", return_value=[])
     @patch(
-        "validate_repository.baseline_check",
+        "skill_eval.baseline_check",
         return_value={
             "id": "current-baselines",
             "status": "pass",
@@ -952,9 +952,9 @@ cases:
             "warnings": [],
         },
     )
-    @patch("validate_repository.skill_checks", return_value=[])
+    @patch("skill_eval.skill_checks", return_value=[])
     @patch(
-        "validate_repository.structure_check",
+        "skill_eval.structure_check",
         return_value={
             "id": "repository-structure",
             "status": "pass",
@@ -963,10 +963,10 @@ cases:
         },
     )
     @patch(
-        "validate_repository.behavior_inventory",
+        "skill_eval.behavior_inventory",
         return_value={"present": ["demo"], "missing": [], "contracted": ["demo"]},
     )
-    @patch("validate_repository.discover_skills", return_value=["demo"])
+    @patch("skill_eval.discover_skills", return_value=["demo"])
     def test_program_check_receipt_never_claims_behavior_or_full_validation(
         self,
         _discover_skills,
@@ -978,7 +978,7 @@ cases:
     ) -> None:
         report = program_check_report(Path("/repo"), unit_timeout=5)
 
-        self.assertEqual(report["mode"], "program-check")
+        self.assertEqual(report["mode"], "check")
         self.assertEqual(report["validation_scope"], "deterministic")
         self.assertFalse(report["full_validation"])
         self.assertEqual(report["behavior"]["status"], "not_run")
@@ -991,11 +991,11 @@ cases:
     ) -> dict:
         with ExitStack() as stack:
             stack.enter_context(
-                patch("validate_repository.discover_skills", return_value=["demo"])
+                patch("skill_eval.discover_skills", return_value=["demo"])
             )
             stack.enter_context(
                 patch(
-                    "validate_repository.behavior_inventory",
+                    "skill_eval.behavior_inventory",
                     return_value={
                         "present": ["demo"],
                         "missing": [],
@@ -1005,7 +1005,7 @@ cases:
             )
             stack.enter_context(
                 patch(
-                    "validate_repository.structure_check",
+                    "skill_eval.structure_check",
                     return_value={
                         "id": "repository-structure",
                         "status": "pass",
@@ -1014,9 +1014,9 @@ cases:
                     },
                 )
             )
-            stack.enter_context(patch("validate_repository.skill_checks", return_value=[]))
-            stack.enter_context(patch("validate_repository.baseline_check", return_value=baseline))
-            stack.enter_context(patch("validate_repository.unit_checks", return_value=units))
+            stack.enter_context(patch("skill_eval.skill_checks", return_value=[]))
+            stack.enter_context(patch("skill_eval.baseline_check", return_value=baseline))
+            stack.enter_context(patch("skill_eval.unit_checks", return_value=units))
             return program_check_report(Path("/repo"), unit_timeout=5)
 
     def test_program_check_receipt_keeps_unit_failure_separate_from_baseline(self) -> None:
@@ -1101,7 +1101,7 @@ cases:
             current.parent.mkdir(parents=True)
             current.write_text("schema_version: 1\n", encoding="utf-8")
             with patch(
-                "validate_repository.validate_baselines.validate_path",
+                "skill_eval.validate_baselines.validate_path",
                 side_effect=report_issues,
             ):
                 report = baseline_check(root, ["demo"])
@@ -1996,7 +1996,7 @@ cases:
             ]
         )
 
-        self.assertEqual(args.mode, "program-and-llm-check")
+        self.assertEqual(args.mode, "check-and-run")
         self.assertEqual(args.affected_case_id, ["affected"])
         self.assertEqual(args.adjacent_case_id, ["adjacent"])
 
@@ -2069,10 +2069,10 @@ cases:
                 "raise SystemExit('must not run')\n", encoding="utf-8"
             )
             with patch(
-                "validate_repository.program_check_report",
+                "skill_eval.program_check_report",
                 return_value={
                     "status": "fail",
-                    "checks": [{"id": "program-check", "status": "fail"}],
+                    "checks": [{"id": "check", "status": "fail"}],
                 },
             ):
                 report = regression_report(self.regression_args(root))
@@ -2198,8 +2198,8 @@ cases:
                 "errors": [{"code": "behavior.timeout", "message": "target timed out"}],
             }
             with patch(
-                "validate_repository.program_check_report", return_value={"status": "pass"}
-            ), patch("validate_repository.behavior_report", return_value=behavior):
+                "skill_eval.program_check_report", return_value={"status": "pass"}
+            ), patch("skill_eval.behavior_report", return_value=behavior):
                 report = regression_report(self.regression_args(root))
 
         self.assertFalse(report["regression_checked"])

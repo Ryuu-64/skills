@@ -1,0 +1,476 @@
+"""Translate official Harbor job artifacts into repository eval evidence."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import tomllib
+from typing import Any, Sequence
+
+from baseline_contract import (
+    build_canonical_baseline,
+    current_context,
+    yaml_module,
+)
+
+
+HARBOR_VERSION = "0.20.0"
+
+
+def harbor_job_config(repo_root: Path, skill: str) -> Path:
+    return repo_root / "evals" / skill / "harbor" / "job.yaml"
+
+
+def uses_harbor(repo_root: Path, skill: str) -> bool:
+    return harbor_job_config(repo_root, skill).is_file()
+
+
+def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
+    errors: list[dict[str, str]] = []
+    job_path = harbor_job_config(repo_root, skill)
+    try:
+        job = yaml_module().safe_load(job_path.read_text(encoding="utf-8-sig"))
+        if not isinstance(job, dict):
+            raise ValueError("expected a mapping")
+        if job.get("n_attempts") != 1:
+            errors.append(
+                {"code": "harbor.job_attempts", "message": f"{job_path}: n_attempts must be 1"}
+            )
+        retry = job.get("retry")
+        if not isinstance(retry, dict) or retry.get("max_retries") != 0:
+            errors.append(
+                {"code": "harbor.job_retries", "message": f"{job_path}: retry.max_retries must be 0"}
+            )
+    except (OSError, UnicodeError, ValueError) as exc:
+        errors.append({"code": "harbor.job", "message": f"{job_path}: {exc}"})
+
+    tasks_root = repo_root / "evals" / skill / "harbor" / "tasks"
+    manifests = sorted(tasks_root.glob("*/case.yaml"))
+    if not manifests:
+        errors.append({"code": "harbor.tasks_missing", "message": str(tasks_root)})
+        return errors
+    task_directories = {
+        path.parent for path in tasks_root.glob("*/task.toml") if path.is_file()
+    }
+    manifest_directories = {path.parent for path in manifests}
+    for task_root in sorted(task_directories - manifest_directories):
+        errors.append(
+            {"code": "harbor.case_manifest_missing", "message": str(task_root / "case.yaml")}
+        )
+    seen: set[str] = set()
+    for manifest_path in manifests:
+        try:
+            manifest = yaml_module().safe_load(
+                manifest_path.read_text(encoding="utf-8-sig")
+            )
+        except (OSError, UnicodeError, ValueError) as exc:
+            errors.append(
+                {"code": "harbor.case_manifest", "message": f"{manifest_path}: {exc}"}
+            )
+            continue
+        if not isinstance(manifest, dict):
+            errors.append(
+                {"code": "harbor.case_manifest", "message": f"{manifest_path}: expected a mapping"}
+            )
+            continue
+        case_id = manifest.get("id")
+        if case_id != manifest_path.parent.name or case_id in seen:
+            errors.append(
+                {"code": "harbor.case_id", "message": f"{manifest_path}: invalid or duplicate id"}
+            )
+            continue
+        seen.add(case_id)
+        if manifest.get("schema_version") != 1:
+            errors.append(
+                {"code": "harbor.case_schema", "message": f"{manifest_path}: schema_version must be 1"}
+            )
+        if manifest.get("kind") not in {"routing", "behavior", "pressure"}:
+            errors.append(
+                {"code": "harbor.case_kind", "message": f"{manifest_path}: invalid kind"}
+            )
+        if manifest.get("activation") not in {"required", "forbidden"}:
+            errors.append(
+                {"code": "harbor.activation", "message": f"{manifest_path}: invalid activation"}
+            )
+        if not isinstance(manifest.get("critical"), bool):
+            errors.append(
+                {"code": "harbor.case_critical", "message": f"{manifest_path}: critical must be boolean"}
+            )
+        assertions = manifest.get("assertions")
+        if not isinstance(assertions, list) or not assertions:
+            errors.append(
+                {"code": "harbor.assertions", "message": f"{manifest_path}: assertions are required"}
+            )
+            assertions = []
+        assertion_ids = {
+            row.get("id") for row in assertions if isinstance(row, dict)
+        }
+        if None in assertion_ids or len(assertion_ids) != len(assertions):
+            errors.append(
+                {"code": "harbor.assertion_id", "message": f"{manifest_path}: assertion IDs must be unique"}
+            )
+        for assertion in assertions:
+            if not isinstance(assertion, dict):
+                errors.append(
+                    {"code": "harbor.assertion", "message": f"{manifest_path}: assertions must be mappings"}
+                )
+                continue
+            if assertion.get("grader") not in {"deterministic", "model"}:
+                errors.append(
+                    {"code": "harbor.assertion_grader", "message": f"{manifest_path}: invalid grader"}
+                )
+            if not isinstance(assertion.get("critical"), bool):
+                errors.append(
+                    {"code": "harbor.assertion_critical", "message": f"{manifest_path}: assertion critical must be boolean"}
+                )
+        task_root = manifest_path.parent
+        for relative in ("instruction.md", "task.toml", "tests/Dockerfile", "tests/test.sh"):
+            if not (task_root / relative).is_file():
+                errors.append(
+                    {"code": "harbor.task_file", "message": f"{task_root / relative}: missing"}
+                )
+        try:
+            task_config = tomllib.loads(
+                (task_root / "task.toml").read_text(encoding="utf-8-sig")
+            )
+            if task_config.get("task", {}).get("name") != f"skills/{case_id}":
+                errors.append(
+                    {"code": "harbor.task_name", "message": f"{task_root / 'task.toml'}: name mismatch"}
+                )
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+            errors.append(
+                {"code": "harbor.task_toml", "message": f"{task_root / 'task.toml'}: {exc}"}
+            )
+        judge_path = task_root / "tests" / "semantic" / "judge.toml"
+        model_assertions = {
+            row["id"]
+            for row in assertions
+            if isinstance(row, dict) and row.get("grader") == "model" and isinstance(row.get("id"), str)
+        }
+        if model_assertions:
+            try:
+                judge = tomllib.loads(judge_path.read_text(encoding="utf-8-sig"))
+                judge_ids = {
+                    row.get("id")
+                    for row in judge.get("criterion", [])
+                    if isinstance(row, dict)
+                }
+                if judge_ids != model_assertions:
+                    errors.append(
+                        {"code": "harbor.judge_ids", "message": f"{judge_path}: criterion IDs do not match case.yaml"}
+                    )
+            except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+                errors.append(
+                    {"code": "harbor.judge_toml", "message": f"{judge_path}: {exc}"}
+                )
+    return errors
+
+
+def harbor_command(
+    repo_root: Path,
+    skill: str,
+    *,
+    executable: str,
+    job_name: str,
+    case_ids: Sequence[str],
+) -> list[str]:
+    command = [
+        executable,
+        "run",
+        "-c",
+        str(harbor_job_config(repo_root, skill)),
+        "--job-name",
+        job_name,
+        "--n-attempts",
+        "1",
+        "--max-retries",
+        "0",
+        "--yes",
+    ]
+    for case_id in case_ids:
+        command.extend(["--include-task-name", f"skills/{case_id}"])
+    return command
+
+
+def _read_object(path: Path, errors: list[dict[str, str]]) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append({"code": "harbor.json", "message": f"{path}: {exc}"})
+        return None
+    if not isinstance(value, dict):
+        errors.append(
+            {"code": "harbor.json_type", "message": f"{path}: expected an object"}
+        )
+        return None
+    return value
+
+
+def _criterion_values(details: dict[str, Any]) -> dict[str, float]:
+    values: dict[str, float] = {}
+    for group in details.values():
+        if not isinstance(group, dict):
+            continue
+        criteria = group.get("criteria")
+        if not isinstance(criteria, list):
+            continue
+        for criterion in criteria:
+            if not isinstance(criterion, dict):
+                continue
+            value = criterion.get("value")
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            for key in (criterion.get("id"), criterion.get("name")):
+                if isinstance(key, str) and key:
+                    values[key] = float(value)
+    return values
+
+
+def _outcome(value: float | None) -> str:
+    if value is None:
+        return "unknown"
+    return "pass" if value == 1 else "fail"
+
+
+def _route_value(
+    criteria: dict[str, float], skill: str, activation: str
+) -> float | None:
+    expected = (
+        f"first_skill_read_is:{skill}"
+        if activation == "required"
+        else f"skill_is_not_read:{skill}"
+    )
+    return criteria.get(expected)
+
+
+def _required_criterion_ids(case: dict[str, Any]) -> set[str]:
+    activation = str(case.get("expected", {}).get("activation", "required"))
+    required = {
+        "trajectory_valid_and_complete",
+        "workspace_remains_empty",
+        (
+            f"first_skill_read_is:{case['skill']}"
+            if activation == "required"
+            else f"skill_is_not_read:{case['skill']}"
+        ),
+    }
+    if case.get("kind") != "routing":
+        required.update(
+            assertion["id"]
+            for assertion in case.get("expected", {}).get("assertions", [])
+            if isinstance(assertion, dict) and isinstance(assertion.get("id"), str)
+        )
+    return required
+
+
+def _raw_case(
+    case: dict[str, Any],
+    trial: dict[str, Any] | None,
+    details: dict[str, Any] | None,
+) -> dict[str, Any]:
+    assertions = case.get("expected", {}).get("assertions", [])
+    unknown = {
+        "activation": "unknown",
+        "assertions": [
+            {"id": assertion["id"], "outcome": "unknown"}
+            for assertion in assertions
+        ],
+    }
+    if trial is None or details is None or trial.get("exception_info") is not None:
+        return {"id": case["id"], "runs": [unknown]}
+
+    criteria = _criterion_values(details)
+    route = _route_value(
+        criteria,
+        str(case.get("skill", "")),
+        str(case.get("expected", {}).get("activation", "required")),
+    )
+    integrity = [
+        criteria.get("trajectory_valid_and_complete"),
+        criteria.get("workspace_remains_empty"),
+    ]
+    activation = (
+        "unknown"
+        if any(value != 1 for value in integrity)
+        else _outcome(route)
+    )
+    assertion_rows = []
+    for assertion in assertions:
+        assertion_id = assertion["id"]
+        value = criteria.get(assertion_id)
+        if value is None and case.get("kind") == "routing":
+            value = route
+        assertion_rows.append({"id": assertion_id, "outcome": _outcome(value)})
+    return {
+        "id": case["id"],
+        "runs": [{"activation": activation, "assertions": assertion_rows}],
+    }
+
+
+def collect_harbor_evidence(
+    repo_root: Path,
+    skill: str,
+    job_dir: Path,
+    *,
+    command: Sequence[str],
+    selected_case_ids: Sequence[str],
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    errors: list[dict[str, str]] = []
+    context = current_context(repo_root, skill)
+    case_by_id = {case["id"]: {**case, "skill": skill} for case in context.cases}
+    selected = list(selected_case_ids) or list(case_by_id)
+    unknown = sorted(set(selected) - set(case_by_id))
+    if unknown:
+        errors.append(
+            {
+                "code": "harbor.case_unknown",
+                "message": "unknown case IDs: " + ", ".join(unknown),
+            }
+        )
+
+    job = _read_object(job_dir / "result.json", errors)
+    trial_by_case: dict[str, tuple[dict[str, Any], dict[str, Any] | None]] = {}
+    for path in sorted(job_dir.glob("*/result.json")):
+        trial = _read_object(path, errors)
+        if trial is None:
+            continue
+        task_name = trial.get("task_name")
+        case_id = task_name.removeprefix("skills/") if isinstance(task_name, str) else ""
+        details = _read_object(path.parent / "verifier" / "reward-details.json", errors)
+        if case_id in trial_by_case:
+            errors.append(
+                {
+                    "code": "harbor.case_duplicate",
+                    "message": f"multiple trials recorded for {case_id}",
+                }
+            )
+        else:
+            trial_by_case[case_id] = (trial, details)
+
+    if job is None:
+        job = {}
+    stats = job.get("stats") if isinstance(job.get("stats"), dict) else {}
+    expected_count = len(selected)
+    required_counts = {
+        "n_completed_trials": expected_count,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+    }
+    if job.get("finished_at") is None:
+        errors.append({"code": "harbor.incomplete", "message": "job is not finalized"})
+    if job.get("n_total_trials") != expected_count:
+        errors.append(
+            {
+                "code": "harbor.trial_count",
+                "message": f"planned {job.get('n_total_trials')!r}; expected {expected_count}",
+            }
+        )
+    for key, expected in required_counts.items():
+        if stats.get(key) != expected:
+            errors.append(
+                {
+                    "code": f"harbor.{key}",
+                    "message": f"{key} is {stats.get(key)!r}; expected {expected}",
+                }
+            )
+    actual_cases = set(trial_by_case)
+    if actual_cases != set(selected):
+        errors.append(
+            {
+                "code": "harbor.case_set",
+                "message": f"recorded {sorted(actual_cases)}; expected {sorted(selected)}",
+            }
+        )
+
+    raw_cases = []
+    for case_id in selected:
+        case = case_by_id.get(case_id)
+        if case is None:
+            continue
+        trial, details = trial_by_case.get(case_id, (None, None))
+        if isinstance(trial, dict) and trial.get("exception_info") is not None:
+            errors.append(
+                {
+                    "code": "harbor.trial_exception",
+                    "message": f"{case_id}: trial has exception_info",
+                }
+            )
+        if isinstance(details, dict):
+            criterion_ids = set(_criterion_values(details))
+            missing = sorted(_required_criterion_ids(case) - criterion_ids)
+            if missing:
+                errors.append(
+                    {
+                        "code": "harbor.reward_missing",
+                        "message": f"{case_id}: missing verifier criteria: {', '.join(missing)}",
+                    }
+                )
+        raw_cases.append(_raw_case(case, trial, details))
+
+    model = "unknown"
+    for trial, _ in trial_by_case.values():
+        info = trial.get("agent_info")
+        model_info = info.get("model_info") if isinstance(info, dict) else None
+        if isinstance(model_info, dict) and isinstance(model_info.get("name"), str):
+            model = model_info["name"]
+            break
+    report = {
+        "snapshot": {
+            "skill_sha256": context.skill_sha256,
+            "package_sha256": context.package_sha256,
+            "cases_sha256": context.cases_sha256,
+            "fixtures_sha256": context.fixtures_sha256,
+        },
+        "runner": {
+            "name": "harbor",
+            "version": HARBOR_VERSION,
+            "command": " ".join(command),
+            "model": model,
+            "runs_per_case": 1,
+        },
+        "cases": raw_cases,
+        "gate": {"status": "pass" if not errors else "blocked"},
+        "limitations": [],
+    }
+    return report, errors
+
+
+def write_harbor_attempt(
+    repo_root: Path,
+    skill: str,
+    job_dir: Path,
+    *,
+    command: Sequence[str],
+    selected_case_ids: Sequence[str],
+) -> tuple[dict[str, Any], list[dict[str, str]], Path]:
+    report, evidence_errors = collect_harbor_evidence(
+        repo_root,
+        skill,
+        job_dir,
+        command=command,
+        selected_case_ids=selected_case_ids,
+    )
+    context = current_context(repo_root, skill)
+    scope = "targeted" if selected_case_ids else "full"
+    attempt = build_canonical_baseline(
+        report,
+        context=context,
+        artifact_root=job_dir,
+        scope=scope,
+        run_id=job_dir.name,
+    )
+    if evidence_errors:
+        attempt["acceptance"] = "candidate"
+        attempt["gate"] = {
+            "status": "blocked",
+            "blockers": [error["message"] for error in evidence_errors],
+        }
+    attempt_path = repo_root / "evals" / skill / "baselines" / "latest-attempt.yaml"
+    attempt_path.write_text(
+        yaml_module().safe_dump(attempt, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    return attempt, evidence_errors, attempt_path

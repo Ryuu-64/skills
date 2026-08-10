@@ -16,7 +16,7 @@ if str(SCRIPTS_ROOT) not in sys.path:
 
 from eval_runner import assertions, execution, runner  # noqa: E402
 
-from validate_repository import regression_artifact_errors  # noqa: E402
+from skill_eval import regression_artifact_errors  # noqa: E402
 
 
 class SharedEvalRunnerTests(unittest.TestCase):

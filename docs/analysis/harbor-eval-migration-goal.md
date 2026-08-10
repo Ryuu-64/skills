@@ -95,8 +95,8 @@ These are candidates for removal, not automatic deletions:
 - No repository entry point launches the legacy direct Codex evaluation runner.
 - No repository code duplicates Harbor trial orchestration or RewardKit's
   generic verification execution.
-- Harbor-native tasks pass the repository result gate without retries hiding a
-  critical failure.
+- Harbor-native tasks complete without retries hiding failures, and the
+  repository records infrastructure integrity separately from skill behavior.
 - Repository-specific fixtures, contracts, business rules, baselines, and
   validation still pass their applicable tests.
 - Delivery Partner English and Chinese behavior remains synchronized.
@@ -106,8 +106,8 @@ These are candidates for removal, not automatic deletions:
 
 - Dependency searches prove there are no callers of removed entry points.
 - Each migrated skill has a recorded old-to-new case/assertion mapping.
-- Each migrated skill's native Harbor job completes all expected trials with
-  every required reward equal to `1`.
+- Each migrated skill's native Harbor job completes all expected trials and
+  preserves every required reward, including `fail` and `unknown` outcomes.
 - Unit and integration tests cover retained repository-owned logic.
 - Repository validation, `git diff --check`, and the relevant full test suite
   pass.
@@ -134,7 +134,7 @@ evidence, choices, and consequences, then wait for confirmation.
 ## Context and lifecycle
 
 - Repository: `C:\Workspace\MiscWorkspace\skills`
-- Branch: `feat/harbor-eval-integration`, based on `main` commit `7de0ae8`.
+- Branch: `feat/harbor-eval-integration`, based on `main` commit `cb4ffe5`.
 - Runtime: `C:\Workspace\runtimes\python-3.14.6`.
 - Existing unrelated workspace changes belong to the user and must be
   preserved unless the user explicitly authorizes their removal.

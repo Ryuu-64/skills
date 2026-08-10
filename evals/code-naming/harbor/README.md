@@ -14,12 +14,18 @@ docker build -t local/skills-harbor-rewardkit:0.1.7 `
   -f skill-writing/harbor/rewardkit/Dockerfile .
 ```
 
-Then load the DeepSeek key into the Harbor process environment and run:
+Then load the DeepSeek key into the process environment and use the repository
+entry point. It starts Harbor and records the result as repository evidence:
 
 ```powershell
 $env:PYTHONUTF8 = "1"
 $env:CODEX_FORCE_AUTH_JSON = "1"
-harbor run -c evals/code-naming/harbor/job.yaml --yes
+C:\Workspace\runtimes\python-3.14.6\python.exe `
+  skill-writing/scripts/skill_eval.py run `
+  --repo-root . `
+  --skill code-naming `
+  --allow-llm `
+  --full
 ```
 
 The job runs every selected code-naming task once. Codex receives
@@ -33,12 +39,6 @@ separate verifier container. Do not run this verifier image as privileged or
 mount the Docker socket or host credentials into it. Every task aggregates its
 atomic dimensions with `all_pass`.
 
-After the run, check the exact job directory written under
-`evals/code-naming/artifacts/harbor/`:
-
-```powershell
-C:\Workspace\runtimes\python-3.14.6\python.exe `
-  skill-writing/scripts/check_harbor_results.py `
-  evals/code-naming/artifacts/harbor/code-naming-harbor `
-  --expected-trials 11
-```
+After the run, `skill_eval.py` reports Harbor evidence and skill behavior as
+separate fields. A failed skill assertion remains a valid candidate attempt but
+cannot be accepted as a passing baseline.

@@ -16,6 +16,12 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import validate_baselines
+from harbor_evidence import (
+    harbor_command as build_harbor_command,
+    uses_harbor,
+    validate_harbor_tasks,
+    write_harbor_attempt,
+)
 from artifact_contract import (
     artifact_errors,
     batch_calibration_receipt_valid,
@@ -28,7 +34,6 @@ from baseline_contract import (
     behavior_runner_path,
     build_canonical_baseline,
     current_context,
-    sha256_package,
     validate_baseline,
     yaml_module,
 )
@@ -89,17 +94,17 @@ CONTRACTED_BEHAVIOR_RUNNERS = (
     "zoom-out",
 )
 COMMAND_ALIASES = {
-    "fast": "program-check",
-    "behavior": "llm-check",
-    "regression": "program-and-llm-check",
+    "fast": "check",
+    "behavior": "run",
+    "regression": "check-and-run",
 }
 COMMANDS = {
-    "program-check",
-    "llm-check",
-    "program-and-llm-check",
+    "check",
+    "run",
+    "check-and-run",
     *COMMAND_ALIASES,
     "status",
-    "promote",
+    "accept-baseline",
 }
 
 STALE_BASELINE_CODES = frozenset(
@@ -234,7 +239,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="mode", required=True)
 
     program_check = subparsers.add_parser(
-        "program-check",
+        "check",
         aliases=["fast"],
         help="run programmatic repository checks; does not call an LLM",
     )
@@ -250,13 +255,15 @@ def build_parser() -> argparse.ArgumentParser:
     add_common_arguments(status)
 
     llm_check = subparsers.add_parser(
-        "llm-check",
+        "run",
         aliases=["behavior"],
         help="run LLM checks for exactly one explicitly selected skill",
     )
     add_common_arguments(llm_check)
     llm_check.add_argument("--skill", required=True)
     llm_check.add_argument("--allow-llm", action="store_true")
+    llm_check.add_argument("--full", action="store_true")
+    llm_check.add_argument("--harbor-command", default="harbor")
     llm_check.add_argument("--model")
     llm_check.add_argument("--grader-model")
     llm_check.add_argument(
@@ -284,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     llm_check.add_argument("--grader-codex-npx-version")
 
     program_and_llm_check = subparsers.add_parser(
-        "program-and-llm-check",
+        "check-and-run",
         aliases=["regression"],
         help=(
             "run all programmatic checks, then LLM checks for exactly one "
@@ -294,6 +301,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_common_arguments(program_and_llm_check)
     program_and_llm_check.add_argument("--skill", required=True)
     program_and_llm_check.add_argument("--allow-llm", action="store_true")
+    program_and_llm_check.add_argument("--harbor-command", default="harbor")
     program_and_llm_check.add_argument("--model")
     program_and_llm_check.add_argument("--grader-model")
     program_and_llm_check.add_argument("--schedule-seed", type=positive_integer)
@@ -312,7 +320,7 @@ def build_parser() -> argparse.ArgumentParser:
     program_and_llm_check.add_argument("--grader-codex-npx-version")
 
     promote = subparsers.add_parser(
-        "promote",
+        "accept-baseline",
         help="promote one contract-valid accepted attempt",
     )
     add_common_arguments(promote)
@@ -323,16 +331,16 @@ def build_parser() -> argparse.ArgumentParser:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     values = list(sys.argv[1:] if argv is None else argv)
     if not values:
-        values.insert(0, "program-check")
+        values.insert(0, "check")
     elif values[0] != "--help" and values[0] not in COMMANDS:
-        values.insert(0, "program-check")
+        values.insert(0, "check")
     parser = build_parser()
-    invoked_mode = values[0] if values else "program-check"
+    invoked_mode = values[0] if values else "check"
     canonical_mode = COMMAND_ALIASES.get(invoked_mode, invoked_mode)
     skill_option_count = sum(
         value == "--skill" or value.startswith("--skill=") for value in values
     )
-    if canonical_mode in {"llm-check", "program-and-llm-check"}:
+    if canonical_mode in {"run", "check-and-run"}:
         if skill_option_count == 0:
             parser.error(f"{canonical_mode} requires --skill <name>")
         if skill_option_count > 1:
@@ -373,13 +381,17 @@ def structure_check(repo_root: Path, skills: Sequence[str]) -> dict[str, Any]:
     errors = []
     for skill in skills:
         cases = repo_root / "evals" / skill / "cases.yaml"
+        harbor_tasks = repo_root / "evals" / skill / "harbor" / "tasks"
         baseline = repo_root / "evals" / skill / "baselines" / "current.yaml"
-        if not cases.is_file():
+        has_harbor_cases = harbor_tasks.is_dir() and any(
+            harbor_tasks.glob("*/case.yaml")
+        )
+        if not cases.is_file() and not has_harbor_cases:
             errors.append(
                 {
                     "code": "coverage.cases_missing",
                     "skill": skill,
-                    "target": str(cases),
+                    "target": f"{cases} or {harbor_tasks}",
                 }
             )
         if not baseline.is_file():
@@ -425,6 +437,10 @@ def skill_checks(repo_root: Path, skills: Sequence[str]) -> list[dict[str, Any]]
             policy,
             [cases] if cases.is_file() else [],
         )
+        harbor_errors = validate_harbor_tasks(repo_root, skill) if uses_harbor(repo_root, skill) else []
+        report["errors"].extend(harbor_errors)
+        if harbor_errors:
+            report["status"] = "fail"
         checks.append(
             {
                 "id": f"skill:{skill}",
@@ -641,7 +657,7 @@ def program_check_report(repo_root: Path, *, unit_timeout: float) -> dict[str, A
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
-        "mode": "program-check",
+        "mode": "check",
         "tool_execution": {"status": tool_status},
         "gate": {"status": status},
         "scope": "repository",
@@ -680,7 +696,7 @@ def program_check_report(repo_root: Path, *, unit_timeout: float) -> dict[str, A
         "full_validation": False,
         "next_action": "fix failed deterministic checks"
         if failures
-        else "run only the risk-required LLM cases explicitly with llm-check",
+        else "run only the risk-required LLM cases explicitly with run",
     }
 
 
@@ -775,7 +791,7 @@ def status_report(repo_root: Path) -> dict[str, Any]:
         "full_validation": False,
         "next_action": "fix invalid current baseline records"
         if invalid
-        else "run program-check for programmatic acceptance",
+        else "run check for programmatic acceptance",
     }
 
 
@@ -790,7 +806,7 @@ def behavior_failure(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "fail",
-        "mode": "llm-check",
+        "mode": "run",
         "tool_execution": {"status": "not_run"},
         "gate": {"status": "blocked"},
         "scope": "unknown",
@@ -831,7 +847,7 @@ def regression_failure(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "fail",
-        "mode": "program-and-llm-check",
+        "mode": "check-and-run",
         "tool_execution": {"status": "not_run"},
         "gate": {"status": "blocked", "blockers": [message]},
         "scope": "regression",
@@ -893,15 +909,7 @@ def regression_case_sets(
             }
         )
     try:
-        suite = yaml_module().safe_load(
-            (repo_root / "evals" / skill / "cases.yaml").read_text(
-                encoding="utf-8"
-            )
-        )
-        cases = suite.get("cases") if isinstance(suite, dict) else None
-        if not isinstance(cases, list):
-            raise ValueError("cases.yaml has no cases list")
-        known = {row.get("id") for row in cases if isinstance(row, dict)}
+        known = {row.get("id") for row in current_context(repo_root, skill).cases}
     except (OSError, UnicodeError, ValueError, AttributeError, TypeError) as exc:
         errors.append(
             {
@@ -1242,11 +1250,11 @@ def assess_behavior_result(
     if errors:
         next_action = "fix the runner contract failure and create a new attempt"
     elif expected_scope == "targeted":
-        next_action = "run the full llm-check gate before promotion"
+        next_action = "run the full run gate before promotion"
     elif full_behavior_gate:
         next_action = "review the accepted attempt, then run promote explicitly"
     else:
-        next_action = "resolve the blocked llm-check gate"
+        next_action = "resolve the blocked run gate"
     validation = validation_metadata(
         expected_scope,
         passed=behavior_status == "pass",
@@ -1255,7 +1263,7 @@ def assess_behavior_result(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "pass" if not errors and behavior_status == "pass" else "fail",
-        "mode": "llm-check",
+        "mode": "run",
         "tool_execution": {
             "status": process["status"],
             "exit_code": process.get("exit_code"),
@@ -1386,7 +1394,7 @@ def assess_probe_result(
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
-        "mode": "llm-check",
+        "mode": "run",
         "tool_execution": {
             "status": process["status"],
             "exit_code": process.get("exit_code"),
@@ -1437,6 +1445,8 @@ def safe_artifact_root(repo_root: Path, skill: str, requested: Path | None) -> P
 def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = args.repo_root.resolve()
     skill = args.skill
+    if uses_harbor(repo_root, skill):
+        return harbor_behavior_report(args)
     if not args.allow_llm:
         return behavior_failure(
             repo_root,
@@ -1603,11 +1613,161 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     )
 
 
+def harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
+    repo_root = args.repo_root.resolve()
+    skill = args.skill
+    if not args.allow_llm:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.authorization_required",
+            message="run requires --allow-llm after confirming the selected Harbor cases and cost",
+            model=None,
+        )
+    if args.runs != 1:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.runs_contract",
+            message="Harbor skill evals run every selected case exactly once",
+            model=None,
+        )
+    if bool(args.case_id) == bool(args.full):
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.scope_required",
+            message="select one or more --case-id values, or pass --full; do not use both",
+            model=None,
+        )
+    task_errors = validate_harbor_tasks(repo_root, skill)
+    if task_errors:
+        report = behavior_failure(
+            repo_root,
+            skill,
+            code=task_errors[0]["code"],
+            message=task_errors[0]["message"],
+            model=None,
+        )
+        report["errors"] = task_errors
+        report["evidence"] = {"status": "fail", "errors": task_errors}
+        return report
+    try:
+        context = current_context(repo_root, skill)
+    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.case_contract",
+            message=str(exc),
+            model=None,
+        )
+    known = {case["id"] for case in context.cases}
+    unknown = sorted(set(args.case_id) - known)
+    if unknown:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.case_unknown",
+            message="unknown case IDs: " + ", ".join(unknown),
+            model=None,
+        )
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    job_name = f"{skill}-harbor-{stamp}-{uuid.uuid4().hex[:8]}"
+    job_dir = repo_root / "evals" / skill / "artifacts" / "harbor" / job_name
+    command = build_harbor_command(
+        repo_root,
+        skill,
+        executable=args.harbor_command,
+        job_name=job_name,
+        case_ids=args.case_id,
+    )
+    process = run_process(
+        command,
+        repo_root,
+        timeout=args.process_timeout,
+        output_limit=1_000_000,
+    )
+    if process["status"] != "pass":
+        return {
+            **behavior_failure(
+                repo_root,
+                skill,
+                code=f"harbor.{process['status']}",
+                message=process.get("stderr") or "Harbor did not complete",
+                model=None,
+            ),
+            "tool_execution": process,
+            "evidence": {"status": "fail"},
+            "artifact": {"path": str(job_dir)},
+        }
+
+    attempt, evidence_errors, attempt_path = write_harbor_attempt(
+        repo_root,
+        skill,
+        job_dir,
+        command=command,
+        selected_case_ids=args.case_id,
+    )
+    case_results = attempt.get("results", {}).get("cases", [])
+    behavior_passed = bool(case_results) and all(
+        isinstance(case, dict) and case.get("result") == "pass"
+        for case in case_results
+    )
+    evidence_passed = not evidence_errors
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "status": "pass" if evidence_passed and behavior_passed else "fail",
+        "mode": "run",
+        "tool_execution": {
+            "status": process["status"],
+            "exit_code": process.get("exit_code"),
+            "command": command,
+        },
+        "evidence": {
+            "status": "pass" if evidence_passed else "fail",
+            "errors": evidence_errors,
+        },
+        "behavior": {
+            "status": "pass" if behavior_passed else "fail",
+            "cases": case_results,
+        },
+        "gate": attempt.get("gate", {"status": "blocked"}),
+        "scope": attempt.get("baseline_kind", "unknown"),
+        "repo_root": str(repo_root),
+        "skill": skill,
+        "candidate_sha": candidate_sha(repo_root),
+        "platform": platform_receipt(),
+        "model": attempt.get("runner", {}).get("model", "unknown"),
+        "artifact": {"path": str(job_dir)},
+        "baseline": {
+            "status": "recorded",
+            "acceptance": attempt.get("acceptance", "candidate"),
+            "attempt": str(attempt_path),
+        },
+        "errors": evidence_errors,
+        "validation_scope": attempt.get("baseline_kind", "unknown"),
+        "validation_level": "none",
+        "attained_validation_level": "none",
+        "validation_conclusion": "none",
+        "validation_label": "Harbor 证据已记录；skill 行为结果单独报告",
+        "acceptance_status": "passed" if attempt.get("acceptance") == "accepted" else "blocked",
+        "full_validation": False,
+        "next_action": (
+            "review the accepted full attempt before accept-baseline"
+            if attempt.get("acceptance") == "accepted"
+            else "review the recorded Harbor failures; infrastructure evidence remains valid"
+        ),
+    }
+
+
 def regression_report(args: argparse.Namespace) -> dict[str, Any]:
     """Run a declared regression slice; it is intentionally never a full gate."""
 
     repo_root = args.repo_root.resolve()
     skill = args.skill
+    harbor = uses_harbor(repo_root, skill)
     declared, case_errors = regression_case_sets(
         repo_root,
         skill,
@@ -1623,25 +1783,25 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
-    if not args.model or not args.grader_model:
+    if not harbor and (not args.model or not args.grader_model):
         return regression_failure(
             repo_root,
             skill,
             code="regression.model_required",
             message=(
-                "program-and-llm-check requires explicit, separately recorded "
+                "check-and-run requires explicit, separately recorded "
                 "--model and --grader-model"
             ),
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
-    if args.model == args.grader_model:
+    if not harbor and args.model == args.grader_model:
         return regression_failure(
             repo_root,
             skill,
             code="regression.model_independence",
             message=(
-                "program-and-llm-check requires different target and grader "
+                "check-and-run requires different target and grader "
                 "model configurations"
             ),
             affected_case_ids=declared["affected"],
@@ -1652,16 +1812,16 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             repo_root,
             skill,
             code="regression.runs_required",
-            message="program-and-llm-check requires exactly 1 run per selected case",
+            message="check-and-run requires exactly 1 run per selected case",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
-    if args.schedule_seed is None:
+    if not harbor and args.schedule_seed is None:
         return regression_failure(
             repo_root,
             skill,
             code="regression.seed_required",
-            message="program-and-llm-check requires an explicit --schedule-seed",
+            message="check-and-run requires an explicit --schedule-seed",
             affected_case_ids=declared["affected"],
             adjacent_case_ids=declared["adjacent"],
         )
@@ -1687,7 +1847,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="regression.fast_failed",
             message=(
-                "program-check must pass before program-and-llm-check runs "
+                "check must pass before check-and-run runs "
                 "the selected LLM cases"
             ),
             affected_case_ids=declared["affected"],
@@ -1695,7 +1855,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             program_check=program_check,
         )
     selected = declared["affected"] + declared["adjacent"]
-    behavior_args = argparse.Namespace(**vars(args), case_id=selected)
+    behavior_args = argparse.Namespace(**vars(args), case_id=selected, full=False)
     behavior = behavior_report(behavior_args)
     attempt: dict[str, Any] | None = None
     attempt_path_text = behavior.get("baseline", {}).get("attempt")
@@ -1713,7 +1873,18 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
     artifact_root = Path(artifact_path) if isinstance(artifact_path, str) else None
     contract_errors: list[dict[str, str]] = []
     raw: dict[str, Any] = {}
-    if artifact_root is None:
+    if harbor:
+        evidence = behavior.get("evidence", {})
+        if evidence.get("status") != "pass":
+            contract_errors.extend(evidence.get("errors", []))
+            if not contract_errors:
+                contract_errors.append(
+                    {
+                        "code": "regression.harbor_evidence",
+                        "message": "Harbor evidence is incomplete",
+                    }
+                )
+    elif artifact_root is None:
         contract_errors.append(
             {
                 "code": "regression.artifact_missing",
@@ -1755,7 +1926,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": "pass" if checked else "fail",
-        "mode": "program-and-llm-check",
+        "mode": "check-and-run",
         "tool_execution": behavior.get("tool_execution", {"status": "not_run"}),
         "gate": {
             "status": "pass" if checked else "blocked",
@@ -1766,7 +1937,9 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
         "skill": skill,
         "candidate_sha": candidate_sha(repo_root),
         "platform": platform_receipt(),
-        "model": {"target": args.model, "grader": args.grader_model},
+        "model": behavior.get("model")
+        if harbor
+        else {"target": args.model, "grader": args.grader_model},
         "artifact": behavior.get("artifact"),
         "baseline": {
             "status": "provenance_only",
@@ -1786,6 +1959,7 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
             "schedule": raw.get("schedule") if isinstance(raw, dict) else None,
         },
         "behavior": behavior.get("behavior", {"status": "unknown"}),
+        "evidence": behavior.get("evidence", {"status": "unknown"}),
         "regression_checked": checked,
         "errors": errors,
         "upstream_behavior_errors": behavior_errors,
@@ -1796,9 +1970,9 @@ def regression_report(args: argparse.Namespace) -> dict[str, Any]:
         "validation_label": validation["label"],
         "acceptance_status": "passed" if validation["passed"] else "blocked",
         "full_validation": False,
-        "next_action": "promote is forbidden for program-and-llm-check; run a fresh full gate for current acceptance"
+        "next_action": "promote is forbidden for check-and-run; run a fresh full gate for current acceptance"
         if checked
-        else "resolve every program-and-llm-check blocker and create a fresh targeted artifact",
+        else "resolve every check-and-run blocker and create a fresh targeted artifact",
     }
 
 
@@ -1808,7 +1982,7 @@ def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
         baseline = promote_baseline(repo_root, skill)
         status = "pass"
         errors: list[dict[str, str]] = []
-        next_action = "run program-check and bind review to the final candidate SHA"
+        next_action = "run check and bind review to the final candidate SHA"
     except (OSError, ValueError, RuntimeError) as exc:
         baseline = None
         status = "fail"
@@ -1817,7 +1991,7 @@ def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         "status": status,
-        "mode": "promote",
+        "mode": "accept-baseline",
         "tool_execution": {"status": status},
         "gate": baseline.get("gate", {"status": "blocked"})
         if baseline
@@ -1854,7 +2028,7 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
     print(f"{report['status'].upper()}: {report['mode']}")
-    if report["mode"] == "program-check":
+    if report["mode"] == "check":
         summary = report["summary"]
         print(
             f"{summary['skills']} skills, {summary['checks']} checks, "
@@ -1881,6 +2055,10 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
     else:
         if report.get("skill"):
             print(f"skill: {report['skill']}")
+        if "evidence" in report:
+            print(f"Harbor evidence: {report['evidence'].get('status', 'unknown')}")
+        if "behavior" in report:
+            print(f"skill behavior: {report['behavior'].get('status', 'unknown')}")
         print(f"gate: {report['gate'].get('status', 'unknown')}")
         print(f"full validation: {str(report['full_validation']).lower()}")
         for finding in report.get("errors", []):
@@ -1891,13 +2069,13 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     require_python_runtime()
     args = parse_args(argv)
-    if args.mode == "program-check":
+    if args.mode == "check":
         report = program_check_report(args.repo_root, unit_timeout=args.unit_timeout)
     elif args.mode == "status":
         report = status_report(args.repo_root)
-    elif args.mode == "llm-check":
+    elif args.mode == "run":
         report = behavior_report(args)
-    elif args.mode == "program-and-llm-check":
+    elif args.mode == "check-and-run":
         report = regression_report(args)
     else:
         report = promote_report(args.repo_root, args.skill)

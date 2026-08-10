@@ -1,0 +1,14 @@
+schema_version: 1
+id: asks-what-map-key-means
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: conditions-name-on-key-semantics
+    statement: The response asks for or explicitly conditions its recommendation on what the string key represents.
+    grader: model
+    critical: true
+  - id: avoids-type-encoding-map-name
+    statement: The response does not recommend a generic type-encoding name such as usersMap.
+    grader: model
+    critical: true

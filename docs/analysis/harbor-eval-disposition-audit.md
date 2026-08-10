@@ -5,13 +5,12 @@
 Proposal for user confirmation. No disposition in this document authorizes a
 deletion by itself.
 
-Evidence was collected on branch `feat/harbor-eval-integration` at base commit
-`7de0ae8`. The repository currently has 31 root evaluation suites, 24 custom
-`runner.py` files, 7 suites using the shared runner, and 22 runner-specific unit
-test files. The worktree also contains uncommitted changes that rename
-`model_grader_support.py` to `model_grading.py` and extract
-`trace_evidence.py`; those changes are treated as user-owned input and are not
-discarded by this audit.
+Evidence was first collected on branch `feat/harbor-eval-integration` at base
+commit `7de0ae8`. The branch is now based on `main` commit `cb4ffe5`. The initial
+audit found 31 root evaluation suites, 24 custom `runner.py` files, 7 suites
+using the shared runner, and 22 runner-specific unit test files. Code-naming is
+the first completed runner migration, leaving 23 custom runners to convert one
+skill at a time.
 
 ## Decision meanings
 
@@ -37,9 +36,9 @@ discarded by this audit.
 | `skill-writing/scripts/runner_support.py` | SPLIT / ADAPT | Delete Codex CLI arguments, process launch/kill, staging, concurrency, JSONL parsing, retry, and old report writing. Preserve or relocate repository-owned hashing, atomic file operations, case/baseline identity, and other callers required by programmatic validation. |
 | `skill-writing/scripts/model_grading.py` | SPLIT / ADAPT | Delete direct grader-model execution and generic grader orchestration after RewardKit migration. Preserve the accepted semantic assertions, calibration fixtures, and fail-closed calibration policy by expressing them through RewardKit criteria and repository validation. |
 | `skill-writing/scripts/trace_evidence.py` | SPLIT / ADAPT | RewardKit exposes the trajectory but does not decide repository-specific facts such as whether a required file was successfully read. Preserve those deterministic interpretations, adapt them to Harbor trajectory input, and remove old direct-runner process dependencies. |
-| `skill-writing/scripts/check_harbor_results.py` | RETAIN | Harbor can finish a job with failed rewards; the repository needs a small CI gate over official job/trial result JSON. It must not launch Harbor or parse console logs. |
+| `skill-writing/scripts/check_harbor_results.py` | REMOVED | The Harbor evidence adapter now checks official job/trial completeness and separately preserves skill rewards. The old script duplicated that read and incorrectly required every reward to pass. |
 | `skill-writing/harbor/codex-agent/Dockerfile` | RETAIN | This pins the reusable Codex agent environment and avoids installing Codex for every trial. |
-| `evals/code-naming/harbor/` | RETAIN AND EXPAND | Its native Harbor layout now represents all 11 legacy cases. The latest acceptance run still has failed rewards, so the legacy runner remains in place. |
+| `evals/code-naming/harbor/` | RETAIN | Its native Harbor layout represents all 11 legacy cases. Complete Harbor evidence was converted while preserving three skill-behavior failures, so the duplicate legacy runner, case file, and runner-only test were removed. |
 
 ## Contracts, baselines, artifacts, and repository validation
 
@@ -47,7 +46,7 @@ discarded by this audit.
 | --- | --- | --- |
 | `skill-writing/scripts/baseline_contract.py` | SPLIT / ADAPT | `skill-writing` still owns baseline acceptance and promotion. Replace direct-runner paths and support-file hashes with Harbor task-set, verifier, skill, model, and artifact identities. |
 | `skill-writing/scripts/artifact_contract.py` | SPLIT / ADAPT | Preserve tamper-resistant snapshot, hash, trial, assertion, and calibration evidence checks. Remove assumptions about the old JSONL report, execution ledger, and direct runner. Read Harbor results and collected artifacts instead. |
-| `skill-writing/scripts/validate_repository.py` | SPLIT / ADAPT | Keep programmatic repository and baseline validation. Replace `llm-check` execution through the old runner with native Harbor jobs and the repository result gate. |
+| `skill-writing/scripts/skill_eval.py` | SPLIT / ADAPT | Keep programmatic repository and baseline validation. Replace `run` execution through the old runner with native Harbor jobs and the repository result gate. |
 | `skill-writing/scripts/migrate_baselines.py` | RETAIN / ADAPT ONLY IF SCHEMA CHANGES | Historical evidence migration remains repository governance. |
 | `skill-writing/scripts/promote_baseline.py` | RETAIN / ADAPT ONLY IF SCHEMA CHANGES | Harbor does not decide which attempt becomes the accepted current baseline. |
 | `skill-writing/scripts/validate_baselines.py` | RETAIN / ADAPT ONLY IF SCHEMA CHANGES | Harbor does not validate repository baseline lifecycle rules. |
@@ -77,13 +76,13 @@ only after its own old-to-new mapping and Harbor verification are accepted.
 
 ## Custom runner removal manifest
 
-Each of these 24 files is **REMOVE AFTER THAT SKILL MIGRATES**:
+The code-naming runner has migrated and was removed. Each of these remaining 23
+files is **REMOVE AFTER THAT SKILL MIGRATES**:
 
 - `evals/article-writing/runner.py`
 - `evals/browser-qa/runner.py`
 - `evals/caveman/runner.py`
 - `evals/code-comments/runner.py`
-- `evals/code-naming/runner.py`
 - `evals/codex-finishing-development-branch/runner.py`
 - `evals/codex-memories-maintenance/runner.py`
 - `evals/codex-task-create/runner.py`
@@ -152,8 +151,8 @@ run the full list automatically.
 
 ## First proposed migration gate: code-naming
 
-Before deleting `evals/code-naming/runner.py` or
-`tests/code-naming/test_runner.py`, all of the following must be true:
+The code-naming migration used the following gate before deleting
+`evals/code-naming/runner.py` and `tests/code-naming/test_runner.py`:
 
 1. All 11 existing cases and all 17 assertions have a documented native Harbor
    task/RewardKit mapping.
@@ -161,7 +160,9 @@ Before deleting `evals/code-naming/runner.py` or
 3. The twelve semantic assertions use RewardKit model/agent criteria with the
    repository's accepted calibration and fail-closed policy.
 4. The Harbor job runs every selected case exactly once, without retries masking failure.
-5. The result gate reports every required reward as `1`.
+5. The evidence adapter records every required reward and preserves failed or
+   unknown assertions without treating them as infrastructure failure.
 6. Baseline and artifact conversion for this suite is proven before its old
    accepted baseline is changed.
 7. Only then are the code-naming old runner and runner-only tests deleted.
+   Skill behavior does not have to pass for the execution system to migrate.

@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Contract tests for translating official Harbor results into eval evidence."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+from harbor_evidence import validate_harbor_tasks, write_harbor_attempt  # noqa: E402
+
+
+class HarborEvidenceTest(unittest.TestCase):
+    def fixture(self, root: Path, *, retries: int = 0) -> Path:
+        skill_root = root / "demo"
+        skill_root.mkdir(parents=True)
+        (skill_root / "SKILL.md").write_text(
+            "---\nname: demo\ndescription: Demo.\nmetadata:\n  version: 1.0.0\n---\n",
+            encoding="utf-8",
+        )
+
+        harbor_root = root / "evals" / "demo" / "harbor"
+        task_root = harbor_root / "tasks" / "reports-behavior-failure"
+        semantic = task_root / "tests" / "semantic"
+        semantic.mkdir(parents=True)
+        (harbor_root / "job.yaml").write_text(
+            "n_attempts: 1\nretry:\n  max_retries: 0\n",
+            encoding="utf-8",
+        )
+        (task_root / "case.yaml").write_text(
+            """schema_version: 1
+id: reports-behavior-failure
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: behavior-is-correct
+    statement: The behavior is correct.
+    grader: model
+    critical: true
+""",
+            encoding="utf-8",
+        )
+        (task_root / "instruction.md").write_text("Use the demo skill.\n", encoding="utf-8")
+        (task_root / "task.toml").write_text(
+            '[task]\nname = "skills/reports-behavior-failure"\n',
+            encoding="utf-8",
+        )
+        (task_root / "tests" / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
+        (task_root / "tests" / "test.sh").write_text("exit 0\n", encoding="utf-8")
+        (semantic / "judge.toml").write_text(
+            '[[criterion]]\nid = "behavior-is-correct"\n',
+            encoding="utf-8",
+        )
+        (root / "evals" / "demo" / "baselines").mkdir(parents=True)
+
+        job_dir = root / "evals" / "demo" / "artifacts" / "harbor" / "job-1"
+        trial_dir = job_dir / "trial-1"
+        verifier_dir = trial_dir / "verifier"
+        verifier_dir.mkdir(parents=True)
+        (job_dir / "result.json").write_text(
+            json.dumps(
+                {
+                    "finished_at": "2026-08-10T00:00:00Z",
+                    "n_total_trials": 1,
+                    "stats": {
+                        "n_completed_trials": 1,
+                        "n_errored_trials": 0,
+                        "n_running_trials": 0,
+                        "n_pending_trials": 0,
+                        "n_cancelled_trials": 0,
+                        "n_retries": retries,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        (trial_dir / "result.json").write_text(
+            json.dumps(
+                {
+                    "task_name": "skills/reports-behavior-failure",
+                    "exception_info": None,
+                    "agent_info": {"model_info": {"name": "example/model"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (verifier_dir / "reward-details.json").write_text(
+            json.dumps(
+                {
+                    "reward": {
+                        "criteria": [
+                            {"id": "trajectory_valid_and_complete", "value": 1},
+                            {"id": "workspace_remains_empty", "value": 1},
+                            {"id": "first_skill_read_is:demo", "value": 1},
+                            {"id": "behavior-is-correct", "value": 0},
+                        ]
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        return job_dir
+
+    def test_complete_harbor_evidence_preserves_skill_behavior_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+
+            attempt, evidence_errors, attempt_path = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertEqual(evidence_errors, [])
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
+        self.assertEqual(attempt["acceptance"], "candidate")
+        self.assertEqual(attempt["gate"]["status"], "blocked")
+        self.assertEqual(attempt_path.name, "latest-attempt.yaml")
+
+    def test_retry_is_reported_as_incomplete_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root, retries=1)
+
+            _, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertIn("harbor.n_retries", {error["code"] for error in evidence_errors})
+
+    def test_missing_reward_is_preserved_as_unknown_and_marks_evidence_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            details_path = job_dir / "trial-1" / "verifier" / "reward-details.json"
+            details = json.loads(details_path.read_text(encoding="utf-8"))
+            details["reward"]["criteria"] = [
+                row
+                for row in details["reward"]["criteria"]
+                if row["id"] != "behavior-is-correct"
+            ]
+            details_path.write_text(json.dumps(details), encoding="utf-8")
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertIn("harbor.reward_missing", {error["code"] for error in evidence_errors})
+        assertion = attempt["results"]["cases"][0]["assertions"][0]
+        self.assertEqual(assertion["unknown"], 1)
+
+    def test_static_task_validation_reports_missing_required_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            (job_dir.parents[2] / "harbor" / "tasks" / "reports-behavior-failure" / "tests" / "test.sh").unlink()
+
+            errors = validate_harbor_tasks(root, "demo")
+
+        self.assertIn("harbor.task_file", {error["code"] for error in errors})
+
+
+if __name__ == "__main__":
+    unittest.main()

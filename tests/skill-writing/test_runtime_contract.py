@@ -35,12 +35,11 @@ class RuntimeContractTests(unittest.TestCase):
 
     def test_every_public_entrypoint_enforces_the_runtime_contract(self) -> None:
         for name in (
-            "check_harbor_results.py",
             "migrate_baselines.py",
             "promote_baseline.py",
             "run_skill_eval.py",
             "validate_baselines.py",
-            "validate_repository.py",
+            "skill_eval.py",
             "validate_skill.py",
         ):
             with self.subTest(name=name):

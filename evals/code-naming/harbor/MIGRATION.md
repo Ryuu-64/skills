@@ -7,7 +7,8 @@ verifiers.
 Every task must also fail when the Harbor trial is incomplete, the ATIF
 trajectory is missing or invalid, the final agent response is empty, or the
 workspace changes outside behavior explicitly allowed by the case. The
-repository result gate requires every emitted reward to equal `1`.
+evidence adapter preserves every emitted reward; failed skill behavior remains
+visible and does not make complete Harbor evidence invalid.
 
 | Legacy case | Harbor task | Activation evidence | Assertion mapping |
 | --- | --- | --- | --- |
@@ -40,7 +41,9 @@ repository result gate requires every emitted reward to equal `1`.
 
 ## Removal gate
 
+All eleven tasks executed exactly once with complete Harbor evidence. The
+baseline adapter preserved both passing and failing results, and no repository
+caller still depended on the legacy code-naming runner. Therefore
 `evals/code-naming/runner.py`, `tests/code-naming/test_runner.py`, and
-`evals/code-naming/cases.yaml` remain until all eleven tasks pass the approved
-trial gate, the baseline/artifact contract accepts Harbor evidence, and the
-repository has no remaining code-naming caller of the legacy runner.
+`evals/code-naming/cases.yaml` were removed. Skill behavior failures remain
+visible in the candidate attempt and were not promoted as an accepted baseline.

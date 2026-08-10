@@ -122,12 +122,6 @@ def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str,
     return sorted(entries, key=lambda entry: entry[0])
 
 
-def canonical_file_entries(root: Path, paths: Iterable[Path]) -> list[tuple[str, Path]]:
-    """Return files keyed and sorted by canonical POSIX relative-path strings."""
-    entries = [(path.relative_to(root).as_posix(), path) for path in paths]
-    return sorted(entries, key=lambda entry: entry[0])
-
-
 def sha256_package(root: Path) -> str:
     digest = hashlib.sha256()
     ignored_names = {
@@ -193,9 +187,12 @@ def behavior_runner_path(
     skill_name: str,
     suite: dict[str, Any] | None = None,
 ) -> Path:
-    """Resolve a legacy local runner or the declarative shared runner."""
+    """Resolve a Harbor job, legacy local runner, or declarative shared runner."""
 
     repo_root = repo_root.resolve()
+    harbor_job = repo_root / "evals" / skill_name / "harbor" / "job.yaml"
+    if harbor_job.is_file():
+        return harbor_job
     if suite is None:
         eval_path = repo_root / "evals" / skill_name / "cases.yaml"
         try:
@@ -209,14 +206,62 @@ def behavior_runner_path(
     return repo_root / "evals" / skill_name / "runner.py"
 
 
+def harbor_suite(repo_root: Path, skill_name: str) -> tuple[Path, dict[str, Any]] | None:
+    tasks_root = repo_root / "evals" / skill_name / "harbor" / "tasks"
+    if not tasks_root.is_dir():
+        return None
+    cases = []
+    for case_path in sorted(tasks_root.glob("*/case.yaml")):
+        manifest = yaml_module().safe_load(case_path.read_text(encoding="utf-8-sig"))
+        if not isinstance(manifest, dict):
+            raise ValueError(f"Invalid Harbor case manifest: {case_path}")
+        case_id = manifest.get("id")
+        if case_id != case_path.parent.name:
+            raise ValueError(f"Harbor case ID must match its directory: {case_path}")
+        assertions = manifest.get("assertions")
+        if not isinstance(assertions, list):
+            raise ValueError(f"Harbor case assertions must be a list: {case_path}")
+        cases.append(
+            {
+                "id": case_id,
+                "kind": manifest.get("kind"),
+                "critical": bool(manifest.get("critical")),
+                "prompt": (case_path.parent / "instruction.md").read_text(
+                    encoding="utf-8-sig"
+                ).strip(),
+                "expected": {
+                    "activation": manifest.get("activation"),
+                    "assertions": assertions,
+                },
+            }
+        )
+    if not cases:
+        raise ValueError(f"Harbor task set has no case manifests: {tasks_root}")
+    return tasks_root, {
+        "schema_version": 1,
+        "suite": f"{skill_name}-harbor",
+        "skill": skill_name,
+        "visibility": "hidden",
+        "execution": {"engine": "harbor"},
+        "cases": cases,
+    }
+
+
 def current_context(repo_root: Path, skill_name: str) -> CurrentContext:
     repo_root = repo_root.resolve()
     skill_root = repo_root / skill_name
     skill_path = skill_root / "SKILL.md"
-    eval_path = repo_root / "evals" / skill_name / "cases.yaml"
-    fixtures_path = eval_path.parent / "fixtures"
-    yaml = yaml_module()
-    suite = yaml.safe_load(eval_path.read_text(encoding="utf-8-sig"))
+    harbor = harbor_suite(repo_root, skill_name)
+    if harbor is None:
+        eval_path = repo_root / "evals" / skill_name / "cases.yaml"
+        fixtures_path = eval_path.parent / "fixtures"
+        yaml = yaml_module()
+        suite = yaml.safe_load(eval_path.read_text(encoding="utf-8-sig"))
+        cases_sha256 = sha256_file(eval_path)
+    else:
+        eval_path, suite = harbor
+        fixtures_path = eval_path.parent / ".no-shared-fixtures"
+        cases_sha256 = sha256_tree(eval_path)
     if not isinstance(suite, dict) or not isinstance(suite.get("cases"), list):
         raise ValueError(f"Invalid eval suite: {eval_path}")
     if suite.get("skill") != skill_name:
@@ -231,7 +276,7 @@ def current_context(repo_root: Path, skill_name: str) -> CurrentContext:
         suite=suite,
         skill_sha256=sha256_file(skill_path),
         package_sha256=sha256_package(skill_root),
-        cases_sha256=sha256_file(eval_path),
+        cases_sha256=cases_sha256,
         fixtures_sha256=sha256_tree(fixtures_path) if fixtures_path.is_dir() else None,
         runner_sha256=sha256_file(runner_path) if runner_path.is_file() else None,
     )

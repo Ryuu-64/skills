@@ -1,0 +1,14 @@
+schema_version: 1
+id: gives-one-name-when-semantics-are-clear
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: recommends-conditional-boolean-name
+    statement: The recommendation reads naturally as a boolean capability condition.
+    grader: model
+    critical: true
+  - id: does-not-force-multiple-candidates
+    statement: The response does not manufacture several alternatives when the semantics are clear.
+    grader: model
+    critical: true

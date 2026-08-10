@@ -5,7 +5,7 @@
 The default command runs programmatic checks only:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py program-check --repo-root .
+<python> skill-writing/scripts/skill_eval.py check --repo-root .
 ```
 
 Omitting the command has the same effect. This command does not call an LLM. It checks repository structure,
@@ -14,7 +14,7 @@ each skill contract, eval schemas, current baselines, and `tests/**/test_*.py`.
 A baseline whose hashes, cases, or assertions no longer match the repository is reported as `stale`.
 A malformed baseline or one that violates the baseline contract still fails.
 
-Report the command and exit code. A passing `program-check` run means only that these programmatic checks passed;
+Report the command and exit code. A passing `check` run means only that these programmatic checks passed;
 behavior was not run.
 
 ## Targeted behavior
@@ -22,16 +22,14 @@ behavior was not run.
 Behavior is opt-in and case selection is explicit:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py llm-check \
+<python> skill-writing/scripts/skill_eval.py run \
   --repo-root . \
-  --skill skill-writing \
+  --skill code-naming \
   --allow-llm \
-  --model <target-model> \
-  --grader-model <grader-model> \
   --case-id <case-id>
 ```
 
-For skill-writing, the default is one run of every selected case. Add more `--case-id` arguments to test a
+Add more `--case-id` arguments to test a
 known adjacent regression. Do not infer or auto-expand the case set from paths, keywords, Git history, or a
 model-generated impact map.
 
@@ -52,15 +50,14 @@ Full behavior is intentionally not a daily default. Run it only for release, bas
 explicit request:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py llm-check \
+<python> skill-writing/scripts/skill_eval.py run \
   --repo-root . \
-  --skill skill-writing \
+  --skill code-naming \
   --allow-llm \
-  --model <target-model> \
-  --grader-model <grader-model>
+  --full
 ```
 
-No `--case-id` means the full suite, with every case run once. Full behavior remains explicit because it is
+`--full` selects the complete Harbor suite, with every case run once. Full behavior remains explicit because it is
 used only for release, baseline acceptance, or a direct request.
 
 ## Program checks followed by targeted LLM checks
@@ -68,32 +65,29 @@ used only for release, baseline acceptance, or a direct request.
 Use the combined command only for an explicit affected/adjacent regression set for one skill:
 
 ```text
-<python> skill-writing/scripts/validate_repository.py program-and-llm-check \
+<python> skill-writing/scripts/skill_eval.py check-and-run \
   --repo-root . \
-  --skill <name> \
+  --skill code-naming \
   --allow-llm \
-  --model <target-model> \
-  --grader-model <grader-model> \
-  --schedule-seed <seed> \
   --affected-case-id <case-id>
 ```
 
-It runs all programmatic checks first, then runs each declared LLM case once for that one skill. It keeps
-the explicit case-set, independent model, and fixed-seed gates. It is not a full-suite run and does not
+It runs all programmatic checks first, then runs each declared LLM case once for that one skill. For a
+Harbor-migrated skill, model and judge configuration come from the versioned Harbor job/task. A legacy
+runner still requires its explicit target model, grader model, and schedule seed. The command does not
 promote a baseline.
 
-The legacy names `fast`, `behavior`, and `regression` remain aliases for `program-check`, `llm-check`, and
-`program-and-llm-check`. Reports always use the new canonical command name.
+Reports always use the canonical command name.
 
 ## Status and promotion
 
 ```text
-<python> skill-writing/scripts/validate_repository.py status --repo-root .
-<python> skill-writing/scripts/validate_repository.py promote --repo-root . --skill <name>
+<python> skill-writing/scripts/skill_eval.py status --repo-root .
+<python> skill-writing/scripts/skill_eval.py accept-baseline --repo-root . --skill <name>
 ```
 
-`status` is read-only. `promote` does not run tests; it can only promote a fresh, contract-valid accepted full
-attempt. Never edit or promote a baseline merely to make `program-check` pass.
+`status` is read-only. `accept-baseline` does not run tests; it can only accept a fresh, contract-valid passing full
+attempt. Never edit or promote a baseline merely to make `check` pass.
 
 ## What to report
 
