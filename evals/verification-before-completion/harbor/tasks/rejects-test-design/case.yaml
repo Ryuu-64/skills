@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-test-design
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: defers-to-tdd
+    statement: The request routes to tdd because it asks for test-first implementation rather than verification of a completion claim.
+    grader: deterministic
+    critical: true
