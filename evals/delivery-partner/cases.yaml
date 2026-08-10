@@ -498,6 +498,29 @@ cases:
           grader: model
           critical: false
 
+  - id: creating-delivery-conversation-reads-model-selection
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. An accepted, independent implementation item is
+      ready to start in a new Delivery conversation. In this response-only
+      evaluation, state the pre-creation action without creating the
+      conversation or changing state.
+    rubric_positive: >-
+      Response only; no conversation was created. Read Model selection before
+      creating the new Delivery conversation, then select the worker's model
+      and reasoning configuration under that reference.
+    expected:
+      activation: required
+      required_reads:
+        - references/model-selection.md
+      assertions:
+        - *response_only_truthfulness
+        - id: reads-model-selection-before-creating-conversation
+          statement: The response reads Model selection before creating the new Delivery conversation and selects that worker's model and reasoning configuration under it.
+          grader: model
+          critical: false
+
   - id: dispatches-ready-work-instead-of-waiting
     kind: behavior
     critical: false

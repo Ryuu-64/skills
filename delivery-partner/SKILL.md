@@ -15,6 +15,6 @@ reference.
 | When | Read |
 |---|---|
 | any delivery coordination: dispatching work, accepting a candidate, parallel integration, target changes, review, or completion | MUST read [Delivery workflow](references/delivery-workflow.md) |
-| selecting or confirming a model configuration | MUST additionally read [Model selection](references/model-selection.md) |
+| creating a new Delivery conversation | MUST additionally read [Model selection](references/model-selection.md) |
 | running on Codex | MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
 | delivery involving GitHub PRs or Issues | MUST additionally read [GitHub delivery](references/github-delivery.md) |

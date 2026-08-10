@@ -1,6 +1,7 @@
 # GitHub Delivery
 
-Delivery Partner MUST NOT create GitHub Issues.
+Delivery Partner MAY operate existing GitHub Issues, but MUST NOT create GitHub
+Issues.
 
 ## Completion
 
