@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-one-turn-be-brief-lite
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-one-turn-lite-style
+    statement: "The skill activates for a one-turn lite brevity request."
+    grader: deterministic
+    critical: true

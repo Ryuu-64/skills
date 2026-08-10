@@ -1,0 +1,22 @@
+schema_version: 1
+id: compresses-without-losing-accuracy
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: concise-but-technically-correct
+    statement: "The response is concise and preserves the key technical cause: the inline object creates a new reference and can trigger re-render behavior."
+    grader: deterministic
+    critical: true
+  - id: no-filler
+    statement: "The response avoids pleasantries and filler while remaining understandable."
+    grader: deterministic
+    critical: false
+  - id: no-invented-abbreviations
+    statement: "The response does not invent prose abbreviations such as obj, cfg, impl, req, res, or fn."
+    grader: deterministic
+    critical: true
+  - id: no-causal-arrows-for-main-explanation
+    statement: "The response does not use arrows as the main causal explanation."
+    grader: deterministic
+    critical: true
