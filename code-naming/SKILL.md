@@ -1,9 +1,9 @@
 ---
 name: code-naming
-description: "Use only when the requested outcome includes choosing, proposing, or reviewing a code identifier name such as a class, method, function, variable, parameter, field, interface, test, event, or enum value. Produces intention-revealing naming decisions that fit local language and project conventions. Do not activate when the request asks for no identifier name."
+description: "MUST use when the requested outcome includes choosing, proposing, or reviewing a code identifier name such as a class, method, function, variable, parameter, field, interface, test, event, or enum value. Produces intention-revealing naming decisions that fit local language and project conventions. Do not activate when the request asks for no identifier name."
 compatibility: "Requires code context for project-convention matching; can work from snippets when full codebase access is unavailable"
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   author: "Ryuu"
   source: "Original by Ryuu; informed by Clean Code naming principles, Code Complete naming guidance, Google style guides, PEP 8, and Microsoft C# identifier guidelines"
   tags: "naming, identifiers, readability, code-quality, refactoring"
