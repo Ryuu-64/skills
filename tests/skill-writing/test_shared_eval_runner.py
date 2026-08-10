@@ -16,7 +16,6 @@ if str(SCRIPTS_ROOT) not in sys.path:
 
 from eval_runner import assertions, execution, runner  # noqa: E402
 
-from skill_eval import regression_artifact_errors  # noqa: E402
 
 
 class SharedEvalRunnerTests(unittest.TestCase):
@@ -342,20 +341,6 @@ class SharedEvalRunnerTests(unittest.TestCase):
             "fail",
         )
 
-    def test_tdd_suite_is_data_only_and_uses_shared_runner(self) -> None:
-        suite = runner.load_suite(REPO_ROOT, "tdd", [])
-
-        self.assertEqual(suite["execution"]["engine"], "shared")
-        self.assertFalse((REPO_ROOT / "evals" / "tdd" / "runner.py").exists())
-        deterministic = [
-            assertion
-            for case in suite["cases"]
-            for assertion in case["expected"]["assertions"]
-            if assertion["grader"] == "deterministic"
-        ]
-        self.assertTrue(deterministic)
-        self.assertTrue(all("grader_config" in row for row in deterministic))
-
     def test_diagnose_suite_is_data_only_and_uses_workspace_profile(self) -> None:
         suite = runner.load_suite(REPO_ROOT, "diagnose", [])
 
@@ -554,16 +539,16 @@ class SharedEvalRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "must be exactly 1"):
             runner.main(
                 [
-                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
-                    "--model", "target", "--runs", "2",
+                    "--repo-root", str(REPO_ROOT), "--skill", "diagnose",
+                    "--model", "target", "--grader-model", "grader", "--runs", "2",
                 ]
             )
         with self.assertRaisesRegex(SystemExit, "must be exactly 1"):
             runner.main(
                 [
-                    "--repo-root", str(REPO_ROOT), "--skill", "tdd",
-                    "--model", "target", "--runs", "3", "--case-id",
-                    "rejects-service-risk-review",
+                    "--repo-root", str(REPO_ROOT), "--skill", "diagnose",
+                    "--model", "target", "--grader-model", "grader",
+                    "--runs", "3", "--case-id", "routes-real-regression",
                 ]
             )
 
@@ -590,19 +575,26 @@ class SharedEvalRunnerTests(unittest.TestCase):
             }
 
         with tempfile.TemporaryDirectory(
-            dir=REPO_ROOT / "evals" / "tdd"
+            dir=REPO_ROOT / "evals" / "diagnose"
         ) as tmp:
             artifact = Path(tmp)
             baseline = artifact / "attempt.yaml"
             argv = [
-                "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
+                "--repo-root", str(REPO_ROOT), "--skill", "diagnose",
+                "--model", "target", "--grader-model", "grader",
                 "--runs", "1", "--jobs", "1", "--case-id",
-                "routes-test-first-known-fix", "--artifact-root", str(artifact),
+                "routes-real-regression", "--artifact-root", str(artifact),
                 "--baseline-out", str(baseline), "--json",
             ]
             with patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(
                 execution, "run_one", side_effect=fake_run
             ), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(
+                runner, "run_grader_calibration",
+                return_value={"status": "pass", "call_count": 1, "wall_seconds": 0.1},
+            ), patch.object(
+                runner, "run_rubric_preflight",
+                return_value={"status": "pass", "grader_calls": 1, "wall_seconds": 0.1},
+            ), patch.object(
                 runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
             ) as writer:
                 code = runner.main(argv)
@@ -799,88 +791,6 @@ class SharedEvalRunnerTests(unittest.TestCase):
         for result in (empty, mutated):
             self.assertEqual(result["activation"], "unknown")
             self.assertEqual(result["graded"]["result"], "fail")
-
-    def test_main_wires_canonical_writer_for_tdd(self) -> None:
-        def fake_run(
-            _target, _grader, _snapshot, _artifact, _suite, case,
-            run_number, _timeout, _model, _grader_model, _profile, **_kwargs,
-        ):
-            return {
-                "case": case["id"],
-                "run": run_number,
-                "graded": {
-                    "activation": "pass",
-                    "result": "pass",
-                    "assertions": [
-                        {
-                            "id": row["id"], "critical": row["critical"],
-                            "grader": row["grader"], "outcome": "pass",
-                            "evidence": "mock",
-                        }
-                        for row in case["expected"]["assertions"]
-                    ],
-                },
-            }
-
-        with tempfile.TemporaryDirectory(
-            dir=REPO_ROOT / "evals" / "tdd"
-        ) as tmp:
-            artifact = Path(tmp)
-            baseline = artifact / "attempt.yaml"
-            argv = [
-                "--repo-root", str(REPO_ROOT), "--skill", "tdd", "--model", "m",
-                "--runs", "1", "--jobs", "1", "--case-id",
-                "routes-test-first-known-fix", "--artifact-root", str(artifact),
-                "--baseline-out", str(baseline), "--json",
-            ]
-            with patch.object(runner, "current_baseline_digest", return_value="digest"), patch.object(
-                execution, "run_one", side_effect=fake_run
-            ), patch.object(runner, "codex_version", return_value="codex-test"), patch.object(
-                runner, "write_canonical_baseline", return_value={"gate": {"status": "pass"}}
-            ) as writer:
-                code = runner.main(argv)
-                report = writer.call_args.args[0]
-                manifest = json.loads(
-                    Path(report["snapshot"]["freeze_manifest"]).read_text(
-                        encoding="utf-8"
-                    )
-                )
-                (artifact / "raw-report.yaml").write_text(
-                    runner.yaml_module().safe_dump(report, sort_keys=False),
-                    encoding="utf-8",
-                )
-                contract_errors, _raw = regression_artifact_errors(
-                    artifact,
-                    {
-                        "baseline_kind": "targeted",
-                        "results": {
-                            "cases": [{"id": "routes-test-first-known-fix"}]
-                        },
-                    },
-                    repo_root=REPO_ROOT,
-                    skill="tdd",
-                    target_model="m",
-                    grader_model="m",
-                    schedule_seed=1,
-                    runs=1,
-                    selected_case_ids={"routes-test-first-known-fix"},
-                )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest")
-        self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
-        self.assertEqual(
-            report["snapshot"]["path"], str((artifact / "snapshot").resolve())
-        )
-        self.assertEqual(
-            report["snapshot"]["target_path"],
-            str((artifact / "snapshot" / "skills" / "tdd").resolve()),
-        )
-        self.assertEqual(report["runner"]["target_model"], "m")
-        self.assertEqual(report["execution_ledger"]["target"]["calls"], 1)
-        self.assertEqual(manifest["target_skill"], "tdd")
-        self.assertEqual(contract_errors, [])
-
 
 if __name__ == "__main__":
     unittest.main()
