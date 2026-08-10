@@ -246,7 +246,7 @@ class HandoffRunnerTests(unittest.TestCase):
         self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest")
         self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
         report = writer.call_args.args[0]
-        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grading.py"))
         self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
         self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__)))
 

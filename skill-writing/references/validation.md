@@ -43,9 +43,9 @@ grader_config:
     - target-skill
 ```
 
-`skill-writing/scripts/run_skill_eval.py`、`runner_support.py` 与
-`model_grader_support.py` 统一负责隔离快照、模型调用、入口 skill 识别、
-workspace 完整性、model grader、artifact 与 baseline receipt。只有共享
+`skill-writing/scripts/run_skill_eval.py` 与 `runner_support.py` 负责隔离快照、
+artifact 和 baseline receipt；`trace_evidence.py` 负责入口 skill 识别与 workspace
+完整性证据；`model_grading.py` 只负责模型调用和 model grader。只有共享
 check registry 无法表达且经过评审的特殊运行环境，才保留 skill 专用 runner。
 迁移期间仓库入口同时兼容旧 runner 与共享配置；单个 skill 一旦迁移，就删除
 它的专用 runner，并把框架测试放在 `tests/skill-writing/`。

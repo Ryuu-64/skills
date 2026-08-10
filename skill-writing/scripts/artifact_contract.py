@@ -91,7 +91,7 @@ def artifact_errors(
         )
     if expected_grader_model is not None:
         support_contracts = {
-            "model_grader_support_sha256": repo_root / "skill-writing" / "scripts" / "model_grader_support.py",
+            "model_grader_support_sha256": repo_root / "skill-writing" / "scripts" / "model_grading.py",
             "runner_support_sha256": repo_root / "skill-writing" / "scripts" / "runner_support.py",
         }
         for field, support_path in support_contracts.items():
@@ -550,7 +550,7 @@ def artifact_errors(
                     or preflight.get("grader_calibration_sha256") != fixture_hash
                     or preflight.get("model_grader_support_sha256")
                     != file_sha256_or_none(
-                        repo_root / "skill-writing" / "scripts" / "model_grader_support.py"
+                        repo_root / "skill-writing" / "scripts" / "model_grading.py"
                     )
                     or set(reported) != set(expected_preflight)
                 ):

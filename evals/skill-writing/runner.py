@@ -44,7 +44,7 @@ from runner_support import (  # noqa: E402
     write_canonical_baseline,
     yaml_module,
 )
-from model_grader_support import (  # noqa: E402
+from model_grading import (  # noqa: E402
     grade_model_assertions,
     grade_model_fixture_batch,
 )
@@ -1243,7 +1243,7 @@ def run_rubric_preflight(
         "cases_sha256": sha256_file(cases_path),
         "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
         "model_grader_support_sha256": sha256_file(
-            REPO_ROOT / "evals" / "model_grader_support.py"
+            REPO_ROOT / "evals" / "model_grading.py"
         ),
         "fixture_count": len(fixtures),
         "grader_calls": 1 if fixtures else 0,
@@ -1452,7 +1452,7 @@ def regrade_report(
             **current_contract_hashes(REPO_ROOT, SKILL_NAME),
             "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
             "model_grader_support_sha256": sha256_file(
-                REPO_ROOT / "evals" / "model_grader_support.py"
+                REPO_ROOT / "evals" / "model_grading.py"
             ),
         },
         "runner": {
@@ -1660,7 +1660,7 @@ def main() -> int:
             "source_sha256": runner_source_sha256,
             "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION),
             "model_grader_support_sha256": sha256_file(
-                REPO_ROOT / "evals" / "model_grader_support.py"
+                REPO_ROOT / "evals" / "model_grading.py"
             ),
             "runner_support_sha256": runner_support_sha256,
             "command": format_command(

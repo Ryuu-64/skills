@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from model_grader_support import successful_file_read
 from runner_support import evidence
+from trace_evidence import successful_file_read
 
 
 def required_reads_before_final(

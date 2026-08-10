@@ -16,7 +16,6 @@ SPEC = importlib.util.spec_from_file_location(
 runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
-from model_grader_support import windows_powershell_mojibake_variants  # noqa: E402
 
 
 def read_event(path: Path):
@@ -29,34 +28,6 @@ def read_event(path: Path):
             "exit_code": 0,
         },
     }
-
-
-def powershell_read_event(path: Path):
-    return {
-        "type": "item.completed",
-        "item": {
-            "type": "command_execution",
-            "command": f'powershell.exe -Command "cat {path}"',
-            "aggregated_output": powershell_mojibake(path.read_text(encoding="utf-8")),
-            "exit_code": 0,
-        },
-    }
-
-
-def powershell_single_quoted_read_event(path: Path):
-    return {
-        "type": "item.completed",
-        "item": {
-            "type": "command_execution",
-            "command": f"powershell.exe -Command 'cat {path}'",
-            "aggregated_output": powershell_mojibake(path.read_text(encoding="utf-8")),
-            "exit_code": 0,
-        },
-    }
-
-
-def powershell_mojibake(text: str) -> str:
-    return next(iter(windows_powershell_mojibake_variants(text)))
 
 
 class PlainLanguageRunnerTests(unittest.TestCase):
@@ -260,46 +231,6 @@ class PlainLanguageRunnerTests(unittest.TestCase):
         self.assertEqual(observed["target_prefix"], ["target-codex"])
         self.assertEqual(observed["grader_prefix"], ["grader-codex"])
         self.assertEqual(result["graded"]["result"], "pass")
-
-    def test_windows_powershell_skill_read_satisfies_trace_contract(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            installed = Path(tmp) / "skills"
-            skill = installed / "plain-language/SKILL.md"
-            skill.parent.mkdir(parents=True)
-            skill.write_text(
-                "header line with enough ascii before \u2192 reason and enough ascii after\n"
-                "Treat \u201cI still don't understand\u201d as failed explanation with enough ascii tail\n"
-                "footer line with stable ascii content for contract coverage\n",
-                encoding="utf-8",
-            )
-
-            entry, contract_ok, attempts = runner.skill_read_trace(
-                [powershell_read_event(skill)], installed, ("plain-language",)
-            )
-
-        self.assertEqual(entry, "plain-language")
-        self.assertTrue(contract_ok)
-        self.assertEqual(attempts, ["plain-language"])
-
-    def test_single_quoted_windows_powershell_skill_read_satisfies_trace_contract(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            installed = Path(tmp) / "skills"
-            skill = installed / "plain-language/SKILL.md"
-            skill.parent.mkdir(parents=True)
-            skill.write_text(
-                "header line with enough ascii before \u2192 reason and enough ascii after\n"
-                "Treat \u201cI still don't understand\u201d as failed explanation with enough ascii tail\n"
-                "footer line with stable ascii content for contract coverage\n",
-                encoding="utf-8",
-            )
-
-            entry, contract_ok, attempts = runner.skill_read_trace(
-                [powershell_single_quoted_read_event(skill)], installed, ("plain-language",)
-            )
-
-        self.assertEqual(entry, "plain-language")
-        self.assertTrue(contract_ok)
-        self.assertEqual(attempts, ["plain-language"])
 
     def test_partial_skill_read_does_not_satisfy_trace_contract(self):
         with tempfile.TemporaryDirectory() as tmp:

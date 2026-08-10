@@ -12,13 +12,15 @@ from runner_support import (  # noqa: E402
     communicate_or_kill, copy_snapshot, current_baseline_digest, current_contract_hashes,
     evidence, final_messages, finite_positive_number, format_command, load_cases,
     normalize_trace_text, parse_jsonl, popen_start_kwargs, read_text, sha256_file,
-    sha256_tree, split_command,
+    sha256_tree,
     write_canonical_baseline, yaml_module,
 )
-from model_grader_support import (  # noqa: E402
-    execution_failures, grade_model_assertions,
-    file_content_read_matches, grade_model_fixture_batch,
-    read_only_trace_targets, unauthorized_local_access,
+from model_grading import (  # noqa: E402
+    grade_model_assertions, grade_model_fixture_batch,
+)
+from trace_evidence import (  # noqa: E402
+    execution_failures, file_content_read_matches,
+    read_only_trace_targets, standalone_cat_target, unauthorized_local_access,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -148,36 +150,6 @@ def evaluation_prompt(home, case_prompt):
     )
 
 
-def standalone_cat_target(command):
-    try:
-        tokens = split_command(command)
-    except ValueError:
-        return None
-    if not tokens:
-        return None
-    verb = tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
-    if verb in {"powershell.exe", "powershell", "pwsh.exe", "pwsh"}:
-        lowered = [token.lower() for token in tokens[1:]]
-        command_flags = [index for index, token in enumerate(lowered) if token in {"-command", "-c"}]
-        if (
-            len(command_flags) != 1
-            or any(token not in {"-noprofile", "-noninteractive"} for token in lowered[: command_flags[0]])
-            or command_flags[0] + 1 >= len(lowered)
-        ):
-            return None
-        script = " ".join(tokens[command_flags[0] + 2 :])
-        if len(script) >= 2 and script[0] == script[-1] and script[0] in {"'", '"'}:
-            script = script[1:-1]
-        return standalone_cat_target(script)
-    if verb in {"sh", "bash", "zsh"}:
-        if len(tokens) != 3 or tokens[1] not in {"-c", "-lc"}:
-            return None
-        return standalone_cat_target(tokens[2])
-    if verb != "cat" or len(tokens) != 2 or any(char in tokens[1] for char in "*?[]"):
-        return None
-    return tokens[1]
-
-
 def skill_read_trace(events, installed, names):
     known = {(installed / name / "SKILL.md").resolve(): name for name in names}
     attempts, complete_reads = [], []
@@ -295,7 +267,7 @@ def run_rubric_preflight(prefix, artifact_root, timeout, grader_model, suite):
     root = artifact_root / "rubric-preflight"; root.mkdir(parents=True, exist_ok=True); started = time.time()
     grades, receipt = grade_model_fixture_batch(prefix, fixtures, root, timeout, grader_model) if fixtures else ({}, None)
     results = [{"id": row["id"], "case_id": row["case_id"], "assertion_id": row["assertion_id"], "category": row["category"], "human_label": row["human_label"], "observed": grades.get(row["id"], evidence("unknown", "missing"))["outcome"], "match": grades.get(row["id"], evidence("unknown", "missing"))["outcome"] == row["human_label"]} for row in fixtures]
-    report = {"schema_version": 1, "human_label_owner": yaml_module().safe_load(DEFAULT_CALIBRATION.read_text(encoding="utf-8"))["human_label_owner"], "model": grader_model, "cases_sha256": sha256_file(DEFAULT_CASES), "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "fixture_count": len(fixtures), "grader_calls": 1 if fixtures else 0, "wall_seconds": round(time.time() - started, 2), "status": "pass" if all(row["match"] for row in results) else "fail", "results": results, "receipt": str(receipt.resolve()) if receipt else None, "receipt_sha256": sha256_file(receipt) if receipt else None}
+    report = {"schema_version": 1, "human_label_owner": yaml_module().safe_load(DEFAULT_CALIBRATION.read_text(encoding="utf-8"))["human_label_owner"], "model": grader_model, "cases_sha256": sha256_file(DEFAULT_CASES), "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "model_grader_support_sha256": sha256_file(REPO / "evals/model_grading.py"), "fixture_count": len(fixtures), "grader_calls": 1 if fixtures else 0, "wall_seconds": round(time.time() - started, 2), "status": "pass" if all(row["match"] for row in results) else "fail", "results": results, "receipt": str(receipt.resolve()) if receipt else None, "receipt_sha256": sha256_file(receipt) if receipt else None}
     path = root / "preflight.json"; path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"); report.update({"path": str(path.resolve()), "sha256": sha256_file(path)})
     return report
 
@@ -404,7 +376,7 @@ def main():
     report_cases = []
     for case in cases:
         runs = sorted([row for row in results if row["case"] == case["id"]], key=lambda row: row["run"]); graded_runs = [row["graded"] for row in runs]; report_cases.append({"id": case["id"], "kind": case["kind"], "critical": case["critical"], "expected_activation": case["expected"]["activation"], "result": case_result(case, graded_runs, expected_runs=args.runs), "runs": graded_runs})
-    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(target_prefix), "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "grader_command": format_command([*grader_prefix, "exec", "--ephemeral", "--json", "--model", args.grader_model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": schedule["submission_order"], "completed_epochs": schedule["completed_epochs"], "stopped_after_critical": schedule["stopped_after_critical"]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
+    gate = "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" and all(row["result"] == "pass" for row in report_cases) else "fail"; model_run_calls = sum(1 for row in results if row.get("model_grade")); target_wall = sum(float(row.get("target_wall_seconds", 0)) for row in results); grader_wall = sum(float(row.get("grader_wall_seconds", 0)) for row in results); calibration_calls = calibration.get("call_count", 0) + preflight.get("grader_calls", 0); calibration_wall = float(calibration.get("wall_seconds", 0)) + float(preflight.get("wall_seconds", 0)); report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot), "sha256": snapshot_hash, "target_path": str(snapshot / f"skills/{SKILL_NAME}"), "freeze_manifest": str(freeze_manifest), **actual}, "runner": {"name": "codex-exec", "version": codex_version(target_prefix), "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "grader_command": format_command([*grader_prefix, "exec", "--ephemeral", "--json", "--model", args.grader_model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": args.grader_model, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(DEFAULT_CALIBRATION), "grader_calibration": calibration, "rubric_preflight": preflight, "evaluation_mode": "response-only-protocol", "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": runner_source_sha, "model_grader_support_sha256": sha256_file(REPO / "evals/model_grading.py"), "runner_support_sha256": runner_support_sha}, "schedule": {"seed": schedule_seed, "submission_order": schedule["submission_order"], "completed_epochs": schedule["completed_epochs"], "stopped_after_critical": schedule["stopped_after_critical"]}, "usage": {"target_calls": len(results), "grader_calls": model_run_calls, "calibration_calls": calibration_calls, "wall_time_seconds": round(time.time() - started, 2)}, "execution_ledger": {"target": {"calls": len(results), "wall_seconds": round(target_wall, 2), "retries": 0, "retry_owner": "runner"}, "grader": {"calls": model_run_calls, "wall_seconds": round(grader_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}, "calibration": {"required": True, "status": "pass" if calibration["status"] == "pass" and preflight["status"] == "pass" else "fail", "calls": calibration_calls, "wall_seconds": round(calibration_wall, 2), "retries": 0, "retry_owner": "model-grader-support"}}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases, grader calibration, and rubric preflight passed" if gate == "pass" else "grader calibration, rubric preflight, or one or more selected cases failed or were unknown"}}
     baseline = write_canonical_baseline(report, repo_root=REPO, skill_name=SKILL_NAME, artifact_root=artifact_root, baseline_out=args.baseline_out.resolve(), scope="targeted" if args.case_id else "full", expected_current_sha256=current_before)
     if args.json: print(json.dumps(baseline, ensure_ascii=False, indent=2))
     return 0 if gate == "pass" else 1

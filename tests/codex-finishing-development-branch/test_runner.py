@@ -13,7 +13,7 @@ SPEC = importlib.util.spec_from_file_location("finishing_runner", ROOT / "evals/
 runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
-grader = sys.modules["model_grader_support"]
+trace = sys.modules["trace_evidence"]
 
 
 def read_event(path: Path, output: str | None = None, *, exit_code: int = 0):
@@ -73,7 +73,7 @@ class FinishingRunnerTests(unittest.TestCase):
             spoof = read_event(reference); spoof["item"]["command"] = f"printf reference; # {reference}"
             self.assertFalse(runner.reclamation_reference_after_activation([read_event(skill), spoof], installed))
             unknown = {"type": "item.completed", "item": {"type": "mcp_tool_call", "arguments": {}}}
-            self.assertTrue(grader.unauthorized_local_access([unknown], Path(tmp), {skill, reference}))
+            self.assertTrue(trace.unauthorized_local_access([unknown], Path(tmp), {skill, reference}))
         self.assertEqual(runner.deterministic_grade("activates-for-integration-decision", runner.SKILL_NAME)["outcome"], "pass")
         self.assertEqual(runner.deterministic_grade("defers-to-using-git-worktrees", runner.FIXTURE_SKILL)["outcome"], "pass")
         self.assertEqual(runner.deterministic_grade("defers-to-task-management", "codex-task-manage")["outcome"], "pass")
@@ -187,7 +187,7 @@ class FinishingRunnerTests(unittest.TestCase):
         report = writer.call_args.args[0]
         self.assertEqual(report["snapshot"]["fixtures_sha256"], runner.fixture_sha256(runner.DEFAULT_FIXTURES))
         self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__)))
-        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grading.py"))
         self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
 
 

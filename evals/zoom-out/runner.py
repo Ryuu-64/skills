@@ -40,10 +40,10 @@ from runner_support import (  # noqa: E402
     write_canonical_baseline,
     yaml_module,
 )
-from model_grader_support import (  # noqa: E402
+from model_grading import grade_model_assertions  # noqa: E402
+from trace_evidence import (  # noqa: E402
     execution_failures,
     first_skill_read,
-    grade_model_assertions,
     unauthorized_local_access,
 )
 
@@ -421,7 +421,7 @@ def main():
             "runtime": f"python-{platform.python_version()}", "model": args.model,
             "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs,
             "source_sha256": expected_identity["runner_sha256"],
-            "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"),
+            "model_grader_support_sha256": sha256_file(REPO / "evals/model_grading.py"),
             "runner_support_sha256": sha256_file(REPO / "evals/runner_support.py"),
         },
         "cases": report_cases,

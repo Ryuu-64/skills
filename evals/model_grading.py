@@ -11,7 +11,7 @@ _SOURCE = (
     Path(__file__).resolve().parents[1]
     / "skill-writing"
     / "scripts"
-    / "model_grader_support.py"
+    / "model_grading.py"
 )
 _SPEC = importlib.util.spec_from_file_location(__name__, _SOURCE)
 if _SPEC is None or _SPEC.loader is None:

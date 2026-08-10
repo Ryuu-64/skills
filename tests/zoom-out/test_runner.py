@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("zoom_out_runner", ROOT / "evals/z
 runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
-grader = sys.modules["model_grader_support"]
+trace = sys.modules["trace_evidence"]
 
 
 class ZoomOutRunnerTests(unittest.TestCase):
@@ -139,13 +139,13 @@ class ZoomOutRunnerTests(unittest.TestCase):
                 "type": "item.completed",
                 "item": {"type": "command_execution", "command": f"cat {skill}", "aggregated_output": "zoom skill", "exit_code": 0},
             }
-            self.assertEqual(grader.first_skill_read([valid], installed, ("zoom-out",)), "zoom-out")
+            self.assertEqual(trace.first_skill_read([valid], installed, ("zoom-out",)), "zoom-out")
             spoof = {**valid, "item": {**valid["item"], "command": f"printf zoom; # {skill}"}}
-            self.assertIsNone(grader.first_skill_read([spoof], installed, ("zoom-out",)))
+            self.assertIsNone(trace.first_skill_read([spoof], installed, ("zoom-out",)))
             external = {"type": "item.completed", "item": {"type": "command_execution", "command": "cat /etc/passwd", "exit_code": 0}}
-            self.assertTrue(grader.unauthorized_local_access([external], Path(tmp), {skill}))
+            self.assertTrue(trace.unauthorized_local_access([external], Path(tmp), {skill}))
             unknown_tool = {"type": "item.completed", "item": {"type": "mcp_tool_call", "arguments": {}}}
-            self.assertTrue(grader.unauthorized_local_access([unknown_tool], Path(tmp), {skill}))
+            self.assertTrue(trace.unauthorized_local_access([unknown_tool], Path(tmp), {skill}))
 
     def test_partial_auth_copy_is_cleaned(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -361,7 +361,7 @@ class ZoomOutRunnerTests(unittest.TestCase):
         self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
         report = writer.call_args.args[0]
         self.assertEqual(report["snapshot"]["fixtures_sha256"], runner.fixture_sha256(runner.DEFAULT_FIXTURES))
-        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grading.py"))
         self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

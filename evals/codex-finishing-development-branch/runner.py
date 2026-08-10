@@ -11,12 +11,13 @@ from runner_support import (  # noqa: E402
     add_codex_arguments, canonical_baseline_path, case_result, codex_command_prefix,
     communicate_or_kill, copy_snapshot, current_baseline_digest, current_contract_hashes,
     evidence, final_messages, finite_positive_number, format_command, load_cases,
-    parse_jsonl, popen_start_kwargs, read_text, sha256_file, sha256_tree,
+    normalize_trace_text, parse_jsonl, popen_start_kwargs, read_text, sha256_file, sha256_tree,
     write_canonical_baseline, yaml_module,
 )
-from model_grader_support import (  # noqa: E402
+from model_grading import grade_model_assertions  # noqa: E402
+from trace_evidence import (  # noqa: E402
     direct_content_read_target, execution_failures, first_skill_read,
-    grade_model_assertions, normalize_trace_text, successful_content_read,
+    successful_content_read,
     unauthorized_local_access,
 )
 
@@ -256,7 +257,7 @@ def main():
         runs = sorted([row for row in results if row["case"] == case["id"]], key=lambda row: row["run"]); graded_runs = [row["graded"] for row in runs]
         report_cases.append({"id": case["id"], "kind": case["kind"], "critical": case["critical"], "expected_activation": case["expected"]["activation"], "result": case_result(case, graded_runs, expected_runs=args.runs), "runs": graded_runs})
     gate = "pass" if all(row["result"] == "pass" for row in report_cases) else "fail"
-    report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot / f"skills/{SKILL_NAME}"), "sha256": snapshot_hash, **actual, "fixtures_sha256": expected_identity["fixtures_sha256"]}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": expected_identity["runner_sha256"], "model_grader_support_sha256": sha256_file(REPO / "evals/model_grader_support.py"), "runner_support_sha256": sha256_file(REPO / "evals/runner_support.py")}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases passed" if gate == "pass" else "one or more selected cases failed or were unknown"}}
+    report = {"schema_version": 1, "suite": suite["suite"], "skill": suite["skill"], "skill_version": skill_version(), "date": dt.date.today().isoformat(), "snapshot": {"path": str(snapshot / f"skills/{SKILL_NAME}"), "sha256": snapshot_hash, **actual, "fixtures_sha256": expected_identity["fixtures_sha256"]}, "runner": {"name": "codex-exec", "version": codex_version(prefix), "command": format_command([*prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "source_sha256": expected_identity["runner_sha256"], "model_grader_support_sha256": sha256_file(REPO / "evals/model_grading.py"), "runner_support_sha256": sha256_file(REPO / "evals/runner_support.py")}, "cases": report_cases, "gate": {"status": gate, "reason": "all selected cases passed" if gate == "pass" else "one or more selected cases failed or were unknown"}}
     baseline = write_canonical_baseline(report, repo_root=REPO, skill_name=SKILL_NAME, artifact_root=artifact_root, baseline_out=args.baseline_out.resolve(), scope="targeted" if args.case_id else "full", expected_current_sha256=current_before)
     if args.json: print(json.dumps(baseline, ensure_ascii=False, indent=2))
     return 0 if gate == "pass" else 1

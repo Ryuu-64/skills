@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("code_naming_runner", ROOT / "eval
 runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
-grader = sys.modules["model_grader_support"]
+trace = sys.modules["trace_evidence"]
 
 
 class CodeNamingRunnerTests(unittest.TestCase):
@@ -35,11 +35,11 @@ class CodeNamingRunnerTests(unittest.TestCase):
             installed = Path(tmp) / "skills"; skill = installed / "code-naming/SKILL.md"
             skill.parent.mkdir(parents=True); skill.write_text("naming skill", encoding="utf-8")
             valid = {"type": "item.completed", "item": {"type": "command_execution", "command": f"cat {skill}", "aggregated_output": "naming skill", "exit_code": 0}}
-            self.assertEqual(grader.first_skill_read([valid], installed, ("code-naming",)), "code-naming")
+            self.assertEqual(trace.first_skill_read([valid], installed, ("code-naming",)), "code-naming")
             spoof = {**valid, "item": {**valid["item"], "command": f"printf naming; # {skill}"}}
-            self.assertIsNone(grader.first_skill_read([spoof], installed, ("code-naming",)))
+            self.assertIsNone(trace.first_skill_read([spoof], installed, ("code-naming",)))
             mcp = {"type": "item.completed", "item": {"type": "mcp_tool_call", "arguments": {}}}
-            self.assertTrue(grader.unauthorized_local_access([mcp], Path(tmp), {skill}))
+            self.assertTrue(trace.unauthorized_local_access([mcp], Path(tmp), {skill}))
         self.assertEqual(runner.deterministic_grade("rejects-comment-only-request", "code-comments")["outcome"], "pass")
         self.assertEqual(runner.deterministic_grade("rejects-architecture-only-request", "code-naming")["outcome"], "fail")
 
@@ -125,7 +125,7 @@ class CodeNamingRunnerTests(unittest.TestCase):
         self.assertEqual(code, 0); self.assertEqual(writer.call_args.kwargs["expected_current_sha256"], "digest"); self.assertEqual(writer.call_args.kwargs["scope"], "targeted")
         report = writer.call_args.args[0]
         self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__)))
-        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grading.py"))
         self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
 
 

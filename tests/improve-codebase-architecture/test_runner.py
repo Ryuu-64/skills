@@ -13,7 +13,7 @@ SPEC = importlib.util.spec_from_file_location(
 runner = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(runner)
-grader = sys.modules["model_grader_support"]
+trace = sys.modules["trace_evidence"]
 
 
 class ImproveArchitectureRunnerTests(unittest.TestCase):
@@ -102,13 +102,13 @@ class ImproveArchitectureRunnerTests(unittest.TestCase):
                 "type": "command_execution", "command": f"cat {skill}",
                 "aggregated_output": "architecture skill", "exit_code": 0,
             }}
-            self.assertEqual(grader.first_skill_read([valid], installed, (runner.SKILL_NAME,)), runner.SKILL_NAME)
+            self.assertEqual(trace.first_skill_read([valid], installed, (runner.SKILL_NAME,)), runner.SKILL_NAME)
             spoof = {**valid, "item": {**valid["item"], "command": f"printf architecture; # {skill}"}}
-            self.assertIsNone(grader.first_skill_read([spoof], installed, (runner.SKILL_NAME,)))
+            self.assertIsNone(trace.first_skill_read([spoof], installed, (runner.SKILL_NAME,)))
             external = {"type": "item.completed", "item": {
                 "type": "command_execution", "command": "cat /etc/passwd", "exit_code": 0,
             }}
-            self.assertTrue(grader.unauthorized_local_access([external], Path(tmp), {skill}))
+            self.assertTrue(trace.unauthorized_local_access([external], Path(tmp), {skill}))
         self.assertEqual(
             runner.deterministic_grade("defers-to-diagnose", "diagnose", True, "")["outcome"],
             "pass",
@@ -265,7 +265,7 @@ class ImproveArchitectureRunnerTests(unittest.TestCase):
         report = writer.call_args.args[0]
         self.assertEqual(report["snapshot"]["fixtures_sha256"], runner.fixture_sha256(runner.DEFAULT_FIXTURES))
         self.assertEqual(report["runner"]["source_sha256"], runner.sha256_file(Path(runner.__file__)))
-        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grader_support.py"))
+        self.assertEqual(report["runner"]["model_grader_support_sha256"], runner.sha256_file(runner.REPO / "evals/model_grading.py"))
         self.assertEqual(report["runner"]["runner_support_sha256"], runner.sha256_file(runner.REPO / "evals/runner_support.py"))
 
 

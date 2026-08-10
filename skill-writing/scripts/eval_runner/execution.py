@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any
 
 from .assertions import grade_assertions, required_reads_before_final
-from model_grader_support import (
+from model_grading import grade_model_assertions
+from trace_evidence import (
     execution_failures,
     first_skill_read,
-    grade_model_assertions,
     unauthorized_local_access,
 )
 from runner_support import (

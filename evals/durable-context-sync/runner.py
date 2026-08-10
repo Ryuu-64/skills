@@ -991,7 +991,7 @@ def main() -> int:
     runner_source_sha256 = sha256_file(Path(__file__).resolve())
     runner_support_sha256 = sha256_file(REPO_ROOT / "evals" / "runner_support.py")
     model_grader_support_sha256 = sha256_file(
-        REPO_ROOT / "evals" / "model_grader_support.py"
+        REPO_ROOT / "evals" / "model_grading.py"
     )
     calibration_fixture = REPO_ROOT / "evals" / "durable-context-sync" / "grader-calibration.yaml"
     grader_calibration_sha256 = sha256_file(calibration_fixture)

@@ -40,7 +40,7 @@ from runner_support import (  # noqa: E402
     write_canonical_baseline,
     yaml_module,
 )
-from model_grader_support import grade_model_fixture_batch  # noqa: E402
+from model_grading import grade_model_fixture_batch  # noqa: E402
 from runtime_contract import require_python_runtime
 
 
@@ -179,7 +179,7 @@ def run_rubric_preflight(
         "schema_version": 1, "human_label_owner": load_calibration(calibration_path)["human_label_owner"],
         "model": grader_model, "cases_sha256": sha256_file(cases_path),
         "grader_calibration_sha256": sha256_file(calibration_path),
-        "model_grader_support_sha256": sha256_file(SHARED_SUPPORT / "model_grader_support.py"),
+        "model_grader_support_sha256": sha256_file(SHARED_SUPPORT / "model_grading.py"),
         "fixture_count": len(fixtures), "grader_calls": 1 if fixtures else 0,
         "wall_seconds": round(time.time() - started, 2),
         "status": "pass" if all(row["match"] for row in results) else "fail",
@@ -351,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1, "suite": suite["suite"], "skill": skill_name,
         "skill_version": skill_version(repo_root / skill_name / "SKILL.md"), "date": dt.date.today().isoformat(),
         "snapshot": {"path": str(snapshot), "target_path": str(snapshot / "skills" / skill_name), "freeze_manifest": str(freeze_manifest), "sha256": snapshot_hash, **actual},
-        "runner": {"name": "shared-skill-eval", "version": codex_version(target_prefix), "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": grader_model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "target_adapter": target_adapter, "grader_adapter": grader_adapter, "target_command": target_command, "grader_command": grader_command, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(calibration_path) if calibration_path else None, "grader_calibration": calibration, "rubric_preflight": preflight, "source_sha256": runner_source_sha256, "modules_sha256": runner_modules_sha256, "model_grader_support_sha256": sha256_file(SHARED_SUPPORT / "model_grader_support.py"), "runner_support_sha256": runner_support_sha256},
+        "runner": {"name": "shared-skill-eval", "version": codex_version(target_prefix), "command": format_command([*target_prefix, "exec", "--ephemeral", "--json", "--model", args.model]), "platform": f"{platform.system().lower()}-{platform.release()}", "runtime": f"python-{platform.python_version()}", "model": args.model, "target_model": args.model, "grader_model": grader_model, "runs_per_case": args.runs, "timeout_seconds": args.timeout, "jobs": args.jobs, "target_adapter": target_adapter, "grader_adapter": grader_adapter, "target_command": target_command, "grader_command": grader_command, "schedule_seed": schedule_seed, "grader_calibration_sha256": sha256_file(calibration_path) if calibration_path else None, "grader_calibration": calibration, "rubric_preflight": preflight, "source_sha256": runner_source_sha256, "modules_sha256": runner_modules_sha256, "model_grader_support_sha256": sha256_file(SHARED_SUPPORT / "model_grading.py"), "runner_support_sha256": runner_support_sha256},
         "schedule": schedule,
         "usage": {"target_calls": len(all_results), "grader_calls": sum(bool(row.get("model_grade")) for row in all_results), "calibration_calls": calibration.get("call_count", 0) + preflight.get("grader_calls", 0), "wall_time_seconds": max(round(time.time() - execution_started, 6), 0.000001)},
         "execution_ledger": {"target": {"calls": len(all_results), "wall_seconds": round(sum(row.get("target_duration_seconds", 0.0) for row in all_results), 2), "retries": 0, "retry_owner": "none"}, "grader": {"calls": sum(bool(row.get("model_grade")) for row in all_results), "wall_seconds": round(sum(row.get("grader_duration_seconds", 0.0) for row in all_results), 2), "retries": 0, "retry_owner": "none"}, "calibration": {"required": calibration_path is not None, "status": calibration.get("status", "unknown"), "calls": calibration.get("call_count", 0) + preflight.get("grader_calls", 0), "wall_seconds": round(calibration.get("wall_seconds", 0.0) + preflight.get("wall_seconds", 0.0), 2), "retries": 0, "retry_owner": "none"}},
