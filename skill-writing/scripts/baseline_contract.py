@@ -226,6 +226,7 @@ def harbor_suite(repo_root: Path, skill_name: str) -> tuple[Path, dict[str, Any]
                 "id": case_id,
                 "kind": manifest.get("kind"),
                 "critical": bool(manifest.get("critical")),
+                "workspace_policy": manifest.get("workspace_policy", "unchanged"),
                 "prompt": (case_path.parent / "instruction.md").read_text(
                     encoding="utf-8-sig"
                 ).strip(),

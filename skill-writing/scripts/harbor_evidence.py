@@ -92,6 +92,16 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
             errors.append(
                 {"code": "harbor.activation", "message": f"{manifest_path}: invalid activation"}
             )
+        if manifest.get("workspace_policy", "unchanged") not in {
+            "unchanged",
+            "unconstrained",
+        }:
+            errors.append(
+                {
+                    "code": "harbor.workspace_policy",
+                    "message": f"{manifest_path}: invalid workspace_policy",
+                }
+            )
         if not isinstance(manifest.get("critical"), bool):
             errors.append(
                 {"code": "harbor.case_critical", "message": f"{manifest_path}: critical must be boolean"}
@@ -243,7 +253,11 @@ def _route_value(
     return criteria.get(expected)
 
 
-def _workspace_value(criteria: dict[str, float]) -> float | None:
+def _workspace_value(
+    criteria: dict[str, float], workspace_policy: str
+) -> float | None:
+    if workspace_policy == "unconstrained":
+        return 1.0
     empty = criteria.get("workspace_remains_empty")
     unchanged = criteria.get("workspace_remains_unchanged")
     if empty is not None:
@@ -294,7 +308,9 @@ def _raw_case(
     )
     integrity = [
         criteria.get("trajectory_valid_and_complete"),
-        _workspace_value(criteria),
+        _workspace_value(
+            criteria, str(case.get("workspace_policy", "unchanged"))
+        ),
     ]
     activation = (
         "unknown"
@@ -408,10 +424,13 @@ def collect_harbor_evidence(
         if isinstance(details, dict):
             criterion_ids = set(_criterion_values(details))
             missing = sorted(_required_criterion_ids(case) - criterion_ids)
-            if not {
-                "workspace_remains_empty",
-                "workspace_remains_unchanged",
-            }.intersection(criterion_ids):
+            if (
+                case.get("workspace_policy", "unchanged") != "unconstrained"
+                and not {
+                    "workspace_remains_empty",
+                    "workspace_remains_unchanged",
+                }.intersection(criterion_ids)
+            ):
                 missing.append(
                     "workspace_remains_empty|workspace_remains_unchanged"
                 )

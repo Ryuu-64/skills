@@ -165,6 +165,73 @@ assertions:
         self.assertEqual(evidence_errors, [])
         self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
 
+    def test_unconstrained_workspace_does_not_require_unchanged_reward(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            case_path = (
+                root
+                / "evals"
+                / "demo"
+                / "harbor"
+                / "tasks"
+                / "reports-behavior-failure"
+                / "case.yaml"
+            )
+            case_text = case_path.read_text(encoding="utf-8")
+            case_path.write_text(
+                case_text.replace(
+                    "activation: required\n",
+                    "activation: required\nworkspace_policy: unconstrained\n",
+                ),
+                encoding="utf-8",
+            )
+            details_path = job_dir / "trial-1" / "verifier" / "reward-details.json"
+            details = json.loads(details_path.read_text(encoding="utf-8"))
+            details["reward"]["criteria"] = [
+                row
+                for row in details["reward"]["criteria"]
+                if row["id"] != "workspace_remains_empty"
+            ]
+            details_path.write_text(json.dumps(details), encoding="utf-8")
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertEqual(evidence_errors, [])
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
+
+    def test_static_task_validation_rejects_unknown_workspace_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            case_path = (
+                job_dir.parents[2]
+                / "harbor"
+                / "tasks"
+                / "reports-behavior-failure"
+                / "case.yaml"
+            )
+            case_text = case_path.read_text(encoding="utf-8")
+            case_path.write_text(
+                case_text.replace(
+                    "activation: required\n",
+                    "activation: required\nworkspace_policy: ignored\n",
+                ),
+                encoding="utf-8",
+            )
+
+            errors = validate_harbor_tasks(root, "demo")
+
+        self.assertIn(
+            "harbor.workspace_policy", {error["code"] for error in errors}
+        )
+
     def test_missing_reward_is_preserved_as_unknown_and_marks_evidence_incomplete(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
