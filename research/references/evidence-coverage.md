@@ -1,10 +1,11 @@
 # Evidence Coverage
 
-Mark each plausible role `required`, `N/A`, or `unknown`, with a reason:
+Select the information source types relevant to the research question.
 
-| Source role | What it can establish |
+| Information source type | What it is usually suited to support |
 | --- | --- |
 | Standards and specifications | Formal definition, protocol, compliance, or minimum requirement |
+| Official websites and institutional materials | Official policies, notices, data, product or project status, and stated positions; not independent proof of effectiveness or superiority |
 | Primary empirical evidence | An effect observed under a stated method, sample, and baseline |
 | Large-scale practice | How an organization operated under real constraints |
 | Product or platform implementation | A provider's documented interface or behavior |
@@ -13,5 +14,5 @@ Mark each plausible role `required`, `N/A`, or `unknown`, with a reason:
 | Failure and counterevidence | Limits, negative results, incidents, criticism, and tradeoffs |
 | Current local evidence | Applicability to the user's revision, configuration, tests, or runtime |
 
-This is a gap detector, not a quota. A role is required only when missing it
-could change a material conclusion.
+Investigate a missing information source type only when its absence could
+change a material conclusion.
