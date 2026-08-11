@@ -2,8 +2,12 @@
 
 ## Status
 
-Proposal for user confirmation. No disposition in this document authorizes a
-deletion by itself.
+The disposition model in this document has been accepted and remains the
+canonical artifact-boundary record. Current per-skill progress and the execution
+procedure live in
+[`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md). No
+disposition in this document authorizes a deletion before the per-skill
+migration gate passes.
 
 Evidence was first collected on branch `feat/harbor-eval-integration` at base
 commit `7de0ae8`. The branch is now based on `main` commit `cb4ffe5`. The initial

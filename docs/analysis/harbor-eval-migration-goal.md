@@ -136,6 +136,8 @@ evidence, choices, and consequences, then wait for confirmation.
 - Repository: `C:\Workspace\MiscWorkspace\skills`
 - Branch: `feat/harbor-eval-integration`, based on `main` commit `cb4ffe5`.
 - Runtime: `C:\Workspace\runtimes\python-3.14.6`.
+- Current migration progress and the repeatable per-skill procedure are maintained
+  in [`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md).
 - Existing unrelated workspace changes belong to the user and must be
   preserved unless the user explicitly authorizes their removal.
 - This file is the canonical contract for the Harbor migration goal. Progress
