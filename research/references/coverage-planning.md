@@ -8,9 +8,8 @@ the remaining steps proportionally.
 
 ## 1. Set the Scope
 
-Before broad discovery, clarify the stated use, relevant constraints and
-non-goals, and what evidence could change the conclusion. Keep this brief unless
-the decision is consequential.
+Before broad discovery, clarify the stated use, relevant constraints, and
+non-goals. Keep this brief unless the decision is consequential.
 
 ## 2. Decompose the Question and Build a Claim Map
 
@@ -32,6 +31,6 @@ coherent story.
 
 ## 4. Stop at the Evidence Boundary
 
-Before concluding, ask whether missing or conflicting evidence could change the
-result. Continue only while it could. Otherwise stop, disclose material limits,
-and narrow the conclusion when the evidence does not support a stronger one.
+Stop when the key claims have adequate evidence for the bounded answer. If
+material gaps or conflicts remain, investigate them or disclose them and narrow
+the conclusion.

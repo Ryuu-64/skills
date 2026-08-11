@@ -17,7 +17,6 @@ Read the applicable references cumulatively.
 | --- | --- |
 | any research request | MUST read [Research Controls](references/research-controls.md) and [Coverage Planning](references/coverage-planning.md) |
 | any research response | MUST read [Output Contract](references/output-contract.md) |
-| external material materially supports the answer | MUST additionally read [Source Evaluation](references/source-evaluation.md) |
-| determining which kinds of evidence could change the conclusion | MUST additionally read [Evidence Coverage](references/evidence-coverage.md) |
+| selecting or relying on supplied or external sources | MUST additionally read [Source Evaluation](references/source-evaluation.md) |
 | reviewing supplied claims, a draft, benchmark, quotation, or source pack | MUST additionally read [Claim Review](references/claim-review.md) |
 | Sufficiency Review, a named downstream handoff, or a high-impact conclusion | MUST additionally read [Quality Evaluation](references/quality-evaluation.md) |

@@ -18,20 +18,3 @@ If missing context materially changes the assessment, narrow the claim or mark i
 1. Split compound sentences into independently verifiable atomic claims.
 2. Separate factual, causal, comparative, predictive, experiential, and recommended statements.
 3. Find evidence that directly supports each claim.
-4. Trace quotations, statistics, benchmark results, and citations to their original context.
-5. Check independent evidence, counterexamples, method limits, and conflicting sources.
-6. State what the evidence supports and what evidence could change that assessment.
-
-## Assessment
-
-For each material claim, explain whether the evidence supports the bounded
-wording, supports only a narrower wording, conflicts with it, or does not allow
-the claim to be verified. Give the reason and identify any unresolved risk that
-matters to the stated use. Do not require fixed verdict labels or a confidence
-grade.
-
-## Output
-
-Make every material claim traceable to the evidence used to assess it. Use a
-table only when it clarifies repeated mappings. Identify claims that prevent the
-stated use, and suggest further research only when it could change the assessment.
