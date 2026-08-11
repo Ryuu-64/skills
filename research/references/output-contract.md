@@ -17,25 +17,21 @@ Do not require a claim ledger or source-role table unless ambiguity or risk just
 
 ## Question Research
 
-Return:
-
-1. conclusion;
-2. scope and non-goals;
-3. material claims with evidence and status;
-4. conflicts, limits, and applicability;
-5. sufficiency verdict;
-6. at most three next checks, or state that research can stop;
-7. direct source links near the claims they support.
+Answer the question from material claims and direct evidence. State consequential
+scope, conflicts, limits, and applicability, and place source links near the
+claims they support. When the user's decision requires it, explain whether the
+evidence is adequate for that use or what unresolved gap still matters.
 
 Use tables only when they materially clarify repeated claim-to-source mappings or comparisons.
 
 ## Claim Review
 
-Use the verdict table defined in `claim-review.md`. Every material claim row MUST include an explicit verdict and confidence level, even when the source pack is missing or inaccessible. Follow the table with blocking claims and highest-information next checks.
+Follow `claim-review.md`. Explain what the evidence supports for each material
+claim. Use a table only when it clarifies repeated claim-to-source mappings.
 
 ## Sufficiency Review
 
-Use the order defined in `quality-evaluation.md`: verdict, blocking gaps, next checks, and evidence boundary.
+Follow `quality-evaluation.md`. Do not require fixed labels or a fixed section order.
 
 ## Truthfulness Rules
 

@@ -11,7 +11,7 @@ Choose one primary mode:
 | --- | --- | --- |
 | Topic Research | The user supplies a topic, asks what something is, or requests an overview without one bounded question | Establish the recognized term, field map, important boundaries, current status when relevant, and authoritative starting sources |
 | Question Research | The user asks a bounded factual or technical question, comparison, best practice, ecosystem survey, recommendation, or decision-support question | Answer the question from tested material claims, conflicts, limits, and applicable evidence roles |
-| Claim Review | The user supplies claims, a draft, benchmark, quote, or source pack for verification | Return an evidence-mapped verdict for each material claim |
+| Claim Review | The user supplies claims, a draft, benchmark, quote, or source pack for verification | Assess each material claim against the evidence |
 | Sufficiency Review | The user asks whether existing research is enough, whether searching can stop, or whether findings can be handed to a named downstream use | Judge adequacy for that stated use and identify only the remaining use-changing gaps |
 
 For a vague topic, begin with Topic Research rather than asking the user to

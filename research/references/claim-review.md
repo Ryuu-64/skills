@@ -11,7 +11,7 @@ Establish:
 3. the cited or discovered evidence location;
 4. the strength of conclusion the user wants to draw.
 
-If missing context materially changes the verdict, narrow the claim or mark it unverified.
+If missing context materially changes the assessment, narrow the claim or mark it unverified.
 
 ## Protocol
 
@@ -20,30 +20,18 @@ If missing context materially changes the verdict, narrow the claim or mark it u
 3. Map each claim to evidence that directly supports it; background relevance is not enough.
 4. Trace quotations, statistics, benchmark results, and citations to their original context.
 5. Check independent evidence, counterexamples, method limits, and conflicting sources.
-6. Assign a verdict and confidence, then state what evidence could change them.
+6. State what the evidence supports and what evidence could change that assessment.
 
-## Verdicts
+## Assessment
 
-| Verdict | Use when |
-| --- | --- |
-| `accept` | Direct, fit-for-purpose evidence supports the bounded wording and no material conflict remains |
-| `revise` | The direction has support, but the wording is too broad, strong, current, causal, or comparative |
-| `reject` | The best available evidence conflicts with the claim or the cited source cannot support it |
-| `unverified` | Evidence is missing, indirect, untraceable, incompatible, or materially conflicted |
-
-`accept` applies only to the reviewed scope and time.
-
-## Confidence
-
-- `high`: direct, traceable, fit-for-purpose evidence with independent support and checked boundaries;
-- `medium`: credible primary support with limited gaps in scope, method, or independence;
-- `low`: sparse, indirect, homogeneous, stale, or unresolved evidence.
+For each material claim, explain whether the evidence supports the bounded
+wording, supports only a narrower wording, conflicts with it, or does not allow
+the claim to be verified. Give the reason and identify any unresolved risk that
+matters to the stated use. Do not require fixed verdict labels or a confidence
+grade.
 
 ## Output
 
-Return:
-
-| Claim | Type and boundary | Evidence | Verdict | Confidence | Revision or unresolved risk |
-| --- | --- | --- | --- | --- | --- |
-
-Then summarize the claims that block the stated use and list at most three highest-information next checks.
+Make every material claim traceable to the evidence used to assess it. Use a
+table only when it clarifies repeated mappings. Identify claims that prevent the
+stated use, and suggest further research only when it could change the assessment.

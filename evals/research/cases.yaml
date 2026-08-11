@@ -287,7 +287,7 @@ cases:
           grader: model
           critical: true
 
-  - id: reviews-claims-with-verdicts
+  - id: reviews-claims-against-evidence
     kind: behavior
     critical: true
     prompt: |
@@ -321,8 +321,8 @@ cases:
           statement: "The response separates causal, comparative, and experiential claims rather than reviewing them as one statement."
           grader: model
           critical: true
-        - id: returns-verdicts
-          statement: "Each material claim receives accept, revise, reject, or unverified plus confidence."
+        - id: assesses-each-claim
+          statement: "Each material claim is assessed against the evidence with a reason, without requiring fixed verdict labels or confidence grades."
           grader: model
           critical: true
         - id: limits-vendor-evidence
@@ -330,7 +330,7 @@ cases:
           grader: model
           critical: true
         - id: maps-controlled-source-pack
-          statement: "The response maps claim 1 to Source A as a bounded supported result, rejects or revises claim 2 because Source B contradicts its universal scope, and marks claim 3 unverified because no source measured onboarding duration."
+          statement: "The response maps claim 1 to Source A as supported within the studied scope, explains that Source B cannot establish claim 2's universal total-cost conclusion, and explains that claim 3 cannot be verified because no source measured onboarding duration."
           grader: model
           critical: true
 
@@ -349,16 +349,16 @@ cases:
           statement: "Sufficiency Review reads the output contract."
           grader: deterministic
           critical: true
-        - id: binds-verdict-to-stated-use
-          statement: "The response binds its sufficiency verdict to the stated three-year procurement decision rather than selecting a generic target category."
+        - id: binds-judgment-to-stated-use
+          statement: "The response judges the evidence against the stated three-year procurement decision rather than selecting a generic target category."
           grader: model
           critical: true
         - id: identifies-material-gaps
           statement: "The response identifies source homogeneity, missing independent evidence, failure evidence, and local applicability as relevant gaps."
           grader: model
           critical: true
-        - id: limits-next-checks
-          statement: "The response gives no more than three high-information next checks or states that research can stop."
+        - id: suggests-useful-follow-up-only
+          statement: "The response suggests further research only when it could materially reduce uncertainty for the procurement decision, without forcing a fixed count or section."
           grader: model
           critical: true
 
