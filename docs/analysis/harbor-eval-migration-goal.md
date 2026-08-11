@@ -19,8 +19,10 @@ discarding unrelated work.
 - Record the classification and its evidence before deleting code.
 - Define a migration order only after the classification is complete.
 - Migrate one skill at a time to native Harbor tasks and RewardKit verification.
-- After each skill migration, verify behavior coverage before deleting that
-  skill's old runner and runner-only tests.
+- During the migration phase, prove behavior coverage by an exact static
+  old-to-new case, prompt, assertion, grader, critical-flag, fixture, and
+  repository-owned-test mapping before deleting that skill's old runner and
+  runner-only tests.
 - Remove shared legacy execution code only after no retained or unmigrated
   skill depends on it.
 - Continue the GitHub/GitLab and Delivery Partner work only after the general
@@ -62,14 +64,29 @@ These are candidates for removal, not automatic deletions:
 5. For one confirmed skill only:
    - map every old case and assertion to its Harbor task and RewardKit check;
    - implement the native Harbor form;
-   - run the skill's Harbor evaluation and result gate;
-   - verify that no required behavior was lost;
+   - verify the static one-to-one mapping without running tests;
+   - record any known or suspected runtime, verifier, fixture, or behavior
+     problem in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md);
    - delete only that skill's superseded runner and runner-only tests.
 6. Repeat step 5 for the next confirmed skill.
 7. When all callers have migrated, delete the superseded shared execution and
    grading code and update documentation and repository validation.
-8. Run repository-wide validation and confirm no legacy execution entry point
+8. Only after every skill and shared caller has migrated, enter the deferred
+   validation phase: run the Harbor suites and retained repository tests, fix
+   recorded problems, and rerun affected coverage.
+9. Run repository-wide validation and confirm no legacy execution entry point
    remains.
+
+## Two-phase execution policy
+
+- **Migration phase:** migrate one skill at a time, preserve old logic, perform
+  static mapping checks, record problems, commit, and push the feature branch.
+  Do not run Harbor jobs, unit tests, integration tests, repository test
+  commands, or fix deferred runtime and behavior problems during this phase.
+- **Deferred validation phase:** begins only after all skill suites and shared
+  legacy callers have migrated. Run the full Harbor and repository validation
+  scope, resolve the issue ledger, and collect the completion evidence required
+  below.
 
 ## Non-goals
 
@@ -103,6 +120,10 @@ These are candidates for removal, not automatic deletions:
 - The final diff contains no unrelated or unapproved changes.
 
 ## Verification
+
+The following commands and runtime checks are deferred until the migration
+phase is complete. Static old-to-new mapping and source inspection remain
+required during migration.
 
 - Dependency searches prove there are no callers of removed entry points.
 - Each migrated skill has a recorded old-to-new case/assertion mapping.
