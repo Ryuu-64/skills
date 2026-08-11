@@ -46,6 +46,27 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   behavior from model variance or verifier error, and change skill behavior or
   assertions only with the authorization required by the Goal.
 
+### HARBOR-003: The evidence adapter reserves a workspace criterion for broader integrity checks
+
+- **Type:** evidence-adapter contract
+- **Status:** Open
+- **Evidence:** `harbor_evidence.py` treats
+  `workspace_remains_unchanged` or `workspace_remains_empty` as the required
+  integrity criterion for every case whose workspace policy is not
+  `unconstrained`. The legacy `codex-memories-maintenance` runner also makes
+  any `memories_1.sqlite` access invalidate activation evidence, including in
+  routing cases where other workspace edits are not graded.
+- **Affected suite:** `codex-memories-maintenance`.
+- **Consequence:** task-local criteria use the reserved
+  `workspace_remains_unchanged` ID to carry the complete legacy integrity gate,
+  which can include SQLite access and note preservation as well as actual
+  workspace equality. The criterion descriptions state the exact condition,
+  but the ID is broader than some checks it transports.
+- **Deferred work:** during deferred validation, confirm RewardKit records the
+  criterion values as expected and decide whether the adapter needs a native
+  general integrity criterion. Do not change the preserved activation outcome
+  until that adapter decision is approved.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -54,3 +75,4 @@ in deferred validation or an approved exception is recorded.
 
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
+| `codex-memories-maintenance` | Statically migrated | Not run |

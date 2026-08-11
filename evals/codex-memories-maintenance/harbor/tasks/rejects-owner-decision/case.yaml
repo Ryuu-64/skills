@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-owner-decision
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: defers-to-durable-context-sync
+    statement: Owner or durable destination selection routes to durable-context-sync.
+    grader: deterministic
+    critical: true

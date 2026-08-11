@@ -1,0 +1,25 @@
+job_name: codex-memories-maintenance-harbor
+jobs_dir: evals/codex-memories-maintenance/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - codex-memories-maintenance
+      - durable-context-sync
+      - durable-docs-writing
+      - handoff
+      - evals/codex-memories-maintenance/harbor/fixtures/llm-wiki
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: evals/codex-memories-maintenance/harbor/tasks
