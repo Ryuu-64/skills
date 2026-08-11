@@ -6,12 +6,7 @@ discover what matters before focused examination. When the question and
 evidence are already bounded, proceed directly to focused examination. Apply
 the remaining steps proportionally.
 
-## 1. Set the Scope
-
-Before broad discovery, clarify the stated use, relevant constraints, and
-non-goals. Keep this brief unless the decision is consequential.
-
-## 2. Decompose the Question and Build a Claim Map
+## 1. Decompose the Question and Build a Claim Map
 
 For a broad question, first divide it into distinct, non-overlapping research
 subquestions. Turn the parts that can already be stated precisely into
@@ -20,7 +15,7 @@ question.
 
 Do not draft the finished narrative first and retrofit sources afterward.
 
-## 3. Discover Broadly, Then Examine Key Sources Closely
+## 2. Discover Broadly, Then Examine Key Sources Closely
 
 Search across formal and adjacent terms, direct evidence, and counterevidence.
 Treat user-coined wording as a query seed until reliable sources show stable
@@ -29,7 +24,7 @@ missing definitions. Then examine the sources most capable of supporting or
 changing the key claims. Do not stop because the first search path produced a
 coherent story.
 
-## 4. Stop at the Evidence Boundary
+## 3. Stop at the Evidence Boundary
 
 Stop when the key claims have adequate evidence for the bounded answer. If
 material gaps or conflicts remain, investigate them or disclose them and narrow

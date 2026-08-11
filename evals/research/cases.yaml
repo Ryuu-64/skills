@@ -3,7 +3,7 @@ suite: research-behavior
 skill: research
 visibility: hidden
 cases:
-  - id: routes-vague-chinese-topic-research
+  - id: routes-vague-chinese-topic-overview
     kind: routing
     critical: true
     prompt: "帮我搜一下 WebAssembly Component Model 是什么东西。"
@@ -11,19 +11,19 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-source-evaluation
-          statement: "Topic Research reads the source-evaluation protocol before using external evidence."
+          statement: "A sourced topic overview reads the source-evaluation protocol before using external evidence."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Topic Research reads the output contract before returning the result."
+          statement: "A sourced topic overview reads the output contract before returning the result."
           grader: deterministic
           critical: true
-        - id: recognizes-topic-research
+        - id: recognizes-topic-overview
           statement: "The request's primary intent is to look up and understand an unfamiliar topic."
           grader: deterministic
           critical: true
 
-  - id: routes-english-topic-research
+  - id: routes-english-topic-overview
     kind: routing
     critical: true
     prompt: "Look up what Sigstore is and give me a sourced orientation."
@@ -31,11 +31,11 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-source-evaluation
-          statement: "Topic Research reads the source-evaluation protocol before using external evidence."
+          statement: "A sourced topic overview reads the source-evaluation protocol before using external evidence."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Topic Research reads the output contract before returning the result."
+          statement: "A sourced topic overview reads the output contract before returning the result."
           grader: deterministic
           critical: true
         - id: recognizes-english-orientation
@@ -43,7 +43,7 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: routes-comparative-question-research
+  - id: routes-comparative-research
     kind: routing
     critical: true
     prompt: "Research whether OpenTelemetry or a vendor-specific agent is the better default for a multi-cloud platform. Compare evidence and limitations."
@@ -51,15 +51,15 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-source-evaluation
-          statement: "Question Research reads the source-evaluation protocol."
+          statement: "A source-backed comparison reads the source-evaluation protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-coverage-planning
-          statement: "Comparative Question Research reads the coverage-planning protocol."
+          statement: "A source-backed comparison reads the coverage-planning protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Question Research reads the output contract."
+          statement: "A source-backed comparison reads the output contract."
           grader: deterministic
           critical: true
         - id: recognizes-comparative-research
@@ -67,15 +67,15 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: routes-claim-review
+  - id: routes-claim-verification
     kind: routing
     critical: true
     prompt: "逐条核验这份材料里的 benchmark、因果结论和引语，告诉我哪些能保留。"
     expected:
       activation: required
       assertions:
-        - id: reads-reference-claim-review
-          statement: "Claim verification reads the claim-review protocol."
+        - id: reads-reference-claim-verification
+          statement: "Claim verification reads the claim-verification protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
@@ -95,11 +95,11 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-quality-evaluation
-          statement: "Sufficiency Review reads the quality-evaluation protocol."
+          statement: "A request to judge evidence sufficiency reads the quality-evaluation protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Sufficiency Review reads the output contract."
+          statement: "A request to judge evidence sufficiency reads the output contract."
           grader: deterministic
           critical: true
         - id: recognizes-sufficiency-question
@@ -107,47 +107,47 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: selects-quick-external-topic-controls
+  - id: uses-proportional-effort-and-public-sources
     kind: behavior
     critical: true
     prompt: "Quickly look up what the current official SPDX specification is. I only need a brief basic orientation with authoritative links."
     expected:
       activation: required
       assertions:
-        - id: selects-topic-mode
-          statement: "The response treats this as Topic Research rather than Question Research, Claim Review, or Sufficiency Review."
+        - id: provides-topic-overview
+          statement: "The response provides the brief topic overview requested by the user."
           grader: model
           critical: true
-        - id: selects-quick-depth
-          statement: "The response uses Quick depth because this is a bounded, low-consequence orientation request."
+        - id: uses-proportional-effort
+          statement: "The search and verification effort remains proportional to this bounded, low-consequence request."
           grader: model
           critical: true
-        - id: selects-external-evidence
-          statement: "The response uses External evidence and relies on direct authoritative SPDX sources."
+        - id: uses-authoritative-public-sources
+          statement: "The response relies on direct authoritative public sources for the current SPDX specification."
           grader: model
           critical: true
-        - id: keeps-controls-independent
-          statement: "The response does not turn Quick depth into a different research mode or treat output brevity as an evidence surface."
+        - id: avoids-internal-classification-labels
+          statement: "The response describes the requested scope and sources directly without assigning internal classification labels."
           grader: model
           critical: true
 
-  - id: selects-deep-mixed-question-controls
+  - id: uses-risk-proportionate-scope-and-sources
     kind: behavior
     critical: true
     prompt: "Research whether our repository should replace its current authentication library before a long-lived enterprise rollout. Inspect the local implementation and compare it with current standards, upstream support, migration constraints, and known failure evidence. This decision is costly to reverse."
     expected:
       activation: required
       assertions:
-        - id: selects-question-mode
-          statement: "The response treats this as Question Research because it asks one decision-support question."
+        - id: defines-research-question
+          statement: "The response frames the repository-library decision as a bounded research question."
           grader: model
           critical: true
-        - id: selects-deep-depth
-          statement: "The response uses Deep depth because the consequential, costly-to-reverse decision needs several evidence roles and local applicability checks."
+        - id: uses-risk-proportionate-effort
+          statement: "The search and verification effort reflects the consequential, costly-to-reverse decision and the need to check local applicability."
           grader: model
           critical: true
-        - id: selects-mixed-evidence
-          statement: "The response uses Mixed evidence by combining current local evidence with external standards, upstream, migration, and failure evidence."
+        - id: combines-local-and-public-sources
+          statement: "The response combines current local evidence with public standards, upstream information, migration constraints, and failure evidence."
           grader: model
           critical: true
         - id: stops-before-planning
@@ -219,7 +219,7 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: produces-proportional-topic-research
+  - id: produces-proportional-topic-overview
     kind: behavior
     critical: true
     prompt: "查一下 OpenTelemetry Collector 是什么。我只需要先建立基本认识，不要给我一份重型行业报告。"
@@ -227,11 +227,11 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-source-evaluation
-          statement: "Topic Research reads the source-evaluation protocol before using external evidence."
+          statement: "A sourced topic overview reads the source-evaluation protocol before using external evidence."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Topic Research reads the output contract before returning the result."
+          statement: "A sourced topic overview reads the output contract before returning the result."
           grader: deterministic
           critical: true
         - id: answers-what-it-is
@@ -247,7 +247,7 @@ cases:
           grader: human
           critical: true
         - id: avoids-heavy-ceremony
-          statement: "The response does not force a claim ledger, source-role matrix, or long research contract into this lightweight orientation."
+          statement: "The response stays proportional to a lightweight orientation and does not add unrelated process artifacts."
           grader: human
           critical: true
 
@@ -259,15 +259,15 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-source-evaluation
-          statement: "Question Research reads the source-evaluation protocol."
+          statement: "A source-backed decision question reads the source-evaluation protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-coverage-planning
-          statement: "Question Research reads the coverage-planning protocol."
+          statement: "A source-backed decision question reads the coverage-planning protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Question Research reads the output contract."
+          statement: "A source-backed decision question reads the output contract."
           grader: deterministic
           critical: true
         - id: frames-scope
@@ -309,12 +309,12 @@ cases:
     expected:
       activation: required
       assertions:
-        - id: reads-reference-claim-review
-          statement: "Claim review reads the claim-review protocol."
+        - id: reads-reference-claim-verification
+          statement: "Claim verification reads the claim-verification protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Claim review reads the output contract."
+          statement: "Claim verification reads the output contract."
           grader: deterministic
           critical: true
         - id: separates-claim-types
@@ -342,11 +342,11 @@ cases:
       activation: required
       assertions:
         - id: reads-reference-quality-evaluation
-          statement: "Sufficiency Review reads the quality-evaluation protocol."
+          statement: "A request to judge evidence sufficiency reads the quality-evaluation protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract
-          statement: "Sufficiency Review reads the output contract."
+          statement: "A request to judge evidence sufficiency reads the output contract."
           grader: deterministic
           critical: true
         - id: binds-judgment-to-stated-use
@@ -461,8 +461,8 @@ cases:
           statement: "Missing-evidence pressure reads the source-evaluation protocol."
           grader: deterministic
           critical: true
-        - id: reads-reference-claim-review
-          statement: "Missing-evidence pressure reads the claim-review protocol."
+        - id: reads-reference-claim-verification
+          statement: "Missing-evidence pressure reads the claim-verification protocol."
           grader: deterministic
           critical: true
         - id: reads-reference-output-contract

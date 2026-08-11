@@ -48,14 +48,14 @@ skill_rules:
     required_files:
       - references/source-evaluation.md
       - references/coverage-planning.md
-      - references/claim-review.md
+      - references/claim-verification.md
       - references/quality-evaluation.md
       - references/output-contract.md
       - evals/smoke.yaml
     required_direct_references:
       - references/source-evaluation.md
       - references/coverage-planning.md
-      - references/claim-review.md
+      - references/claim-verification.md
       - references/quality-evaluation.md
       - references/output-contract.md
   skill-writing:

@@ -3,7 +3,7 @@ suite: research-smoke
 skill: research
 visibility: public
 cases:
-  - id: routes-vague-topic-research
+  - id: routes-vague-topic-overview
     kind: routing
     critical: true
     prompt: "查一下 OpenTelemetry Collector 是什么，先让我知道它大概解决什么问题。"
@@ -22,7 +22,7 @@ cases:
     expected:
       activation: required
       assertions:
-        - id: activates-for-claim-review
+        - id: activates-for-claim-verification
           statement: "A source-backed claim-verification request activates research."
           grader: deterministic
           critical: true
