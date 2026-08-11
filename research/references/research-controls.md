@@ -36,7 +36,7 @@ make research Deep.
 | --- | --- |
 | Supplied | The user provides a closed source pack or explicitly prohibits outside evidence |
 | Local | The answer depends on the current repository, configuration, documents, tests, or runtime evidence, without becoming unknown-cause diagnosis |
-| External | Current or authoritative evidence must be found in public documentation, standards, source repositories, official data, research literature, or the web |
+| External | Current or authoritative evidence MUST be found in public documentation, standards, source repositories, official data, research literature, or the web |
 | Mixed | The conclusion depends on both local applicability and supplied or external evidence |
 
 State any consequential evidence limit. Respect a local-only or closed-source

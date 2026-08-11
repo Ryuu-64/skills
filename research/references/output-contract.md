@@ -31,7 +31,7 @@ Use tables only when they materially clarify repeated claim-to-source mappings o
 
 ## Claim Review
 
-Use the verdict table defined in `claim-review.md`. Every material claim row must include an explicit verdict and confidence level, even when the source pack is missing or inaccessible. Follow the table with blocking claims and highest-information next checks.
+Use the verdict table defined in `claim-review.md`. Every material claim row MUST include an explicit verdict and confidence level, even when the source pack is missing or inaccessible. Follow the table with blocking claims and highest-information next checks.
 
 ## Sufficiency Review
 
