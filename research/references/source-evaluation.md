@@ -2,18 +2,16 @@
 
 Evaluate both whether a source is trustworthy and whether it can support the specific claim.
 
-## Fast Verification Loop
+## Source Verification
 
-1. **Pause:** Do not accept an unfamiliar page, author, screenshot, search snippet, or generated summary at face value.
-2. **Investigate provenance:** Identify the author, publisher, date, version, method, incentives, and relevant expertise.
-3. **Find better coverage:** Look for a more direct or independent source when the current one is derivative, promotional, incomplete, or contested.
-4. **Trace the claim:** Follow quotations, statistics, benchmarks, and citations to the original context and confirm that it supports the wording used.
-
-Keep this reasoning internal unless the user requests an audit trail or the source dispute is itself material.
+1. Before using a source to support a material claim, MUST assess its provenance and fitness for that claim.
+2. Quotations, statistics, benchmark results, and citations MUST be traced to their original context. If they cannot be traced, MUST NOT present them as verified.
+3. When a source is derivative, promotional, incomplete, or contested, SHOULD seek more direct or independent evidence.
+4. Multiple pages that repeat the same study, press release, benchmark, or vendor claim MUST be treated as one evidence chain.
 
 ## Source Fitness
 
-Prefer the source closest to the fact being claimed:
+SHOULD prefer the source closest to the fact being claimed:
 
 | Claim type | Strong starting evidence | Common limitation |
 | --- | --- | --- |
@@ -30,16 +28,15 @@ No source tier is universally strongest. Official documentation is authoritative
 
 ## Independence and Citation Chains
 
-- Treat multiple pages that repeat the same study, press release, benchmark, or vendor claim as one evidence chain.
-- Record commercial interests, advocacy positions, and undisclosed methodology when they affect interpretation.
-- Use discovery sources to locate evidence; do not silently promote snippets, aggregators, AI summaries, rankings, or unattributed lists into evidence.
-- Prefer an older source with an explicit version and inspectable method over a newer source with unclear provenance, while clearly stating the date.
+- Discovery sources MAY be used to locate evidence, but snippets, aggregators, AI summaries, rankings, and unattributed lists MUST NOT be treated as independent evidence.
+- Commercial interests, advocacy positions, and undisclosed methodology MUST be considered when they materially affect interpretation.
+- An older source with an explicit version and inspectable method SHOULD be preferred over a newer source with unclear provenance when it better matches the claim. Its date MUST remain clear when recency affects interpretation.
 
 ## Conflict Handling
 
 When sources disagree:
 
-1. Check whether they use different definitions, populations, versions, dates, baselines, or methods.
-2. Prefer the evidence most directly matched to the bounded claim.
-3. Report unresolved conflict instead of averaging incompatible results.
-4. State which additional evidence would change the current judgment.
+1. For a material disagreement, MUST check whether the sources use different definitions, populations, versions, dates, baselines, or methods.
+2. SHOULD prefer the evidence most directly matched to the bounded claim.
+3. MUST NOT average or merge incompatible results.
+4. An unresolved conflict that affects the conclusion MUST be reported.
