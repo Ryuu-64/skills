@@ -1,0 +1,1 @@
+- Durable records need source pointers.

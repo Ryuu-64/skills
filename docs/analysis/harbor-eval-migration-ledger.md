@@ -17,11 +17,13 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-integration`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 16
-- **Suites still using legacy execution:** 15
+- **Harbor-native suites:** 18
+- **Suites still using legacy execution:** 13
 - **Execution authorization:** Continue the remaining migrations one skill at
-  a time. Do not request confirmation between ordinary migrations. Apply the
-  Goal's stop rules whenever a migration would change behavior, assertions,
+  a time. During this phase, do not run tests or fix deferred problems; record
+  them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
+  Do not request confirmation between ordinary migrations. Apply the Goal's
+  stop rules whenever a migration would change behavior, assertions,
   dependencies, shared boundaries, or an approved exception.
 - **Completion state:** In progress. Shared legacy execution code must remain
   until its last caller migrates.
@@ -35,6 +37,7 @@ belong in ignored Harbor artifacts and Git history.
 | `caveman` | 11 | 20 | Yes |
 | `code-comments` | 13 | 21 | Yes |
 | `code-naming` | 11 | 17 | Yes |
+| `codex-finishing-development-branch` | 7 | 13 | Yes |
 | `codex-task-create` | 6 | 30 | Yes |
 | `codex-task-manage` | 3 | 7 | Yes |
 | `codex-task-write-review-loop` | 1 | 3 | Yes |
@@ -42,6 +45,7 @@ belong in ignored Harbor artifacts and Git history.
 | `goal-framer` | 1 | 3 | Yes |
 | `grill` | 8 | 21 | Yes |
 | `handoff` | 9 | 25 | Yes |
+| `memory-maintenance` | 3 | 4 | Yes |
 | `review-server-side-change-risk` | 8 | 11 | Yes |
 | `skill-lifecycle-sync` | 10 | 15 | Yes |
 | `tdd` | 6 | 9 | Yes |
@@ -54,21 +58,19 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `codex-finishing-development-branch` | 7 | 13 | 2 | Small repository/Git fixture |
-| 2 | `memory-maintenance` | 3 | 4 | 0 | Small suite; verify memory-store side effects |
-| 3 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
-| 4 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
-| 5 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
-| 6 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
-| 7 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 8 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 9 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 10 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 11 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 12 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 13 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 14 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 15 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
+| 2 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
+| 3 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
+| 4 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
+| 5 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
+| 6 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 7 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 8 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 9 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 10 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 11 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 12 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 13 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.
@@ -100,7 +102,11 @@ Do not edit the skill during a behavior-preserving migration.
 - **No external state:** Use a normal Harbor task with an isolated workspace,
   activation checks, deterministic checks, and semantic criteria.
 - **Workspace fixture:** Put the case's initial files under the task environment.
-  Let the verifier inspect the resulting workspace or trajectory.
+  When the verifier uses `environment_mode = "separate"`, declare the Agent
+  workspace (normally `/app`) as a task artifact. Harbor then collects the
+  final Agent workspace and re-materializes it at the same path in the verifier
+  container. Without that artifact declaration, RewardKit's `/app` is the
+  verifier's fresh empty workspace, not the Agent's workspace.
 - **Stateful external tool:** Use a Docker Compose sidecar and streamable HTTP
   MCP. Keep state and call logs in the sidecar. Stop the Agent container before
   the collect hook copies final state and logs into the separate verifier.
@@ -125,7 +131,7 @@ Install only the skills the original case makes available or requires. Do not
 add prompt text that tells the Agent which skill, tool, entity, or route the
 test expects unless that text already exists in the legacy prompt or harness.
 
-### 4. Verify the mapping before an LLM run
+### 4. Verify the mapping statically
 
 Run a static comparison that proves:
 
@@ -135,48 +141,23 @@ Run a static comparison that proves:
   prompts are unchanged;
 - Harbor task manifests and Python verifier files parse successfully.
 
-Run the repository validator:
+Do not run Harbor, RewardKit, unit tests, integration tests, or the repository
+validator during the migration phase. Record any implementation uncertainty or
+known failure in the issue ledger instead of repairing it now.
 
-```text
-<python> skill-writing/scripts/skill_eval.py check
-```
+### 5. Apply the static migration gate
 
-### 5. Run Harbor
+The source migration is ready for cleanup when:
 
-Use the repository entry point for the complete migration gate:
+- every legacy case and assertion has exactly one Harbor equivalent;
+- prompts, activation expectations, statements, graders, and critical flags
+  are unchanged;
+- every repository-owned fixture and test responsibility has been retained or
+  moved to a named Harbor or repository test artifact;
+- no unresolved disposition choice or Goal stop condition remains;
+- all known runtime or behavior concerns are recorded in the issue ledger.
 
-```text
-<python> skill-writing/scripts/skill_eval.py run \
-  --skill <skill> \
-  --allow-llm \
-  --full \
-  --harbor-command <harbor-executable>
-```
-
-Set `PYTHONUTF8=1` for the Harbor process on Windows. A migration run must use
-one attempt per case and zero retries.
-
-If one new verifier mechanism needs an infrastructure probe, run one task
-directly with Harbor's `--path` option before the full suite. Harbor 0.20.0 does
-not accept the repository wrapper's current `--case-id` expansion when the job
-configuration already supplies the dataset. This probe is not the canonical
-full-suite evidence.
-
-### 6. Apply the migration gate
-
-The execution migration passes when:
-
-- every expected trial completes;
-- no trial has `exception_info` or fixture failure;
-- every legacy assertion has a non-unknown recorded outcome;
-- failures in Agent behavior remain failures and are not rewritten or hidden;
-- ignored artifacts contain the trajectory and any required fixture evidence.
-
-The skill does not need to pass every behavior assertion for its execution
-system to migrate. A behavior failure and an infrastructure failure are
-different results.
-
-### 7. Remove only the replaced legacy files
+### 6. Remove only the replaced legacy files
 
 After the gate passes:
 
@@ -189,12 +170,11 @@ After the gate passes:
 
 Do not remove shared execution code while any pending suite calls it.
 
-### 8. Finish one suite
+### 7. Finish one suite
 
-Run:
+Run only source-level checks that do not execute tests, such as:
 
 ```text
-<python> skill-writing/scripts/skill_eval.py check
 git diff --check
 ```
 
@@ -207,6 +187,13 @@ feat(evals): migrate <skill phrase> to Harbor
 ```
 
 Proceed directly to the next pending suite unless a Goal stop rule applies.
+
+### 8. Deferred validation after all migrations
+
+After no legacy skill runner or shared caller remains, run every migrated
+Harbor suite, retained repository test, and repository-wide validator. Use one
+attempt per Harbor case and zero retries. Resolve every open issue in the issue
+ledger, then rerun affected suites before claiming completion.
 
 ## Proven implementation notes
 
