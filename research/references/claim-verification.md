@@ -3,16 +3,16 @@
 Verify each supplied claim against the available evidence; this does not by
 itself determine whether the whole body of research is sufficient.
 
-## Required Context
+## Required Information
 
-Establish:
+Using the research scope already established, MUST identify:
 
-1. the exact original wording;
-2. its subject, version, date, units, population, baseline, and intended use;
-3. the cited or discovered evidence location;
-4. the strength of conclusion the user wants to draw.
+1. the claim as stated and its original context;
+2. the applicable measure, unit, comparator, and baseline;
+3. the citation and provenance of any supplied evidence.
 
-If missing context materially changes the assessment, narrow the claim or mark it unverified.
+If missing information prevents the claim's meaning or applicability from being
+determined, MUST narrow the claim or mark it unverified.
 
 ## Procedure
 

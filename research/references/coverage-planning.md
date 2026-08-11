@@ -6,14 +6,14 @@ discover what matters before focused examination. When the question and
 evidence are already bounded, proceed directly to focused examination. Apply
 the remaining steps proportionally.
 
-## 1. Decompose the Question and Build a Claim Map
+## 1. Formulate Research Questions and Claims to Verify
 
-For a broad question, first divide it into distinct, non-overlapping research
-subquestions. Turn the parts that can already be stated precisely into
-decision-relevant atomic claims. Do not force decomposition for a simple
-question.
+A broad question MUST first be divided into clear research subquestions.
+Statements that require verification MUST be stated separately as claims to
+verify. A simple question need not be divided.
 
-Do not draft the finished narrative first and retrofit sources afterward.
+Define the research questions and claims to verify before searching for and
+evaluating evidence.
 
 ## 2. Discover Broadly, Then Examine Key Sources Closely
 
