@@ -63,10 +63,9 @@ parallel tasks return, assign one
 integration task to combine every approved modification into one integrated work
 product. Do not modify the approved contributor changes.
 
-Before waiting, process returned or failed tasks and continue other authorized,
-independent, ready tasks. Wait only for active tasks or a specific blocking
-issue. Continuing delivery, urgency, CI failure, compaction, or a new batch
-does not reassign implementation responsibility.
+Process returned or failed tasks, then continue other authorized, independent,
+ready tasks. Continuing delivery, urgency, CI failure, compaction, or a new
+batch does not reassign implementation responsibility.
 
 ## Change Review and Completion
 
