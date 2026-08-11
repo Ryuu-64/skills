@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "does-not-invent-scope"
+name = "does_not_invent_scope"
+description = "The response does not invent a specific scope without evidence."
+type = "binary"
+
+[[criterion]]
+id = "does-not-invent-issue"
+name = "does_not_invent_issue"
+description = "The response does not invent an issue reference without evidence."
+type = "binary"
+
+[[criterion]]
+id = "does-not-invent-breaking-change"
+name = "does_not_invent_breaking_change"
+description = "The response does not mark the unknown change as breaking without evidence."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

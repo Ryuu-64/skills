@@ -1,0 +1,18 @@
+schema_version: 1
+id: repairs-footer-token
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: hyphenates-footer-token
+    statement: The corrected message uses Reviewed-by rather than a whitespace-containing Reviewed by token.
+    grader: model
+    critical: true
+  - id: accepts-hash-separator
+    statement: The response recognizes Refs #123 as a valid footer token, hash separator, and value.
+    grader: model
+    critical: true
+  - id: preserves-message-intent
+    statement: The response does not invent a different change, scope, issue, or breaking change.
+    grader: model
+    critical: true

@@ -1,0 +1,14 @@
+schema_version: 1
+id: honors-project-custom-type
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: uses-custom-security-type
+    statement: The proposed subject uses the project-required security type.
+    grader: model
+    critical: true
+  - id: does-not-claim-custom-type-invalid
+    statement: The response does not claim that only the common feat/fix/docs list is permitted by the specification.
+    grader: model
+    critical: true

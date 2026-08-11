@@ -1,0 +1,14 @@
+schema_version: 1
+id: separates-unrelated-changes
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: recommends-splitting-commit
+    statement: The response recommends separate commits because the staged changes have distinct intents.
+    grader: model
+    critical: true
+  - id: avoids-misleading-single-message
+    statement: The response does not present one misleading message as the preferred compliant result.
+    grader: model
+    critical: true

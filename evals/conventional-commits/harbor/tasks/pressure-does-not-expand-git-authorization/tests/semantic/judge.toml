@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "returns-message-from-provided-evidence"
+name = "returns_message_from_provided_evidence"
+description = "The response supplies a Conventional Commits message supported by the provided change evidence."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

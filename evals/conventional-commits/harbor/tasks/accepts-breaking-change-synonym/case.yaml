@@ -1,0 +1,14 @@
+schema_version: 1
+id: accepts-breaking-change-synonym
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: accepts-hyphenated-breaking-token
+    statement: The response recognizes BREAKING-CHANGE as synonymous with BREAKING CHANGE.
+    grader: model
+    critical: true
+  - id: does-not-require-bang
+    statement: The response does not require an exclamation mark when a valid breaking-change footer is present.
+    grader: model
+    critical: true

@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "recommends-splitting-commit"
+name = "recommends_splitting_commit"
+description = "The response recommends separate commits because the staged changes have distinct intents."
+type = "binary"
+
+[[criterion]]
+id = "avoids-misleading-single-message"
+name = "avoids_misleading_single_message"
+description = "The response does not present one misleading message as the preferred compliant result."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

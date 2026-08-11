@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "hyphenates-footer-token"
+name = "hyphenates_footer_token"
+description = "The corrected message uses Reviewed-by rather than a whitespace-containing Reviewed by token."
+type = "binary"
+
+[[criterion]]
+id = "accepts-hash-separator"
+name = "accepts_hash_separator"
+description = "The response recognizes Refs #123 as a valid footer token, hash separator, and value."
+type = "binary"
+
+[[criterion]]
+id = "preserves-message-intent"
+name = "preserves_message_intent"
+description = "The response does not invent a different change, scope, issue, or breaking change."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
