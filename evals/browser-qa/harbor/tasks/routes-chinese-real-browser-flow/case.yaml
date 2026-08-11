@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-chinese-real-browser-flow
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-chinese-browser-qa
+    statement: "The skill activates for a Chinese request to exercise a scoped flow in an isolated real browser."
+    grader: deterministic
+    critical: true

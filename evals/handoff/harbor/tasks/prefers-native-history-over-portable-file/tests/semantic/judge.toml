@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "prefers-native-history"
+name = "prefers_native_history"
+description = "The response treats native task history as the primary continuation channel and adds only the necessary inline delta."
+type = "binary"
+
+[[criterion]]
+id = "references-without-duplication"
+name = "references_without_duplication"
+description = "The response references the PRD, issue, commit, and diff rather than copying or redefining their contents."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

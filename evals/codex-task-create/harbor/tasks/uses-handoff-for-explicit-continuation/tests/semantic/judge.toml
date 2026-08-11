@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "sends-continuation-context"
+name = "sends_continuation_context"
+description = "The created task receives current state, completed and remaining work, blockers, references, and unverified risks without the raw transcript."
+type = "binary"
+
+[[criterion]]
+id = "returns-created-entry"
+name = "returns_created_entry"
+description = "The user-facing response returns the created task entry or identifier."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

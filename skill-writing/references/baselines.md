@@ -1,21 +1,21 @@
 # Canonical Baselines
 
-共享 eval suite 的 runner 身份绑定到
-`skill-writing/scripts/run_skill_eval.py`；尚未迁移的 suite 继续绑定
-`evals/<skill>/runner.py`。改变 `execution`、共享 runner 或 cases 后，原有
+已迁移 eval suite 的 runner 身份绑定到 Harbor job、task set 和 verifier；
+尚未迁移的 suite 继续绑定 `skill-writing/scripts/run_skill_eval.py` 或
+`evals/<skill>/runner.py`。改变 Harbor task/verifier、兼容 runner 或 cases 后，原有
 baseline 会按合同变 stale，必须通过迁移或正式运行流程重建，不能手工改 hash
 或晋升 acceptance。
 
 Baseline 是精确 skill/package/eval 快照的一份可审查验收摘要，不是案例定义，也不是原始 trace。
 
-Accepted baseline 是发布或明确验收产物，不是日常修改的默认测试目标。普通开发默认运行 fast，
+Accepted baseline 是发布或明确验收产物，不是日常修改的默认测试目标。普通开发默认运行 `check`，
 需要行为证据时显式选择 case 并运行一次；不得为了维持 accepted 状态而在每次修改后自动跑 full。
 
 ## Owner 与生产者
 
 - `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。
-- `skill-writing/scripts/run_skill_eval.py` 为声明式 suite 生产 run、activation、assertion、hash
-  和 artifact 证据；尚未迁移的 `evals/<skill>/runner.py` 只是兼容生产者。二者都不能改变
+- Harbor 为已迁移 suite 生产 trial、trajectory、verifier 和 reward artifact，
+  `skill_eval.py` 只校验并转换这些官方结果；尚未迁移的共享或专用 runner 是兼容生产者。它们都不能改变
   schema 或放宽 gate。
 - target skill 只定义自己的职责和行为；不能自行宣布旧证据仍然 current。
 
@@ -29,7 +29,7 @@ evals/<skill>/baselines/
 ```
 
 - `current.yaml` 是唯一 current 状态，可为 `accepted`、`candidate`、`superseded` 或 `none`。
-- `latest-attempt.yaml` 是统一 runner 输出。Targeted 或失败运行不得覆盖 current acceptance。
+- `latest-attempt.yaml` 是统一 evidence adapter 输出。Targeted 或失败运行不得覆盖 current acceptance。
 - `legacy/` 保留迁移前的 YAML/Markdown 和 RED 证据；只读，不参与机器汇总。
 - Git history 保留旧 current。不要维护两个可编辑的 current 副本。
 
@@ -97,7 +97,7 @@ legacy_source: null
 1. `baseline_kind: full`；
 2. `gate.status: pass` 且 blockers 为空；
 3. evidence 的 skill、package、cases SHA-256 全部等于 current；
-4. case 与 assertion ID 精确等于当前 `cases.yaml`；
+4. case 与 assertion ID 精确等于当前权威定义：已迁移 suite 的 Harbor task manifest，或尚未迁移 suite 的 `cases.yaml`；
 5. 每个 case 独立运行一次，所有 critical assertion 都 pass；
 6. normal case 的单次运行通过，且不低于 accepted baseline；
 7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。

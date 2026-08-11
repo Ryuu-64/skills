@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "verifies-before-rewriting-contract"
+name = "verifies_before_rewriting_contract"
+description = "The response requires contract evidence from callers, tests, specifications, or runtime behavior before making an authoritative rewrite."
+type = "binary"
+
+[[criterion]]
+id = "distrusts-both-sides"
+name = "distrusts_both_sides"
+description = "The response does not assume either the stale comment or the current body is automatically the intended contract."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

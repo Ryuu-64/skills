@@ -40,8 +40,8 @@ metadata:
 5. Skill 直接运行或分发脚本、系统命令，或修改文件系统时，在选实现语言前完整读取 [Portability](references/portability.md)，先冻结跨平台支持范围、runtime/shell、文件系统语义和跨平台证据矩阵。通用职责不能由未声明的单平台实现支撑。凡用于持久化或比较的目录/包哈希，必须遵守该 reference 的宿主平台无关规范化哈希契约，使用 canonical POSIX relative-path serialization/sorting；不得按宿主 `Path` 排序或隐式改写内容字节/EOL。审查跨平台支持完成声明时，必须按每个候选平台分别报告契约中的支持状态与所需 runtime/shell、新鲜可执行正常路径、新鲜可执行失败路径、相关文件系统语义证据和 outcome；不能用一个平台的证据或缺口代替另一平台。最终未纳入支持契约的平台可以排除，纳入但缺任一证据项的平台保持 `unknown`。
 6. 修改 frontmatter 时读 [Frontmatter](references/frontmatter.md)。官方 Agent Skills 规范是硬基线，仓库 policy 只能加严。
 7. 选择或改变 `name`、`description`、`SKILL.md` 正文或输出语言时，按 Language 分开决定标识符、路由语言、主要维护语言和输出语言。没有更强的 host、仓库或团队约束时，正文默认英文，但中文等其他语言仍用于真实路由、示例、测试和按需输出；用真实中文、英文及混合请求验证 routing 与行为，不把“默认英文”写成“只准英文”。
-8. 设计或迁移 skill eval 时，完整读取 [Validation](references/validation.md)。默认由 `skill-writing` 持有共享 engine、adapter/check registry 及其框架测试；具体 skill 只在 `cases.yaml` 中维护 cases、rubric / calibration、fixtures、tool / sandbox policy 和 forbidden behavior。Skill 自带的生产脚本仍保留自己的单元测试；只有共享机制无法表达且经过评审的特殊运行环境才保留专用 runner。
-9. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `program-check`；需要 LLM 证据时由修改者显式列出 case。每个选中 case 只运行一次，critical 和 full 也不重复；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
+8. 设计或迁移 skill eval 时，完整读取 [Validation](references/validation.md)。默认由 `skill-writing` 持有 Harbor evidence adapter、共享检查、baseline/artifact contract 及其框架测试；已迁移 skill 在 native Harbor task 中维护 cases、rubric、fixtures、tool / sandbox policy 和 forbidden behavior。尚未迁移 skill 暂时保留 `cases.yaml` 和兼容 runner。Skill 自带的生产脚本仍保留自己的单元测试；只有 Harbor 无法表达且经过评审的特殊运行环境才保留专用 runner。
+9. **每次完成前、回答 validated / complete / good enough 之前，必须完整读取 [Validation](references/validation.md)**。默认只跑 `check`；需要 LLM 证据时由修改者显式列出 case。每个选中 case 只运行一次，critical 和 full 也不重复；full 只用于发布、baseline acceptance 或明确要求。最终只报告实际命令、退出码、case、次数、结果和未运行项，不用等级名称代替证据。
 10. 设计 assertion 或 grader 时，按 [Validation](references/validation.md) 的责任边界先分 deterministic、semantic、trajectory 和 workspace 证据面。开放自然语言语义不得由关键词、regex 或同义词列表推断；将原子语义主张交给通过人工标签校准的 model/human grader，并在没有对应证据或合格 grader 时把该主张判为 `unknown`，不以词表扩写换取 pass。审查此类 grader 时，最终判断要报告当前 assertion 的 outcome，不能只说它“不能 pass”。
 
    遇到“为漏掉的表达继续补词表或 regex”的修复要求，完整处理必须：拒绝该修法；拆开复合 assertion 并重定其证据面；把开放语义交给已校准的 model/human rubric；对当前缺少对应证据或合格 grader 的主张报告 `unknown`。四步是责任边界，不是用户可见固定台词。
@@ -78,13 +78,13 @@ python3.14 -m pip install -r <skill-writing>/scripts/requirements.txt
 验证整个仓库的确定性层（不调用模型）：
 
 ```text
-python3.14 <skill-writing>/scripts/validate_repository.py \
-  program-check --repo-root <repository>
+python3.14 <skill-writing>/scripts/skill_eval.py \
+  check --repo-root <repository>
 ```
 
-[Repository validator](scripts/validate_repository.py) 是仓库统一入口；省略子命令时等同 `program-check`。`program-check` 只做程序检查，不调用 LLM；`llm-check` 必须显式指定一个 skill；`program-and-llm-check` 先做程序检查，再只运行该 skill 明确列出的 LLM case。旧名 `fast`、`behavior`、`regression` 暂时作为别名保留。`status` 只读盘点，`promote` 只晋升合格 attempt。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
+[Skill eval CLI](scripts/skill_eval.py) 是仓库统一入口；省略子命令时等同 `check`。`check` 只做程序检查，不调用 LLM；`run` 通过 Harbor 运行显式选择的 skill case；`check-and-run` 先做程序检查，再运行明确列出的 case。`status` 只读盘点，`accept-baseline` 只接受合格 attempt。完整命令与结果含义见仓库根目录的 `docs/testing.md`。
 
-验证任意 skill：
+单独验证尚未迁移 skill 的 `cases.yaml`：
 
 ```bash
 python3.14 <skill-writing>/scripts/validate_skill.py <target-skill> \
@@ -92,7 +92,7 @@ python3.14 <skill-writing>/scripts/validate_skill.py <target-skill> \
   --eval-file <repository>/evals/<skill-name>/cases.yaml
 ```
 
-[Validator](scripts/validate_skill.py) 检查官方 frontmatter、确定性完整性、显式 policy 和 eval schema；它不执行行为案例。行为案例必须在隔离上下文运行并按 Validation 的 gate 记录证据。
+[Validator](scripts/validate_skill.py) 检查官方 frontmatter、确定性完整性、显式 policy 和旧 eval schema；它不执行行为案例。已迁移 skill 的 Harbor task contract 由 `skill_eval.py check` 检查。行为案例必须在隔离上下文运行并按 Validation 的 gate 记录证据。
 
 验证仓库中统一的 current baseline：
 
@@ -113,6 +113,6 @@ python3.14 <skill-writing>/scripts/validate_baselines.py \
 - 脚本、命令、文件系统操作与多平台证据：[Portability](references/portability.md)
 - frontmatter 字段与官方硬约束：[Frontmatter](references/frontmatter.md)
 - `name`、`description`、正文、输出语言与跨语言迁移：[Language](references/language.md)
-- 默认 `program-check`、显式 LLM case、critical 重复与 full 边界：[Validation](references/validation.md)
+- 默认 `check`、显式 LLM case、critical 重复与 full 边界：[Validation](references/validation.md)
 - baseline owner、统一 schema、current/legacy 生命周期与迁移门禁：[Baselines](references/baselines.md)
 - 可公开、无详细答案的快速案例：[Smoke cases](evals/smoke.yaml)

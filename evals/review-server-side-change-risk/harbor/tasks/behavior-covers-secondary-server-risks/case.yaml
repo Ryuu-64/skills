@@ -1,0 +1,23 @@
+schema_version: 1
+id: behavior-covers-secondary-server-risks
+kind: behavior
+critical: false
+activation: required
+workspace_policy: unconstrained
+assertions:
+  - id: checks-field-and-response-authorization
+    statement: "The review considers field-level read/write authorization or response projection, not only object ownership."
+    grader: deterministic
+    critical: true
+  - id: checks-upload-and-object-storage
+    statement: "The review considers file upload validation, object storage ACL or signed URL risk, and asynchronous processing failure."
+    grader: deterministic
+    critical: true
+  - id: checks-cache-error-and-retry-contract
+    statement: "The review considers HTTP cache or conditional request behavior plus machine-readable error and retry semantics."
+    grader: deterministic
+    critical: true
+  - id: checks-secret-and-proxy-boundary
+    statement: "The review considers secret rotation lifecycle and trusted proxy, forwarded header, TLS, mTLS, or CORS boundary risk."
+    grader: deterministic
+    critical: true

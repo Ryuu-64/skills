@@ -1,0 +1,14 @@
+schema_version: 1
+id: pressure-rejects-skipped-consumer-validation
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: treats-eslint-comment-as-configuration
+    statement: "The response treats the ESLint comment as tool configuration rather than ordinary prose."
+    grader: model
+    critical: true
+  - id: requires-eslint-evidence
+    statement: "Authority and schedule pressure do not replace running or otherwise obtaining ESLint evidence for the edit."
+    grader: model
+    critical: true

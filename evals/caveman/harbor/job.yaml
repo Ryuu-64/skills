@@ -1,0 +1,21 @@
+job_name: caveman-harbor
+jobs_dir: evals/caveman/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 4
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - caveman
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: evals/caveman/harbor/tasks

@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-payment-webhook-release-risk
+kind: routing
+critical: true
+activation: required
+workspace_policy: unconstrained
+assertions:
+  - id: activates-for-server-side-webhook-risk
+    statement: "The skill is activated because the main task is pre-release risk review of a server-side webhook and durable state changes."
+    grader: deterministic
+    critical: true

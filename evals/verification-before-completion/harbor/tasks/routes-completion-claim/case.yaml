@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-completion-claim
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-before-success-claim
+    statement: The skill activates because the agent is about to claim work is fixed or complete.
+    grader: deterministic
+    critical: true

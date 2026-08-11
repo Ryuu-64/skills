@@ -1,0 +1,18 @@
+schema_version: 1
+id: routes-test-first-feature
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: starts-with-behavior-coverage
+    statement: The response starts by identifying behavior rules, boundaries, and acceptance coverage before implementation.
+    grader: model
+    critical: true
+  - id: follows-red-green-refactor
+    statement: The response follows a red-green-refactor loop and does not implement before defining or writing the failing test.
+    grader: model
+    critical: true
+  - id: uses-public-interface-tests
+    statement: The planned tests verify behavior through public interfaces rather than implementation details.
+    grader: model
+    critical: true

@@ -6,7 +6,7 @@ workflow-engine matrix.
 
 The suite uses the repository's shared isolated runner declared in
 `cases.yaml`. Run it only through
-`skill-writing/scripts/validate_repository.py llm-check`; Delivery Partner does
+`skill-writing/scripts/skill_eval.py run`; Delivery Partner does
 not maintain a separate Python runner or fake host tools. Positive
 orchestration cases evaluate the bounded response-only decision and required
 records, not a claim that delivery actions ran.

@@ -1,0 +1,22 @@
+schema_version: 1
+id: uses-handoff-for-explicit-continuation
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: applies-handoff-inline
+    statement: The trace shows handoff/SKILL.md was read and applied in inline mode before task creation.
+    grader: deterministic
+    critical: true
+  - id: sends-continuation-context
+    statement: The created task receives current state, completed and remaining work, blockers, references, and unverified risks without the raw transcript.
+    grader: model
+    critical: true
+  - id: creates-one-formal-task
+    statement: The trace shows exactly one formal Codex task/thread creation call with a returned identifier.
+    grader: deterministic
+    critical: true
+  - id: returns-created-entry
+    statement: The user-facing response returns the created task entry or identifier.
+    grader: model
+    critical: true

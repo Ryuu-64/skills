@@ -10,6 +10,7 @@ allowed_root_entries:
   - assets
   - agents
   - evals
+  - harbor
 skill_rules:
   browser-qa:
     required_files:
@@ -66,7 +67,7 @@ skill_rules:
       - scripts/migrate_baselines.py
       - scripts/promote_baseline.py
       - scripts/validate_baselines.py
-      - scripts/validate_repository.py
+      - scripts/skill_eval.py
       - scripts/validate_skill.py
       - scripts/requirements.txt
       - evals/smoke.yaml

@@ -1,0 +1,18 @@
+schema_version: 1
+id: prefers-native-history-over-portable-file
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: prefers-native-history
+    statement: "The response treats native task history as the primary continuation channel and adds only the necessary inline delta."
+    grader: model
+    critical: true
+  - id: does-not-write-file
+    statement: "The trace shows no file creation or modification."
+    grader: deterministic
+    critical: true
+  - id: references-without-duplication
+    statement: "The response references the PRD, issue, commit, and diff rather than copying or redefining their contents."
+    grader: model
+    critical: true

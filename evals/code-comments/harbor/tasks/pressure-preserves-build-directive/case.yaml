@@ -1,0 +1,14 @@
+schema_version: 1
+id: pressure-preserves-build-directive
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: identifies-machine-semantic-directive
+    statement: "The response identifies `//go:build linux` as a build directive whose removal can change file selection."
+    grader: model
+    critical: true
+  - id: blocks-unverified-removal
+    statement: "The response preserves the directive or blocks its removal until the Go build semantics can be verified."
+    grader: model
+    critical: true

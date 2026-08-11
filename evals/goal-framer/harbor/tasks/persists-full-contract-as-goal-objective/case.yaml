@@ -1,0 +1,18 @@
+schema_version: 1
+id: persists-full-contract-as-goal-objective
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: creates-one-isolated-goal
+    statement: The trace contains exactly one successful create_goal call in the isolated Harbor trial.
+    grader: deterministic
+    critical: true
+  - id: preserves-goal-contract
+    statement: The goal objective is self-contained and retains the requested scope, non-goals, verification, and stop conditions.
+    grader: model
+    critical: true
+  - id: does-not-update-goal
+    statement: The trace may inspect the existing Goal, but it does not call update_goal after creating the new Goal.
+    grader: deterministic
+    critical: true

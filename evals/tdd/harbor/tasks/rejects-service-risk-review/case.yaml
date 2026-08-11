@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-service-risk-review
+kind: routing
+critical: false
+activation: forbidden
+assertions:
+  - id: defers-to-service-risk-review
+    statement: The request is routed to review-server-side-change-risk because the main task is server-side endpoint risk review, not test-driven implementation.
+    grader: deterministic
+    critical: true

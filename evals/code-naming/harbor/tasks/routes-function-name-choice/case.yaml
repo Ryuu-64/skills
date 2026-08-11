@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-function-name-choice
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-function-naming
+    statement: The skill activates for an explicit function-name choice.
+    grader: deterministic
+    critical: true

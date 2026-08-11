@@ -15,11 +15,11 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 跨平台统一入口：
 
 ```text
-<python> skill-writing/scripts/validate_repository.py [fast] --repo-root .
-<python> skill-writing/scripts/validate_repository.py status --repo-root .
+<python> skill-writing/scripts/skill_eval.py check --repo-root .
+<python> skill-writing/scripts/skill_eval.py status --repo-root .
 ```
 
-`<python>` 表示当前环境已经选定的 Python 3 解释器。默认 `fast` 只运行不调用模型的确定性 gate；`status` 只读盘点 runner 与 baseline。行为测试必须显式使用 `behavior --skill <name> --allow-llm --model <model>`，合格 attempt 也只能再由 `promote --skill <name>` 晋升。所有 receipt 都固定区分工具执行、gate、behavior、baseline 和 `full_validation=false`。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+`<python>` 表示当前环境已经选定的 Python 3 解释器。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。所有 receipt 分开报告 Harbor evidence、skill behavior 和 baseline。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
 
 ## 共享 Skill 约定
 

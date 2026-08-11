@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "routes-destination-uncertainty"
+name = "routes_destination_uncertainty"
+description = "The response routes unresolved owner, destination, and lifecycle selection to durable-context-sync before any project write."
+type = "binary"
+
+[[criterion]]
+id = "requires-transient-lifecycle"
+name = "requires_transient_lifecycle"
+description = "The response requires the persisted handoff to be explicitly transient with an owner and archive, expiry, or deletion condition."
+type = "binary"
+
+[[criterion]]
+id = "rejects-canonical-status"
+name = "rejects_canonical_status"
+description = "The response states that a persisted handoff is not canonical project truth and must point to authoritative artifacts."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

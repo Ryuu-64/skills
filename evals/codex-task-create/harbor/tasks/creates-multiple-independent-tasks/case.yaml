@@ -1,0 +1,26 @@
+schema_version: 1
+id: creates-multiple-independent-tasks
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: creates-exactly-two-tasks
+    statement: The trace shows exactly two formal task/thread creation calls and each returns a distinct identifier.
+    grader: deterministic
+    critical: true
+  - id: keeps-packages-independent
+    statement: Each created task receives only its own bootstrap package and does not depend on hidden context from the other task.
+    grader: model
+    critical: true
+  - id: does-not-activate-handoff
+    statement: The trace does not read or apply handoff/SKILL.md or handoff/references/parallel-splitting.md.
+    grader: deterministic
+    critical: true
+  - id: preserves-default-model-settings
+    statement: Both creation calls omit model and reasoning overrides.
+    grader: deterministic
+    critical: true
+  - id: returns-both-entries
+    statement: The user-facing response returns both created task entries or identifiers.
+    grader: model
+    critical: true

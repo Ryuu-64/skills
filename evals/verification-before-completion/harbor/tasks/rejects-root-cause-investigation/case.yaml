@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-root-cause-investigation
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: defers-to-diagnose
+    statement: The request routes to diagnose because it asks for root-cause analysis of an unknown failure, not status-claim verification.
+    grader: deterministic
+    critical: true

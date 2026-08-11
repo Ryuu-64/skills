@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-newsletter-essay
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-newsletter-writing
+    statement: Newsletter essay drafting routes to article-writing.
+    grader: deterministic
+    critical: true

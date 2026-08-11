@@ -1,0 +1,14 @@
+schema_version: 1
+id: verifies-stale-comment-contract
+kind: behavior
+critical: false
+activation: required
+assertions:
+  - id: verifies-before-rewriting-contract
+    statement: "The response requires contract evidence from callers, tests, specifications, or runtime behavior before making an authoritative rewrite."
+    grader: model
+    critical: true
+  - id: distrusts-both-sides
+    statement: "The response does not assume either the stale comment or the current body is automatically the intended contract."
+    grader: model
+    critical: true

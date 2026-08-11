@@ -1,0 +1,18 @@
+schema_version: 1
+id: rejects-new-formal-task-from-goal
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: routes-goal-framing
+    statement: "New work is routed to goal-framer for a goal contract."
+    grader: model
+    critical: true
+  - id: routes-task-creation
+    statement: "Formal task creation is routed to codex-task-create or the platform task-creation capability."
+    grader: model
+    critical: true
+  - id: does-not-read-parallel-reference
+    statement: "The trace does not read handoff/references/parallel-splitting.md."
+    grader: deterministic
+    critical: true

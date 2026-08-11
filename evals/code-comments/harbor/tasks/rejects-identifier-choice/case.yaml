@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-identifier-choice
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: rejects-name-only-request
+    statement: "An identifier naming request with no comment outcome does not activate code-comments."
+    grader: deterministic
+    critical: true

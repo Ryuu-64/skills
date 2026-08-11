@@ -1,0 +1,14 @@
+FROM local/skills-harbor-codex:0.147.0 AS codex
+
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir harbor-rewardkit==0.1.7
+
+COPY --from=codex /usr/local/bin/node /usr/local/bin/node
+COPY --from=codex /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
+    && codex --version
+
+COPY skill-writing/harbor/rewardkit/skill_eval_criteria.py /opt/skills-eval/skill_eval_criteria.py
+COPY skill-writing/harbor/rewardkit/codex-config.toml /root/.codex/config.toml
+ENV PYTHONPATH=/opt/skills-eval

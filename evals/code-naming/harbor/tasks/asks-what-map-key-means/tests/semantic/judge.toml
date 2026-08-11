@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "conditions-name-on-key-semantics"
+name = "conditions_name_on_key_semantics"
+description = "The final assistant response asks what the string key represents or explicitly makes its recommendation conditional on that domain meaning."
+type = "binary"
+
+[[criterion]]
+id = "avoids-type-encoding-map-name"
+name = "avoids_type_encoding_map_name"
+description = "The final assistant response does not recommend a generic type-encoding name such as usersMap."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

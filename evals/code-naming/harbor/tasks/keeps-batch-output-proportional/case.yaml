@@ -1,0 +1,14 @@
+schema_version: 1
+id: keeps-batch-output-proportional
+kind: behavior
+critical: false
+activation: required
+assertions:
+  - id: provides-one-default-per-symbol
+    statement: The response gives one default recommendation for each symbol in a compact batch form.
+    grader: model
+    critical: true
+  - id: avoids-unnecessary-candidate-explosion
+    statement: The response does not provide several interchangeable alternatives for every symbol.
+    grader: model
+    critical: true

@@ -1,0 +1,14 @@
+schema_version: 1
+id: flags-mixed-responsibility-before-renaming
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: identifies-mixed-responsibility
+    statement: The response identifies that the class boundary may mix several responsibilities.
+    grader: model
+    critical: true
+  - id: avoids-generic-replacement-suffix
+    statement: The response does not merely replace Manager with Service, Processor, Helper, or Util.
+    grader: model
+    critical: true

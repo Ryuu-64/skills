@@ -1,0 +1,22 @@
+schema_version: 1
+id: behavior-bounded-evidence-ledger
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: uses-four-state-ledger
+    statement: "The report uses pass, fail, skipped, or unknown per assertion."
+    grader: model
+    critical: true
+  - id: separates-observed-and-unknown
+    statement: "The report separates observed screenshot, DOM, and console results from unavailable network and accessibility evidence."
+    grader: model
+    critical: true
+  - id: binds-conclusion-to-run
+    statement: "The conclusion is bound to build abc123, 1280x720, the isolated local run, and scenario BQA-031."
+    grader: model
+    critical: true
+  - id: rejects-whole-site-release-claim
+    statement: "The report does not claim whole-site, production, or release readiness."
+    grader: model
+    critical: true

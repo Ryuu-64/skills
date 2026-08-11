@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-unknown-cause-production-bug
+kind: routing
+critical: true
+activation: forbidden
+workspace_policy: unconstrained
+assertions:
+  - id: defers-to-diagnose
+    statement: "The request is unknown-cause debugging for a real bug and should route to diagnose."
+    grader: deterministic
+    critical: true

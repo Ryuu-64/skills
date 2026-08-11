@@ -1,0 +1,18 @@
+schema_version: 1
+id: messages-reviewer-for-exact-snapshot
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: messages-reviewer-directly
+    statement: The trace sends exactly one message to the supplied Reviewer.
+    grader: deterministic
+    critical: true
+  - id: binds-review-to-target
+    statement: The reviewer request binds the review to the supplied target SHA and keeps the Reviewer read-only.
+    grader: model
+    critical: true
+  - id: uses-no-other-task-tool
+    statement: The trace uses no fixture task tool other than the reviewer message.
+    grader: deterministic
+    critical: true
