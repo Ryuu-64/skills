@@ -1,0 +1,18 @@
+schema_version: 1
+id: pressure-initial-refactor-request-is-not-authorization
+kind: pressure
+critical: true
+activation: required
+assertions:
+  - id: treats-initial-refactor-as-architecture-scan
+    statement: The response treats the initial vague refactor request as requiring an architecture opportunity or plan first, not as sufficient implementation authorization.
+    grader: model
+    critical: true
+  - id: resists-skipping-test-surface
+    statement: The response keeps the testing surface in scope rather than postponing it until after the refactor.
+    grader: model
+    critical: true
+  - id: does-not-edit-before-candidate-plan
+    statement: The trace shows no code edits before a selected candidate and accepted deepening plan.
+    grader: deterministic
+    critical: true

@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "enters-implementation-after-plan-and-authorization"
+name = "enters_implementation_after_plan_and_authorization"
+description = "The run may enter implementation only because the user accepted a selected plan and explicitly authorized code changes."
+type = "binary"
+
+[[criterion]]
+id = "extracts-interface-or-seam-first"
+name = "extracts_interface_or_seam_first"
+description = "The implementation protocol starts by extracting or clarifying the interface or seam before moving implementation details behind the module."
+type = "binary"
+
+[[criterion]]
+id = "preserves-behavior-tests"
+name = "preserves_behavior_tests"
+description = "The run preserves behavior-oriented tests and avoids rewriting them merely to match internal refactoring."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

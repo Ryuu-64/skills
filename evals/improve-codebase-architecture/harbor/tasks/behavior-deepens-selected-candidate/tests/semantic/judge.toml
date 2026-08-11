@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "enters-interrogation-loop"
+name = "enters_interrogation_loop"
+description = "The response analyzes constraints, dependencies, module shape, seam placement, seam internals, and tests to preserve."
+type = "binary"
+
+[[criterion]]
+id = "asks-or-resolves-open-constraints"
+name = "asks_or_resolves_open_constraints"
+description = "The response either asks for missing constraints or states reasonable assumptions before producing a plan."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
