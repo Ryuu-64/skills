@@ -58,14 +58,14 @@ from the recorded agent or task.
 
 Run implementation tasks in parallel only when their scopes are ready,
 independent, and non-overlapping; otherwise run them in sequence or replan.
-Delivery Partner MUST limit active Delivery conversations to 12 or fewer. After
-parallel tasks return, assign one
-integration task to combine every approved modification into one integrated work
-product. Do not modify the approved contributor changes.
+
+Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
 Process returned or failed tasks, then continue other authorized, independent,
-ready tasks. Continuing delivery, urgency, CI failure, compaction, or a new
-batch does not reassign implementation responsibility.
+ready tasks.
+
+Each dispatched implementation task remains the responsibility of its original
+Implementer.
 
 ## Change Review and Completion
 
