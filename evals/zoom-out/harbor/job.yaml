@@ -1,0 +1,23 @@
+job_name: zoom-out-harbor
+jobs_dir: evals/zoom-out/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - zoom-out
+      - improve-codebase-architecture
+      - diagnose
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: evals/zoom-out/harbor/tasks

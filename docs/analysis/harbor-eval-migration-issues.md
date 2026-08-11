@@ -67,6 +67,20 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   general integrity criterion. Do not change the preserved activation outcome
   until that adapter decision is approved.
 
+### HARBOR-004: The retained zoom-out candidate baseline has inconsistent result counts
+
+- **Type:** baseline integrity
+- **Status:** Open
+- **Evidence:** `evals/zoom-out/baselines/current.yaml` marks each case result
+  as `pass`, while the same case records three runs with zero passes and three
+  failures. Its gate is `blocked`, and its limitations state that the legacy
+  status was preserved without recreating per-assertion trace evidence.
+- **Affected suite:** `zoom-out`.
+- **Consequence:** the candidate baseline remains historical input, but it
+  cannot establish current Harbor behavior or acceptance.
+- **Deferred work:** run the Harbor suite in the deferred validation phase and
+  replace or reconcile the candidate baseline using current canonical evidence.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -76,3 +90,4 @@ in deferred validation or an approved exception is recorded.
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
 | `codex-memories-maintenance` | Statically migrated | Not run |
+| `zoom-out` | Statically migrated | Not run |

@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-data-control-flow-map
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-flow-map
+    statement: Zoom-out is activated for a read-only map of a specific file's surrounding data and control flow.
+    grader: deterministic
+    critical: true

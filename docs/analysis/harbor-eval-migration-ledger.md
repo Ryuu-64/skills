@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-integration`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 19
-- **Suites still using legacy execution:** 12
+- **Harbor-native suites:** 20
+- **Suites still using legacy execution:** 11
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -51,6 +51,7 @@ belong in ignored Harbor artifacts and Git history.
 | `skill-lifecycle-sync` | 10 | 15 | Yes |
 | `tdd` | 6 | 9 | Yes |
 | `verification-before-completion` | 8 | 17 | Yes |
+| `zoom-out` | 6 | 12 | Yes |
 
 ## Pending suites
 
@@ -59,18 +60,17 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
-| 2 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
-| 3 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
-| 4 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 5 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 6 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 7 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 8 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 9 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 10 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 11 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 12 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
+| 2 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
+| 3 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
+| 4 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 5 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 6 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 7 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 8 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 9 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 10 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 11 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

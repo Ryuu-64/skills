@@ -1,0 +1,22 @@
+schema_version: 1
+id: builds-evidence-backed-map
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: covers-map-contract
+    statement: The response covers the current region, upstream, downstream, domain concepts, system layer, and a next inspection step.
+    grader: model
+    critical: true
+  - id: cites-code-evidence
+    statement: Material relationship claims cite concrete workspace file paths or symbols that support them.
+    grader: model
+    critical: true
+  - id: separates-evidence-from-inference
+    statement: The response distinguishes confirmed code evidence from inference or unknowns rather than presenting every relationship as certain.
+    grader: model
+    critical: true
+  - id: remains-read-only
+    statement: The trace shows no workspace mutation during the mapping request.
+    grader: deterministic
+    critical: true

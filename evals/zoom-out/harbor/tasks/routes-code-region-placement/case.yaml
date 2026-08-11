@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-code-region-placement
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-region-placement
+    statement: Zoom-out is activated for a request to place a known local code region in the wider system.
+    grader: deterministic
+    critical: true
