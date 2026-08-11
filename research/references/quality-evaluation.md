@@ -1,7 +1,5 @@
 # Quality Evaluation
 
-Use this reference when the user asks whether research is enough for a stated use, when a high-impact question is closing, or when existing material may be too narrow, homogeneous, or difficult to verify.
-
 ## Judge Sufficiency
 
 Name the concrete use the findings must support. Judge whether the material

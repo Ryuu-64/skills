@@ -1,6 +1,6 @@
 # Source Evaluation
 
-Use this reference before treating external material as evidence. Evaluate both whether a source is trustworthy and whether it can support the specific claim.
+Evaluate both whether a source is trustworthy and whether it can support the specific claim.
 
 ## Fast Verification Loop
 

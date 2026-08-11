@@ -1,6 +1,6 @@
 # Claim Review
 
-Use this mode to verify claims in an existing draft, benchmark, quotation, source pack, or proposed conclusion. It judges each claim under the current evidence; it does not by itself decide whether the whole research package is sufficient.
+Claim Review judges each claim under the current evidence; it does not by itself decide whether the whole research package is sufficient.
 
 ## Required Context
 

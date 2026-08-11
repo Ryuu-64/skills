@@ -1,8 +1,5 @@
 # Evidence Coverage
 
-Use this reference when research must determine which kinds of evidence could
-change the conclusion.
-
 Mark each plausible role `required`, `N/A`, or `unknown`, with a reason:
 
 | Source role | What it can establish |

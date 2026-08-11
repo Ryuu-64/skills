@@ -1,7 +1,7 @@
 # Coverage Planning
 
-Use this reference for every research request. First decide whether broad
-discovery is needed. When the research scope or relevant evidence is unclear,
+First decide whether broad discovery is needed. When the research scope or
+relevant evidence is unclear,
 discover what matters before focused examination. When the question and
 evidence are already bounded, proceed directly to focused examination. Apply
 the remaining steps proportionally.
