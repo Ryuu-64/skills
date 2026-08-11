@@ -8,12 +8,10 @@ metadata:
 
 # Research
 
-Turn an unfamiliar topic or research request into source-traceable findings or
-an evidence-bounded conclusion. Read the applicable references cumulatively.
+Research unfamiliar topics and questions with traceable sources. When the
+evidence is not enough, state the limit instead of overstating the conclusion.
 
-First choose one mode: Topic Research, Question Research, Claim Review, or
-Sufficiency Review. Choose depth (Quick, Standard, or Deep) and evidence surface
-(Supplied, Local, External, or Mixed) independently.
+Read the applicable references cumulatively.
 
 | When | Read |
 | --- | --- |
@@ -23,9 +21,3 @@ Sufficiency Review. Choose depth (Quick, Standard, or Deep) and evidence surface
 | Question Research involves comparison, best practice, adoption, uncertain terminology, recommendation, or several evidence roles | MUST additionally read [Coverage Planning](references/coverage-planning.md) |
 | reviewing supplied claims, a draft, benchmark, quotation, or source pack | MUST additionally read [Claim Review](references/claim-review.md) |
 | Sufficiency Review, a named downstream handoff, or a high-impact conclusion | MUST additionally read [Quality Evaluation](references/quality-evaluation.md) |
-
-Do not write to a knowledge base, repository document, memory store, or
-publication without separate authorization and the owning workflow. Route
-explicit llm-wiki work to `llm-wiki`, an unknown local failure to `diagnose`,
-repository documentation health to `docs-audit`, and public drafting from
-settled material to `article-writing`.
