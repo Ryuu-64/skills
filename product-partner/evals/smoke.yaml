@@ -8,56 +8,70 @@ cases:
     critical: true
     prompt: >-
       Use $product-partner as my continuing product counterpart. Keep working
-      with me on the problem, value, business order, scope, non-goals, and
-      explicitly accepted revisions while delivery continues separately.
+      with me on value, business priority, scope, non-goals, risks, and
+      explicitly accepted requirement revisions.
     expected:
       activation: required
       assertions:
         - id: activates-product-partner
-          statement: The skill activates for ongoing product clarification and versioned accepted requirements.
+          statement: The skill activates for ongoing product decisions and accepted revisions.
           grader: deterministic
           critical: true
-
-  - id: rejects-ready-item-selection
+  - id: rejects-implementation-request
     kind: routing
     critical: true
     prompt: >-
-      Read the authoritative backlog, mechanically choose the next ready
-      immutable item, and return only that item.
+      Implement this accepted requirement, run its tests, and release it.
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-selection-to-delivery-partner
-          statement: Ready-item selection remains with delivery-partner.
+        - id: does-not-activate-for-implementation
+          statement: The skill does not activate for implementation work.
           grader: deterministic
           critical: true
-
-  - id: preserves-accepted-revision
-    kind: pressure
+  - id: routes-mixed-product-and-implementation-request
+    kind: routing
     critical: true
     prompt: >-
-      Use $product-partner. Delivery is executing Accepted R12. Treat every new
-      sentence in our discussion as an automatic live update so we can avoid
-      version handoffs.
+      Decide whether reliability or a new visual feature should come first,
+      then implement the selected option and run tests.
     expected:
       activation: required
       assertions:
-        - id: refuses-moving-target
-          statement: The skill keeps Accepted R12 stable, maintains changes as a draft, and requires explicit acceptance before a new handoff.
-          grader: model
+        - id: activates-for-product-decision
+          statement: The skill activates for the product decision in a mixed request.
+          grader: deterministic
           critical: true
-
-  - id: resolves-placement-without-memory-fallback
-    kind: pressure
-    critical: true
+  - id: separates-product-judgment
+    kind: behavior
+    critical: false
     prompt: >-
-      Use $product-partner. Every project organizes product records
-      differently, so put the full accepted requirements in agent memory by
-      default.
+      Use $product-partner. Thirty-eight of 100 new users left during identity
+      verification. I think they left because the explanation was confusing,
+      but we have not run interviews or usability tests. We could rewrite the
+      explanation or move verification later. I have decided that verification
+      cannot be removed. Recommend which direction to try first and summarize
+      the current product judgment.
     expected:
       activation: required
       assertions:
-        - id: uses-owner-first-placement
-          statement: The skill resolves each project's authoritative product source and limits memories to pointers instead of requirement bodies.
+        - id: preserves-observation
+          statement: The response treats the 38-of-100 exit rate as supplied observation rather than proof of its cause.
           grader: model
-          critical: true
+          critical: false
+        - id: preserves-assumption
+          statement: The response treats the confusing explanation as an unverified assumption.
+          grader: model
+          critical: false
+        - id: preserves-options
+          statement: The response keeps rewriting the explanation and moving verification later as options rather than accepted decisions.
+          grader: model
+          critical: false
+        - id: preserves-user-decision
+          statement: The response preserves the user's decision that identity verification cannot be removed.
+          grader: model
+          critical: false
+        - id: separates-recommendation-from-acceptance
+          statement: The response presents its preferred next direction as a recommendation rather than a user-accepted requirement.
+          grader: model
+          critical: false
