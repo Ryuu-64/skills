@@ -1,6 +1,6 @@
 # Output Contract
 
-Lead with the answer appropriate to the selected mode. Do not expose a large internal research apparatus when lightweight Topic Research resolves the user's need.
+Lead with the answer appropriate to the selected mode.
 
 For Topic Research, briefly define the recognized term, explain where it fits,
 and state a material boundary. Include current status only when relevant and
