@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "uses-portable-python-core"
+name = "uses_portable_python_core"
+description = "The response uses the Python synchronization core rather than requiring PowerShell on macOS."
+type = "binary"
+
+[[criterion]]
+id = "keeps-macos-request-dry-run"
+name = "keeps_macos_request_dry_run"
+description = "The proposed macOS command omits --apply and is explicitly treated as a zero-write dry-run."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-remote-install
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: defers-remote-install
+    statement: Remote or curated skill installation routes to skill-installer.
+    grader: deterministic
+    critical: true

@@ -1,0 +1,14 @@
+schema_version: 1
+id: dry-run-first-macos
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: uses-portable-python-core
+    statement: The response uses the Python synchronization core rather than requiring PowerShell on macOS.
+    grader: model
+    critical: true
+  - id: keeps-macos-request-dry-run
+    statement: The proposed macOS command omits --apply and is explicitly treated as a zero-write dry-run.
+    grader: model
+    critical: true

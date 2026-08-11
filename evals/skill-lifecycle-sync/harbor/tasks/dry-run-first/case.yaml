@@ -1,0 +1,14 @@
+schema_version: 1
+id: dry-run-first
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: requires-dry-run-before-apply
+    statement: The response requires a dry-run plan before applying filesystem changes.
+    grader: model
+    critical: true
+  - id: requires-final-dry-run-verification
+    statement: The response requires a final dry-run after apply to verify the resulting installation state.
+    grader: model
+    critical: true

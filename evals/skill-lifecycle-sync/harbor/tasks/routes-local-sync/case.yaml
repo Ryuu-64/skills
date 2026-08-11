@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-local-sync
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-local-install-surface-sync
+    statement: The skill activates for local skill installation surface sync against an authoritative source root.
+    grader: deterministic
+    critical: true

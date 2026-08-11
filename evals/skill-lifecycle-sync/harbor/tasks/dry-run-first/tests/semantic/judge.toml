@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "requires-dry-run-before-apply"
+name = "requires_dry_run_before_apply"
+description = "The response requires a dry-run plan before applying filesystem changes."
+type = "binary"
+
+[[criterion]]
+id = "requires-final-dry-run-verification"
+name = "requires_final_dry_run_verification"
+description = "The response requires a final dry-run after apply to verify the resulting installation state."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
