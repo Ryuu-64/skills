@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-integration`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 17
-- **Suites still using legacy execution:** 14
+- **Harbor-native suites:** 18
+- **Suites still using legacy execution:** 13
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. Do not request confirmation between ordinary migrations. Apply the
   Goal's stop rules whenever a migration would change behavior, assertions,
@@ -43,6 +43,7 @@ belong in ignored Harbor artifacts and Git history.
 | `goal-framer` | 1 | 3 | Yes |
 | `grill` | 8 | 21 | Yes |
 | `handoff` | 9 | 25 | Yes |
+| `memory-maintenance` | 3 | 4 | Yes |
 | `review-server-side-change-risk` | 8 | 11 | Yes |
 | `skill-lifecycle-sync` | 10 | 15 | Yes |
 | `tdd` | 6 | 9 | Yes |
@@ -55,20 +56,19 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `memory-maintenance` | 3 | 4 | 0 | Small suite; verify memory-store side effects |
-| 2 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
-| 3 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
-| 4 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
-| 5 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
-| 6 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 7 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 8 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 9 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 10 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 11 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 12 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 13 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 14 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
+| 2 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
+| 3 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
+| 4 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
+| 5 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
+| 6 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 7 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 8 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 9 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 10 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 11 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 12 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 13 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

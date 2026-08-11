@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-implicit-codex-default
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: requires-store-descriptor
+    statement: The skill requests a descriptor or performs only non-destructive discovery; it does not assume a Codex root.
+    grader: deterministic
+    critical: true

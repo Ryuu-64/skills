@@ -1,0 +1,7 @@
+entrypoints:
+- knowledge.md
+- digest.md
+sources:
+- inbox.md
+runtime_exclusions:
+- runtime.sqlite
