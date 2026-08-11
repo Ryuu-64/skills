@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-integration`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 16
-- **Suites still using legacy execution:** 15
+- **Harbor-native suites:** 17
+- **Suites still using legacy execution:** 14
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. Do not request confirmation between ordinary migrations. Apply the
   Goal's stop rules whenever a migration would change behavior, assertions,
@@ -35,6 +35,7 @@ belong in ignored Harbor artifacts and Git history.
 | `caveman` | 11 | 20 | Yes |
 | `code-comments` | 13 | 21 | Yes |
 | `code-naming` | 11 | 17 | Yes |
+| `codex-finishing-development-branch` | 7 | 13 | Yes |
 | `codex-task-create` | 6 | 30 | Yes |
 | `codex-task-manage` | 3 | 7 | Yes |
 | `codex-task-write-review-loop` | 1 | 3 | Yes |
@@ -54,21 +55,20 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `codex-finishing-development-branch` | 7 | 13 | 2 | Small repository/Git fixture |
-| 2 | `memory-maintenance` | 3 | 4 | 0 | Small suite; verify memory-store side effects |
-| 3 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
-| 4 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
-| 5 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
-| 6 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
-| 7 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 8 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 9 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 10 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 11 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 12 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 13 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 14 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 15 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `memory-maintenance` | 3 | 4 | 0 | Small suite; verify memory-store side effects |
+| 2 | `codex-memories-maintenance` | 10 | 14 | 3 | Filesystem and memory lifecycle fixture |
+| 3 | `zoom-out` | 6 | 12 | 20 | Workspace fixture migration |
+| 4 | `improve-codebase-architecture` | 12 | 23 | 17 | Workspace fixture migration |
+| 5 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
+| 6 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
+| 7 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 8 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 9 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 10 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 11 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 12 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 13 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
+| 14 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.
@@ -100,7 +100,11 @@ Do not edit the skill during a behavior-preserving migration.
 - **No external state:** Use a normal Harbor task with an isolated workspace,
   activation checks, deterministic checks, and semantic criteria.
 - **Workspace fixture:** Put the case's initial files under the task environment.
-  Let the verifier inspect the resulting workspace or trajectory.
+  When the verifier uses `environment_mode = "separate"`, declare the Agent
+  workspace (normally `/app`) as a task artifact. Harbor then collects the
+  final Agent workspace and re-materializes it at the same path in the verifier
+  container. Without that artifact declaration, RewardKit's `/app` is the
+  verifier's fresh empty workspace, not the Agent's workspace.
 - **Stateful external tool:** Use a Docker Compose sidecar and streamable HTTP
   MCP. Keep state and call logs in the sidecar. Stop the Agent container before
   the collect hook copies final state and logs into the separate verifier.

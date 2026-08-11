@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-branch-finish
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-integration-decision
+    statement: The skill activates to safely finish an implemented development branch.
+    grader: deterministic
+    critical: true
