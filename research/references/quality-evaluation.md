@@ -43,7 +43,7 @@ Research may stop when:
 - the stated use does not require stronger evidence;
 - the answer states what new evidence would change it.
 
-Research must not be called sufficient when:
+Research MUST NOT be called sufficient when:
 
 - sources are concentrated in one author, institution, vendor, or citation chain;
 - a disputed topic lacks counterevidence or alternative explanations;
