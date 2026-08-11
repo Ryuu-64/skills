@@ -13,6 +13,3 @@ Select the information source types relevant to the research question.
 | Interoperability | Exchange formats, integration behavior, and compatibility |
 | Failure and counterevidence | Limits, negative results, incidents, criticism, and tradeoffs |
 | Current local evidence | Applicability to the user's revision, configuration, tests, or runtime |
-
-Investigate a missing information source type only when its absence could
-change a material conclusion.

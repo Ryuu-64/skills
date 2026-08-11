@@ -17,7 +17,7 @@ If missing context materially changes the assessment, narrow the claim or mark i
 
 1. Split compound sentences into independently verifiable atomic claims.
 2. Separate factual, causal, comparative, predictive, experiential, and recommended statements.
-3. Map each claim to evidence that directly supports it; background relevance is not enough.
+3. Find evidence that directly supports each claim.
 4. Trace quotations, statistics, benchmark results, and citations to their original context.
 5. Check independent evidence, counterexamples, method limits, and conflicting sources.
 6. State what the evidence supports and what evidence could change that assessment.
