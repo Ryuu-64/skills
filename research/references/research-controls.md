@@ -42,15 +42,3 @@ make research Deep.
 State any consequential evidence limit. Respect a local-only or closed-source
 constraint, and search externally for current, unstable, disputed, high-stakes,
 recommendation, ecosystem, version, policy, price, or compatibility claims.
-
-## Framing and Stop Boundary
-
-Frame the topic or question, stated use, scope, non-goals, and the evidence that
-could change the conclusion. If stated use is missing, infer the narrowest use
-supported by the request. When time is constrained, offer the smallest useful
-bounded result with explicit unknowns; do not relabel it comprehensive.
-
-Continue only while realistic new evidence could change a material claim, fill a
-required role, reveal a conflict, or narrow an important limit. Otherwise stop;
-when evidence is missing, narrow the conclusion rather than fill the gap with
-plausibility.

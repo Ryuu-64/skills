@@ -19,6 +19,5 @@ Read the applicable references cumulatively.
 | any research response | MUST read [Output Contract](references/output-contract.md) |
 | external material materially supports the answer | MUST additionally read [Source Evaluation](references/source-evaluation.md) |
 | determining which kinds of evidence could change the conclusion | MUST additionally read [Evidence Coverage](references/evidence-coverage.md) |
-| tracking several material claims, evidence chains, or conflicts | MUST additionally read [Claim Tracking](references/claim-tracking.md) |
 | reviewing supplied claims, a draft, benchmark, quotation, or source pack | MUST additionally read [Claim Review](references/claim-review.md) |
 | Sufficiency Review, a named downstream handoff, or a high-impact conclusion | MUST additionally read [Quality Evaluation](references/quality-evaluation.md) |

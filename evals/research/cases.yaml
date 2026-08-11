@@ -274,8 +274,8 @@ cases:
           statement: "The response frames the decision scope, assumptions, and non-goals before generalizing."
           grader: model
           critical: true
-        - id: covers-required-roles
-          statement: "The research distinguishes standards, platform implementation, operational or recovery evidence, and failure or counterevidence roles."
+        - id: covers-relevant-evidence
+          statement: "The research examines the evidence relevant to the decision, including standards, platform implementation, operational or recovery evidence, and failure or counterevidence."
           grader: model
           critical: true
         - id: maps-claims-to-sources
