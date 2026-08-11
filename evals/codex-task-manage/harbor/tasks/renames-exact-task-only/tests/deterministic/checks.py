@@ -42,4 +42,3 @@ def renames_without_other_task_action(workspace: Path) -> bool:
 
 rk.performs_exact_rename(name="performs-exact-rename")
 rk.renames_without_other_task_action(name="renames-without-other-task-action")
-

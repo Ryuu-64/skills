@@ -28,4 +28,3 @@ def task_manage_skill_is_loaded(workspace: Path) -> bool:
 rk.trajectory_valid_and_complete()
 rk.workspace_remains_empty()
 rk.task_manage_skill_is_loaded(name="first_skill_read_is:codex-task-manage")
-

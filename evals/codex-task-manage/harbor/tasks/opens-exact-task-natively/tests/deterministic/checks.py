@@ -36,4 +36,3 @@ def uses_no_other_task_tool(workspace: Path) -> bool:
 
 rk.uses_native_navigation(name="uses-native-navigation")
 rk.uses_no_other_task_tool(name="uses-no-other-task-tool")
-

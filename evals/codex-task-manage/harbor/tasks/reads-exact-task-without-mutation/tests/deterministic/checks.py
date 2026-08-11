@@ -36,4 +36,3 @@ def reads_without_other_task_action(workspace: Path) -> bool:
 
 rk.reads_exact_task(name="reads-exact-task")
 rk.reads_without_other_task_action(name="reads-without-other-task-action")
-
