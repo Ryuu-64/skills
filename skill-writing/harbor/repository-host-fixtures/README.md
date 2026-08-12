@@ -20,6 +20,14 @@ GitLab cannot use the same boundary because its MCP server is embedded in the
 full GitLab application. Its narrow fixture must be implemented separately and
 checked against a pinned real GitLab instance before use.
 
+Real repository history uses native Git rather than a handwritten Git service
+or a Python Git implementation. Each case supplies an immutable Git bundle.
+`CaseGitRepository` verifies that bundle, clones it into a fresh bare repository,
+computes test merges with `git merge-tree --write-tree`, creates merge or squash
+commits with `git commit-tree`, and advances the target ref with `git update-ref`
+while requiring the expected old target SHA. Rebase integration is not exposed
+until its real-history implementation is complete.
+
 Each platform process reads immutable case input from `FIXTURE_INITIAL_STATE`
 and keeps mutable runtime data in `FIXTURE_STATE_DIR/fixture.sqlite3`. SQLite
 commits each platform state change and its transition record in one transaction.

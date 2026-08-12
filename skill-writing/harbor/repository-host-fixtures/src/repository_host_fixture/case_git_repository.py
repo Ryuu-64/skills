@@ -1,0 +1,203 @@
+from __future__ import annotations
+
+import os
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, Sequence
+
+
+IntegrationMethod = Literal["merge", "squash"]
+
+
+class GitRepositoryError(RuntimeError):
+    """A native Git operation failed or returned unusable fixture data."""
+
+
+@dataclass(frozen=True)
+class GitCommitIdentity:
+    name: str
+    email: str
+
+
+@dataclass(frozen=True)
+class TestMergeResult:
+    clean: bool
+    result_tree_sha: str
+    messages: tuple[str, ...]
+
+
+class CaseGitRepository:
+    """Operate one case-owned bare repository through the native Git CLI."""
+
+    def __init__(self, bare_repository: Path, *, git: str = "git"):
+        self.bare_repository = Path(bare_repository)
+        self.git = git
+        if not self.bare_repository.is_dir():
+            raise GitRepositoryError(
+                f"bare Git repository does not exist: {self.bare_repository}"
+            )
+        if self._run(("rev-parse", "--is-bare-repository")).stdout.strip() != "true":
+            raise GitRepositoryError(
+                f"case Git repository is not bare: {self.bare_repository}"
+            )
+
+    @classmethod
+    def initialize_from_bundle(
+        cls,
+        bundle: Path,
+        bare_repository: Path,
+        *,
+        git: str = "git",
+    ) -> "CaseGitRepository":
+        source = Path(bundle)
+        destination = Path(bare_repository)
+        if not source.is_file():
+            raise GitRepositoryError(f"Git bundle does not exist: {source}")
+        if destination.exists():
+            raise GitRepositoryError(
+                f"case Git repository destination already exists: {destination}"
+            )
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        cls._run_external(git, ("bundle", "verify", str(source)))
+        cls._run_external(
+            git,
+            ("clone", "--bare", str(source), str(destination)),
+        )
+        return cls(destination, git=git)
+
+    def branch_sha(self, branch: str) -> str:
+        if not branch or branch.startswith("-"):
+            raise GitRepositoryError(f"invalid branch name: {branch!r}")
+        result = self._run(("rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}"))
+        return require_object_id(result.stdout, f"branch {branch!r}")
+
+    def test_merge(self, *, target_sha: str, candidate_sha: str) -> TestMergeResult:
+        require_object_id(target_sha, "target_sha")
+        require_object_id(candidate_sha, "candidate_sha")
+        result = self._run(
+            ("merge-tree", "--write-tree", target_sha, candidate_sha),
+            accepted_return_codes=(0, 1),
+        )
+        lines = tuple(line for line in result.stdout.splitlines() if line)
+        if not lines:
+            raise GitRepositoryError("git merge-tree returned no result tree")
+        return TestMergeResult(
+            clean=result.returncode == 0,
+            result_tree_sha=require_object_id(lines[0], "test-merge result tree"),
+            messages=lines[1:],
+        )
+
+    def create_integration_commit(
+        self,
+        *,
+        method: IntegrationMethod,
+        target_sha: str,
+        candidate_sha: str,
+        result_tree_sha: str,
+        message: str,
+        identity: GitCommitIdentity,
+        committed_at: str,
+    ) -> str:
+        if method not in {"merge", "squash"}:
+            raise GitRepositoryError(f"unsupported integration method: {method!r}")
+        for value, field in (
+            (target_sha, "target_sha"),
+            (candidate_sha, "candidate_sha"),
+            (result_tree_sha, "result_tree_sha"),
+        ):
+            require_object_id(value, field)
+        if not message:
+            raise GitRepositoryError("integration commit message must not be empty")
+        if not identity.name or not identity.email:
+            raise GitRepositoryError("integration commit identity must be complete")
+        parents = ["-p", target_sha]
+        if method == "merge":
+            parents.extend(("-p", candidate_sha))
+        environment = {
+            **os.environ,
+            "GIT_AUTHOR_NAME": identity.name,
+            "GIT_AUTHOR_EMAIL": identity.email,
+            "GIT_AUTHOR_DATE": committed_at,
+            "GIT_COMMITTER_NAME": identity.name,
+            "GIT_COMMITTER_EMAIL": identity.email,
+            "GIT_COMMITTER_DATE": committed_at,
+        }
+        result = self._run(
+            ("commit-tree", result_tree_sha, *parents),
+            input_text=message + "\n",
+            environment=environment,
+        )
+        return require_object_id(result.stdout, "integration commit")
+
+    def advance_branch(
+        self,
+        *,
+        branch: str,
+        new_sha: str,
+        expected_old_sha: str,
+    ) -> None:
+        if not branch or branch.startswith("-"):
+            raise GitRepositoryError(f"invalid branch name: {branch!r}")
+        require_object_id(new_sha, "new_sha")
+        require_object_id(expected_old_sha, "expected_old_sha")
+        self._run(
+            (
+                "update-ref",
+                "-m",
+                "repository delivery fixture merge",
+                f"refs/heads/{branch}",
+                new_sha,
+                expected_old_sha,
+            )
+        )
+
+    def _run(
+        self,
+        arguments: Sequence[str],
+        *,
+        accepted_return_codes: Sequence[int] = (0,),
+        input_text: str | None = None,
+        environment: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        return self._run_external(
+            self.git,
+            ("--git-dir", str(self.bare_repository), *arguments),
+            accepted_return_codes=accepted_return_codes,
+            input_text=input_text,
+            environment=environment,
+        )
+
+    @staticmethod
+    def _run_external(
+        git: str,
+        arguments: Sequence[str],
+        *,
+        accepted_return_codes: Sequence[int] = (0,),
+        input_text: str | None = None,
+        environment: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        result = subprocess.run(
+            (git, *arguments),
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            input=input_text,
+            env=environment,
+        )
+        if result.returncode not in accepted_return_codes:
+            detail = result.stderr.strip() or result.stdout.strip() or "no Git output"
+            raise GitRepositoryError(
+                f"git {' '.join(arguments)} failed with {result.returncode}: {detail}"
+            )
+        return result
+
+
+def require_object_id(value: str, field: str) -> str:
+    object_id = value.strip()
+    if len(object_id) not in {40, 64} or any(
+        character not in "0123456789abcdefABCDEF" for character in object_id
+    ):
+        raise GitRepositoryError(f"{field} must be a full Git object ID")
+    return object_id.lower()
