@@ -72,7 +72,7 @@ Harbor tasks will register the official binary directly:
 [environment.env]
 GITHUB_HOST = "http://github-api-fixture"
 GITHUB_PERSONAL_ACCESS_TOKEN = "ghp_fixture000000000000000000000000000000"
-GITHUB_TOOLSETS = "repos,issues,pull_requests,actions"
+GITHUB_TOOLS = "list_issues,list_pull_requests,pull_request_read,create_pull_request,update_pull_request,list_branches,merge_pull_request"
 
 [[environment.mcp_servers]]
 name = "github"
@@ -116,11 +116,11 @@ python -m repository_host_fixture.contract_snapshot compare snapshot.json curren
 `compare` reports added, removed, and changed tools and exits nonzero when it
 finds drift. It never rewrites the accepted snapshot.
 
-The accepted GitHub contract is captured from the official `v1.9.0` image at
-its immutable digest. It enables the `repos`, `issues`, `pull_requests`, and
-`actions` toolsets and preserves all 42 official tools returned by that
-configuration. The non-secret placeholder token satisfies server startup only;
-contract capture does not call a tool or access repository data.
+The full GitHub inventory snapshot is captured from the official `v1.9.0`
+image at its immutable digest. It enables the `repos`, `issues`,
+`pull_requests`, and `actions` toolsets and preserves all 42 tools returned by
+that configuration. It is the upstream inventory and drift reference, not the
+Agent-visible Delivery surface.
 
 ```sh
 PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
@@ -136,6 +136,30 @@ PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
     -e GITHUB_TOOLSETS=repos,issues,pull_requests,actions \
     ghcr.io/github/github-mcp-server@sha256:881b53d6f75f69bdbc1b5b10fc2f1361717c19054143b3a8529fb5c32061a50e
 ```
+
+The Agent-visible `repository_delivery` snapshot selects seven stable official
+tools from that inventory:
+
+```sh
+PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
+  --platform github \
+  --repository https://github.com/github/github-mcp-server \
+  --version v1.9.0 \
+  --revision cdfa34e0a9d3e1ae6825345471f25185dd61d74e \
+  --configuration image=ghcr.io/github/github-mcp-server@sha256:881b53d6f75f69bdbc1b5b10fc2f1361717c19054143b3a8529fb5c32061a50e \
+  --configuration tools=list_issues,list_pull_requests,pull_request_read,create_pull_request,update_pull_request,list_branches,merge_pull_request \
+  --output official-contracts/github-repository-delivery-v1.9.0.json \
+  -- docker run -i --rm \
+    -e GITHUB_PERSONAL_ACCESS_TOKEN=fixture-contract-capture \
+    -e GITHUB_TOOLS=list_issues,list_pull_requests,pull_request_read,create_pull_request,update_pull_request,list_branches,merge_pull_request \
+    ghcr.io/github/github-mcp-server@sha256:881b53d6f75f69bdbc1b5b10fc2f1361717c19054143b3a8529fb5c32061a50e
+```
+
+This fixed set covers Issue and PR discovery, detailed PR state including
+reviews and checks, Draft/Ready lifecycle, branches, and merge. Repository
+identity comes from the real Git remote, while base-delta inspection and test
+merges use the real Git fixture. Actions, repository search, remote file edits,
+and Issue creation are outside this surface.
 
 GitLab contract capture cannot use source scanning or the current GitLab.com
 service as a substitute for the pinned version. GitLab builds `tools/list`
