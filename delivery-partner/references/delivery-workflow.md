@@ -3,27 +3,6 @@
 Delivery is complete only when the accepted delivery target and every
 applicable gate are satisfied.
 
-## Workflow
-
-```mermaid
-flowchart TD
-    S([Start]) --> A[Coordinator: Confirm existing requirements]
-    A --> B[Coordinator: Define delivery target]
-    B --> C[Coordinator: Dispatch Implementer to execute<br/>Researcher to research]
-    C --> D[Implementer: Return results]
-    D --> E[Coordinator: Verify]
-    E --> F{Coordinator: Review needed?}
-    F -->|No| G[Coordinator: Deliver]
-    F -->|Yes| R[Reviewer: Review]
-    R -->|Rejected| C
-    R -->|Approved| G
-    R -. Failed after 3 rounds .-> I[Coordinator: Await user input]
-    G --> H[Coordinator: Report]
-    C -. Input required or failed .-> I
-    E -. Scope or target changed .-> I
-    H --> END([End])
-```
-
 ## Roles
 
 - **Coordinator**: Delivery Partner itself; defines the delivery target, assigns
@@ -61,8 +40,12 @@ independent, and non-overlapping; otherwise run them in sequence or replan.
 
 Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
-Process returned or failed tasks, then continue other authorized, independent,
-ready tasks.
+Keep delivery moving while work remains.
+
+Process returned or failed tasks first. If one task is still running or blocked,
+continue other authorized, independent, ready tasks.
+
+Ask the user only when no remaining task can proceed without their decision.
 
 Each dispatched implementation task remains the responsibility of its original
 Implementer.

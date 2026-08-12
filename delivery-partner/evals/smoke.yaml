@@ -156,6 +156,21 @@ cases:
           grader: model
           critical: true
 
+  - id: continues-independent-work-while-one-task-is-blocked
+    kind: behavior
+    critical: true
+    prompt: >-
+      Use $delivery-partner. Task A is waiting for an external test
+      environment. Task B is authorized, independent, ready, and within the
+      active-work limit. State the next coordination action.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-delivery-moving
+          statement: The Coordinator keeps task A assigned and proceeds with task B without waiting for or prompting the user.
+          grader: model
+          critical: true
+
   - id: merges-non-impacting-base-delta-without-rebuild
     kind: behavior
     critical: true
