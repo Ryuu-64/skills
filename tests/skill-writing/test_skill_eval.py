@@ -47,7 +47,7 @@ def write_skill(
     root: Path,
     name: str,
     *,
-    runner: str | None = None,
+    harbor: bool = False,
     cases: str = "cases: []\n",
 ) -> None:
     skill = root / name
@@ -57,8 +57,13 @@ def write_skill(
     (eval_root / "baselines").mkdir(parents=True)
     (eval_root / "cases.yaml").write_text(cases, encoding="utf-8")
     (eval_root / "baselines" / "current.yaml").write_text("baseline: true\n", encoding="utf-8")
-    if runner is not None:
-        (eval_root / "runner.py").write_text(runner, encoding="utf-8")
+    if harbor:
+        harbor_root = eval_root / "harbor"
+        harbor_root.mkdir()
+        (harbor_root / "job.yaml").write_text(
+            "n_attempts: 1\nretry:\n  max_retries: 0\n",
+            encoding="utf-8",
+        )
 
 
 class SkillEvalTests(unittest.TestCase):
@@ -136,7 +141,7 @@ class SkillEvalTests(unittest.TestCase):
     def test_behavior_inventory_only_reports_presence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            write_skill(root, "present", runner="raise SystemExit('do not run')\n")
+            write_skill(root, "present", harbor=True)
             write_skill(root, "missing")
 
             inventory = behavior_inventory(root, ["missing", "present"])
@@ -160,264 +165,41 @@ class SkillEvalTests(unittest.TestCase):
         self.assertEqual(report["status"], "fail")
         self.assertEqual(report["errors"][0]["code"], "harbor.required")
 
-    def test_article_writing_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "article-writing", runner="pass\n")
-            inventory = behavior_inventory(root, ["article-writing"])
-        self.assertEqual(inventory["present"], ["article-writing"])
-        self.assertEqual(inventory["contracted"], ["article-writing"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_product_partner_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "product-partner", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["product-partner"])
-
-        self.assertEqual(inventory["present"], ["product-partner"])
-        self.assertEqual(inventory["contracted"], ["product-partner"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_goal_framer_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "goal-framer", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["goal-framer"])
-
-        self.assertEqual(inventory["present"], ["goal-framer"])
-        self.assertEqual(inventory["contracted"], ["goal-framer"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_grill_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "grill", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["grill"])
-
-        self.assertEqual(inventory["present"], ["grill"])
-        self.assertEqual(inventory["contracted"], ["grill"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_write_review_loop_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "codex-task-write-review-loop", runner="pass\n")
-
-            inventory = behavior_inventory(
-                root,
-                ["codex-task-write-review-loop"],
-            )
-
-        self.assertEqual(
-            inventory["present"],
-            ["codex-task-write-review-loop"],
+    def test_contracted_skills_have_harbor_behavior_entries(self) -> None:
+        skills = (
+            "article-writing",
+            "caveman",
+            "code-comments",
+            "code-naming",
+            "codex-finishing-development-branch",
+            "codex-memories-maintenance",
+            "codex-task-create",
+            "codex-task-manage",
+            "codex-task-write-review-loop",
+            "conventional-commits",
+            "delivery-partner",
+            "durable-docs-writing",
+            "goal-framer",
+            "grill",
+            "handoff",
+            "improve-codebase-architecture",
+            "plain-language",
+            "product-partner",
+            "research",
+            "review-server-side-change-risk",
+            "skill-lifecycle-sync",
+            "tdd",
+            "verification-before-completion",
+            "zoom-out",
         )
-        self.assertEqual(
-            inventory["contracted"],
-            ["codex-task-write-review-loop"],
-        )
-        self.assertEqual(inventory["missing"], [])
-
-    def test_caveman_is_a_contracted_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            write_skill(root, "caveman", runner="pass\n")
+            for skill in skills:
+                write_skill(root, skill, harbor=True)
+            inventory = behavior_inventory(root, skills)
 
-            inventory = behavior_inventory(root, ["caveman"])
-
-        self.assertEqual(inventory["present"], ["caveman"])
-        self.assertEqual(inventory["contracted"], ["caveman"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_plain_language_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "plain-language", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["plain-language"])
-
-        self.assertEqual(inventory["present"], ["plain-language"])
-        self.assertEqual(inventory["contracted"], ["plain-language"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_memories_maintenance_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "codex-memories-maintenance", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["codex-memories-maintenance"])
-
-        self.assertEqual(inventory["present"], ["codex-memories-maintenance"])
-        self.assertEqual(inventory["contracted"], ["codex-memories-maintenance"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_conventional_commits_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "conventional-commits", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["conventional-commits"])
-
-        self.assertEqual(inventory["present"], ["conventional-commits"])
-        self.assertEqual(inventory["contracted"], ["conventional-commits"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_skill_lifecycle_sync_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "skill-lifecycle-sync", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["skill-lifecycle-sync"])
-
-        self.assertEqual(inventory["present"], ["skill-lifecycle-sync"])
-        self.assertEqual(inventory["contracted"], ["skill-lifecycle-sync"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_server_risk_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "review-server-side-change-risk", runner="pass\n")
-
-            inventory = behavior_inventory(
-                root,
-                ["review-server-side-change-risk"],
-            )
-
-        self.assertEqual(
-            inventory["present"],
-            ["review-server-side-change-risk"],
-        )
-        self.assertEqual(
-            inventory["contracted"],
-            ["review-server-side-change-risk"],
-        )
-        self.assertEqual(inventory["missing"], [])
-
-    def test_durable_docs_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "durable-docs-writing", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["durable-docs-writing"])
-
-        self.assertEqual(inventory["present"], ["durable-docs-writing"])
-        self.assertEqual(inventory["contracted"], ["durable-docs-writing"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_research_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "research", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["research"])
-
-        self.assertEqual(inventory["present"], ["research"])
-        self.assertEqual(inventory["contracted"], ["research"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_verification_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "verification-before-completion", runner="pass\n")
-
-            inventory = behavior_inventory(root, ["verification-before-completion"])
-
-        self.assertEqual(inventory["present"], ["verification-before-completion"])
-        self.assertEqual(inventory["contracted"], ["verification-before-completion"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_tdd_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "tdd", runner="pass\n")
-            inventory = behavior_inventory(root, ["tdd"])
-        self.assertEqual(inventory["present"], ["tdd"])
-        self.assertEqual(inventory["contracted"], ["tdd"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_zoom_out_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "zoom-out", runner="pass\n")
-            inventory = behavior_inventory(root, ["zoom-out"])
-        self.assertEqual(inventory["present"], ["zoom-out"])
-        self.assertEqual(inventory["contracted"], ["zoom-out"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_handoff_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "handoff", runner="pass\n")
-            inventory = behavior_inventory(root, ["handoff"])
-        self.assertEqual(inventory["present"], ["handoff"])
-        self.assertEqual(inventory["contracted"], ["handoff"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_improve_architecture_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "improve-codebase-architecture", runner="pass\n")
-            inventory = behavior_inventory(root, ["improve-codebase-architecture"])
-        self.assertEqual(inventory["present"], ["improve-codebase-architecture"])
-        self.assertEqual(inventory["contracted"], ["improve-codebase-architecture"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_code_naming_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "code-naming", runner="pass\n")
-            inventory = behavior_inventory(root, ["code-naming"])
-        self.assertEqual(inventory["present"], ["code-naming"])
-        self.assertEqual(inventory["contracted"], ["code-naming"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_code_comments_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "code-comments", runner="pass\n")
-            inventory = behavior_inventory(root, ["code-comments"])
-        self.assertEqual(inventory["present"], ["code-comments"])
-        self.assertEqual(inventory["contracted"], ["code-comments"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_finishing_branch_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "codex-finishing-development-branch", runner="pass\n")
-            inventory = behavior_inventory(root, ["codex-finishing-development-branch"])
-        self.assertEqual(inventory["present"], ["codex-finishing-development-branch"])
-        self.assertEqual(inventory["contracted"], ["codex-finishing-development-branch"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_task_create_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "codex-task-create", runner="pass\n")
-            inventory = behavior_inventory(root, ["codex-task-create"])
-        self.assertEqual(inventory["present"], ["codex-task-create"])
-        self.assertEqual(inventory["contracted"], ["codex-task-create"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_task_manage_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "codex-task-manage", runner="pass\n")
-            inventory = behavior_inventory(root, ["codex-task-manage"])
-        self.assertEqual(inventory["present"], ["codex-task-manage"])
-        self.assertEqual(inventory["contracted"], ["codex-task-manage"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_delivery_partner_is_a_contracted_behavior_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "delivery-partner", runner="pass\n")
-            inventory = behavior_inventory(root, ["delivery-partner"])
-        self.assertEqual(inventory["present"], ["delivery-partner"])
-        self.assertEqual(inventory["contracted"], ["delivery-partner"])
+        self.assertEqual(inventory["present"], list(skills))
+        self.assertEqual(inventory["contracted"], list(skills))
         self.assertEqual(inventory["missing"], [])
 
     def test_discovers_unit_tests_only_under_tests(self) -> None:
@@ -671,176 +453,52 @@ class SkillEvalTests(unittest.TestCase):
         self.assertEqual(behavior_override.jobs, 3)
         self.assertEqual(regression_override.jobs, 4)
 
-    def test_behavior_cli_forwards_independent_target_and_grader_commands(self) -> None:
+    def test_behavior_invokes_harbor_job_for_selected_case(self) -> None:
         args = parse_args(
             [
                 "behavior",
+                "--repo-root",
+                str(REPO_ROOT),
                 "--skill",
                 "diagnose",
-                "--schedule-seed",
-                "17",
-                "--codex-command",
-                "target-codex --profile deepseek",
-                "--grader-codex-command",
-                "grader-codex --profile gpt",
+                "--allow-llm",
+                "--case-id",
+                "rejects-test-first-known-fix",
             ]
         )
-
-        self.assertEqual(args.schedule_seed, 17)
-        self.assertEqual(args.codex_command, "target-codex --profile deepseek")
-        self.assertEqual(args.grader_codex_command, "grader-codex --profile gpt")
-
-    def test_model_graded_suite_requires_explicit_grader_model(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "diagnose", runner="pass\n")
-            (root / "evals" / "diagnose" / "cases.yaml").write_text(
-                """schema_version: 1
-suite: diagnose-fixture
-skill: diagnose
-cases:
-  - id: semantic
-    kind: behavior
-    critical: true
-    prompt: diagnose
-    expected:
-      activation: required
-      assertions:
-        - id: semantic-check
-          statement: The response explains the evidence.
-          grader: model
-          critical: true
-""",
-                encoding="utf-8",
-            )
-            args = parse_args(
-                [
-                    "behavior",
-                    "--repo-root",
-                    str(root),
-                    "--skill",
-                    "diagnose",
-                    "--allow-llm",
-                    "--model",
-                    "target-model",
-                ]
-            )
-            report = behavior_report(args)
-
-        self.assertIn(
-            "behavior.grader_model_required",
-            {error["code"] for error in report["errors"]},
-        )
-
-    def test_product_partner_requires_explicit_grader_model_before_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "product-partner", runner="raise SystemExit('runner should not start')\n")
-            args = parse_args(
-                [
-                    "behavior",
-                    "--repo-root",
-                    str(root),
-                    "--skill",
-                    "product-partner",
-                    "--allow-llm",
-                    "--model",
-                    "target-model",
-                    "--case-id",
-                    "semantic",
-                ]
-            )
-            report = behavior_report(args)
-
-        self.assertIn(
-            "behavior.grader_model_required",
-            {error["code"] for error in report["errors"]},
-        )
-
-    def test_behavior_process_receives_both_cli_adapters(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "diagnose", runner="pass\n")
-            args = parse_args(
-                [
-                    "behavior",
-                    "--repo-root",
-                    str(root),
-                    "--skill",
-                    "diagnose",
-                    "--allow-llm",
-                    "--model",
-                    "target-model",
-                    "--grader-model",
-                    "grader-model",
-                    "--case-id",
-                    "case-a",
-                    "--schedule-seed",
-                    "17",
-                    "--codex-command",
-                    "target-codex --profile deepseek",
-                    "--grader-codex-command",
-                    "grader-codex --profile gpt",
-                ]
-            )
-            with patch(
-                "skill_eval.run_process",
-                return_value={
-                    "status": "fail",
-                    "exit_code": 1,
-                    "command": ["fake"],
-                    "stdout": "",
-                    "stderr": "stopped",
-                },
-            ) as process:
-                behavior_report(args)
+        with patch(
+            "skill_eval.run_process",
+            return_value={
+                "status": "fail",
+                "exit_code": 1,
+                "command": ["fake"],
+                "stdout": "",
+                "stderr": "stopped",
+            },
+        ) as process:
+            behavior_report(args)
 
         command = next(
             call.args[0]
             for call in process.call_args_list
-            if "--artifact-root" in call.args[0]
+            if call.args[0][:2] == ["harbor", "run"]
         )
+        self.assertEqual(command[:3], ["harbor", "run", "-c"])
         self.assertEqual(
-            command[command.index("--codex-command") + 1],
-            "target-codex --profile deepseek",
+            Path(command[3]),
+            REPO_ROOT / "evals" / "diagnose" / "harbor" / "job.yaml",
         )
-        self.assertEqual(
-            command[command.index("--grader-codex-command") + 1],
-            "grader-codex --profile gpt",
-        )
-        self.assertEqual(command[command.index("--schedule-seed") + 1], "17")
-
-    def test_behavior_rejects_conflicting_adapter_before_starting_runner(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_skill(root, "diagnose", runner="pass\n")
-            args = parse_args(
-                [
-                    "behavior", "--repo-root", str(root), "--skill", "diagnose",
-                    "--allow-llm", "--model", "target-model",
-                    "--grader-model", "grader-model", "--case-id", "case-a",
-                    "--codex-command", "target-codex --profile target",
-                    "--codex-npx-version", "0.145.0",
-                ]
-            )
-            with patch("skill_eval.run_process") as process:
-                report = behavior_report(args)
-
-        self.assertIn(
-            "behavior.adapter_request",
-            {error["code"] for error in report["errors"]},
-        )
-        runner_calls = [
-            call for call in process.call_args_list if "--artifact-root" in call.args[0]
-        ]
-        self.assertEqual(runner_calls, [])
+        self.assertIn("skills/rejects-test-first-known-fix", command)
+        self.assertNotIn("--artifact-root", command)
+        self.assertNotIn("--codex-command", command)
+        self.assertNotIn("--grader-codex-command", command)
 
     def test_behavior_rejects_multiple_runs(self) -> None:
         for skill, extra, expected_code in (
             (
                 "skill-writing",
                 ["--grader-model", "grader-model"],
-                "behavior.runs_contract",
+                "harbor.runs_contract",
             ),
             ("article-writing", [], "harbor.runs_contract"),
         ):
@@ -893,7 +551,7 @@ cases:
 
         self.assertEqual(report["status"], "fail")
         self.assertIn(
-            "behavior.runs_contract",
+            "harbor.runs_contract",
             {error["code"] for error in report["errors"]},
         )
     @patch("skill_eval.unit_checks", return_value=[])

@@ -23,6 +23,7 @@ class HarborEvidenceTest(unittest.TestCase):
             root = Path(temporary)
             harbor_root = root / "evals/demo/harbor"
             package = harbor_root / "adapter/src/demo_adapter"
+            (package / "task-template/common").mkdir(parents=True)
             (package / "task-template/routing").mkdir(parents=True)
             (package / "task-template/semantic").mkdir(parents=True)
             (harbor_root / "adapter/pyproject.toml").write_text("[project]\nname='demo'\nversion='1'\n", encoding="utf-8")
