@@ -1,0 +1,22 @@
+{
+  "contract_snapshot": "gitlab-v1.113.0.json",
+  "enabled_tools": [
+    "glab_repo_view",
+    "glab_issue_list",
+    "glab_issue_view",
+    "glab_mr_list",
+    "glab_mr_view",
+    "glab_mr_create",
+    "glab_mr_update",
+    "glab_mr_diff",
+    "glab_ci_get",
+    "glab_mr_merge"
+  ],
+  "platform": "gitlab",
+  "schema_version": 1,
+  "upstream": {
+    "repository": "https://gitlab.com/gitlab-org/cli",
+    "revision": "d62881304ccba9e24d07bcfb2c5e8bcae3f17f75",
+    "version": "v1.113.0"
+  }
+}

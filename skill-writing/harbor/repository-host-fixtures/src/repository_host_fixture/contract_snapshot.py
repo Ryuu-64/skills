@@ -161,6 +161,35 @@ def has_drift(report: dict[str, object]) -> bool:
     return any(report[key] for key in ("added", "removed", "changed"))
 
 
+def validate_tool_selection(
+    snapshot: dict[str, Any], selection: dict[str, Any]
+) -> list[str]:
+    tools = tools_by_name(snapshot)
+    if selection.get("schema_version") != 1:
+        raise ContractSnapshotError("selection schema_version must equal 1")
+    if selection.get("platform") != snapshot["platform"]:
+        raise ContractSnapshotError("selection platform must match its contract snapshot")
+    if selection.get("upstream") != snapshot["upstream"]:
+        raise ContractSnapshotError("selection upstream must match its contract snapshot")
+    contract_snapshot = require_non_empty_string(
+        selection.get("contract_snapshot"), "selection.contract_snapshot"
+    )
+    if Path(contract_snapshot).name != contract_snapshot:
+        raise ContractSnapshotError("selection.contract_snapshot must be a file name")
+    enabled_tools = selection.get("enabled_tools")
+    if not isinstance(enabled_tools, list) or not enabled_tools:
+        raise ContractSnapshotError("selection.enabled_tools must be a non-empty list")
+    names: list[str] = []
+    for index, value in enumerate(enabled_tools):
+        name = require_non_empty_string(value, f"selection.enabled_tools[{index}]")
+        if name in names:
+            raise ContractSnapshotError(f"duplicate selected tool: {name}")
+        if name not in tools:
+            raise ContractSnapshotError(f"selected tool is absent from contract snapshot: {name}")
+        names.append(name)
+    return names
+
+
 def parser() -> argparse.ArgumentParser:
     command_parser = argparse.ArgumentParser(
         description="Validate or compare complete official MCP tools/list captures."
@@ -168,6 +197,9 @@ def parser() -> argparse.ArgumentParser:
     subcommands = command_parser.add_subparsers(dest="command", required=True)
     validate = subcommands.add_parser("validate")
     validate.add_argument("snapshot", type=Path)
+    validate_selection = subcommands.add_parser("validate-selection")
+    validate_selection.add_argument("snapshot", type=Path)
+    validate_selection.add_argument("selection", type=Path)
     compare = subcommands.add_parser("compare")
     compare.add_argument("accepted_snapshot", type=Path)
     compare.add_argument("current_capture", type=Path)
@@ -179,6 +211,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if arguments.command == "validate":
             tools = tools_by_name(read_json_object(arguments.snapshot))
+            print(json.dumps({"valid": True, "tool_count": len(tools)}, sort_keys=True))
+            return 0
+        if arguments.command == "validate-selection":
+            tools = validate_tool_selection(
+                read_json_object(arguments.snapshot),
+                read_json_object(arguments.selection),
+            )
             print(json.dumps({"valid": True, "tool_count": len(tools)}, sort_keys=True))
             return 0
         report = compare_contracts(

@@ -16,9 +16,12 @@ response shaping, and MCP errors. This repository does not reimplement those
 tools with FastMCP. Static HTTP recordings are also insufficient because
 delivery scenarios must preserve mutations across calls.
 
-GitLab cannot use the same boundary because its MCP server is embedded in the
-full GitLab application. Its narrow fixture must be implemented separately and
-checked against a pinned real GitLab instance before use.
+GitLab uses the same boundary at the platform level without sharing GitHub's
+API implementation. The pinned official `glab mcp serve` process runs over
+stdio in the Agent image. A local GitLab-compatible API sidecar will implement
+only the endpoints used by the accepted eval cases. Codex's native
+`mcp_servers.<id>.enabled_tools` allow list exposes the fixed Delivery surface,
+so no MCP proxy or handwritten GitLab tool server is required.
 
 Real repository history uses native Git rather than a handwritten Git service
 or a Python Git implementation. Each case supplies an immutable Git bundle.
@@ -87,6 +90,15 @@ docker build \
 docker build \
   --file skill-writing/harbor/repository-host-fixtures/github-api.Dockerfile \
   --tag local/skills-github-api-fixture:v1 \
+  skill-writing/harbor/repository-host-fixtures
+```
+
+Build the GitLab Agent image from the repository root:
+
+```sh
+docker build \
+  --file skill-writing/harbor/repository-host-fixtures/gitlab-agent.Dockerfile \
+  --tag local/skills-harbor-codex-gitlab:0.147.0-glab-v1.113.0 \
   skill-writing/harbor/repository-host-fixtures
 ```
 
@@ -217,10 +229,65 @@ identity comes from the real Git remote, while base-delta inspection and test
 merges use the real Git fixture. Actions, repository search, remote file edits,
 and Issue creation are outside this surface.
 
-GitLab contract capture cannot use source scanning or the current GitLab.com
-service as a substitute for the pinned version. GitLab builds `tools/list`
-dynamically for the authenticated user, so its accepted snapshot must come from
-an enabled GitLab `19.2.1-ee.0` instance through `/api/v4/mcp`.
+GitLab uses the standalone MCP server included in the official `glab` image.
+The full inventory is captured from `v1.113.0` at an immutable image digest:
+
+```sh
+PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
+  --platform gitlab \
+  --repository https://gitlab.com/gitlab-org/cli \
+  --version v1.113.0 \
+  --revision d62881304ccba9e24d07bcfb2c5e8bcae3f17f75 \
+  --configuration image=registry.gitlab.com/gitlab-org/cli@sha256:3cdae06e1aa0a491324db9a46561f929d0b7117ef7390c71a78a9b25a49c6543 \
+  --output official-contracts/gitlab-v1.113.0.json \
+  -- docker run -i --rm \
+    -e GITLAB_TOKEN=fixture-contract-capture \
+    -e GL_HOST=gitlab.com \
+    registry.gitlab.com/gitlab-org/cli@sha256:3cdae06e1aa0a491324db9a46561f929d0b7117ef7390c71a78a9b25a49c6543 \
+    glab mcp serve
+```
+
+The full 205-tool capture is the upstream drift reference. The separate
+`gitlab-repository-delivery-v1.113.0.json` selection names ten tools from that
+capture. It covers repository, Issue, merge-request, review, pipeline, and
+merge state. Branch discovery and test merges use the real Git fixture. The
+selection deliberately excludes `glab_api`, which would expose arbitrary API
+operations beyond this eval surface.
+
+Generated Harbor tasks register the official server and apply the same Codex
+allow list to every Delivery Partner case:
+
+```toml
+[environment.env]
+GITLAB_HOST = "http://gitlab-api-fixture"
+GITLAB_TOKEN = "glpat-fixture00000000000000000000"
+
+[[environment.mcp_servers]]
+name = "gitlab"
+transport = "stdio"
+command = "/usr/local/bin/glab"
+args = ["mcp", "serve"]
+enabled_tools = [
+  "glab_repo_view",
+  "glab_issue_list",
+  "glab_issue_view",
+  "glab_mr_list",
+  "glab_mr_view",
+  "glab_mr_create",
+  "glab_mr_update",
+  "glab_mr_diff",
+  "glab_ci_get",
+  "glab_mr_merge",
+]
+```
+
+Validate that the selection still names tools in the accepted full contract:
+
+```sh
+python -m repository_host_fixture.contract_snapshot validate-selection \
+  official-contracts/gitlab-v1.113.0.json \
+  official-contracts/gitlab-repository-delivery-v1.113.0.json
+```
 
 ## Derived delivery readiness
 
