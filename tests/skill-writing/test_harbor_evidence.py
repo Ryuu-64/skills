@@ -18,6 +18,30 @@ from harbor_evidence import validate_harbor_tasks, write_harbor_attempt  # noqa:
 
 
 class HarborEvidenceTest(unittest.TestCase):
+    def test_adapter_suite_does_not_require_committed_generated_tasks(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            harbor_root = root / "evals/demo/harbor"
+            package = harbor_root / "adapter/src/demo_adapter"
+            (package / "task-template/routing").mkdir(parents=True)
+            (package / "task-template/semantic").mkdir(parents=True)
+            (harbor_root / "adapter/pyproject.toml").write_text("[project]\nname='demo'\nversion='1'\n", encoding="utf-8")
+            (harbor_root / "run_calibrated_harbor.py").write_text("", encoding="utf-8")
+            (harbor_root / "validate_generated_tasks.py").write_text("", encoding="utf-8")
+            (harbor_root / "job.yaml").write_text(
+                "n_attempts: 1\nretry:\n  max_retries: 0\ndatasets:\n  - path: evals/demo/artifacts/generated-tasks\n",
+                encoding="utf-8",
+            )
+            cases = root / "evals/demo/cases.yaml"
+            cases.write_text(
+                "cases:\n  - id: routes-demo\n    kind: routing\n    critical: true\n    expected:\n      activation: required\n      assertions:\n        - id: activates-demo\n          grader: deterministic\n          critical: true\n",
+                encoding="utf-8",
+            )
+
+            errors = validate_harbor_tasks(root, "demo")
+
+        self.assertEqual(errors, [])
+
     def fixture(self, root: Path, *, retries: int = 0) -> Path:
         skill_root = root / "demo"
         skill_root.mkdir(parents=True)

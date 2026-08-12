@@ -44,7 +44,6 @@ from skill_eval_criteria import response_only_skill_route_outcome  # noqa: E402
 
 
 CASES = REPO / "evals/plain-language/cases.yaml"
-LEGACY_RUNNER = REPO / "evals/plain-language/runner.py"
 REQUIRED_TASK_PATHS = (
     "case.yaml",
     "instruction.md",
@@ -60,6 +59,11 @@ REQUIRED_TASK_PATHS = (
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tasks_dir", type=Path)
+    parser.add_argument(
+        "--legacy-runner",
+        type=Path,
+        help="optional migration-only runner used for old/new equivalence checks",
+    )
     return parser.parse_args()
 
 
@@ -111,17 +115,19 @@ def validate_task_structure(tasks_dir: Path, cases: list[dict[str, Any]]) -> Non
                 raise ValueError(f"{task_dir}: semantic criterion count mismatch")
 
 
-def load_legacy_runner():
-    spec = importlib.util.spec_from_file_location("plain_language_legacy_runner", LEGACY_RUNNER)
+def load_legacy_runner(path: Path):
+    spec = importlib.util.spec_from_file_location("plain_language_legacy_runner", path)
     if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot import {LEGACY_RUNNER}")
+        raise RuntimeError(f"cannot import {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def validate_legacy_equivalence(cases: list[dict[str, Any]]) -> None:
-    legacy = load_legacy_runner()
+def validate_legacy_equivalence(
+    cases: list[dict[str, Any]], legacy_runner: Path
+) -> None:
+    legacy = load_legacy_runner(legacy_runner)
     selected_routes = (None, *RECOGNIZED_SKILLS)
     for case in cases:
         expected_route, forbidden_route = expected_skill_route(case)
@@ -170,10 +176,11 @@ def main() -> int:
         raise ValueError("canonical case ids must be unique")
     validate_deterministic_generation(cases)
     validate_task_structure(args.tasks_dir, cases)
-    validate_legacy_equivalence(cases)
+    if args.legacy_runner is not None:
+        validate_legacy_equivalence(cases, args.legacy_runner)
     print(
-        f"validated {len(cases)} generated tasks: deterministic, Harbor-loadable, "
-        "and legacy-equivalent"
+        f"validated {len(cases)} generated tasks: deterministic and Harbor-loadable"
+        + (", with legacy equivalence" if args.legacy_runner is not None else "")
     )
     return 0
 
