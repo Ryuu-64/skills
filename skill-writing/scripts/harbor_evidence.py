@@ -37,18 +37,34 @@ def _validate_adapter_cases(
     cases_path = eval_root / "cases.yaml"
     required_sources = (
         adapter_root / "pyproject.toml",
-        harbor_root / "run_calibrated_harbor.py",
         harbor_root / "validate_generated_tasks.py",
     )
     for path in required_sources:
         if not path.is_file():
             errors.append({"code": "harbor.adapter_file", "message": f"{path}: missing"})
-    template_root = adapter_root / "src"
-    if not any(template_root.glob("*/task-template/routing")):
+    entry_points = (
+        harbor_root / "run_harbor.py",
+        harbor_root / "run_calibrated_harbor.py",
+    )
+    if not any(path.is_file() for path in entry_points):
         errors.append(
-            {"code": "harbor.adapter_template", "message": f"{template_root}: routing template missing"}
+            {
+                "code": "harbor.adapter_entry_point",
+                "message": (
+                    f"{harbor_root}: missing run_harbor.py or "
+                    "run_calibrated_harbor.py"
+                ),
+            }
         )
-    if not any(template_root.glob("*/task-template/semantic")):
+    template_root = adapter_root / "src"
+    if not any(template_root.glob("*/task-template/common")):
+        errors.append(
+            {"code": "harbor.adapter_template", "message": f"{template_root}: common template missing"}
+        )
+    if not (
+        any(template_root.glob("*/task-template/semantic"))
+        or any(template_root.glob("*/task-template/semantic-prompt.md"))
+    ):
         errors.append(
             {"code": "harbor.adapter_template", "message": f"{template_root}: semantic template missing"}
         )
@@ -108,7 +124,7 @@ def _validate_adapter_cases(
             if not isinstance(assertion, dict):
                 errors.append({"code": "harbor.assertion", "message": f"{location}: assertions must be mappings"})
                 continue
-            if assertion.get("grader") not in {"deterministic", "model"}:
+            if assertion.get("grader") not in {"deterministic", "model", "human"}:
                 errors.append({"code": "harbor.assertion_grader", "message": f"{location}: invalid grader"})
             if not isinstance(assertion.get("critical"), bool):
                 errors.append({"code": "harbor.assertion_critical", "message": f"{location}: assertion critical must be boolean"})
@@ -220,7 +236,7 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
                     {"code": "harbor.assertion", "message": f"{manifest_path}: assertions must be mappings"}
                 )
                 continue
-            if assertion.get("grader") not in {"deterministic", "model"}:
+            if assertion.get("grader") not in {"deterministic", "model", "human"}:
                 errors.append(
                     {"code": "harbor.assertion_grader", "message": f"{manifest_path}: invalid grader"}
                 )
@@ -374,7 +390,11 @@ def _required_criterion_ids(case: dict[str, Any]) -> set[str]:
         required.update(
             assertion["id"]
             for assertion in case.get("expected", {}).get("assertions", [])
-            if isinstance(assertion, dict) and isinstance(assertion.get("id"), str)
+            if (
+                isinstance(assertion, dict)
+                and assertion.get("grader") != "human"
+                and isinstance(assertion.get("id"), str)
+            )
         )
     return required
 

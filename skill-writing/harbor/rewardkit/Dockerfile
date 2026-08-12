@@ -2,7 +2,7 @@ FROM local/skills-harbor-codex:0.147.0 AS codex
 
 FROM python:3.12-slim
 
-RUN pip install --no-cache-dir harbor-rewardkit==0.1.7
+RUN pip install --no-cache-dir harbor-rewardkit==0.1.7 "PyYAML>=6,<7"
 
 COPY --from=codex /usr/local/bin/node /usr/local/bin/node
 COPY --from=codex /usr/local/lib/node_modules /usr/local/lib/node_modules

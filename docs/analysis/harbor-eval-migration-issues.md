@@ -135,6 +135,24 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   read-only workspace checks, required/forbidden activation, advertised-view
   URL boundary, and external-mutation prohibition before accepting results.
 
+### HARBOR-008: Research manual-review decisions are not yet ingested
+
+- **Type:** human review and acceptance composition
+- **Status:** Open
+- **Evidence:** the static migration preserves all 19 cases and 77 assertions.
+  Forty-five deterministic assertions remain trajectory checks, 29 model
+  assertions remain three-state semantic checks, and three human assertions
+  are emitted only as `pending` / `unknown` manual-review records. The model is
+  not authorized to decide those human assertions. A pending critical review
+  keeps the overall reward at zero while retaining the automated reward.
+- **Affected suite:** `research`.
+- **Consequence:** Harbor can preserve the old automatic boundary without
+  fabricating a human decision, but repository acceptance cannot pass the two
+  affected cases until reviewed human results are ingested.
+- **Deferred work:** define and review the repository-owned human-result input,
+  bind it to the exact Harbor trial and assertion IDs, and compose it with the
+  unmodified automated result during deferred validation.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -148,3 +166,4 @@ in deferred validation or an approved exception is recorded.
 | `improve-codebase-architecture` | Statically migrated | Not run |
 | `plain-language` | Statically migrated | Not run |
 | `docs-audit` | Statically migrated | Not run |
+| `research` | Statically migrated | Not run |

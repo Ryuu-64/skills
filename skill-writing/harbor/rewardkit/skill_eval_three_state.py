@@ -8,11 +8,16 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from rewardkit import AgentJudge, Criterion, OutputFormat, Reward, Score, run
 
 
 DEFAULT_TESTS = Path("/tests")
 OUTPUT = Path("/logs/verifier/reward.json")
+MANUAL_REVIEW_EVIDENCE = (
+    "requires independent human or source verification; model grader is not authorized"
+)
 
 
 class PassFailUnknown(OutputFormat):
@@ -90,12 +95,47 @@ def _reward_spec(tests_dir: Path) -> tuple[str, str, float]:
     )
 
 
+def _pending_manual_review(tests_dir: Path) -> dict[str, Any]:
+    manifest_path = tests_dir / "manual-review.yaml"
+    if not manifest_path.is_file():
+        return {"status": "not_required", "complete": True, "assertions": []}
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError(f"{manifest_path}: schema_version must be 1")
+    assertions = manifest.get("assertions")
+    if not isinstance(assertions, list) or not assertions:
+        raise ValueError(f"{manifest_path}: assertions must be a non-empty list")
+    pending = []
+    for assertion in assertions:
+        if not isinstance(assertion, dict):
+            raise ValueError(f"{manifest_path}: assertions must be mappings")
+        assertion_id = assertion.get("id")
+        statement = assertion.get("statement")
+        if not isinstance(assertion_id, str) or not assertion_id:
+            raise ValueError(f"{manifest_path}: assertion id must be non-empty")
+        if not isinstance(statement, str) or not statement:
+            raise ValueError(f"{manifest_path}: assertion statement must be non-empty")
+        pending.append(
+            {
+                "id": assertion_id,
+                "statement": statement,
+                "critical": bool(assertion.get("critical", False)),
+                "grader": "human",
+                "status": "pending",
+                "outcome": "unknown",
+                "evidence": MANUAL_REVIEW_EVIDENCE,
+            }
+        )
+    return {"status": "pending", "complete": False, "assertions": pending}
+
+
 def _write_result(
     tests_dir: Path,
     activation: dict[str, float],
     activation_details: dict[str, Any],
     semantic: Reward | None,
     semantic_scores: list[Score],
+    manual_review: dict[str, Any],
 ) -> None:
     del activation
     activation_criteria = [
@@ -117,20 +157,22 @@ def _write_result(
     def semantic_passes() -> bool:
         return semantic_score > 0
 
-    final_reward = Reward(
+    automated_reward = Reward(
         criteria=[activation_passes, semantic_passes],
-        name=reward_name,
+        name="automated_reward",
         aggregation=aggregation,
         threshold=threshold,
     )
-    final_reward.run()
-    final_score = final_reward.score
+    automated_reward.run()
+    final_score = automated_reward.score if manual_review["complete"] else 0.0
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(
         json.dumps(
             {
                 "activation": float(activation_passed),
                 "semantic": round(semantic_score, 4),
+                "automated_reward": round(automated_reward.score, 4),
+                "manual_review_complete": float(manual_review["complete"]),
                 reward_name: round(final_score, 4),
             },
             indent=2,
@@ -145,6 +187,7 @@ def _write_result(
             if semantic is not None
             else {"score": 1.0, "criteria": []}
         ),
+        "manual_review": manual_review,
     }
     OUTPUT.with_name("reward-details.json").write_text(
         json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -155,6 +198,7 @@ def main() -> int:
     tests_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_TESTS
     OUTPUT.unlink(missing_ok=True)
     OUTPUT.with_name("reward-details.json").unlink(missing_ok=True)
+    OUTPUT.with_name("manual-review.json").unlink(missing_ok=True)
     activation_output = Path("/tmp/skill-eval-activation.json")
     try:
         activation = run(tests_dir / "activation", output=activation_output)
@@ -165,8 +209,20 @@ def main() -> int:
         semantic_scores = (
             _completed_semantic_scores(semantic) if semantic is not None else []
         )
+        manual_review = _pending_manual_review(tests_dir)
+        if manual_review["status"] == "pending":
+            OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+            OUTPUT.with_name("manual-review.json").write_text(
+                json.dumps(manual_review, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
         _write_result(
-            tests_dir, activation, activation_details, semantic, semantic_scores
+            tests_dir,
+            activation,
+            activation_details,
+            semantic,
+            semantic_scores,
+            manual_review,
         )
         return 0
     except Exception as exc:

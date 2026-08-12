@@ -1,0 +1,16 @@
+[project]
+name = "research-harbor-adapter"
+version = "0.1.0"
+description = "Generate research skill evaluation tasks for Harbor"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6,<7"]
+
+[project.scripts]
+research-harbor-adapter = "research_harbor_adapter.main:main"
+
+[build-system]
+requires = ["hatchling>=1,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/research_harbor_adapter"]

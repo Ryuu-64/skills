@@ -100,7 +100,6 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/memory-maintenance/runner.py`
 - `evals/plain-language/runner.py`
 - `evals/premise-audit/runner.py`
-- `evals/research/runner.py`
 - `evals/review-server-side-change-risk/runner.py`
 - `evals/skill-lifecycle-sync/runner.py`
 - `evals/skill-writing/runner.py`
