@@ -149,7 +149,9 @@ assertions:
         job_dir = root / "evals" / "demo" / "artifacts" / "harbor" / "job-1"
         trial_dir = job_dir / "trial-1"
         verifier_dir = trial_dir / "verifier"
+        artifacts_dir = trial_dir / "artifacts"
         verifier_dir.mkdir(parents=True)
+        artifacts_dir.mkdir()
         (job_dir / "result.json").write_text(
             json.dumps(
                 {
@@ -174,6 +176,45 @@ assertions:
                     "exception_info": None,
                     "agent_info": {"model_info": {"name": "example/model"}},
                 }
+            ),
+            encoding="utf-8",
+        )
+        (trial_dir / "config.json").write_text(
+            json.dumps(
+                {
+                    "task": {
+                        "path": str(task_root.relative_to(root)),
+                        "source": "tasks",
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        (artifacts_dir / "manifest.json").write_text(
+            json.dumps(
+                [
+                    {
+                        "source": "/logs/artifacts",
+                        "destination": "artifacts/logs/artifacts",
+                        "type": "directory",
+                        "status": "empty",
+                        "service": None,
+                    },
+                    {
+                        "source": "/logs/agent/trajectory.json",
+                        "destination": "artifacts/logs/agent/trajectory.json",
+                        "type": "file",
+                        "status": "ok",
+                        "service": None,
+                    },
+                    {
+                        "source": "/app",
+                        "destination": "artifacts/app",
+                        "type": "directory",
+                        "status": "ok",
+                        "service": None,
+                    },
+                ]
             ),
             encoding="utf-8",
         )
@@ -227,6 +268,71 @@ assertions:
             )
 
         self.assertIn("harbor.n_retries", {error["code"] for error in evidence_errors})
+
+    def test_missing_artifact_manifest_is_infrastructure_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            (job_dir / "trial-1" / "artifacts" / "manifest.json").unlink()
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertIn(
+            "harbor.artifact_manifest", {error["code"] for error in evidence_errors}
+        )
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "unknown")
+
+    def test_unsuccessful_artifact_collection_is_infrastructure_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            manifest_path = job_dir / "trial-1" / "artifacts" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            next(row for row in manifest if row["source"] == "/app")["status"] = "error"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertIn(
+            "harbor.artifact_collection", {error["code"] for error in evidence_errors}
+        )
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "unknown")
+
+    def test_declared_artifact_missing_from_manifest_is_infrastructure_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            manifest_path = job_dir / "trial-1" / "artifacts" / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest_path.write_text(
+                json.dumps([row for row in manifest if row["source"] != "/app"]),
+                encoding="utf-8",
+            )
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertIn(
+            "harbor.artifact_collection", {error["code"] for error in evidence_errors}
+        )
+        self.assertEqual(attempt["results"]["cases"][0]["result"], "unknown")
 
     def test_unchanged_fixture_workspace_is_valid_integrity_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

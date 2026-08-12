@@ -392,6 +392,157 @@ def _read_object(path: Path, errors: list[dict[str, str]]) -> dict[str, Any] | N
     return value
 
 
+def _declared_artifacts(value: Any) -> set[tuple[str, str | None]]:
+    declared: set[tuple[str, str | None]] = set()
+    if not isinstance(value, list):
+        return declared
+    for artifact in value:
+        if isinstance(artifact, str) and artifact:
+            declared.add((artifact, None))
+        elif isinstance(artifact, dict):
+            source = artifact.get("source")
+            service = artifact.get("service")
+            if isinstance(source, str) and source and (
+                service is None or isinstance(service, str)
+            ):
+                declared.add((source, service))
+    return declared
+
+
+def _validate_artifact_manifest(
+    repo_root: Path,
+    skill: str,
+    trial_dir: Path,
+    errors: list[dict[str, str]],
+    case_id: str,
+) -> bool:
+    path = trial_dir / "artifacts" / "manifest.json"
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(
+            {
+                "code": "harbor.artifact_manifest",
+                "message": f"{case_id}: {path}: {exc}",
+            }
+        )
+        return False
+    if not isinstance(manifest, list):
+        errors.append(
+            {
+                "code": "harbor.artifact_manifest",
+                "message": f"{case_id}: {path}: expected a list",
+            }
+        )
+        return False
+
+    valid = True
+    config = _read_object(trial_dir / "config.json", errors)
+    declared: set[tuple[str, str | None]] = set()
+    if config is None:
+        valid = False
+    else:
+        task = config.get("task")
+        task_path = task.get("path") if isinstance(task, dict) else None
+        if not isinstance(task_path, str) or not task_path:
+            errors.append(
+                {
+                    "code": "harbor.trial_config",
+                    "message": f"{case_id}: trial config has no task path",
+                }
+            )
+            valid = False
+        else:
+            task_root = Path(task_path)
+            if not task_root.is_absolute():
+                task_root = repo_root / task_root
+            try:
+                task_config = tomllib.loads(
+                    (task_root / "task.toml").read_text(encoding="utf-8-sig")
+                )
+                declared.update(_declared_artifacts(task_config.get("artifacts")))
+            except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+                errors.append(
+                    {
+                        "code": "harbor.trial_config",
+                        "message": f"{case_id}: {task_root / 'task.toml'}: {exc}",
+                    }
+                )
+                valid = False
+    try:
+        job_config = yaml_module().safe_load(
+            harbor_job_config(repo_root, skill).read_text(
+                encoding="utf-8-sig"
+            )
+        )
+    except (OSError, UnicodeError, ValueError):
+        job_config = None
+    if isinstance(job_config, dict):
+        declared.update(_declared_artifacts(job_config.get("artifacts")))
+
+    observed: set[tuple[str, str | None]] = set()
+    for index, artifact in enumerate(manifest):
+        if not isinstance(artifact, dict):
+            errors.append(
+                {
+                    "code": "harbor.artifact_manifest",
+                    "message": f"{case_id}: {path}[{index}]: expected an object",
+                }
+            )
+            valid = False
+            continue
+        source = artifact.get("source")
+        status = artifact.get("status")
+        if not isinstance(source, str) or not source or not isinstance(status, str):
+            errors.append(
+                {
+                    "code": "harbor.artifact_manifest",
+                    "message": (
+                        f"{case_id}: {path}[{index}]: source and status "
+                        "must be non-empty strings"
+                    ),
+                }
+            )
+            valid = False
+            continue
+        service = artifact.get("service")
+        if service is not None and not isinstance(service, str):
+            errors.append(
+                {
+                    "code": "harbor.artifact_manifest",
+                    "message": f"{case_id}: {path}[{index}]: service must be a string or null",
+                }
+            )
+            valid = False
+            continue
+        observed.add((source, service))
+        if status == "ok" or (source == "/logs/artifacts" and status == "empty"):
+            continue
+        errors.append(
+            {
+                "code": "harbor.artifact_collection",
+                "message": (
+                    f"{case_id}: artifact {source!r} from service "
+                    f"{artifact.get('service')!r} has status {status!r}"
+                ),
+            }
+        )
+        valid = False
+    missing = sorted(declared - observed, key=lambda value: (value[0], value[1] or ""))
+    for source, service in missing:
+        errors.append(
+            {
+                "code": "harbor.artifact_collection",
+                "message": (
+                    f"{case_id}: declared artifact {source!r} from service "
+                    f"{service!r} is missing from the collection manifest"
+                ),
+            }
+        )
+        valid = False
+    return valid
+
+
 def _criterion_values(details: dict[str, Any]) -> dict[str, float]:
     values: dict[str, float] = {}
     for group in details.values():
@@ -532,7 +683,9 @@ def collect_harbor_evidence(
         )
 
     job = _read_object(job_dir / "result.json", errors)
-    trial_by_case: dict[str, tuple[dict[str, Any], dict[str, Any] | None]] = {}
+    trial_by_case: dict[
+        str, tuple[dict[str, Any], dict[str, Any] | None, Path]
+    ] = {}
     for path in sorted(job_dir.glob("*/result.json")):
         trial = _read_object(path, errors)
         if trial is None:
@@ -548,7 +701,7 @@ def collect_harbor_evidence(
                 }
             )
         else:
-            trial_by_case[case_id] = (trial, details)
+            trial_by_case[case_id] = (trial, details, path.parent)
 
     if job is None:
         job = {}
@@ -593,7 +746,12 @@ def collect_harbor_evidence(
         case = case_by_id.get(case_id)
         if case is None:
             continue
-        trial, details = trial_by_case.get(case_id, (None, None))
+        trial, details, trial_dir = trial_by_case.get(case_id, (None, None, None))
+        artifact_manifest_valid = False
+        if isinstance(trial, dict) and isinstance(trial_dir, Path):
+            artifact_manifest_valid = _validate_artifact_manifest(
+                repo_root, skill, trial_dir, errors, case_id
+            )
         if isinstance(trial, dict) and trial.get("exception_info") is not None:
             errors.append(
                 {
@@ -621,10 +779,16 @@ def collect_harbor_evidence(
                         "message": f"{case_id}: missing verifier criteria: {', '.join(missing)}",
                     }
                 )
-        raw_cases.append(_raw_case(case, trial, details))
+        raw_cases.append(
+            _raw_case(
+                case,
+                trial if artifact_manifest_valid else None,
+                details if artifact_manifest_valid else None,
+            )
+        )
 
     model = "unknown"
-    for trial, _ in trial_by_case.values():
+    for trial, _, _ in trial_by_case.values():
         info = trial.get("agent_info")
         model_info = info.get("model_info") if isinstance(info, dict) else None
         if isinstance(model_info, dict) and isinstance(model_info.get("name"), str):
