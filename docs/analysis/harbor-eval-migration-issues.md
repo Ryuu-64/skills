@@ -281,7 +281,10 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   sidecar image, validates isolated GitHub or GitLab initial state, persists
   mutable state and separate call/transition/failure logs, and exposes final
   evidence only through a runner-invoked snapshot command that is absent from
-  MCP `tools/list`.
+  MCP `tools/list`. The shared contract gate preserves every paginated
+  `tools/list` request and response, validates official schema and annotation
+  fields without inventing absent fields, and reports tool additions, removals,
+  and changes without updating the accepted snapshot.
 - **Affected suite:** `delivery-partner`.
 - **Consequence:** the existing response-only suite no longer needs the legacy
   runner, but it has not run under Harbor. It also does not implement the

@@ -47,7 +47,7 @@ def serve() -> int:
     return 0
 
 
-def snapshot() -> int:
+def write_evidence() -> int:
     store = FixtureStateStore.load(
         platform=selected_platform(),
         initial_state_path=required_path("FIXTURE_INITIAL_STATE"),
@@ -61,10 +61,10 @@ def parser() -> argparse.ArgumentParser:
     command_parser = argparse.ArgumentParser(
         description="Run or snapshot one repository-host fixture sidecar."
     )
-    command_parser.add_argument("command", choices=("serve", "snapshot"))
+    command_parser.add_argument("command", choices=("serve", "write-evidence"))
     return command_parser
 
 
 def main(argv: list[str] | None = None) -> int:
     command = parser().parse_args(argv).command
-    return serve() if command == "serve" else snapshot()
+    return serve() if command == "serve" else write_evidence()

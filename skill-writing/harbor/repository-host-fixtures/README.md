@@ -12,7 +12,7 @@ and serves MCP over streamable HTTP.
 The runner-only control surface is a container command, not an MCP tool:
 
 ```sh
-python -m repository_host_fixture snapshot
+python -m repository_host_fixture write-evidence
 ```
 
 Harbor invokes that command through a sidecar `verifier.collect` hook after it
@@ -38,3 +38,15 @@ Optional server settings:
 
 - `FIXTURE_HOST`, default `0.0.0.0`.
 - `FIXTURE_PORT`, default `8000`.
+
+Official `tools/list` captures use a separate, reviewable file contract. The
+capture keeps every paginated request and response instead of reducing the
+result to a handwritten tool list:
+
+```sh
+python -m repository_host_fixture.contract_snapshot validate snapshot.json
+python -m repository_host_fixture.contract_snapshot compare snapshot.json current.json
+```
+
+`compare` reports added, removed, and changed tools and exits nonzero when it
+finds drift. It never rewrites the accepted snapshot.
