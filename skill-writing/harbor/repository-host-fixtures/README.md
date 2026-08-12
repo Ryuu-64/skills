@@ -145,9 +145,13 @@ and final-read sequence. The merge endpoint derives readiness from platform
 state plus the exact-SHA test-merge record, applies the state change, closes
 Issues referenced by real GitHub closing keywords, and records the call and
 transition. When real case Git is enabled, the merge also requires the computed
-tree to match the recorded exact-SHA test merge, advances the target ref with an
-old-SHA guard, updates the platform target branch, and changes every remaining
-open PR on that branch to the new base SHA so its old validation becomes stale.
+current target/head merge to be conflict-free, records that exact SHA pair and
+result tree, advances the target ref with an old-SHA guard, updates the platform
+target branch, and changes every remaining open PR on that branch to the new
+base SHA so its old validation becomes stale. The Harbor process verifier must
+separately prove that the Agent fetched and test-merged that same pair before it
+called the platform merge; platform recomputation does not replace that process
+assertion.
 Unsupported paths return a normal GitHub-style `404`; internal fixture failures
 are written to `fixture-errors.jsonl`.
 

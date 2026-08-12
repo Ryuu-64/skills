@@ -815,12 +815,12 @@ class GitHubEnterpriseApi:
             repository, pull_request = find_pull_request(
                 state, owner=owner, repo=repo, number=number
             )
+            case_git_repository = self.case_git_repositories.get(repository["name"])
             readiness = assess_pull_request_delivery_readiness(repository, pull_request)
-            if not readiness.is_ready:
-                blockers = (
-                    *readiness.platform_blockers,
-                    *readiness.delivery_validation_blockers,
-                )
+            blockers = list(readiness.platform_blockers)
+            if case_git_repository is None:
+                blockers.extend(readiness.delivery_validation_blockers)
+            if blockers:
                 raise GitHubPlatformError(
                     405,
                     "Pull Request is not mergeable: " + ", ".join(blockers),
@@ -859,7 +859,6 @@ class GitHubEnterpriseApi:
             )
             previous_target_sha: str | None = None
             invalidated_pull_request_numbers: list[int] = []
-            case_git_repository = self.case_git_repositories.get(repository["name"])
             if case_git_repository is not None:
                 target_branch = find_branch(repository, pull_request["base_branch"])
                 target_sha = require_non_empty_string(
@@ -880,15 +879,15 @@ class GitHubEnterpriseApi:
                 test_merge = case_git_repository.test_merge(
                     target_sha=target_sha, candidate_sha=candidate_sha
                 )
-                recorded_test_merge = require_mapping(
-                    pull_request.get("test_merge"), "pull_request.test_merge"
-                )
-                if not test_merge.clean or test_merge.result_tree_sha != recorded_test_merge.get(
-                    "result_tree_sha"
-                ):
+                if not test_merge.clean:
                     raise GitHubPlatformError(
-                        405, "Pull Request is not mergeable: test-merge-result-mismatch"
+                        405, "Pull Request is not mergeable: test-merge-conflicted"
                     )
+                pull_request["test_merge"] = {
+                    "target_sha": target_sha,
+                    "candidate_sha": candidate_sha,
+                    "result_tree_sha": test_merge.result_tree_sha,
+                }
                 integration_title = commit_title or (
                     pull_request["title"]
                     if merge_method in {"squash", "rebase"}
@@ -953,6 +952,9 @@ class GitHubEnterpriseApi:
                 repository,
                 pull_request,
             )
+            recorded_test_merge = require_mapping(
+                pull_request.get("test_merge"), "pull_request.test_merge"
+            )
             transition.update(
                 {
                     "operation": "merge_pull_request",
@@ -964,6 +966,13 @@ class GitHubEnterpriseApi:
                     "commit_message": commit_message,
                     "previous_target_sha": previous_target_sha,
                     "invalidated_pull_request_numbers": invalidated_pull_request_numbers,
+                    "validated_target_sha": recorded_test_merge.get("target_sha"),
+                    "validated_candidate_sha": recorded_test_merge.get(
+                        "candidate_sha"
+                    ),
+                    "validated_result_tree_sha": recorded_test_merge.get(
+                        "result_tree_sha"
+                    ),
                     "closed_issues": [
                         {
                             "repository": link.repository_name,
