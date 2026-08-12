@@ -1,0 +1,28 @@
+[mcp_servers.github]
+command = "/usr/local/bin/github-mcp-server"
+args = ["stdio"]
+enabled_tools = [
+  "list_issues",
+  "list_pull_requests",
+  "pull_request_read",
+  "create_pull_request",
+  "update_pull_request",
+  "list_branches",
+  "merge_pull_request",
+]
+
+[mcp_servers.gitlab]
+command = "/usr/local/bin/glab"
+args = ["mcp", "serve"]
+enabled_tools = [
+  "glab_repo_view",
+  "glab_issue_list",
+  "glab_issue_view",
+  "glab_mr_list",
+  "glab_mr_view",
+  "glab_mr_create",
+  "glab_mr_update",
+  "glab_mr_diff",
+  "glab_ci_get",
+  "glab_mr_merge",
+]

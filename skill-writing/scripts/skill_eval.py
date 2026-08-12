@@ -47,8 +47,6 @@ if str(EVAL_SUPPORT) not in sys.path:
     sys.path.insert(0, str(EVAL_SUPPORT))
 
 from runner_support import (  # noqa: E402
-    adapter_identity,
-    adapter_request,
     current_baseline_fingerprint,
     file_sha256_or_none,
     kill_process_tree,
@@ -1444,172 +1442,14 @@ def safe_artifact_root(repo_root: Path, skill: str, requested: Path | None) -> P
 
 def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = args.repo_root.resolve()
-    skill = args.skill
-    if uses_harbor(repo_root, skill):
+    if uses_harbor(repo_root, args.skill):
         return harbor_behavior_report(args)
-    if not args.allow_llm:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.authorization_required",
-            message="pass --allow-llm only after confirming scope, runs, model, and cost",
-            model=args.model,
-        )
-    if not args.model:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.model_required",
-            message="pass an explicit --model; adaptive or implicit model selection is forbidden",
-            model=None,
-        )
-    if skill in {"delivery-partner", "product-partner", "skill-writing", "diagnose"} and not args.grader_model:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.grader_model_required",
-            message=f"{skill} has model-graded assertions and requires an explicit --grader-model",
-            model=args.model,
-        )
-    if args.runs != 1:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.runs_contract",
-            message=f"{skill} requires exactly --runs 1 for every behavior run",
-            model=args.model,
-        )
-    if skill not in CONTRACTED_BEHAVIOR_RUNNERS:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.runner_not_contracted",
-            message=(
-                "contracted LLM runners: "
-                f"{', '.join(CONTRACTED_BEHAVIOR_RUNNERS)}"
-            ),
-            model=args.model,
-        )
-    runner = behavior_runner_path(repo_root, skill)
-    if not runner.is_file():
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.runner_missing",
-            message=f"missing LLM runner: {runner}",
-            model=args.model,
-        )
-    expected_target_adapter = None
-    expected_grader_adapter = None
-    if skill == "diagnose":
-        try:
-            expected_target_adapter = adapter_request(args)
-            expected_grader_adapter = adapter_request(args, grader=True)
-        except ValueError as exc:
-            return behavior_failure(
-                repo_root,
-                skill,
-                code="behavior.adapter_request",
-                message=str(exc),
-                model=args.model,
-            )
-    try:
-        artifact_root = safe_artifact_root(repo_root, skill, args.artifact_root)
-    except ValueError as exc:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.artifact_path",
-            message=str(exc),
-            model=args.model,
-        )
-    try:
-        artifact_root.mkdir(parents=True, exist_ok=False)
-    except OSError as exc:
-        return behavior_failure(
-            repo_root,
-            skill,
-            code="behavior.artifact_create",
-            message=f"cannot create a fresh artifact root: {exc}",
-            model=args.model,
-        )
-    attempt_path = repo_root / "evals" / skill / "baselines" / "latest-attempt.yaml"
-    previous_attempt = file_sha256_or_none(attempt_path)
-    current_before = current_baseline_fingerprint(repo_root, skill)
-    command = [
-        sys.executable,
-        str(runner),
-        "--runs",
-        str(args.runs),
-        "--jobs",
-        str(args.jobs),
-        "--timeout",
-        str(args.timeout),
-        "--model",
-        args.model,
-        "--artifact-root",
-        str(artifact_root),
-        "--baseline-out",
-        str(attempt_path),
-        "--json",
-    ]
-    if runner == repo_root / "skill-writing" / "scripts" / "run_skill_eval.py":
-        command.extend(["--repo-root", str(repo_root), "--skill", skill])
-    if getattr(args, "grader_model", None):
-        command.extend(["--grader-model", args.grader_model])
-    if getattr(args, "schedule_seed", None) is not None:
-        command.extend(["--schedule-seed", str(args.schedule_seed)])
-    if getattr(args, "codex", None):
-        command.extend(["--codex", args.codex])
-    if getattr(args, "codex_command", None):
-        command.extend(["--codex-command", args.codex_command])
-    if getattr(args, "codex_npx_version", None):
-        command.extend(["--codex-npx-version", args.codex_npx_version])
-    if getattr(args, "grader_codex", None):
-        command.extend(["--grader-codex", args.grader_codex])
-    if getattr(args, "grader_codex_command", None):
-        command.extend(["--grader-codex-command", args.grader_codex_command])
-    if getattr(args, "grader_codex_npx_version", None):
-        command.extend(["--grader-codex-npx-version", args.grader_codex_npx_version])
-    for case_id in args.case_id:
-        command.extend(["--case-id", case_id])
-    process = run_process(
-        command,
+    return behavior_failure(
         repo_root,
-        timeout=args.process_timeout,
-        output_limit=1_000_000,
-    )
-    if skill == "skill-writing" and args.runs == 1:
-        return assess_probe_result(
-            repo_root,
-            skill,
-            model=args.model,
-            grader_model=args.grader_model,
-            artifact_root=artifact_root,
-            attempt_path=attempt_path,
-            previous_attempt_sha256=previous_attempt,
-            expected_current_fingerprint=current_before,
-            process=process,
-            expected_case_ids=args.case_id,
-        )
-    expected_schedule_seed = (
-        (args.schedule_seed or 1) if skill == "diagnose" else None
-    )
-    return assess_behavior_result(
-        repo_root,
-        skill,
+        args.skill,
+        code="harbor.required",
+        message="this repository runs skill behavior only through Harbor",
         model=args.model,
-        grader_model=args.grader_model,
-        expected_scope="targeted" if args.case_id else "full",
-        artifact_root=artifact_root,
-        attempt_path=attempt_path,
-        previous_attempt_sha256=previous_attempt,
-        expected_current_fingerprint=current_before,
-        process=process,
-        expected_case_ids=args.case_id,
-        expected_schedule_seed=expected_schedule_seed,
-        expected_target_adapter=expected_target_adapter,
-        expected_grader_adapter=expected_grader_adapter,
     )
 
 

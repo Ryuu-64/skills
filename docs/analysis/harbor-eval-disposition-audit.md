@@ -32,11 +32,11 @@ skill at a time.
 
 | Artifact | Decision | Evidence and required result |
 | --- | --- | --- |
-| `skill-writing/scripts/run_skill_eval.py` | REMOVE AFTER MIGRATION | It is an entry point for the repository's direct Codex runner. Harbor becomes the only execution environment. |
-| `skill-writing/scripts/eval_runner/` | REMOVE AFTER MIGRATION | It launches target and grader calls, schedules runs, assembles execution ledgers, and writes old raw reports. Harbor and RewardKit own those operations. |
-| `evals/runner_support.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
-| `evals/model_grading.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
-| `evals/trace_evidence.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
+| `skill-writing/scripts/run_skill_eval.py` | REMOVED | Harbor is the only skill behavior execution entry point. |
+| `skill-writing/scripts/eval_runner/` | REMOVED | Harbor and RewardKit own target/grader execution, scheduling, and result assembly. |
+| `evals/runner_support.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
+| `evals/model_grading.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
+| `evals/trace_evidence.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
 | `skill-writing/scripts/runner_support.py` | SPLIT / ADAPT | Delete Codex CLI arguments, process launch/kill, staging, concurrency, JSONL parsing, retry, and old report writing. Preserve or relocate repository-owned hashing, atomic file operations, case/baseline identity, and other callers required by programmatic validation. |
 | `skill-writing/scripts/model_grading.py` | SPLIT / ADAPT | Delete direct grader-model execution and generic grader orchestration after RewardKit migration. Preserve the accepted semantic assertions, calibration fixtures, and fail-closed calibration policy by expressing them through RewardKit criteria and repository validation. |
 | `skill-writing/scripts/trace_evidence.py` | SPLIT / ADAPT | RewardKit exposes the trajectory but does not decide repository-specific facts such as whether a required file was successfully read. Preserve those deterministic interpretations, adapt them to Harbor trajectory input, and remove old direct-runner process dependencies. |
@@ -92,31 +92,19 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/codex-task-create/runner.py`
 - `evals/conventional-commits/runner.py`
 - `evals/docs-audit/runner.py`
-- `evals/durable-context-sync/runner.py`
-- `evals/durable-docs-writing/runner.py`
 - `evals/grill/runner.py`
 - `evals/handoff/runner.py`
 - `evals/improve-codebase-architecture/runner.py`
 - `evals/memory-maintenance/runner.py`
 - `evals/plain-language/runner.py`
-- `evals/premise-audit/runner.py`
-- `evals/research/runner.py`
 - `evals/review-server-side-change-risk/runner.py`
 - `evals/skill-lifecycle-sync/runner.py`
-- `evals/skill-writing/runner.py`
 - `evals/verification-before-completion/runner.py`
 - `evals/zoom-out/runner.py`
 
-The six remaining suites currently routed through the shared runner have no per-skill
-runner to delete, but their `cases.yaml` content still must migrate before the
-shared runner can be removed:
-
-- `codex-task-manage`
-- `codex-task-write-review-loop`
-- `delivery-partner`
-- `diagnose`
-- `product-partner`
-- `tdd`
+No suite remains on the shared legacy runner. Shared execution and grading code
+can now be removed in the repository cleanup pass after caller searches confirm
+that it is no longer used by retained validation or baseline tooling.
 
 ## Migration order proposal
 
@@ -199,31 +187,29 @@ actually passed to `create_goal`. One full trial completed with all three
 assertions passing before the legacy `cases.yaml` and `fake_goal_mcp.py` were
 removed.
 
-## Confirmed pending migration: diagnose
+## Diagnose migration resolution
 
-`diagnose` remains on the legacy shared runner until RewardKit can preserve its
-existing grader-calibration gate. The current contract calibrates the semantic
-judge against human labels for `pass`, `fail`, and `unknown`, and blocks target
-trials when calibration or rubric preflight does not pass. RewardKit 0.1.7
-exposes binary, numeric, and Likert criteria but no tri-state `unknown` outcome
-or pre-trial judge-calibration gate.
+`diagnose` now uses the repository's RewardKit `PassFailUnknown` output format
+and calibrated pre-trial Harbor entry point. The accepted pass/fail/unknown gate
+is preserved rather than collapsed into a binary rubric. Runtime acceptance is
+tracked separately in the migration issue ledger.
 
-The user confirmed that this behavior must not be collapsed into a binary
-failure or replaced by a repository-owned workaround. Continue migrating the
-remaining suites, raise the capability gap upstream, and return to `diagnose`
-when the old gate can be represented without changing its semantics.
+## Premise-audit migration resolution
 
-## Confirmed pending migration: premise-audit
+`premise-audit` now uses the same repository-owned RewardKit
+`PassFailUnknown` output format and calibrated pre-trial Harbor gate proven for
+the other three-state suites. Its three reviewed calibration cases and 44
+generated rubric controls run before the eleven target tasks. The six routing
+assertions retain exact first-skill destinations, and all seventeen assertions
+remain critical. Runtime acceptance is tracked separately in the migration
+issue ledger.
 
-`premise-audit` remains on the legacy shared runner for the same capability
-gap. Before any target case runs, its current contract calibrates the semantic
-judge against repository-owned `pass`, `fail`, and `unknown` labels and runs a
-rubric preflight containing positive, negative, unknown-boundary, and
-grader-hacking controls. A failed calibration or preflight blocks the target
-trials.
+## Delivery Partner migration resolution
 
-RewardKit 0.1.7 cannot preserve the tri-state `unknown` result or this
-pre-trial calibration gate. Do not collapse the contract into binary criteria
-and do not add a repository-owned workaround. Continue with the remaining
-suites and return to `premise-audit` when the existing gate can be represented
-without changing its semantics.
+The current canonical response-only suite has 52 cases and 118 assertions; the
+older 48/110 inventory was stale. It now expands to native Harbor tasks while
+preserving first-skill routing, required reference reads, workspace
+immutability, exact Codex task links, five reviewed calibration fixtures, and
+448 rubric controls. The separately approved stateful GitHub/GitLab and real
+Git fixture scenarios remain additional coverage and are not substituted for
+the existing response-only cases.

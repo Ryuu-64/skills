@@ -1,0 +1,12 @@
+[build-system]
+requires=["setuptools>=68"]
+build-backend="setuptools.build_meta"
+[project]
+name="diagnose-harbor-adapter"
+version="0.1.0"
+requires-python=">=3.11"
+dependencies=["pyyaml>=6"]
+[project.scripts]
+diagnose-harbor-adapter="diagnose_harbor_adapter.main:main"
+[tool.setuptools.package-data]
+diagnose_harbor_adapter=["task-template/**/*"]

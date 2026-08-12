@@ -145,70 +145,20 @@ class SkillEvalTests(unittest.TestCase):
         self.assertEqual(inventory["missing"], ["missing"])
         self.assertEqual(inventory["contracted"], [])
 
-    def test_behavior_inventory_recognizes_shared_runner_without_local_code(self) -> None:
-        shared_cases = """schema_version: 1
-suite: tdd-routing
-skill: tdd
-visibility: hidden
-execution:
-  engine: shared
-  profile: isolated-skill-routing
-  adjacent_skills: []
-cases: []
-"""
+    def test_behavior_report_rejects_a_suite_without_harbor(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shared = root / "skill-writing" / "scripts" / "run_skill_eval.py"
-            shared.parent.mkdir(parents=True)
-            shared.write_text("pass\n", encoding="utf-8")
-            write_skill(root, "tdd", cases=shared_cases)
-
-            inventory = behavior_inventory(root, ["tdd"])
-
-        self.assertEqual(inventory["present"], ["tdd"])
-        self.assertEqual(inventory["contracted"], ["tdd"])
-        self.assertEqual(inventory["missing"], [])
-
-    def test_behavior_report_invokes_shared_runner_with_repository_identity(self) -> None:
-        shared_cases = """schema_version: 1
-suite: tdd-routing
-skill: tdd
-visibility: hidden
-execution:
-  engine: shared
-  profile: isolated-skill-routing
-  adjacent_skills: []
-cases: []
-"""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            shared = root / "skill-writing" / "scripts" / "run_skill_eval.py"
-            shared.parent.mkdir(parents=True)
-            shared.write_text("pass\n", encoding="utf-8")
-            write_skill(root, "tdd", cases=shared_cases)
+            write_skill(root, "tdd")
             args = parse_args(
                 [
                     "behavior", "--repo-root", str(root), "--skill", "tdd",
                     "--allow-llm", "--model", "target", "--case-id", "case-a",
                 ]
             )
-            with patch(
-                "skill_eval.run_process",
-                return_value={
-                    "status": "fail", "exit_code": 1, "command": ["fake"],
-                    "stdout": "", "stderr": "stopped",
-                },
-            ) as process:
-                behavior_report(args)
+            report = behavior_report(args)
 
-        command = next(
-            call.args[0]
-            for call in process.call_args_list
-            if "--artifact-root" in call.args[0]
-        )
-        self.assertEqual(Path(command[1]).resolve(), shared.resolve())
-        self.assertEqual(command[command.index("--repo-root") + 1], str(root.resolve()))
-        self.assertEqual(command[command.index("--skill") + 1], "tdd")
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["errors"][0]["code"], "harbor.required")
 
     def test_article_writing_is_a_contracted_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

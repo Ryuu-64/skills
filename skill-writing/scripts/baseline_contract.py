@@ -187,23 +187,10 @@ def behavior_runner_path(
     skill_name: str,
     suite: dict[str, Any] | None = None,
 ) -> Path:
-    """Resolve a Harbor job, legacy local runner, or declarative shared runner."""
+    """Resolve the suite's Harbor job identity."""
 
-    repo_root = repo_root.resolve()
-    harbor_job = repo_root / "evals" / skill_name / "harbor" / "job.yaml"
-    if harbor_job.is_file():
-        return harbor_job
-    if suite is None:
-        eval_path = repo_root / "evals" / skill_name / "cases.yaml"
-        try:
-            loaded = yaml_module().safe_load(eval_path.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeError):
-            loaded = None
-        suite = loaded if isinstance(loaded, dict) else {}
-    execution = suite.get("execution")
-    if isinstance(execution, dict) and execution.get("engine") == "shared":
-        return repo_root / "skill-writing" / "scripts" / "run_skill_eval.py"
-    return repo_root / "evals" / skill_name / "runner.py"
+    del suite
+    return repo_root.resolve() / "evals" / skill_name / "harbor" / "job.yaml"
 
 
 def harbor_suite(repo_root: Path, skill_name: str) -> tuple[Path, dict[str, Any]] | None:

@@ -56,7 +56,7 @@ prompts, and Delivery Partner-specific assertions.
 1. Install and use the isolated Python 3.14.6 runtime under
    `C:\Workspace\runtimes\python-3.14.6`. Do not use `C:\Python314` as the
    agent-managed runtime.
-2. Use Harbor 0.20.0 as the isolated execution framework for stateful,
+2. Use Harbor 0.21.0 as the isolated execution framework for stateful,
    container-backed evaluations. Keep the direct Codex runner for ordinary
    routing and workspace cases that do not need Harbor.
 3. Pin the Harbor, Codex CLI, Node.js, and shared agent-image versions in one

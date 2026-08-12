@@ -37,7 +37,6 @@ class RuntimeContractTests(unittest.TestCase):
         for name in (
             "migrate_baselines.py",
             "promote_baseline.py",
-            "run_skill_eval.py",
             "validate_baselines.py",
             "skill_eval.py",
             "validate_skill.py",
