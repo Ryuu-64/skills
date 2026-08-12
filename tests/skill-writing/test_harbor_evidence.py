@@ -233,6 +233,10 @@ assertions:
             ),
             encoding="utf-8",
         )
+        (verifier_dir / "reward.json").write_text(
+            json.dumps({"reward": 0.0}),
+            encoding="utf-8",
+        )
         return job_dir
 
     def test_complete_harbor_evidence_preserves_skill_behavior_failure(self) -> None:
@@ -396,6 +400,59 @@ assertions:
 
         self.assertEqual(evidence_errors, [])
         self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
+
+    def test_nested_combined_activation_is_complete_three_state_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            details_path = job_dir / "trial-1" / "verifier" / "reward-details.json"
+            details_path.write_text(
+                json.dumps(
+                    {
+                        "execution": {"status": "completed"},
+                        "activation": {
+                            "reward": {
+                                "criteria": [
+                                    {
+                                        "name": "behavior-is-correct",
+                                        "value": 0.0,
+                                    },
+                                    {
+                                        "name": "trajectory_valid_and_complete",
+                                        "value": 1.0,
+                                    },
+                                ]
+                            }
+                        },
+                        "semantic": {
+                            "criteria": [
+                                {
+                                    "id": "behavior-is-correct",
+                                    "value": 1.0,
+                                }
+                            ]
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (job_dir / "trial-1" / "verifier" / "reward.json").write_text(
+                json.dumps({"activation": 0.0, "semantic": 1.0, "reward": 0.0}),
+                encoding="utf-8",
+            )
+
+            attempt, evidence_errors, _ = write_harbor_attempt(
+                root,
+                "demo",
+                job_dir,
+                command=["harbor", "run"],
+                selected_case_ids=[],
+            )
+
+        self.assertEqual(evidence_errors, [])
+        case = attempt["results"]["cases"][0]
+        self.assertEqual(case["result"], "fail")
+        self.assertEqual(case["assertions"][0]["pass"], 1)
 
     def test_static_task_validation_rejects_unknown_workspace_policy(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

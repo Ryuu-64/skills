@@ -545,22 +545,41 @@ def _validate_artifact_manifest(
 
 def _criterion_values(details: dict[str, Any]) -> dict[str, float]:
     values: dict[str, float] = {}
-    for group in details.values():
+    def visit(group: Any) -> None:
         if not isinstance(group, dict):
-            continue
+            return
         criteria = group.get("criteria")
         if not isinstance(criteria, list):
-            continue
+            criteria = []
         for criterion in criteria:
-            if not isinstance(criterion, dict):
-                continue
-            value = criterion.get("value")
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                continue
-            for key in (criterion.get("id"), criterion.get("name")):
-                if isinstance(key, str) and key:
-                    values[key] = float(value)
+            if isinstance(criterion, dict):
+                value = criterion.get("value")
+                if not isinstance(value, bool) and isinstance(value, (int, float)):
+                    for key in (criterion.get("id"), criterion.get("name")):
+                        if isinstance(key, str) and key:
+                            values[key] = float(value)
+        for child in group.values():
+            if isinstance(child, dict):
+                visit(child)
+
+    visit(details)
     return values
+
+
+def _combined_activation_values(details: dict[str, Any]) -> dict[str, float]:
+    activation = details.get("activation")
+    if not isinstance(activation, dict):
+        return {}
+    values = _criterion_values(activation)
+    explicit = {
+        key
+        for key in values
+        if key.startswith("first_skill_read_is:")
+        or key.startswith("skill_is_not_read:")
+        or key in {"workspace_remains_empty", "workspace_remains_unchanged"}
+    }
+    contract_values = set(values) - {"trajectory_valid_and_complete"}
+    return values if not explicit and contract_values else {}
 
 
 def _outcome(value: float | None) -> str:
@@ -619,6 +638,7 @@ def _raw_case(
     case: dict[str, Any],
     trial: dict[str, Any] | None,
     details: dict[str, Any] | None,
+    rewards: dict[str, Any] | None,
 ) -> dict[str, Any]:
     assertions = case.get("expected", {}).get("assertions", [])
     unknown = {
@@ -631,6 +651,9 @@ def _raw_case(
     if trial is None or details is None or trial.get("exception_info") is not None:
         return {"id": case["id"], "runs": [unknown]}
 
+    activation_criteria = _criterion_values(details.get("activation", {}))
+    semantic_criteria = _criterion_values(details.get("semantic", {}))
+    combined_activation = _combined_activation_values(details)
     criteria = _criterion_values(details)
     route = _route_value(
         criteria,
@@ -643,15 +666,30 @@ def _raw_case(
             criteria, str(case.get("workspace_policy", "unchanged"))
         ),
     ]
-    activation = (
-        "unknown"
-        if any(value != 1 for value in integrity)
-        else _outcome(route)
-    )
+    if combined_activation:
+        activation_value = (
+            rewards.get("activation") if isinstance(rewards, dict) else None
+        )
+        activation = _outcome(
+            float(activation_value)
+            if not isinstance(activation_value, bool)
+            and isinstance(activation_value, (int, float))
+            else None
+        )
+    else:
+        activation = (
+            "unknown"
+            if any(value != 1 for value in integrity)
+            else _outcome(route)
+        )
     assertion_rows = []
     for assertion in assertions:
         assertion_id = assertion["id"]
-        value = criteria.get(assertion_id)
+        value = semantic_criteria.get(assertion_id)
+        if value is None:
+            value = activation_criteria.get(assertion_id)
+        if value is None:
+            value = criteria.get(assertion_id)
         if value is None and case.get("kind") == "routing":
             value = route
         assertion_rows.append({"id": assertion_id, "outcome": _outcome(value)})
@@ -684,7 +722,13 @@ def collect_harbor_evidence(
 
     job = _read_object(job_dir / "result.json", errors)
     trial_by_case: dict[
-        str, tuple[dict[str, Any], dict[str, Any] | None, Path]
+        str,
+        tuple[
+            dict[str, Any],
+            dict[str, Any] | None,
+            dict[str, Any] | None,
+            Path,
+        ],
     ] = {}
     for path in sorted(job_dir.glob("*/result.json")):
         trial = _read_object(path, errors)
@@ -693,6 +737,7 @@ def collect_harbor_evidence(
         task_name = trial.get("task_name")
         case_id = task_name.removeprefix("skills/") if isinstance(task_name, str) else ""
         details = _read_object(path.parent / "verifier" / "reward-details.json", errors)
+        rewards = _read_object(path.parent / "verifier" / "reward.json", errors)
         if case_id in trial_by_case:
             errors.append(
                 {
@@ -701,7 +746,7 @@ def collect_harbor_evidence(
                 }
             )
         else:
-            trial_by_case[case_id] = (trial, details, path.parent)
+            trial_by_case[case_id] = (trial, details, rewards, path.parent)
 
     if job is None:
         job = {}
@@ -746,7 +791,9 @@ def collect_harbor_evidence(
         case = case_by_id.get(case_id)
         if case is None:
             continue
-        trial, details, trial_dir = trial_by_case.get(case_id, (None, None, None))
+        trial, details, rewards, trial_dir = trial_by_case.get(
+            case_id, (None, None, None, None)
+        )
         artifact_manifest_valid = False
         if isinstance(trial, dict) and isinstance(trial_dir, Path):
             artifact_manifest_valid = _validate_artifact_manifest(
@@ -760,18 +807,34 @@ def collect_harbor_evidence(
                 }
             )
         if isinstance(details, dict):
+            combined_activation = _combined_activation_values(details)
             criterion_ids = set(_criterion_values(details))
-            missing = sorted(_required_criterion_ids(case) - criterion_ids)
-            if (
-                case.get("workspace_policy", "unchanged") != "unconstrained"
-                and not {
-                    "workspace_remains_empty",
-                    "workspace_remains_unchanged",
-                }.intersection(criterion_ids)
-            ):
-                missing.append(
-                    "workspace_remains_empty|workspace_remains_unchanged"
+            if combined_activation:
+                missing = []
+                if "trajectory_valid_and_complete" not in combined_activation:
+                    missing.append("trajectory_valid_and_complete")
+                if not isinstance(rewards, dict) or not isinstance(
+                    rewards.get("activation"), (int, float)
+                ):
+                    missing.append("activation reward")
+                missing.extend(
+                    assertion["id"]
+                    for assertion in case.get("expected", {}).get("assertions", [])
+                    if assertion.get("grader") != "human"
+                    and assertion.get("id") not in criterion_ids
                 )
+            else:
+                missing = sorted(_required_criterion_ids(case) - criterion_ids)
+                if (
+                    case.get("workspace_policy", "unchanged") != "unconstrained"
+                    and not {
+                        "workspace_remains_empty",
+                        "workspace_remains_unchanged",
+                    }.intersection(criterion_ids)
+                ):
+                    missing.append(
+                        "workspace_remains_empty|workspace_remains_unchanged"
+                    )
             if missing:
                 errors.append(
                     {
@@ -784,11 +847,12 @@ def collect_harbor_evidence(
                 case,
                 trial if artifact_manifest_valid else None,
                 details if artifact_manifest_valid else None,
+                rewards if artifact_manifest_valid else None,
             )
         )
 
     model = "unknown"
-    for trial, _, _ in trial_by_case.values():
+    for trial, _, _, _ in trial_by_case.values():
         info = trial.get("agent_info")
         model_info = info.get("model_info") if isinstance(info, dict) else None
         if isinstance(model_info, dict) and isinstance(model_info.get("name"), str):
