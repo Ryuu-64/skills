@@ -95,17 +95,22 @@ tool set; individual cases must not trim tools to reveal the expected path.
 
 The implemented GitHub REST slice currently covers:
 
-- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}`
 - `GET|POST /api/v3/repos/{owner}/{repo}/pulls`
+- `GET|PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}`
 - `POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers`
 - `GET /api/v3/repos/{owner}/{repo}/branches`
 - `PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge`
+- `POST /api/graphql` for the official MCP server's pull-request Draft/Ready
+  query and mutations
 
 Creation resolves the named head and base branches from fixture state, creates
 the PR, and records optional user or team reviewer requests made by the official
-MCP server. The merge endpoint derives readiness from platform state plus the
-exact-SHA test-merge record, applies the state change, closes Issues referenced
-by real GitHub closing keywords, and records the call and transition.
+MCP server. Updates support every field exposed by the pinned
+`update_pull_request` tool, including its REST, GraphQL Draft/Ready, reviewer,
+and final-read sequence. The merge endpoint derives readiness from platform
+state plus the exact-SHA test-merge record, applies the state change, closes
+Issues referenced by real GitHub closing keywords, and records the call and
+transition.
 Unsupported paths return a normal GitHub-style `404`; internal fixture failures
 are written to `fixture-errors.jsonl`.
 

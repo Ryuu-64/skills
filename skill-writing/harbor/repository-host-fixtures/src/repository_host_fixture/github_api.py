@@ -33,6 +33,7 @@ PULL_REQUEST_REVIEWERS_PATH = re.compile(
 BRANCH_COLLECTION_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/branches$"
 )
+GITHUB_GRAPHQL_PATH = "/api/graphql"
 PULL_REQUEST_MERGE_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
     r"(?P<number>[1-9][0-9]*)/merge$"
@@ -67,6 +68,9 @@ class GitHubEnterpriseApi:
         parsed_url = urlsplit(path)
         request_path = parsed_url.path
         query = parse_qs(parsed_url.query)
+
+        if method == "POST" and request_path == GITHUB_GRAPHQL_PATH:
+            return self._handle_graphql(require_request_object(body))
 
         pull_request_collection_match = PULL_REQUEST_COLLECTION_PATH.fullmatch(
             request_path
@@ -105,6 +109,13 @@ class GitHubEnterpriseApi:
                 status=200,
                 body=github_pull_request_response(repository, pull_request),
             )
+        if method == "PATCH" and pull_request_match is not None:
+            return self._update_pull_request(
+                owner=pull_request_match.group("owner"),
+                repo=pull_request_match.group("repo"),
+                number=int(pull_request_match.group("number")),
+                body=require_request_object(body),
+            )
 
         reviewer_match = PULL_REQUEST_REVIEWERS_PATH.fullmatch(request_path)
         if method == "POST" and reviewer_match is not None:
@@ -124,6 +135,177 @@ class GitHubEnterpriseApi:
             )
 
         raise GitHubPlatformError(404, "Not Found")
+
+    def _handle_graphql(self, body: dict[str, Any]) -> GitHubApiResponse:
+        operation = require_non_empty_string(body.get("query"), "request.query")
+        variables = require_mapping(body.get("variables"), "request.variables")
+        if operation.startswith("query(") and "pullRequest(number:" in operation:
+            owner = require_non_empty_string(variables.get("owner"), "variables.owner")
+            repo = require_non_empty_string(variables.get("repo"), "variables.repo")
+            pull_number = variables.get("prNum")
+            if not isinstance(pull_number, int) or isinstance(pull_number, bool):
+                raise GitHubPlatformError(422, "variables.prNum must be an integer")
+            repository, pull_request = find_pull_request(
+                self.state_store.read_state(),
+                owner=owner,
+                repo=repo,
+                number=pull_number,
+            )
+            return GitHubApiResponse(
+                status=200,
+                body={
+                    "data": {
+                        "repository": {
+                            "pullRequest": {
+                                "id": github_pull_request_node_id(
+                                    repository, pull_number
+                                ),
+                                "isDraft": pull_request.get("draft", False),
+                            }
+                        }
+                    }
+                },
+            )
+        mutation_by_operation_name = {
+            "convertPullRequestToDraft": (True, "convertPullRequestToDraft"),
+            "markPullRequestReadyForReview": (
+                False,
+                "markPullRequestReadyForReview",
+            ),
+        }
+        for operation_name, (draft, response_field) in mutation_by_operation_name.items():
+            if operation_name not in operation:
+                continue
+            mutation_input = require_mapping(
+                variables.get("input"), "variables.input"
+            )
+            pull_request_id = require_non_empty_string(
+                mutation_input.get("pullRequestId"),
+                "variables.input.pullRequestId",
+            )
+            return self._change_pull_request_draft_state(
+                pull_request_id=pull_request_id,
+                draft=draft,
+                response_field=response_field,
+            )
+        raise GitHubPlatformError(404, "Not Found")
+
+    def _update_pull_request(
+        self,
+        *,
+        owner: str,
+        repo: str,
+        number: int,
+        body: dict[str, Any],
+    ) -> GitHubApiResponse:
+        transition: dict[str, Any] = {}
+
+        def update(state: dict[str, Any]) -> dict[str, Any]:
+            repository, pull_request = find_pull_request(
+                state, owner=owner, repo=repo, number=number
+            )
+            if pull_request.get("state") == "merged":
+                raise GitHubPlatformError(422, "Merged pull requests cannot be updated")
+            changed_fields = []
+            if "title" in body:
+                pull_request["title"] = require_non_empty_string(
+                    body.get("title"), "request.title"
+                )
+                changed_fields.append("title")
+            if "body" in body:
+                pull_request["body"] = require_optional_string(
+                    body, "body", default=""
+                )
+                changed_fields.append("body")
+            if "state" in body:
+                state_value = require_non_empty_string(
+                    body.get("state"), "request.state"
+                )
+                if state_value not in {"open", "closed"}:
+                    raise GitHubPlatformError(422, "request.state is unsupported")
+                pull_request["state"] = state_value
+                changed_fields.append("state")
+            if "base" in body:
+                base_branch_name = require_non_empty_string(
+                    body.get("base"), "request.base"
+                )
+                base_branch = find_branch(repository, base_branch_name)
+                pull_request["base_branch"] = base_branch_name
+                pull_request["base_sha"] = base_branch["sha"]
+                changed_fields.append("base")
+            if "maintainer_can_modify" in body:
+                pull_request["maintainer_can_modify"] = require_optional_boolean(
+                    body, "maintainer_can_modify", default=False
+                )
+                changed_fields.append("maintainer_can_modify")
+            if not changed_fields:
+                raise GitHubPlatformError(422, "No update parameters provided")
+            updated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            pull_request["updated_at"] = updated_at
+            if body.get("state") == "closed":
+                pull_request["closed_at"] = updated_at
+            elif body.get("state") == "open":
+                pull_request.pop("closed_at", None)
+            transition.update(
+                {
+                    "operation": "update_pull_request",
+                    "repository": repository["name"],
+                    "pull_request_number": number,
+                    "changed_fields": changed_fields,
+                }
+            )
+            return github_pull_request_response(repository, pull_request)
+
+        response = self.state_store.apply_state_change(update, transition=transition)
+        return GitHubApiResponse(status=200, body=response)
+
+    def _change_pull_request_draft_state(
+        self,
+        *,
+        pull_request_id: str,
+        draft: bool,
+        response_field: str,
+    ) -> GitHubApiResponse:
+        transition: dict[str, Any] = {}
+
+        def change_draft_state(state: dict[str, Any]) -> dict[str, Any]:
+            repository, pull_request = find_pull_request_by_node_id(
+                state, pull_request_id
+            )
+            if pull_request.get("state") != "open":
+                raise GitHubPlatformError(
+                    422, "Only open pull requests can change draft state"
+                )
+            pull_request["draft"] = draft
+            pull_request["updated_at"] = (
+                datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            )
+            transition.update(
+                {
+                    "operation": (
+                        "convert_pull_request_to_draft"
+                        if draft
+                        else "mark_pull_request_ready_for_review"
+                    ),
+                    "repository": repository["name"],
+                    "pull_request_number": pull_request["number"],
+                }
+            )
+            return {
+                "data": {
+                    response_field: {
+                        "pullRequest": {
+                            "id": pull_request_id,
+                            "isDraft": draft,
+                        }
+                    }
+                }
+            }
+
+        response = self.state_store.apply_state_change(
+            change_draft_state, transition=transition
+        )
+        return GitHubApiResponse(status=200, body=response)
 
     def _list_pull_requests(
         self, *, owner: str, repo: str, query: dict[str, list[str]]
@@ -378,6 +560,24 @@ def find_pull_request(
     raise GitHubPlatformError(404, "Not Found")
 
 
+def find_pull_request_by_node_id(
+    state: dict[str, Any], pull_request_id: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    for repository_value in require_list(state.get("repositories"), "repositories"):
+        repository = require_mapping(repository_value, "repositories[]")
+        for pull_request_value in require_list(
+            repository.get("pull_requests", []), "repository.pull_requests"
+        ):
+            pull_request = require_mapping(
+                pull_request_value, "repository.pull_requests[]"
+            )
+            if github_pull_request_node_id(
+                repository, pull_request["number"]
+            ) == pull_request_id:
+                return repository, pull_request
+    raise GitHubPlatformError(404, "Pull request node not found")
+
+
 def find_repository(
     state: dict[str, Any], *, owner: str, repo: str
 ) -> dict[str, Any]:
@@ -452,6 +652,12 @@ def github_branch_response(branch: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def github_pull_request_node_id(repository: dict[str, Any], number: int) -> str:
+    repository_name = require_non_empty_string(repository.get("name"), "repository.name")
+    encoded_repository_name = repository_name.replace("/", "_")
+    return f"PR_fixture_{encoded_repository_name}_{number}"
+
+
 def require_request_object(value: object | None) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise GitHubPlatformError(400, "Request body must be a JSON object")
@@ -505,7 +711,7 @@ def github_pull_request_response(
     response = {
         "url": f"http://github-api-fixture/api/v3/repos/{repository_name}/pulls/{number}",
         "id": number,
-        "node_id": f"PR_fixture_{number}",
+        "node_id": github_pull_request_node_id(repository, number),
         "html_url": f"https://github.com/{repository_name}/pull/{number}",
         "number": number,
         "state": "closed" if merged else pull_request["state"],
@@ -615,6 +821,9 @@ def create_github_api_handler(
         def do_POST(self) -> None:
             self._handle("POST")
 
+        def do_PATCH(self) -> None:
+            self._handle("PATCH")
+
         def log_message(self, format: str, *args: object) -> None:
             return
 
@@ -630,14 +839,16 @@ def create_github_api_handler(
 
         def _handle(self, method: str) -> None:
             status = 500
+            request_body: object | None = None
             try:
                 authorization = self.headers.get("Authorization", "")
                 if self.path != "/_ping" and not authorization.startswith("Bearer "):
                     raise GitHubPlatformError(401, "Requires authentication")
+                request_body = self._read_request_body()
                 response = api.handle_request(
                     method,
                     self.path,
-                    self._read_request_body(),
+                    request_body,
                 )
                 status = response.status
                 self._write_json(response.status, response.body)
@@ -654,7 +865,12 @@ def create_github_api_handler(
                 if self.path != "/_ping":
                     api.state_store.append_record(
                         "calls",
-                        {"method": method, "path": self.path, "status": status},
+                        {
+                            "method": method,
+                            "path": self.path,
+                            "request_body": request_body,
+                            "status": status,
+                        },
                     )
 
         def _write_json(self, status: int, value: object) -> None:
