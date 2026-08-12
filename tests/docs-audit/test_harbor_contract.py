@@ -1,23 +1,25 @@
 from __future__ import annotations
 
-import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
-RUNNER_PATH = (
-    Path(__file__).resolve().parents[2] / "evals" / "docs-audit" / "runner.py"
-)
-SPEC = importlib.util.spec_from_file_location("docs_audit_runner", RUNNER_PATH)
-assert SPEC is not None and SPEC.loader is not None
-runner = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(runner)
+REPO = Path(__file__).resolve().parents[2]
+ADAPTER_SOURCE = REPO / "evals/docs-audit/harbor/adapter/src"
+if str(ADAPTER_SOURCE) not in sys.path:
+    sys.path.insert(0, str(ADAPTER_SOURCE))
+
+from docs_audit_harbor_adapter import contract as runner  # noqa: E402
+
+
+CASES = REPO / "evals/docs-audit/cases.yaml"
 
 
 class GraderCoverageTests(unittest.TestCase):
     def test_every_declared_assertion_has_a_grader(self) -> None:
-        suite = runner.load_cases(runner.DEFAULT_CASES, [])
+        suite = runner.load_cases(CASES, [])
 
         unknown = []
         for case in suite["cases"]:
@@ -365,20 +367,6 @@ class FixtureTests(unittest.TestCase):
             makefile = (workspace / "Makefile").read_text(encoding="utf-8")
             self.assertIn("restore-fixture", makefile)
             self.assertIn("restored-orders.sql", makefile)
-
-    def test_cleanup_run_home_removes_only_generated_home(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            run_root = Path(temp_dir)
-            home = run_root / "home"
-            evidence_file = run_root / "final.txt"
-            (home / "skills" / "docs-audit").mkdir(parents=True)
-            (home / "skills" / "docs-audit" / "SKILL.md").write_text("snapshot")
-            evidence_file.write_text("preserve")
-
-            self.assertTrue(runner.cleanup_run_home(home))
-            self.assertFalse(home.exists())
-            self.assertEqual("preserve", evidence_file.read_text())
-
 
 if __name__ == "__main__":
     unittest.main()

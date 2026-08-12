@@ -15,10 +15,10 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Current status
 
-- **Branch:** `feat/harbor-eval-integration`
+- **Branch:** `feat/harbor-eval-migration-remaining`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 22
-- **Suites still using legacy execution:** 9
+- **Harbor-native suites:** 23
+- **Suites still using legacy execution:** 8
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -54,6 +54,7 @@ belong in ignored Harbor artifacts and Git history.
 | `zoom-out` | 6 | 12 | Yes |
 | `improve-codebase-architecture` | 12 | 23 | Yes |
 | `plain-language` | 25 | 35 | Yes |
+| `docs-audit` | 20 | 46 | Yes |
 
 ## Pending suites
 
@@ -62,15 +63,14 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 2 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 3 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 4 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 5 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 6 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 7 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 8 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 9 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 2 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 3 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 4 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 5 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 6 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 7 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 8 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

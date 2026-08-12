@@ -117,6 +117,24 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   semantic label, run all formal trials, and replace or reconcile the blocked
   baseline with current canonical evidence.
 
+### HARBOR-007: Docs-audit artifact and trajectory bridge is not runtime validated
+
+- **Type:** verifier and fixture integrity
+- **Status:** Open
+- **Evidence:** the static migration preserves all 20 cases, 46 deterministic
+  assertions, prompts, activation expectations, and generated fixture bytes.
+  Each task declares `/app` as an artifact and records the initial fixture
+  manifest outside the Agent workspace. The suite was not executed during the
+  migration phase.
+- **Affected suite:** `docs-audit`.
+- **Consequence:** the source mapping is complete, but runtime evidence must
+  still confirm that Harbor re-materializes the final Agent workspace at
+  `/app`, RewardKit loads the task-local contract modules, and ATIF tool-call
+  records provide the same URL and skill-read evidence used by the old runner.
+- **Deferred work:** run the suite during deferred validation and exercise the
+  read-only workspace checks, required/forbidden activation, advertised-view
+  URL boundary, and external-mutation prohibition before accepting results.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -129,3 +147,4 @@ in deferred validation or an approved exception is recorded.
 | `zoom-out` | Statically migrated | Not run |
 | `improve-codebase-architecture` | Statically migrated | Not run |
 | `plain-language` | Statically migrated | Not run |
+| `docs-audit` | Statically migrated | Not run |
