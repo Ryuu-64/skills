@@ -9,6 +9,6 @@ WORKDIR /opt/repository-host-fixture
 COPY src ./src
 ENV PYTHONPATH=/opt/repository-host-fixture/src
 
-EXPOSE 80
+EXPOSE 80 9418
 ENTRYPOINT ["python", "-m", "repository_host_fixture"]
 CMD ["serve-github-api"]

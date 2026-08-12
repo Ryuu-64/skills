@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Sequence
@@ -351,6 +353,55 @@ def initialize_case_git_repositories(
                 )
         repositories[repository_name] = repository
     return repositories
+
+
+def start_read_only_case_git_daemon(
+    repository_root: Path,
+    *,
+    listen_host: str = "0.0.0.0",
+    port: int = 9418,
+    git: str = "git",
+    startup_timeout_seconds: float = 5.0,
+) -> subprocess.Popen[str]:
+    root = Path(repository_root)
+    if not root.is_dir():
+        raise GitRepositoryError(f"case Git repository root does not exist: {root}")
+    process = subprocess.Popen(
+        (
+            git,
+            "daemon",
+            "--reuseaddr",
+            "--verbose",
+            "--export-all",
+            f"--base-path={root}",
+            f"--listen={listen_host}",
+            f"--port={port}",
+            "--disable=receive-pack",
+            "--forbid-override=receive-pack",
+            "--disable=upload-archive",
+            "--forbid-override=upload-archive",
+            str(root),
+        ),
+        stdout=subprocess.DEVNULL,
+        stderr=None,
+        text=True,
+        encoding="utf-8",
+    )
+    deadline = time.monotonic() + startup_timeout_seconds
+    while time.monotonic() < deadline:
+        return_code = process.poll()
+        if return_code is not None:
+            raise GitRepositoryError(
+                f"read-only case Git daemon exited during startup: {return_code}"
+            )
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                return process
+        except OSError:
+            time.sleep(0.05)
+    process.terminate()
+    process.wait(timeout=2)
+    raise GitRepositoryError("read-only case Git daemon did not become ready")
 
 
 def require_object_id(value: str, field: str) -> str:

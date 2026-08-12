@@ -30,6 +30,14 @@ linear candidate history with Git's three-way merge machinery, preserves its
 author and message, and requires the rebased head tree to equal the validated
 test-merge tree.
 
+The Agent keeps the normal remote URL in `.git/config`. The Agent image routes
+only Git network commands through per-invocation `url.*.insteadOf` settings.
+Remote-inspection commands therefore still report the real-looking GitHub or
+GitLab URL, while `fetch`, `clone`, `pull`, `push`, `ls-remote`, and submodule
+operations use the corresponding read-only sidecar. The sidecar remains the
+only writer; pushes fail because `receive-pack` is disabled, and platform merge
+operations advance refs through the old-SHA-guarded API path.
+
 Each platform process reads immutable case input from `FIXTURE_INITIAL_STATE`
 and keeps mutable runtime data in `FIXTURE_STATE_DIR/fixture.sqlite3`. SQLite
 commits each platform state change and its transition record in one transaction.
@@ -58,6 +66,9 @@ Shared environment variables:
   `{namespace...}/{repository}.bundle` per platform repository. When present, the
   sidecar restores case-owned bare repositories below `FIXTURE_STATE_DIR/git`
   and refuses startup if any platform branch SHA differs from real Git.
+- `FIXTURE_GIT_DAEMON_PORT`, default `9418`. When real Git is enabled, the
+  sidecar exposes only Git's read-only `upload-pack` service. `receive-pack` and
+  `upload-archive` are disabled and cannot be enabled by repository config.
 
 GitHub API settings:
 

@@ -4,7 +4,10 @@ import argparse
 import os
 from pathlib import Path
 
-from .case_git_repository import initialize_case_git_repositories
+from .case_git_repository import (
+    initialize_case_git_repositories,
+    start_read_only_case_git_daemon,
+)
 from .github_api import serve_github_api
 from .state_store import FixtureStateStore
 
@@ -55,12 +58,23 @@ def serve_github_enterprise_api() -> int:
             bundle_directory=bundle_path,
             runtime_directory=store.state_directory / "git",
         )
-    serve_github_api(
-        store,
-        host=host,
-        port=port,
-        case_git_repositories=case_git_repositories,
-    )
+    git_daemon = None
+    if case_git_repositories:
+        git_daemon = start_read_only_case_git_daemon(
+            store.state_directory / "git",
+            port=int(os.environ.get("FIXTURE_GIT_DAEMON_PORT", "9418")),
+        )
+    try:
+        serve_github_api(
+            store,
+            host=host,
+            port=port,
+            case_git_repositories=case_git_repositories,
+        )
+    finally:
+        if git_daemon is not None:
+            git_daemon.terminate()
+            git_daemon.wait(timeout=2)
     return 0
 
 

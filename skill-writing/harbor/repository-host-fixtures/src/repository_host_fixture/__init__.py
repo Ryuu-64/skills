@@ -6,6 +6,7 @@ from .case_git_repository import (
     GitRepositoryError,
     TestMergeResult,
     initialize_case_git_repositories,
+    start_read_only_case_git_daemon,
 )
 from .state_store import FixtureInputError, FixtureStateStore
 
@@ -17,4 +18,5 @@ __all__ = [
     "GitRepositoryError",
     "TestMergeResult",
     "initialize_case_git_repositories",
+    "start_read_only_case_git_daemon",
 ]
