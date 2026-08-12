@@ -269,6 +269,24 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   calibration failure in an isolated probe, inspect all 44 rubric controls,
   and compare routing and semantic outcomes before acceptance.
 
+### HARBOR-015: Delivery Partner response-only Harbor gate and stateful coverage remain unvalidated
+
+- **Type:** calibration, routing, and missing stateful fixture coverage
+- **Status:** Open
+- **Evidence:** the static adapter preserves 52 current cases, 118 assertions,
+  five adjacent skills, required reference reads, five human-labeled
+  calibration cases, and 448 rubric controls. The Agent uses
+  `deepseek-v4-flash` and the distinct judge uses `deepseek-v4-pro`.
+- **Affected suite:** `delivery-partner`.
+- **Consequence:** the existing response-only suite no longer needs the legacy
+  runner, but it has not run under Harbor. It also does not implement the
+  separately approved autonomous GitHub/GitLab discovery, official contract
+  snapshots, sidecar state, or real-Git integration scenarios.
+- **Deferred work:** run calibration and all 52 response-only tasks during the
+  validation phase. Separately implement and validate the approved dual-platform
+  sidecars, contract drift checks, temporary Git repositories, URL rewriting,
+  final-state checks, forbidden-behavior checks, and English/Chinese variants.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -289,3 +307,4 @@ in deferred validation or an approved exception is recorded.
 | `product-partner` | Statically migrated | Not run |
 | `diagnose` | Statically migrated | Not run |
 | `premise-audit` | Statically migrated | Not run |
+| `delivery-partner` | Statically migrated | Not run |

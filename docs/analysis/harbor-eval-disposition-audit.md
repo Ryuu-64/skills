@@ -102,14 +102,9 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/verification-before-completion/runner.py`
 - `evals/zoom-out/runner.py`
 
-The six remaining suites currently routed through the shared runner have no per-skill
-runner to delete, but their `cases.yaml` content still must migrate before the
-shared runner can be removed:
-
-- `codex-task-manage`
-- `codex-task-write-review-loop`
-- `delivery-partner`
-- `tdd`
+No suite remains on the shared legacy runner. Shared execution and grading code
+can now be removed in the repository cleanup pass after caller searches confirm
+that it is no longer used by retained validation or baseline tooling.
 
 ## Migration order proposal
 
@@ -208,3 +203,13 @@ generated rubric controls run before the eleven target tasks. The six routing
 assertions retain exact first-skill destinations, and all seventeen assertions
 remain critical. Runtime acceptance is tracked separately in the migration
 issue ledger.
+
+## Delivery Partner migration resolution
+
+The current canonical response-only suite has 52 cases and 118 assertions; the
+older 48/110 inventory was stale. It now expands to native Harbor tasks while
+preserving first-skill routing, required reference reads, workspace
+immutability, exact Codex task links, five reviewed calibration fixtures, and
+448 rubric controls. The separately approved stateful GitHub/GitLab and real
+Git fixture scenarios remain additional coverage and are not substituted for
+the existing response-only cases.

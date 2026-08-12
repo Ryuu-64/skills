@@ -17,16 +17,16 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-migration-remaining`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 30
-- **Suites still using legacy execution:** 1
+- **Harbor-native suites:** 31
+- **Suites still using legacy execution:** 0
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
   Do not request confirmation between ordinary migrations. Apply the Goal's
   stop rules whenever a migration would change behavior, assertions,
   dependencies, shared boundaries, or an approved exception.
-- **Completion state:** In progress. Shared legacy execution code must remain
-  until its last caller migrates.
+- **Completion state:** Skill migration is complete. Shared legacy execution
+  cleanup and deferred validation remain.
 
 ## Completed suites
 
@@ -62,18 +62,13 @@ belong in ignored Harbor artifacts and Git history.
 | `product-partner` | 4 | 8 | Yes |
 | `diagnose` | 7 | 17 | Yes |
 | `premise-audit` | 11 | 17 | Yes |
+| `delivery-partner` | 52 | 118 | Yes |
 
 ## Pending suites
 
-The order favors suites that can reuse a proven pattern before suites that need
-large fixtures or unresolved RewardKit capabilities.
-
-| Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
-| ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
-
-Fixture-file counts describe the current legacy tree only. They do not measure
-case difficulty and must not be used to drop or merge fixture behavior.
+There are no remaining legacy-execution suites. The separately approved
+GitHub/GitLab sidecar and real-Git scenarios are new fixture coverage, not a
+legacy runner caller, and remain tracked in the issue ledger.
 
 ## Standard migration procedure
 
