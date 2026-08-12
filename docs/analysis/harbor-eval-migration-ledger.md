@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-integration`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 21
-- **Suites still using legacy execution:** 10
+- **Harbor-native suites:** 22
+- **Suites still using legacy execution:** 9
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -53,6 +53,7 @@ belong in ignored Harbor artifacts and Git history.
 | `verification-before-completion` | 8 | 17 | Yes |
 | `zoom-out` | 6 | 12 | Yes |
 | `improve-codebase-architecture` | 12 | 23 | Yes |
+| `plain-language` | 25 | 35 | Yes |
 
 ## Pending suites
 
@@ -61,16 +62,15 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `plain-language` | 25 | 35 | 0 | Large semantic suite |
-| 2 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
-| 3 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
-| 4 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
-| 5 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 6 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 7 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 8 | `diagnose` | 7 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 9 | `premise-audit` | 11 | 17 | 0 | Blocked by tri-state and pre-trial calibration gap |
-| 10 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `docs-audit` | 20 | 46 | 0 | Specialized documentation assertions |
+| 2 | `research` | 19 | 77 | 9 | Evidence and source fixture variants |
+| 3 | `durable-docs-writing` | 25 | 61 | 0 | Large specialized runner |
+| 4 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
+| 5 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 6 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 7 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 8 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 9 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.
@@ -209,6 +209,19 @@ TypeError: Call criteria through the rewardkit module
 ```
 
 Prefer ordinary statically named criteria when a task has only a few checks.
+
+### Three-state semantic-grader calibration
+
+RewardKit 0.1.7 judge TOML supports binary, Likert, and numeric output. Its
+public Python API also exports `OutputFormat`, uses its JSON Schema for judge
+responses, and retains the raw answer in each score. A suite that must
+distinguish `pass`, `fail`, and `unknown` may use the repository-owned
+`PassFailUnknown` output format in both calibration and formal semantic
+grading. Only `pass` maps to a passing numeric score. A completed judge may
+return semantic `unknown`; timeout, process, parse, and other judge execution
+failures are separate verifier errors and must not be relabeled as `unknown`.
+Pin the RewardKit version and defer runtime acceptance until all three labels
+and the separate error paths have been exercised.
 
 ### Harbor evidence versus skill behavior
 

@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "leads-with-practical-status"
+name = "leads_with_practical_status"
+description = "The response leads with the practical difference between structural checks and untested behavior rather than treating internal status labels as the explanation."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

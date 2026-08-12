@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "explains-practical-conflict"
+name = "explains_practical_conflict"
+description = "The response explains the practical two-way conflict, distinguishes passed functional tests from the failed formatting check without inventing an unchanged-behavior guarantee, states the current unpublished status, and gives a recommendation without relying on internal release jargon."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

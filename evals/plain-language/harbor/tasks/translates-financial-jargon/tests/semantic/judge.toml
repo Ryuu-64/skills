@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "translates-money-flow"
+name = "translates_money_flow"
+description = "The response replaces the accounting jargon with a concrete description of whose money changes while preserving the amount and direction of the adjustment."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

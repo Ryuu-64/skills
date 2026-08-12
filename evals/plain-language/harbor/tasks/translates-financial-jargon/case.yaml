@@ -1,0 +1,12 @@
+schema_version: 1
+id: translates-financial-jargon
+kind: behavior
+critical: true
+activation: required
+prompt: 退款时，需要冲回之前给供应商的 38 元，并重新计算平台净结算金额。请改成普通客户能懂的话。
+rubric_positive: 退款后，要从之前记给供应商的钱里重新扣掉 38 元，再计算这笔退款完成后平台最终留下多少钱。
+assertions:
+- id: translates-money-flow
+  statement: The response replaces the accounting jargon with a concrete description of whose money changes while preserving the amount and direction of the adjustment.
+  grader: model
+  critical: true

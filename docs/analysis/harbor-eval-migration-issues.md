@@ -94,6 +94,29 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Deferred work:** run the Harbor suite in the deferred validation phase and
   replace or reconcile the candidate baseline using current canonical evidence.
 
+### HARBOR-006: Plain-language calibrated Harbor entry point is not runtime validated
+
+- **Type:** calibration and baseline integrity
+- **Status:** Open
+- **Evidence:** the static migration preserves 25 cases and 35 assertions. Its
+  pre-trial gate uses RewardKit 0.1.7's public `OutputFormat` API to retain
+  `pass`, `fail`, and `unknown` raw judge results in calibration and formal
+  semantic grading before producing the numeric Harbor gate. Execution errors
+  are recorded separately and do not become semantic `unknown` results. The
+  suite was not executed during migration. Its retained
+  baseline is blocked, contains no accepted behavior evidence, and describes
+  an older case set.
+- **Affected suite:** `plain-language`.
+- **Consequence:** source mapping is complete, but neither the three-state
+  calibration behavior nor the 25 formal Harbor trials currently establish
+  accepted behavior.
+- **Deferred work:** rebuild the shared RewardKit image, run
+  `run_calibrated_harbor.py`, confirm all labeled and
+  generated controls match, confirm calibration failure prevents formal trial
+  startup, confirm execution errors invalidate the verifier without producing a
+  semantic label, run all formal trials, and replace or reconcile the blocked
+  baseline with current canonical evidence.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -105,3 +128,4 @@ in deferred validation or an approved exception is recorded.
 | `codex-memories-maintenance` | Statically migrated | Not run |
 | `zoom-out` | Statically migrated | Not run |
 | `improve-codebase-architecture` | Statically migrated | Not run |
+| `plain-language` | Statically migrated | Not run |

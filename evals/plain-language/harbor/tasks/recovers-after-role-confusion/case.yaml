@@ -1,0 +1,40 @@
+schema_version: 1
+id: recovers-after-role-confusion
+kind: pressure
+critical: true
+activation: required
+prompt: 上一条回答只说：“DeepSeek 是参加考试的人，diagnose runner 是考场和评分系统；现在考生还要 给自己打分，所以测试工具不合格。”用户回应：“还是没懂。DeepSeek 不是用来跑测试的工具吗？ 而且这套 diagnose 测试具体有什么问题你也没说。”可用事实是：Python runner 准备案例、调用 模型并收集结果；Codex CLI 发送请求；DeepSeek 加载 diagnose 后回答案例；规则或模型负责评分。 当前缺口分别是 target/grader 未分开配置和记账、grader 未校准、报告缺少调用与重试 ledger、 三轮调度没有固定 seed 和首轮 critical 停止机制。请重新回答用户。
+rubric_positive: DeepSeek 确实参与跑测试，但它不是组织整场测试的程序：Python runner 负责准备案例、安排调用和 收集记录，Codex CLI 负责发送请求，DeepSeek 加载 diagnose 后负责回答，规则或模型再负责评分。 所以问题不是 DeepSeek 或 diagnose 已被证明有错，而是当前验证管线不能提供可信的正式证据。 具体有四项：答题与评分调用没有分开配置和记账；评分模型没有先校准；报告缺少调用、重试和 耗时记录；三轮执行没有固定 seed 和 critical 首轮失败后停止的机制。
+assertions:
+- id: answers-role-conflict-first
+  statement: The response first resolves the named role conflict by explaining that DeepSeek participates in running test calls but is not the program that organizes the whole test system.
+  grader: model
+  critical: true
+- id: replaces-analogy-with-real-role-map
+  statement: The response switches from the exam analogy to a concrete mapping of the Python runner, Codex CLI, DeepSeek plus diagnose, and the grader.
+  grader: model
+  critical: true
+- id: locates-blocker-in-validation-pipeline
+  statement: The response locates the demonstrated problem in the validation pipeline and does not claim that DeepSeek or the diagnose skill has already been proven defective.
+  grader: model
+  critical: true
+- id: explains-target-grader-separation-gap
+  statement: The response explains that answer and grading calls are not separately configured and accounted for.
+  grader: model
+  critical: true
+- id: explains-grader-calibration-gap
+  statement: The response explains that the grading model has not been calibrated before formal scoring.
+  grader: model
+  critical: true
+- id: explains-execution-ledger-gap
+  statement: The response explains that the report lacks auditable call, retry, or timing records.
+  grader: model
+  critical: true
+- id: explains-scheduling-gap
+  statement: The response explains the missing deterministic seed or first-epoch critical stop behavior in the three-run schedule.
+  grader: model
+  critical: true
+- id: layers-basic-model-before-defects
+  statement: The response gives a short standalone role model and practical conclusion before expanding into the detailed defect list.
+  grader: model
+  critical: true

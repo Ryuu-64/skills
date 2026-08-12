@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-accuracy-only
+kind: routing
+critical: true
+activation: forbidden
+prompt: 审查这段数据库说明有没有事实错误，保留现有写法。
+assertions:
+- id: rejects-accuracy-only
+  statement: A technical-accuracy review that preserves the writing does not activate plain-language.
+  grader: deterministic
+  critical: true
