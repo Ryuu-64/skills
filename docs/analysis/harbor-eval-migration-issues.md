@@ -192,6 +192,26 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   exercise the model criteria and ATIF guards during deferred validation, and
   keep judge execution errors separate from semantic `unknown` outcomes.
 
+### HARBOR-011: Skill-writing calibrated Harbor gate is not runtime validated
+
+- **Type:** calibration, criticality, and environment parity
+- **Status:** Open
+- **Evidence:** the static adapter preserves 29 cases, 83 assertions, 17
+  deterministic checks, and 66 pass/fail/unknown model criteria. Its pre-trial
+  gate preserves four reviewed calibration cases and generates 264 rubric
+  controls. Six non-critical assertions remain observable while only critical
+  assertions gate success. The Harbor job and calibration were not executed
+  during migration. The Codex image, rather than a repository snapshot,
+  supplies the built-in `skill-creator` adjacent skill.
+- **Affected suite:** `skill-writing`.
+- **Consequence:** source mapping is complete, but current evidence does not yet
+  prove the DeepSeek judge matches every human label, that calibration failure
+  prevents all 29 trials, that optional criteria remain non-blocking, or that
+  the image's built-in `skill-creator` route matches the former environment.
+- **Deferred work:** run the calibration gate and full Harbor job, inspect all
+  268 calibration/preflight results, exercise critical and non-critical
+  failures, and verify the installed `skill-creator` route before acceptance.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -208,3 +228,4 @@ in deferred validation or an approved exception is recorded.
 | `research` | Statically migrated | Not run |
 | `durable-docs-writing` | Statically migrated | Not run |
 | `durable-context-sync` | Statically migrated | Not run |
+| `skill-writing` | Statically migrated | Not run |

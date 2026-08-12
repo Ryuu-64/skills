@@ -52,6 +52,7 @@ def _semantic_reward(tests_dir: Path) -> Reward | None:
                 name=row.get("name"),
                 description=row["description"],
                 output_format=PassFailUnknown(),
+                optional=bool(row.get("optional", False)),
             )
         )
         weights.append(float(row.get("weight", 1.0)))
@@ -93,6 +94,20 @@ def _reward_spec(tests_dir: Path) -> tuple[str, str, float]:
         spec.get("aggregation", "weighted_mean"),
         float(spec.get("threshold", 0.5)),
     )
+
+
+def _optional_programmatic_criteria(tests_dir: Path) -> set[str]:
+    path = tests_dir / "optional-programmatic-criteria.json"
+    if not path.is_file():
+        return set()
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, list) or any(
+        not isinstance(item, str) or not item for item in value
+    ):
+        raise ValueError(f"{path} must contain a list of non-empty criterion names")
+    if len(value) != len(set(value)):
+        raise ValueError(f"{path} contains duplicate criterion names")
+    return set(value)
 
 
 def _pending_manual_review(tests_dir: Path) -> dict[str, Any]:
@@ -145,8 +160,15 @@ def _write_result(
         for criterion in reward.get("criteria", [])
         if isinstance(criterion, dict)
     ]
-    activation_passed = bool(activation_criteria) and all(
-        float(criterion.get("value", 0.0)) > 0 for criterion in activation_criteria
+    optional_programmatic = _optional_programmatic_criteria(tests_dir)
+    required_activation_criteria = [
+        criterion
+        for criterion in activation_criteria
+        if criterion.get("name") not in optional_programmatic
+    ]
+    activation_passed = bool(required_activation_criteria) and all(
+        float(criterion.get("value", 0.0)) > 0
+        for criterion in required_activation_criteria
     )
     semantic_score = semantic.score if semantic is not None else 1.0
     reward_name, aggregation, threshold = _reward_spec(tests_dir)
