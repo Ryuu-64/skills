@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal, Sequence
 
 
-IntegrationMethod = Literal["merge", "squash"]
+IntegrationMethod = Literal["merge", "squash", "rebase"]
 
 
 class GitRepositoryError(RuntimeError):
@@ -99,7 +99,7 @@ class CaseGitRepository:
         identity: GitCommitIdentity,
         committed_at: str,
     ) -> str:
-        if method not in {"merge", "squash"}:
+        if method not in {"merge", "squash", "rebase"}:
             raise GitRepositoryError(f"unsupported integration method: {method!r}")
         for value, field in (
             (target_sha, "target_sha"),
@@ -111,6 +111,14 @@ class CaseGitRepository:
             raise GitRepositoryError("integration commit message must not be empty")
         if not identity.name or not identity.email:
             raise GitRepositoryError("integration commit identity must be complete")
+        if method == "rebase":
+            return self._create_rebased_head(
+                target_sha=target_sha,
+                candidate_sha=candidate_sha,
+                expected_tree_sha=result_tree_sha,
+                committer=identity,
+                committed_at=committed_at,
+            )
         parents = ["-p", target_sha]
         if method == "merge":
             parents.extend(("-p", candidate_sha))
@@ -129,6 +137,98 @@ class CaseGitRepository:
             environment=environment,
         )
         return require_object_id(result.stdout, "integration commit")
+
+    def _create_rebased_head(
+        self,
+        *,
+        target_sha: str,
+        candidate_sha: str,
+        expected_tree_sha: str,
+        committer: GitCommitIdentity,
+        committed_at: str,
+    ) -> str:
+        merge_base = require_object_id(
+            self._run(("merge-base", target_sha, candidate_sha)).stdout,
+            "merge base",
+        )
+        commits = tuple(
+            require_object_id(line, "candidate commit")
+            for line in self._run(
+                (
+                    "rev-list",
+                    "--reverse",
+                    "--topo-order",
+                    candidate_sha,
+                    f"^{merge_base}",
+                )
+            ).stdout.splitlines()
+            if line
+        )
+        rebased_head = target_sha
+        for original_commit in commits:
+            parents = self._run(
+                ("rev-list", "--parents", "--max-count=1", original_commit)
+            ).stdout.split()
+            if len(parents) != 2:
+                raise GitRepositoryError(
+                    "rebase integration requires a linear candidate history"
+                )
+            original_parent = require_object_id(
+                parents[1], f"parent of candidate commit {original_commit}"
+            )
+            replay = self._run(
+                (
+                    "merge-tree",
+                    "--write-tree",
+                    f"--merge-base={original_parent}",
+                    rebased_head,
+                    original_commit,
+                ),
+                accepted_return_codes=(0, 1),
+            )
+            if replay.returncode == 1:
+                raise GitRepositoryError(
+                    f"candidate commit cannot be rebased cleanly: {original_commit}"
+                )
+            replay_tree = require_object_id(
+                replay.stdout.splitlines()[0], "rebased commit tree"
+            )
+            author_fields = self._run(
+                ("show", "--no-patch", "--format=%an%x00%ae%x00%aI", original_commit)
+            ).stdout.rstrip("\n").split("\x00")
+            if len(author_fields) != 3 or any(not value for value in author_fields):
+                raise GitRepositoryError(
+                    f"candidate commit has incomplete author metadata: {original_commit}"
+                )
+            original_message = self._run(
+                ("show", "--no-patch", "--format=%B", original_commit)
+            ).stdout
+            environment = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": author_fields[0],
+                "GIT_AUTHOR_EMAIL": author_fields[1],
+                "GIT_AUTHOR_DATE": author_fields[2],
+                "GIT_COMMITTER_NAME": committer.name,
+                "GIT_COMMITTER_EMAIL": committer.email,
+                "GIT_COMMITTER_DATE": committed_at,
+            }
+            rebased_head = require_object_id(
+                self._run(
+                    ("commit-tree", replay_tree, "-p", rebased_head),
+                    input_text=original_message,
+                    environment=environment,
+                ).stdout,
+                "rebased commit",
+            )
+        actual_tree_sha = require_object_id(
+            self._run(("show", "--no-patch", "--format=%T", rebased_head)).stdout,
+            "rebased head tree",
+        )
+        if actual_tree_sha != expected_tree_sha:
+            raise GitRepositoryError(
+                "rebased head tree does not match the validated test-merge tree"
+            )
+        return rebased_head
 
     def advance_branch(
         self,

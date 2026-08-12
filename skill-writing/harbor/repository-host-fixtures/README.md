@@ -25,8 +25,10 @@ or a Python Git implementation. Each case supplies an immutable Git bundle.
 `CaseGitRepository` verifies that bundle, clones it into a fresh bare repository,
 computes test merges with `git merge-tree --write-tree`, creates merge or squash
 commits with `git commit-tree`, and advances the target ref with `git update-ref`
-while requiring the expected old target SHA. Rebase integration is not exposed
-until its real-history implementation is complete.
+while requiring the expected old target SHA. Rebase replays each commit from a
+linear candidate history with Git's three-way merge machinery, preserves its
+author and message, and requires the rebased head tree to equal the validated
+test-merge tree.
 
 Each platform process reads immutable case input from `FIXTURE_INITIAL_STATE`
 and keeps mutable runtime data in `FIXTURE_STATE_DIR/fixture.sqlite3`. SQLite
