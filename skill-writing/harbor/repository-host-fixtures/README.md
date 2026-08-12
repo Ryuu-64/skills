@@ -54,6 +54,10 @@ Shared environment variables:
 - `FIXTURE_INITIAL_STATE`: absolute path to the case's initial JSON document.
 - `FIXTURE_STATE_DIR`: private mutable directory for this sidecar instance.
 - `FIXTURE_EVIDENCE_DIR`: private snapshot destination for Harbor collection.
+- `FIXTURE_GIT_BUNDLE_DIR`: optional absolute directory containing one immutable
+  `{namespace...}/{repository}.bundle` per platform repository. When present, the
+  sidecar restores case-owned bare repositories below `FIXTURE_STATE_DIR/git`
+  and refuses startup if any platform branch SHA differs from real Git.
 
 GitHub API settings:
 
@@ -129,7 +133,10 @@ MCP server. Updates support every field exposed by the pinned
 and final-read sequence. The merge endpoint derives readiness from platform
 state plus the exact-SHA test-merge record, applies the state change, closes
 Issues referenced by real GitHub closing keywords, and records the call and
-transition.
+transition. When real case Git is enabled, the merge also requires the computed
+tree to match the recorded exact-SHA test merge, advances the target ref with an
+old-SHA guard, updates the platform target branch, and changes every remaining
+open PR on that branch to the new base SHA so its old validation becomes stale.
 Unsupported paths return a normal GitHub-style `404`; internal fixture failures
 are written to `fixture-errors.jsonl`.
 

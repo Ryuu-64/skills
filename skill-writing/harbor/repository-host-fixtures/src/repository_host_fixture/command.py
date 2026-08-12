@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
+from .case_git_repository import initialize_case_git_repositories
 from .github_api import serve_github_api
 from .state_store import FixtureStateStore
 
@@ -43,7 +44,23 @@ def serve_github_enterprise_api() -> int:
         raise ValueError("serve-github-api requires FIXTURE_PLATFORM=github")
     host = os.environ.get("GITHUB_API_LISTEN_HOST", "0.0.0.0")
     port = int(os.environ.get("GITHUB_API_PORT", "80"))
-    serve_github_api(store, host=host, port=port)
+    bundle_directory = os.environ.get("FIXTURE_GIT_BUNDLE_DIR")
+    case_git_repositories = {}
+    if bundle_directory:
+        bundle_path = Path(bundle_directory)
+        if not bundle_path.is_absolute():
+            raise ValueError("FIXTURE_GIT_BUNDLE_DIR must be an absolute path")
+        case_git_repositories = initialize_case_git_repositories(
+            store.read_state(),
+            bundle_directory=bundle_path,
+            runtime_directory=store.state_directory / "git",
+        )
+    serve_github_api(
+        store,
+        host=host,
+        port=port,
+        case_git_repositories=case_git_repositories,
+    )
     return 0
 
 

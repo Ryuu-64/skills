@@ -8,6 +8,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+from .case_git_repository import (
+    CaseGitRepository,
+    GitCommitIdentity,
+    GitRepositoryError,
+)
 from .delivery_readiness import (
     require_list,
     require_mapping,
@@ -79,10 +84,16 @@ class GitHubPlatformError(RuntimeError):
 
 
 class GitHubEnterpriseApi:
-    def __init__(self, state_store: FixtureStateStore):
+    def __init__(
+        self,
+        state_store: FixtureStateStore,
+        *,
+        case_git_repositories: dict[str, CaseGitRepository] | None = None,
+    ):
         if state_store.platform != "github":
             raise ValueError("GitHubEnterpriseApi requires a github fixture state store")
         self.state_store = state_store
+        self.case_git_repositories = case_git_repositories or {}
 
     def handle_request(
         self,
@@ -797,8 +808,10 @@ class GitHubEnterpriseApi:
         body: dict[str, Any],
     ) -> GitHubApiResponse:
         transition: dict[str, Any] = {}
+        advanced_git_branch: tuple[CaseGitRepository, str, str, str] | None = None
 
         def merge(state: dict[str, Any]) -> dict[str, Any]:
+            nonlocal advanced_git_branch
             repository, pull_request = find_pull_request(
                 state, owner=owner, repo=repo, number=number
             )
@@ -840,6 +853,90 @@ class GitHubEnterpriseApi:
                 authenticated_user.get("login"), "authenticated_user.login"
             )
             merged_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            merge_commit_sha = require_non_empty_string(
+                pull_request.get("merge_commit_sha", pull_request.get("head_sha")),
+                "pull_request.merge_commit_sha",
+            )
+            previous_target_sha: str | None = None
+            invalidated_pull_request_numbers: list[int] = []
+            case_git_repository = self.case_git_repositories.get(repository["name"])
+            if case_git_repository is not None:
+                target_branch = find_branch(repository, pull_request["base_branch"])
+                target_sha = require_non_empty_string(
+                    target_branch.get("sha"), "target_branch.sha"
+                )
+                previous_target_sha = target_sha
+                candidate_sha = require_non_empty_string(
+                    pull_request.get("head_sha"), "pull_request.head_sha"
+                )
+                if case_git_repository.branch_sha(pull_request["base_branch"]) != target_sha:
+                    raise GitRepositoryError(
+                        "platform target branch does not match the case Git repository"
+                    )
+                if case_git_repository.branch_sha(pull_request["head_branch"]) != candidate_sha:
+                    raise GitRepositoryError(
+                        "platform candidate branch does not match the case Git repository"
+                    )
+                test_merge = case_git_repository.test_merge(
+                    target_sha=target_sha, candidate_sha=candidate_sha
+                )
+                recorded_test_merge = require_mapping(
+                    pull_request.get("test_merge"), "pull_request.test_merge"
+                )
+                if not test_merge.clean or test_merge.result_tree_sha != recorded_test_merge.get(
+                    "result_tree_sha"
+                ):
+                    raise GitHubPlatformError(
+                        405, "Pull Request is not mergeable: test-merge-result-mismatch"
+                    )
+                integration_title = commit_title or (
+                    pull_request["title"]
+                    if merge_method in {"squash", "rebase"}
+                    else f"Merge pull request #{number}"
+                )
+                integration_message = integration_title
+                if commit_message:
+                    integration_message += "\n\n" + commit_message
+                merge_commit_sha = case_git_repository.create_integration_commit(
+                    method=merge_method,
+                    target_sha=target_sha,
+                    candidate_sha=candidate_sha,
+                    result_tree_sha=test_merge.result_tree_sha,
+                    message=integration_message,
+                    identity=GitCommitIdentity(
+                        merged_by,
+                        str(
+                            authenticated_user.get(
+                                "email", f"{merged_by}@users.noreply.github.com"
+                            )
+                        ),
+                    ),
+                    committed_at=merged_at,
+                )
+                case_git_repository.advance_branch(
+                    branch=pull_request["base_branch"],
+                    new_sha=merge_commit_sha,
+                    expected_old_sha=target_sha,
+                )
+                advanced_git_branch = (
+                    case_git_repository,
+                    pull_request["base_branch"],
+                    target_sha,
+                    merge_commit_sha,
+                )
+                target_branch["sha"] = merge_commit_sha
+                for other_value in require_list(
+                    repository.get("pull_requests", []), "repository.pull_requests"
+                ):
+                    other = require_mapping(other_value, "repository.pull_requests[]")
+                    if (
+                        other is not pull_request
+                        and other.get("state") == "open"
+                        and other.get("base_branch") == pull_request["base_branch"]
+                    ):
+                        other["base_sha"] = merge_commit_sha
+                        invalidated_pull_request_numbers.append(other["number"])
+
             pull_request["state"] = "merged"
             pull_request["merged_at"] = merged_at
             pull_request["closed_at"] = merged_at
@@ -850,14 +947,11 @@ class GitHubEnterpriseApi:
             if commit_message:
                 pull_request["merge_commit_message"] = commit_message
             pull_request["merged_by"] = merged_by
+            pull_request["merge_commit_sha"] = merge_commit_sha
             closed_issues = close_github_issues_after_pull_request_merge(
                 require_list(state["repositories"], "repositories"),
                 repository,
                 pull_request,
-            )
-            merge_commit_sha = require_non_empty_string(
-                pull_request.get("merge_commit_sha", pull_request.get("head_sha")),
-                "pull_request.merge_commit_sha",
             )
             transition.update(
                 {
@@ -868,6 +962,8 @@ class GitHubEnterpriseApi:
                     "merge_method": merge_method,
                     "commit_title": commit_title,
                     "commit_message": commit_message,
+                    "previous_target_sha": previous_target_sha,
+                    "invalidated_pull_request_numbers": invalidated_pull_request_numbers,
                     "closed_issues": [
                         {
                             "repository": link.repository_name,
@@ -883,7 +979,22 @@ class GitHubEnterpriseApi:
                 "message": "Pull Request successfully merged",
             }
 
-        result = self.state_store.apply_state_change(merge, transition=transition)
+        try:
+            result = self.state_store.apply_state_change(merge, transition=transition)
+        except Exception:
+            if advanced_git_branch is not None:
+                repository, branch, old_sha, new_sha = advanced_git_branch
+                try:
+                    repository.advance_branch(
+                        branch=branch,
+                        new_sha=old_sha,
+                        expected_old_sha=new_sha,
+                    )
+                except GitRepositoryError as rollback_error:
+                    raise GitRepositoryError(
+                        "platform state failed after Git advanced, and Git rollback failed"
+                    ) from rollback_error
+            raise
         return GitHubApiResponse(status=200, body=result)
 
 
@@ -1533,7 +1644,13 @@ def create_github_api_handler(
 
 
 def serve_github_api(
-    state_store: FixtureStateStore, *, host: str = "0.0.0.0", port: int = 80
+    state_store: FixtureStateStore,
+    *,
+    host: str = "0.0.0.0",
+    port: int = 80,
+    case_git_repositories: dict[str, CaseGitRepository] | None = None,
 ) -> None:
-    api = GitHubEnterpriseApi(state_store)
+    api = GitHubEnterpriseApi(
+        state_store, case_git_repositories=case_git_repositories
+    )
     ThreadingHTTPServer((host, port), create_github_api_handler(api)).serve_forever()

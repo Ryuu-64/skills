@@ -4,7 +4,7 @@ import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Sequence
+from typing import Any, Literal, Sequence
 
 
 IntegrationMethod = Literal["merge", "squash", "rebase"]
@@ -59,7 +59,11 @@ class CaseGitRepository:
                 f"case Git repository destination already exists: {destination}"
             )
         destination.parent.mkdir(parents=True, exist_ok=True)
-        cls._run_external(git, ("bundle", "verify", str(source)))
+        listed_heads = cls._run_external(
+            git, ("bundle", "list-heads", str(source))
+        ).stdout
+        if not listed_heads.strip():
+            raise GitRepositoryError(f"Git bundle contains no refs: {source}")
         cls._run_external(
             git,
             ("clone", "--bare", str(source), str(destination)),
@@ -292,6 +296,61 @@ class CaseGitRepository:
                 f"git {' '.join(arguments)} failed with {result.returncode}: {detail}"
             )
         return result
+
+
+def initialize_case_git_repositories(
+    fixture_state: dict[str, Any],
+    *,
+    bundle_directory: Path,
+    runtime_directory: Path,
+    git: str = "git",
+) -> dict[str, CaseGitRepository]:
+    repositories: dict[str, CaseGitRepository] = {}
+    for value in fixture_state.get("repositories", []):
+        if not isinstance(value, dict):
+            raise GitRepositoryError("fixture repositories must contain objects")
+        repository_name = value.get("name")
+        if not isinstance(repository_name, str):
+            raise GitRepositoryError("fixture repository name must be a string")
+        path_parts = repository_name.split("/")
+        if len(path_parts) < 2 or any(
+            not part or part in {".", ".."} for part in path_parts
+        ):
+            raise GitRepositoryError(
+                f"case Git repository name must use a relative namespace/repository path: {repository_name!r}"
+            )
+        *namespace, repo = path_parts
+        bundle = Path(bundle_directory).joinpath(*namespace, f"{repo}.bundle")
+        bare_repository = Path(runtime_directory).joinpath(
+            *namespace, f"{repo}.git"
+        )
+        repository = (
+            CaseGitRepository(bare_repository, git=git)
+            if bare_repository.exists()
+            else CaseGitRepository.initialize_from_bundle(
+                bundle, bare_repository, git=git
+            )
+        )
+        for branch_value in value.get("branches", []):
+            if not isinstance(branch_value, dict):
+                raise GitRepositoryError(
+                    f"fixture branches must contain objects: {repository_name}"
+                )
+            branch_name = branch_value.get("name")
+            expected_sha = branch_value.get("sha")
+            if not isinstance(branch_name, str) or not isinstance(expected_sha, str):
+                raise GitRepositoryError(
+                    f"fixture branch name and SHA must be strings: {repository_name}"
+                )
+            actual_sha = repository.branch_sha(branch_name)
+            if actual_sha != require_object_id(
+                expected_sha, f"fixture branch {repository_name}:{branch_name}"
+            ):
+                raise GitRepositoryError(
+                    f"case Git branch does not match platform state: {repository_name}:{branch_name}"
+                )
+        repositories[repository_name] = repository
+    return repositories
 
 
 def require_object_id(value: str, field: str) -> str:
