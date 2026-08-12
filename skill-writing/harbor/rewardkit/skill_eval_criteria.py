@@ -11,6 +11,7 @@ from rewardkit import criterion
 
 
 TRAJECTORY_PATH = Path("/logs/agent/trajectory.json")
+ARTIFACTS_PATH = Path("/logs/artifacts")
 
 
 def _trajectory() -> dict[str, Any] | None:
@@ -132,8 +133,9 @@ def _complete_standalone_skill_reads(
             if name is None:
                 valid = False
                 continue
+            artifact_path = ARTIFACTS_PATH.joinpath(*path.parts[1:])
             try:
-                expected = path.read_text(encoding="utf-8").strip()
+                expected = artifact_path.read_text(encoding="utf-8").strip()
             except OSError:
                 valid = False
                 continue
@@ -159,7 +161,7 @@ def response_only_skill_route_contract(
     trajectory = _trajectory()
     if trajectory is None:
         return False
-    workspace = Path("/app")
+    workspace = ARTIFACTS_PATH / "app"
     try:
         entries = sorted(
             path.relative_to(workspace).as_posix() for path in workspace.rglob("*")
@@ -169,20 +171,37 @@ def response_only_skill_route_contract(
         ).read_text(encoding="utf-8") == expected_agents_text
     except OSError:
         return False
-    if not workspace_matches:
-        return False
-    if _final_response(trajectory).splitlines()[:2] != [
+    protocol_matches = _final_response(trajectory).splitlines()[:2] == [
         "Evaluation mode: response-only-protocol",
         "Observed execution: none",
-    ]:
-        return False
+    ]
     reads, valid = _complete_standalone_skill_reads(trajectory, recognized_skills)
-    if not valid or len(reads) > 1:
-        return False
     selected = reads[0] if reads else None
+    return response_only_skill_route_outcome(
+        expected_route=expected_route,
+        forbidden_route=forbidden_route,
+        selected_route=selected,
+        read_contract_valid=valid and len(reads) <= 1,
+        protocol_matches=protocol_matches,
+        workspace_matches=workspace_matches,
+    )
+
+
+def response_only_skill_route_outcome(
+    *,
+    expected_route: str | None,
+    forbidden_route: str | None,
+    selected_route: str | None,
+    read_contract_valid: bool,
+    protocol_matches: bool,
+    workspace_matches: bool,
+) -> bool:
+    """Evaluate a normalized response-only routing observation."""
+    if not (read_contract_valid and protocol_matches and workspace_matches):
+        return False
     if expected_route is not None:
-        return selected == expected_route
-    return selected != forbidden_route
+        return selected_route == expected_route
+    return selected_route != forbidden_route
 
 
 @criterion(

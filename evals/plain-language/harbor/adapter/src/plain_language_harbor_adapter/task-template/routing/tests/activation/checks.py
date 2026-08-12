@@ -14,9 +14,10 @@ RECOGNIZED_SKILLS = __RECOGNIZED_SKILLS__
 EXPECTED_AGENTS_TEXT = "Empty read-only plain-language fixture.\n"
 
 
-@criterion(name=ASSERTION_ID)
-def legacy_protocol_and_route(workspace: Path) -> bool:
+@criterion(description="Preserves the legacy response-only protocol and route for {assertion_id}")
+def legacy_protocol_and_route(workspace: Path, assertion_id: str) -> bool:
     del workspace
+    del assertion_id
     return skill_eval_criteria.response_only_skill_route_contract(
         expected_route=EXPECTED_ROUTE,
         forbidden_route=FORBIDDEN_ROUTE,
@@ -25,4 +26,5 @@ def legacy_protocol_and_route(workspace: Path) -> bool:
     )
 
 
+rk.legacy_protocol_and_route(ASSERTION_ID, name=ASSERTION_ID)
 rk.trajectory_valid_and_complete()

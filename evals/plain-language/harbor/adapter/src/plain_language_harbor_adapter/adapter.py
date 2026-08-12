@@ -26,6 +26,23 @@ ROUTED_ASSERTIONS = {
 }
 
 
+def expected_skill_route(case: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Return the expected selected skill and the forbidden fallback skill."""
+    activation = case["expected"]["activation"]
+    if activation == "required":
+        return "plain-language", None
+    assertions = case["expected"]["assertions"]
+    expected = next(
+        (
+            ROUTED_ASSERTIONS[row["id"]]
+            for row in assertions
+            if row["id"] in ROUTED_ASSERTIONS
+        ),
+        None,
+    )
+    return (expected, None) if expected else (None, "plain-language")
+
+
 class PlainLanguageAdapter:
     """Expand canonical plain-language cases into independent Harbor tasks."""
 
@@ -75,22 +92,6 @@ class PlainLanguageAdapter:
         return record
 
     @staticmethod
-    def _route(case: dict[str, Any]) -> tuple[str | None, str | None]:
-        activation = case["expected"]["activation"]
-        if activation == "required":
-            return "plain-language", None
-        assertions = case["expected"]["assertions"]
-        expected = next(
-            (
-                ROUTED_ASSERTIONS[row["id"]]
-                for row in assertions
-                if row["id"] in ROUTED_ASSERTIONS
-            ),
-            None,
-        )
-        return (expected, None) if expected else (None, "plain-language")
-
-    @staticmethod
     def _semantic_judge(case: dict[str, Any]) -> str:
         rows = [
             row
@@ -126,15 +127,24 @@ prompt_template = "prompt.md"
         return "\n".join(sections)
 
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
-        shutil.copytree(TEMPLATE_ROOT / "common", output_dir)
-        shutil.copytree(TEMPLATE_ROOT / "routing", output_dir, dirs_exist_ok=True)
+        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
+        shutil.copytree(TEMPLATE_ROOT / "common", output_dir, ignore=ignored)
+        shutil.copytree(
+            TEMPLATE_ROOT / "routing",
+            output_dir,
+            dirs_exist_ok=True,
+            ignore=ignored,
+        )
         template_kind = "routing" if case["kind"] == "routing" else "semantic"
         if template_kind == "semantic":
             shutil.copytree(
-                TEMPLATE_ROOT / "semantic", output_dir, dirs_exist_ok=True
+                TEMPLATE_ROOT / "semantic",
+                output_dir,
+                dirs_exist_ok=True,
+                ignore=ignored,
             )
 
-        expected_route, forbidden_route = self._route(case)
+        expected_route, forbidden_route = expected_skill_route(case)
         assertion_id = case["expected"]["assertions"][0]["id"]
         replacements = {
             "CASE_ID": case["id"],
@@ -147,20 +157,20 @@ prompt_template = "prompt.md"
         }
         for path in sorted(output_dir.rglob("*")):
             if path.is_file():
-                path.write_text(self._render(path, replacements), encoding="utf-8")
-        (output_dir / "case.yaml").write_text(
+                rendered = self._render(path, replacements).replace("\r\n", "\n")
+                path.write_bytes(rendered.encode("utf-8"))
+        (output_dir / "case.yaml").write_bytes(
             yaml.safe_dump(
                 self._case_record(case),
                 allow_unicode=True,
                 sort_keys=False,
                 width=10_000,
-            ),
-            encoding="utf-8",
+            ).encode("utf-8")
         )
         semantic_dir = output_dir / "tests/semantic"
         if semantic_dir.is_dir():
-            (semantic_dir / "judge.toml").write_text(
-                self._semantic_judge(case), encoding="utf-8"
+            (semantic_dir / "judge.toml").write_bytes(
+                self._semantic_judge(case).encode("utf-8")
             )
 
     def generate_task(self, case: dict[str, Any], *, overwrite: bool = False) -> bool:

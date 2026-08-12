@@ -1,4 +1,3 @@
-job_name: plain-language-harbor
 jobs_dir: evals/plain-language/artifacts/harbor
 n_attempts: 1
 n_concurrent_trials: 1
@@ -23,4 +22,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: evals/plain-language/harbor/tasks
+  - path: evals/plain-language/artifacts/generated-tasks

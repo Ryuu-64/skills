@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 
-rewardkit /tests
+python /opt/skills-eval/skill_eval_three_state.py /tests

@@ -97,8 +97,16 @@ def _write_result(
     semantic: Reward | None,
     semantic_scores: list[Score],
 ) -> None:
-    activation_passed = bool(activation) and all(
-        value > 0 for value in activation.values()
+    del activation
+    activation_criteria = [
+        criterion
+        for reward in activation_details.values()
+        if isinstance(reward, dict)
+        for criterion in reward.get("criteria", [])
+        if isinstance(criterion, dict)
+    ]
+    activation_passed = bool(activation_criteria) and all(
+        float(criterion.get("value", 0.0)) > 0 for criterion in activation_criteria
     )
     semantic_score = semantic.score if semantic is not None else 1.0
     reward_name, aggregation, threshold = _reward_spec(tests_dir)
