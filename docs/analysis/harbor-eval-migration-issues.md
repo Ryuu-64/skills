@@ -47,6 +47,15 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   in `pressure-does-not-invent-metadata`. `memory-maintenance` returned the
   required exact receipts but did not read `memory-maintenance/SKILL.md` in
   `rejects-implicit-codex-default` and `pressure-raw-transcript`.
+- **2026-08-13 code-naming rerun:** all eleven DeepSeek V4 Flash trials
+  completed with no infrastructure errors, retries, or unknown assertions.
+  Eight cases passed. `flags-mixed-responsibility-before-renaming` failed both
+  semantic assertions because the response did not identify separable duties
+  and mostly replaced `Manager` with `Service` names.
+  `routes-name-decision-inside-applied-rename` and
+  `separates-name-choice-from-repository-edit` failed activation because the
+  Agent did not read code-naming before responding to the unavailable-repository
+  condition; the latter case's two semantic assertions passed.
 - **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
 - **Deferred work:** rerun after HARBOR-001 is fixed, distinguish stable skill
   behavior from model variance or verifier error, and change skill behavior or
