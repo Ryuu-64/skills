@@ -107,7 +107,7 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 ### HARBOR-004: The retained zoom-out candidate baseline has inconsistent result counts
 
 - **Type:** baseline integrity
-- **Status:** Open
+- **Status:** Resolved on 2026-08-13
 - **Evidence:** `evals/zoom-out/baselines/current.yaml` marks each case result
   as `pass`, while the same case records three runs with zero passes and three
   failures. Its gate is `blocked`, and its limitations state that the legacy
@@ -115,8 +115,10 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Affected suite:** `zoom-out`.
 - **Consequence:** the candidate baseline remains historical input, but it
   cannot establish current Harbor behavior or acceptance.
-- **Deferred work:** run the Harbor suite in the deferred validation phase and
-  replace or reconcile the candidate baseline using current canonical evidence.
+- **Resolution:** all six DeepSeek V4 Flash trials completed with no Harbor
+  errors or retries. Every artifact manifest was valid, all six cases passed,
+  and the fresh full attempt was promoted through `accept-baseline`. The
+  inconsistent legacy candidate is no longer the current baseline.
 
 ### HARBOR-005: The retained architecture candidate baseline has inconsistent result counts
 
@@ -371,7 +373,7 @@ in deferred validation or an approved exception is recorded.
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
 | `codex-memories-maintenance` | Statically migrated | Harbor evidence passed; behavior blocked (1 pass, 2 fail, 7 unknown) |
-| `zoom-out` | Statically migrated | Not run |
+| `zoom-out` | Statically migrated | Passed 6/6; accepted current baseline |
 | `improve-codebase-architecture` | Statically migrated | Not run |
 | `plain-language` | Statically migrated | Not run |
 | `docs-audit` | Statically migrated | Not run |

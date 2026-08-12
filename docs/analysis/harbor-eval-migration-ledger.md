@@ -35,6 +35,9 @@ belong in ignored Harbor artifacts and Git history.
   no infrastructure errors or retries. Harbor evidence passed; the preserved
   behavior result remains blocked with one passing case, two failing cases,
   and seven cases whose activation or integrity result is `unknown`.
+  `zoom-out` has completed six trials with no infrastructure errors or retries;
+  all six cases passed and its fresh full attempt is the accepted current
+  baseline.
 
 ## Completed suites
 
