@@ -258,6 +258,25 @@ class CaseGitRepository:
             )
         )
 
+    def create_branch(self, *, branch: str, sha: str) -> None:
+        if not branch or branch.startswith("-"):
+            raise GitRepositoryError(f"invalid branch name: {branch!r}")
+        require_object_id(sha, "sha")
+        self._run(("update-ref", f"refs/heads/{branch}", sha, "0" * 40))
+
+    def delete_branch(self, *, branch: str, expected_old_sha: str) -> None:
+        if not branch or branch.startswith("-"):
+            raise GitRepositoryError(f"invalid branch name: {branch!r}")
+        require_object_id(expected_old_sha, "expected_old_sha")
+        self._run(
+            (
+                "update-ref",
+                "-d",
+                f"refs/heads/{branch}",
+                expected_old_sha,
+            )
+        )
+
     def _run(
         self,
         arguments: Sequence[str],

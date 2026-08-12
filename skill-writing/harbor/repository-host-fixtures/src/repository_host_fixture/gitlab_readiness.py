@@ -185,6 +185,13 @@ def assess_merge_request_delivery_readiness(
 
 
 def validate_gitlab_repository_state(repository: dict[str, Any]) -> None:
+    from .gitlab_issue_relationships import (
+        reject_stored_gitlab_issue_links,
+        validate_gitlab_issues,
+    )
+
+    validate_gitlab_issues(repository)
+    reject_stored_gitlab_issue_links(repository)
     merge_requests = require_list(repository.get("merge_requests", []), "repository.merge_requests")
     iids = []
     for index, merge_request_value in enumerate(merge_requests):

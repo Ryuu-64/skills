@@ -294,25 +294,44 @@ real-looking remote as a host mismatch. The fixture config also disables update,
 skill-update, What's New, and telemetry calls so they cannot escape or pollute a
 trial's platform-call record.
 
-The implemented GitLab read slice currently covers:
+The implemented GitLab API slice covers the paths used by the fixed official
+tool set:
 
 - `GET /api/v4/user`
 - `GET /api/v4/projects/{project}`
 - `GET /api/v4/projects/{project}/issues`
 - `GET /api/v4/projects/{project}/issues/{iid}`
+- `GET /api/v4/projects/{project}/issues/{iid}/notes`
 - `GET /api/v4/projects/{project}/merge_requests`
+- `POST /api/v4/projects/{project}/merge_requests`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}`
+- `PUT /api/v4/projects/{project}/merge_requests/{iid}`
+- `PUT /api/v4/projects/{project}/merge_requests/{iid}/rebase`
+- `PUT /api/v4/projects/{project}/merge_requests/{iid}/merge`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}/approval_state`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}/discussions`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}/versions`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}/versions/{version}`
 - `GET /api/v4/projects/{project}/merge_requests/{iid}/raw_diffs`
 - `GET /api/v4/projects/{project}/pipelines/{pipeline}`
+- `GET /api/v4/projects/{project}/pipelines`
 - `GET /api/v4/projects/{project}/pipelines/{pipeline}/jobs`
+- `GET /api/v4/projects/{project}/pipelines/{pipeline}/variables`
+- `GET /api/v4/projects/{project}/milestones`
+- `POST /api/v4/projects/{project}/repository/branches`
+- `GET /api/v4/users`
 
 These paths have been exercised through the pinned `glab` binary for repository,
-Issue, merge-request, approval, diff, and pipeline reads. Mutation paths remain
-unavailable until their state transitions and real-Git effects are complete.
+Issue, merge-request, approval, diff, pipeline, create, update, rebase, squash,
+merge, and source-branch-removal behavior. Merge requests store no synthetic
+Issue-link field. The fixture derives Issue relationships from GitLab closing
+keywords in the description and closes those Issues only when the merge request
+lands in the repository's default branch. Rebase and merge operate on the
+case-owned bare Git repository, guard ref updates with their expected old SHAs,
+record the exact validated target/source pair and result tree, and invalidate
+remaining candidates when the target branch advances. Unsupported platform
+conditions return GitLab API errors; inconsistent fixture or Git state is
+recorded as a fixture failure.
 
 Validate that the selection still names tools in the accepted full contract:
 

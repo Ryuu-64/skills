@@ -90,9 +90,14 @@ def serve_gitlab_compatible_api() -> int:
         raise ValueError("serve-gitlab-api requires FIXTURE_PLATFORM=gitlab")
     host = os.environ.get("GITLAB_API_LISTEN_HOST", "0.0.0.0")
     port = int(os.environ.get("GITLAB_API_PORT", "80"))
-    _, git_daemon = initialize_case_git(store)
+    case_git_repositories, git_daemon = initialize_case_git(store)
     try:
-        serve_gitlab_api(store, host=host, port=port)
+        serve_gitlab_api(
+            store,
+            host=host,
+            port=port,
+            case_git_repositories=case_git_repositories,
+        )
     finally:
         if git_daemon is not None:
             git_daemon.terminate()
