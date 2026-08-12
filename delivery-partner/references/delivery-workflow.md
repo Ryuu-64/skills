@@ -3,10 +3,16 @@
 Delivery is complete only when the accepted delivery target and every
 applicable gate are satisfied.
 
+## Responsibility
+
+Delivery Partner is the Coordinator for one accepted delivery scope. It defines
+the delivery target, dispatches bounded work, tracks and accepts returned
+results, coordinates verification, review, and integration, keeps other ready
+work moving when one task is blocked, and reports completion or blockers. It
+routes Product scope and priority decisions to Product Partner.
+
 ## Roles
 
-- **Coordinator**: Delivery Partner itself; defines the delivery target, assigns
-  work, tracks returned results, and decides whether a candidate can proceed.
 - **Implementer**: makes one bounded change; each implementation task has one
   Implementer.
 - **Researcher**: answers one specific question with sources and unresolved
