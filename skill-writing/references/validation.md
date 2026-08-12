@@ -48,18 +48,10 @@ grader_config:
     - target-skill
 ```
 
-迁移期的 `skill-writing/scripts/run_skill_eval.py` 与 `runner_support.py` 负责隔离快照、
-artifact 和 baseline receipt；`trace_evidence.py` 负责入口 skill 识别与 workspace
-完整性证据；`model_grading.py` 只负责模型调用和 model grader。只有共享
-check registry 无法表达且经过评审的特殊运行环境，才保留 skill 专用 runner。
-迁移期间 `skill_eval.py` 同时兼容 Harbor 与旧 runner；单个 skill 一旦完成
-task/evidence 映射，就删除其 `cases.yaml`、专用 runner 和 runner-only tests。Skill
-行为可以为 `fail`；删除门禁检查的是 evidence 完整性，不是 reward 全绿。
-
-外部 model provider 使用 `--codex-profile-file <name>.config.toml`。共享 runner
-只把该 profile 临时复制进隔离 `CODEX_HOME`，以 `--profile <name>` 加载，并且
-不复制 ChatGPT `auth.json`；运行结束后删除 profile 与生成的 HOME。无显式
-profile 时仍使用原有认证复制和 `--ignore-user-config` 隔离逻辑。
+所有 suite 都通过 Harbor 运行。`skill_eval.py` 只启动 Harbor 并校验其 artifact；
+`runner_support.py`、`trace_evidence.py` 和 `model_grading.py` 仅保留 baseline、
+artifact 与历史证据兼容所需的治理职责，不再提供直接 Codex eval 入口。Skill
+行为可以为 `fail`；迁移门禁检查的是 evidence 完整性，不是 reward 全绿。
 
 验证协议的目标是说明**实际测了什么**，不是制造一个越来越高的质量称号。
 

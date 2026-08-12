@@ -1,8 +1,7 @@
 # Canonical Baselines
 
-已迁移 eval suite 的 runner 身份绑定到 Harbor job、task set 和 verifier；
-尚未迁移的 suite 继续绑定 `skill-writing/scripts/run_skill_eval.py` 或
-`evals/<skill>/runner.py`。改变 Harbor task/verifier、兼容 runner 或 cases 后，原有
+eval suite 的 runner 身份绑定到 Harbor job、task set 和 verifier。改变 Harbor
+task/verifier 或 cases 后，原有
 baseline 会按合同变 stale，必须通过迁移或正式运行流程重建，不能手工改 hash
 或晋升 acceptance。
 
@@ -15,8 +14,7 @@ Accepted baseline 是发布或明确验收产物，不是日常修改的默认�
 
 - `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。
 - Harbor 为已迁移 suite 生产 trial、trajectory、verifier 和 reward artifact，
-  `skill_eval.py` 只校验并转换这些官方结果；尚未迁移的共享或专用 runner 是兼容生产者。它们都不能改变
-  schema 或放宽 gate。
+  `skill_eval.py` 只校验并转换这些官方结果，不能改变 schema 或放宽 gate。
 - target skill 只定义自己的职责和行为；不能自行宣布旧证据仍然 current。
 
 ## 唯一当前记录

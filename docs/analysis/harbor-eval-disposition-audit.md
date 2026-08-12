@@ -32,11 +32,11 @@ skill at a time.
 
 | Artifact | Decision | Evidence and required result |
 | --- | --- | --- |
-| `skill-writing/scripts/run_skill_eval.py` | REMOVE AFTER MIGRATION | It is an entry point for the repository's direct Codex runner. Harbor becomes the only execution environment. |
-| `skill-writing/scripts/eval_runner/` | REMOVE AFTER MIGRATION | It launches target and grader calls, schedules runs, assembles execution ledgers, and writes old raw reports. Harbor and RewardKit own those operations. |
-| `evals/runner_support.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
-| `evals/model_grading.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
-| `evals/trace_evidence.py` | REMOVE AFTER MIGRATION | It is only a compatibility facade for old per-skill runners. |
+| `skill-writing/scripts/run_skill_eval.py` | REMOVED | Harbor is the only skill behavior execution entry point. |
+| `skill-writing/scripts/eval_runner/` | REMOVED | Harbor and RewardKit own target/grader execution, scheduling, and result assembly. |
+| `evals/runner_support.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
+| `evals/model_grading.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
+| `evals/trace_evidence.py` | REMOVED | The old compatibility facade has no remaining runner caller. |
 | `skill-writing/scripts/runner_support.py` | SPLIT / ADAPT | Delete Codex CLI arguments, process launch/kill, staging, concurrency, JSONL parsing, retry, and old report writing. Preserve or relocate repository-owned hashing, atomic file operations, case/baseline identity, and other callers required by programmatic validation. |
 | `skill-writing/scripts/model_grading.py` | SPLIT / ADAPT | Delete direct grader-model execution and generic grader orchestration after RewardKit migration. Preserve the accepted semantic assertions, calibration fixtures, and fail-closed calibration policy by expressing them through RewardKit criteria and repository validation. |
 | `skill-writing/scripts/trace_evidence.py` | SPLIT / ADAPT | RewardKit exposes the trajectory but does not decide repository-specific facts such as whether a required file was successfully read. Preserve those deterministic interpretations, adapt them to Harbor trajectory input, and remove old direct-runner process dependencies. |

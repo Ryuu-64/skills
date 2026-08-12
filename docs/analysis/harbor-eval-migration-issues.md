@@ -287,6 +287,24 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   sidecars, contract drift checks, temporary Git repositories, URL rewriting,
   final-state checks, forbidden-behavior checks, and English/Chinese variants.
 
+### HARBOR-016: Harbor-only entry point cleanup is not repository-validated
+
+- **Type:** shared execution cleanup and governance boundary
+- **Status:** Open
+- **Evidence:** all 31 skills have `harbor/job.yaml`; no per-skill `runner.py`
+  remains. The shared direct runner, its execution package, compatibility
+  facades, and runner-only tests were removed. `skill_eval.py` now rejects a
+  suite without Harbor instead of falling back to direct Codex execution.
+- **Affected scope:** repository-wide skill evaluation.
+- **Consequence:** static caller searches show no remaining direct runner entry,
+  but repository tests have not run. Canonical `runner_support.py`,
+  `trace_evidence.py`, and `model_grading.py` still contain mixed historical
+  baseline/artifact governance and old process helpers; deleting them wholesale
+  would discard retained governance responsibilities.
+- **Deferred work:** run repository validation, then split retained historical
+  evidence support from obsolete direct-process helpers and remove only the
+  latter with focused tests.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a

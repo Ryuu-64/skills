@@ -254,7 +254,7 @@ class BaselineContractTests(unittest.TestCase):
 
             self.assertNotEqual(sha256_package(root), lf_hash)
 
-    def test_shared_suite_binds_baseline_to_central_runner(self) -> None:
+    def test_suite_without_harbor_has_no_runner_identity(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_demo_repository(root)
@@ -267,14 +267,9 @@ class BaselineContractTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            runner = root / "skill-writing" / "scripts" / "run_skill_eval.py"
-            runner.parent.mkdir(parents=True)
-            runner.write_text("# shared runner\n", encoding="utf-8")
-            expected_runner_sha256 = hashlib.sha256(runner.read_bytes()).hexdigest()
-
             context = current_context(root, "demo")
 
-        self.assertEqual(context.runner_sha256, expected_runner_sha256)
+        self.assertIsNone(context.runner_sha256)
 
     def make_baseline(self, root: Path) -> tuple[dict, object]:
         write_demo_repository(root)

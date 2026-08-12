@@ -25,8 +25,9 @@ belong in ignored Harbor artifacts and Git history.
   Do not request confirmation between ordinary migrations. Apply the Goal's
   stop rules whenever a migration would change behavior, assertions,
   dependencies, shared boundaries, or an approved exception.
-- **Completion state:** Skill migration is complete. Shared legacy execution
-  cleanup and deferred validation remain.
+- **Completion state:** Skill migration and direct legacy-runner removal are
+  complete. Deferred validation, governance-helper splitting, and the approved
+  stateful Delivery Partner fixture work remain.
 
 ## Completed suites
 
