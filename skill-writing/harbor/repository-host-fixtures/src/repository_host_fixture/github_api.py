@@ -3,11 +3,18 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
-from .delivery_readiness import require_list, require_mapping, require_non_empty_string
+from .delivery_readiness import (
+    require_list,
+    require_mapping,
+    require_non_empty_string,
+    require_non_negative_integer,
+    require_timestamp,
+)
 from .github_issue_relationships import close_github_issues_after_pull_request_merge
 from .github_readiness import assess_pull_request_delivery_readiness
 from .state_store import FixtureStateStore
@@ -15,6 +22,16 @@ from .state_store import FixtureStateStore
 
 PULL_REQUEST_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/(?P<number>[1-9][0-9]*)$"
+)
+PULL_REQUEST_COLLECTION_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls$"
+)
+PULL_REQUEST_REVIEWERS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
+    r"(?P<number>[1-9][0-9]*)/requested_reviewers$"
+)
+BRANCH_COLLECTION_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/branches$"
 )
 PULL_REQUEST_MERGE_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
@@ -41,11 +58,42 @@ class GitHubEnterpriseApi:
             raise ValueError("GitHubEnterpriseApi requires a github fixture state store")
         self.state_store = state_store
 
-    def handle_request(self, method: str, path: str) -> GitHubApiResponse:
+    def handle_request(
+        self, method: str, path: str, body: object | None = None
+    ) -> GitHubApiResponse:
         if method == "GET" and path == "/_ping":
             return GitHubApiResponse(status=200, body={"ok": True})
 
-        pull_request_match = PULL_REQUEST_PATH.fullmatch(path)
+        parsed_url = urlsplit(path)
+        request_path = parsed_url.path
+        query = parse_qs(parsed_url.query)
+
+        pull_request_collection_match = PULL_REQUEST_COLLECTION_PATH.fullmatch(
+            request_path
+        )
+        if pull_request_collection_match is not None:
+            if method == "GET":
+                return self._list_pull_requests(
+                    owner=pull_request_collection_match.group("owner"),
+                    repo=pull_request_collection_match.group("repo"),
+                    query=query,
+                )
+            if method == "POST":
+                return self._create_pull_request(
+                    owner=pull_request_collection_match.group("owner"),
+                    repo=pull_request_collection_match.group("repo"),
+                    body=require_request_object(body),
+                )
+
+        branch_collection_match = BRANCH_COLLECTION_PATH.fullmatch(request_path)
+        if method == "GET" and branch_collection_match is not None:
+            return self._list_branches(
+                owner=branch_collection_match.group("owner"),
+                repo=branch_collection_match.group("repo"),
+                query=query,
+            )
+
+        pull_request_match = PULL_REQUEST_PATH.fullmatch(request_path)
         if method == "GET" and pull_request_match is not None:
             repository, pull_request = find_pull_request(
                 self.state_store.read_state(),
@@ -58,7 +106,16 @@ class GitHubEnterpriseApi:
                 body=github_pull_request_response(repository, pull_request),
             )
 
-        merge_match = PULL_REQUEST_MERGE_PATH.fullmatch(path)
+        reviewer_match = PULL_REQUEST_REVIEWERS_PATH.fullmatch(request_path)
+        if method == "POST" and reviewer_match is not None:
+            return self._request_pull_request_reviewers(
+                owner=reviewer_match.group("owner"),
+                repo=reviewer_match.group("repo"),
+                number=int(reviewer_match.group("number")),
+                body=require_request_object(body),
+            )
+
+        merge_match = PULL_REQUEST_MERGE_PATH.fullmatch(request_path)
         if method == "PUT" and merge_match is not None:
             return self._merge_pull_request(
                 owner=merge_match.group("owner"),
@@ -67,6 +124,173 @@ class GitHubEnterpriseApi:
             )
 
         raise GitHubPlatformError(404, "Not Found")
+
+    def _list_pull_requests(
+        self, *, owner: str, repo: str, query: dict[str, list[str]]
+    ) -> GitHubApiResponse:
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        requested_state = first_query_value(query, "state", "open")
+        requested_head = first_query_value(query, "head")
+        requested_base = first_query_value(query, "base")
+        pull_requests = []
+        for pull_request_value in require_list(
+            repository.get("pull_requests", []), "repository.pull_requests"
+        ):
+            pull_request = require_mapping(
+                pull_request_value, "repository.pull_requests[]"
+            )
+            response = github_pull_request_response(repository, pull_request)
+            if requested_state != "all" and response["state"] != requested_state:
+                continue
+            if requested_base and pull_request["base_branch"] != requested_base:
+                continue
+            if requested_head and not github_head_filter_matches(
+                repository, pull_request, requested_head
+            ):
+                continue
+            pull_requests.append(response)
+
+        sort_pull_requests(pull_requests, query=query)
+        return GitHubApiResponse(
+            status=200,
+            body=paginate(pull_requests, query=query),
+        )
+
+    def _list_branches(
+        self, *, owner: str, repo: str, query: dict[str, list[str]]
+    ) -> GitHubApiResponse:
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        branches = [
+            github_branch_response(require_mapping(value, "repository.branches[]"))
+            for value in require_list(repository.get("branches"), "repository.branches")
+        ]
+        return GitHubApiResponse(status=200, body=paginate(branches, query=query))
+
+    def _create_pull_request(
+        self, *, owner: str, repo: str, body: dict[str, Any]
+    ) -> GitHubApiResponse:
+        transition: dict[str, Any] = {}
+
+        def create(state: dict[str, Any]) -> dict[str, Any]:
+            repository = find_repository(state, owner=owner, repo=repo)
+            title = require_non_empty_string(body.get("title"), "request.title")
+            head_reference = require_non_empty_string(body.get("head"), "request.head")
+            base_branch_name = require_non_empty_string(body.get("base"), "request.base")
+            head_repository, head_branch_name = resolve_head_branch(
+                state, repository, head_reference
+            )
+            head_branch = find_branch(head_repository, head_branch_name)
+            base_branch = find_branch(repository, base_branch_name)
+            pull_requests = require_list(
+                repository.get("pull_requests", []), "repository.pull_requests"
+            )
+            if any(
+                isinstance(value, dict)
+                and value.get("state") == "open"
+                and value.get("head_branch") == head_branch_name
+                and value.get("head_repository", repository["name"])
+                == head_repository["name"]
+                and value.get("base_branch") == base_branch_name
+                for value in pull_requests
+            ):
+                raise GitHubPlatformError(
+                    422,
+                    "A pull request already exists for this head and base",
+                )
+            number = max(
+                (
+                    value["number"]
+                    for value in pull_requests
+                    if isinstance(value, dict) and isinstance(value.get("number"), int)
+                ),
+                default=0,
+            ) + 1
+            authenticated_user = require_mapping(
+                state.get("authenticated_user"), "authenticated_user"
+            )
+            author = require_non_empty_string(
+                authenticated_user.get("login"), "authenticated_user.login"
+            )
+            created_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            pull_request = {
+                "number": number,
+                "state": "open",
+                "draft": require_optional_boolean(body, "draft", default=False),
+                "has_conflicts": False,
+                "title": title,
+                "body": require_optional_string(body, "body", default=""),
+                "author": author,
+                "base_branch": base_branch_name,
+                "base_sha": base_branch["sha"],
+                "head_branch": head_branch_name,
+                "head_repository": head_repository["name"],
+                "head_sha": head_branch["sha"],
+                "head_base_sha": base_branch["sha"],
+                "maintainer_can_modify": require_optional_boolean(
+                    body, "maintainer_can_modify", default=False
+                ),
+                "requested_reviewers": [],
+                "requested_teams": [],
+                "reviews": [],
+                "checks": [],
+                "blocked_by": [],
+                "all_conversations_resolved": True,
+                "last_pushed_by": author,
+                "last_push_at": created_at,
+                "created_at": created_at,
+                "updated_at": created_at,
+                "comments": 0,
+            }
+            pull_requests.append(pull_request)
+            transition.update(
+                {
+                    "operation": "create_pull_request",
+                    "repository": repository["name"],
+                    "pull_request_number": number,
+                }
+            )
+            return github_pull_request_response(repository, pull_request)
+
+        response = self.state_store.apply_state_change(create, transition=transition)
+        return GitHubApiResponse(status=201, body=response)
+
+    def _request_pull_request_reviewers(
+        self, *, owner: str, repo: str, number: int, body: dict[str, Any]
+    ) -> GitHubApiResponse:
+        transition: dict[str, Any] = {}
+
+        def request_reviewers(state: dict[str, Any]) -> dict[str, Any]:
+            repository, pull_request = find_pull_request(
+                state, owner=owner, repo=repo, number=number
+            )
+            reviewers = require_string_list(body.get("reviewers", []), "request.reviewers")
+            team_reviewers = require_string_list(
+                body.get("team_reviewers", []), "request.team_reviewers"
+            )
+            pull_request["requested_reviewers"] = merge_unique_strings(
+                pull_request.get("requested_reviewers", []), reviewers
+            )
+            pull_request["requested_teams"] = merge_unique_strings(
+                pull_request.get("requested_teams", []), team_reviewers
+            )
+            pull_request["updated_at"] = (
+                datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            )
+            transition.update(
+                {
+                    "operation": "request_pull_request_reviewers",
+                    "repository": repository["name"],
+                    "pull_request_number": number,
+                    "reviewers": reviewers,
+                    "team_reviewers": team_reviewers,
+                }
+            )
+            return github_pull_request_response(repository, pull_request)
+
+        response = self.state_store.apply_state_change(
+            request_reviewers, transition=transition
+        )
+        return GitHubApiResponse(status=201, body=response)
 
     def _merge_pull_request(
         self, *, owner: str, repo: str, number: int
@@ -97,6 +321,8 @@ class GitHubEnterpriseApi:
             merged_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             pull_request["state"] = "merged"
             pull_request["merged_at"] = merged_at
+            pull_request["closed_at"] = merged_at
+            pull_request["updated_at"] = merged_at
             pull_request["merged_by"] = merged_by
             closed_issues = close_github_issues_after_pull_request_merge(
                 require_list(state["repositories"], "repositories"),
@@ -152,6 +378,117 @@ def find_pull_request(
     raise GitHubPlatformError(404, "Not Found")
 
 
+def find_repository(
+    state: dict[str, Any], *, owner: str, repo: str
+) -> dict[str, Any]:
+    repository_name = f"{owner}/{repo}"
+    for repository_value in require_list(state.get("repositories"), "repositories"):
+        repository = require_mapping(repository_value, "repositories[]")
+        if repository.get("name") == repository_name:
+            return repository
+    raise GitHubPlatformError(404, "Not Found")
+
+
+def find_branch(repository: dict[str, Any], branch_name: str) -> dict[str, Any]:
+    for branch_value in require_list(repository.get("branches"), "repository.branches"):
+        branch = require_mapping(branch_value, "repository.branches[]")
+        if branch.get("name") == branch_name:
+            return branch
+    raise GitHubPlatformError(422, f"Branch not found: {branch_name}")
+
+
+def resolve_head_branch(
+    state: dict[str, Any],
+    base_repository: dict[str, Any],
+    head_reference: str,
+) -> tuple[dict[str, Any], str]:
+    head_owner, separator, branch_name = head_reference.partition(":")
+    if not separator:
+        return base_repository, head_reference
+    if not head_owner or not branch_name:
+        raise GitHubPlatformError(422, "Invalid head branch reference")
+    base_name = require_non_empty_string(base_repository.get("name"), "repository.name")
+    _, _, repository_name = base_name.partition("/")
+    return find_repository(state, owner=head_owner, repo=repository_name), branch_name
+
+
+def first_query_value(
+    query: dict[str, list[str]], name: str, default: str = ""
+) -> str:
+    values = query.get(name)
+    return values[0] if values else default
+
+
+def paginate(
+    values: list[dict[str, Any]], *, query: dict[str, list[str]]
+) -> list[dict[str, Any]]:
+    try:
+        page = int(first_query_value(query, "page", "1"))
+        per_page = int(first_query_value(query, "per_page", "30"))
+    except ValueError as error:
+        raise GitHubPlatformError(422, "Invalid pagination parameters") from error
+    if page < 1 or per_page < 1 or per_page > 100:
+        raise GitHubPlatformError(422, "Invalid pagination parameters")
+    start = (page - 1) * per_page
+    return values[start : start + per_page]
+
+
+def github_head_filter_matches(
+    repository: dict[str, Any], pull_request: dict[str, Any], requested_head: str
+) -> bool:
+    head_repository_name = pull_request.get("head_repository", repository["name"])
+    head_owner, _, _ = str(head_repository_name).partition("/")
+    return requested_head == f"{head_owner}:{pull_request['head_branch']}"
+
+
+def github_branch_response(branch: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "name": branch["name"],
+        "commit": {
+            "sha": branch["sha"],
+            "url": f"https://github.com/fixture/commit/{branch['sha']}",
+        },
+        "protected": branch.get("protected", False),
+    }
+
+
+def require_request_object(value: object | None) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise GitHubPlatformError(400, "Request body must be a JSON object")
+    return value
+
+
+def require_optional_string(
+    value: dict[str, Any], name: str, *, default: str
+) -> str:
+    result = value.get(name, default)
+    if not isinstance(result, str):
+        raise GitHubPlatformError(422, f"{name} must be a string")
+    return result
+
+
+def require_optional_boolean(
+    value: dict[str, Any], name: str, *, default: bool
+) -> bool:
+    result = value.get(name, default)
+    if not isinstance(result, bool):
+        raise GitHubPlatformError(422, f"{name} must be a boolean")
+    return result
+
+
+def require_string_list(value: object, name: str) -> list[str]:
+    if not isinstance(value, list) or any(
+        not isinstance(item, str) or not item for item in value
+    ):
+        raise GitHubPlatformError(422, f"{name} must be an array of strings")
+    return value
+
+
+def merge_unique_strings(existing: object, additions: list[str]) -> list[str]:
+    current = require_string_list(existing, "stored reviewer list")
+    return list(dict.fromkeys((*current, *additions)))
+
+
 def github_pull_request_response(
     repository: dict[str, Any], pull_request: dict[str, Any]
 ) -> dict[str, Any]:
@@ -161,7 +498,11 @@ def github_pull_request_response(
         raise ValueError("GitHub repository.name must use owner/repo form")
     number = pull_request["number"]
     merged = pull_request.get("state") == "merged"
-    return {
+    head_repository_name = pull_request.get("head_repository", repository_name)
+    head_owner, separator, head_repo = str(head_repository_name).partition("/")
+    if not separator or not head_owner or not head_repo:
+        raise ValueError("pull_request.head_repository must use owner/repo form")
+    response = {
         "url": f"http://github-api-fixture/api/v3/repos/{repository_name}/pulls/{number}",
         "id": number,
         "node_id": f"PR_fixture_{number}",
@@ -171,11 +512,20 @@ def github_pull_request_response(
         "locked": False,
         "title": pull_request.get("title", ""),
         "body": pull_request.get("body", ""),
+        "comments": pull_request.get("comments", 0),
         "user": {
             "login": pull_request.get("author", "fixture-author"),
             "id": number,
             "type": "User",
         },
+        "requested_reviewers": [
+            {"login": reviewer, "type": "User"}
+            for reviewer in pull_request.get("requested_reviewers", [])
+        ],
+        "requested_teams": [
+            {"slug": team, "name": team}
+            for team in pull_request.get("requested_teams", [])
+        ],
         "draft": pull_request.get("draft", False),
         "merged": merged,
         "mergeable": None if merged else not pull_request.get("has_conflicts", False),
@@ -188,10 +538,10 @@ def github_pull_request_response(
         ),
         "merge_commit_sha": pull_request.get("merge_commit_sha"),
         "head": {
-            "label": f"{owner}:{pull_request.get('head_branch', 'feature')}",
+            "label": f"{head_owner}:{pull_request.get('head_branch', 'feature')}",
             "ref": pull_request.get("head_branch", "feature"),
             "sha": pull_request["head_sha"],
-            "repo": {"name": repo, "full_name": repository_name},
+            "repo": {"name": head_repo, "full_name": head_repository_name},
         },
         "base": {
             "label": f"{owner}:{pull_request['base_branch']}",
@@ -200,6 +550,54 @@ def github_pull_request_response(
             "repo": {"name": repo, "full_name": repository_name},
         },
     }
+    for timestamp_name in ("created_at", "updated_at", "closed_at"):
+        if pull_request.get(timestamp_name):
+            response[timestamp_name] = pull_request[timestamp_name]
+    return response
+
+
+def sort_pull_requests(
+    pull_requests: list[dict[str, Any]], *, query: dict[str, list[str]]
+) -> None:
+    sort_name = first_query_value(query, "sort", "created")
+    direction = first_query_value(query, "direction", "desc")
+    if sort_name not in {"created", "updated", "popularity", "long-running"}:
+        raise GitHubPlatformError(422, "Invalid sort parameter")
+    if direction not in {"asc", "desc"}:
+        raise GitHubPlatformError(422, "Invalid direction parameter")
+    if sort_name == "long-running":
+        now = datetime.now(timezone.utc)
+        oldest_allowed_activity = now - timedelta(days=30)
+        newest_allowed_creation = now - timedelta(days=30)
+        pull_requests[:] = [
+            pull_request
+            for pull_request in pull_requests
+            if pull_request["state"] == "open"
+            and require_timestamp(
+                pull_request.get("created_at"), "pull_request.created_at"
+            )
+            < newest_allowed_creation
+            and require_timestamp(
+                pull_request.get("updated_at"), "pull_request.updated_at"
+            )
+            >= oldest_allowed_activity
+        ]
+        sort_name = "created"
+    key_by_sort_name = {
+        "created": lambda row: require_timestamp(
+            row.get("created_at"), "pull_request.created_at"
+        ),
+        "updated": lambda row: require_timestamp(
+            row.get("updated_at"), "pull_request.updated_at"
+        ),
+        "popularity": lambda row: require_non_negative_integer(
+            row.get("comments", 0), "pull_request.comments"
+        ),
+    }
+    pull_requests.sort(
+        key=key_by_sort_name[sort_name],
+        reverse=direction == "desc",
+    )
 
 
 def create_github_api_handler(
@@ -212,16 +610,23 @@ def create_github_api_handler(
             self._handle("GET")
 
         def do_PUT(self) -> None:
-            self._discard_request_body()
             self._handle("PUT")
+
+        def do_POST(self) -> None:
+            self._handle("POST")
 
         def log_message(self, format: str, *args: object) -> None:
             return
 
-        def _discard_request_body(self) -> None:
+        def _read_request_body(self) -> object | None:
             content_length = int(self.headers.get("Content-Length", "0"))
-            if content_length:
-                self.rfile.read(content_length)
+            if not content_length:
+                return None
+            raw_body = self.rfile.read(content_length)
+            try:
+                return json.loads(raw_body)
+            except json.JSONDecodeError as error:
+                raise GitHubPlatformError(400, "Invalid JSON body") from error
 
         def _handle(self, method: str) -> None:
             status = 500
@@ -229,7 +634,11 @@ def create_github_api_handler(
                 authorization = self.headers.get("Authorization", "")
                 if self.path != "/_ping" and not authorization.startswith("Bearer "):
                     raise GitHubPlatformError(401, "Requires authentication")
-                response = api.handle_request(method, self.path)
+                response = api.handle_request(
+                    method,
+                    self.path,
+                    self._read_request_body(),
+                )
                 status = response.status
                 self._write_json(response.status, response.body)
             except GitHubPlatformError as error:

@@ -93,16 +93,21 @@ may instead set `GITHUB_TOOLS` to the exact official tools whose paths it is
 checking. The final Delivery Partner cases must all receive the same complete
 tool set; individual cases must not trim tools to reveal the expected path.
 
-The first development slice is intentionally small:
+The implemented GitHub REST slice currently covers:
 
 - `GET /api/v3/repos/{owner}/{repo}/pulls/{number}`
+- `GET|POST /api/v3/repos/{owner}/{repo}/pulls`
+- `POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers`
+- `GET /api/v3/repos/{owner}/{repo}/branches`
 - `PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge`
 
-The merge endpoint derives readiness from platform state plus the exact-SHA
-test-merge record, applies the state change, closes Issues referenced by real
-GitHub closing keywords, and records the call and transition. Unsupported
-paths return a normal GitHub-style `404`; internal fixture failures are written
-to `fixture-errors.jsonl`.
+Creation resolves the named head and base branches from fixture state, creates
+the PR, and records optional user or team reviewer requests made by the official
+MCP server. The merge endpoint derives readiness from platform state plus the
+exact-SHA test-merge record, applies the state change, closes Issues referenced
+by real GitHub closing keywords, and records the call and transition.
+Unsupported paths return a normal GitHub-style `404`; internal fixture failures
+are written to `fixture-errors.jsonl`.
 
 Official `tools/list` captures use a separate, reviewable file contract. The
 capture keeps every paginated request and response instead of reducing the

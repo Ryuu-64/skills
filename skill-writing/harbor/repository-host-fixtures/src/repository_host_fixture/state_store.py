@@ -4,10 +4,11 @@ import json
 import sqlite3
 import threading
 from collections.abc import Callable
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Iterator, TypeVar
 
 
 StateChangeResult = TypeVar("StateChangeResult")
@@ -68,7 +69,7 @@ class FixtureStateStore:
         cls.validate_initial_state(initial_state, platform=platform)
         state_directory.mkdir(parents=True, exist_ok=True)
         store = cls(platform=platform, state_directory=state_directory)
-        with store._connect() as connection:
+        with store._open_connection() as connection:
             store._create_schema(connection)
             row = connection.execute(
                 "SELECT state_json FROM fixture_state WHERE id = 1"
@@ -148,7 +149,7 @@ class FixtureStateStore:
         return self.state_directory / "fixture.sqlite3"
 
     def read_state(self) -> dict[str, Any]:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._open_connection() as connection:
             row = connection.execute(
                 "SELECT state_json FROM fixture_state WHERE id = 1"
             ).fetchone()
@@ -158,7 +159,7 @@ class FixtureStateStore:
 
     def replace_state(self, state: dict[str, Any]) -> None:
         self.validate_initial_state(state, platform=self.platform)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._open_connection() as connection:
             connection.execute(
                 "UPDATE fixture_state SET state_json = ? WHERE id = 1",
                 (json.dumps(state, ensure_ascii=False, sort_keys=True),),
@@ -170,7 +171,7 @@ class FixtureStateStore:
         *,
         transition: dict[str, Any],
     ) -> StateChangeResult:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._open_connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT state_json FROM fixture_state WHERE id = 1"
@@ -190,11 +191,11 @@ class FixtureStateStore:
     def append_record(self, record_name: str, record: dict[str, Any]) -> None:
         if record_name not in RECORD_TABLE_BY_NAME:
             raise ValueError(f"unsupported fixture record: {record_name}")
-        with self._lock, self._connect() as connection:
+        with self._lock, self._open_connection() as connection:
             self._insert_record(connection, record_name, record)
 
     def write_evidence(self, evidence_directory: Path) -> None:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._open_connection() as connection:
             evidence_directory.mkdir(parents=True, exist_ok=True)
             row = connection.execute(
                 "SELECT state_json FROM fixture_state WHERE id = 1"
@@ -218,6 +219,15 @@ class FixtureStateStore:
         connection.execute("PRAGMA journal_mode = WAL")
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
+
+    @contextmanager
+    def _open_connection(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     @staticmethod
     def _create_schema(connection: sqlite3.Connection) -> None:

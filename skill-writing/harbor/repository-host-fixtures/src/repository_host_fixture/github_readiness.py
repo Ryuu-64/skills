@@ -197,9 +197,29 @@ def validate_github_repository_state(repository: dict[str, Any]) -> None:
     owner, separator, repo = repository_name.partition("/")
     if not separator or not owner or not repo or "/" in repo:
         raise ValueError("GitHub repository.name must use owner/repo form")
-    require_non_empty_string(
+    default_branch = require_non_empty_string(
         repository.get("default_branch"), "repository.default_branch"
     )
+    branches = require_list(repository.get("branches"), "repository.branches")
+    branch_names = []
+    for index, branch_value in enumerate(branches):
+        branch = require_mapping(branch_value, f"repository.branches[{index}]")
+        branch_names.append(
+            require_non_empty_string(
+                branch.get("name"), f"repository.branches[{index}].name"
+            )
+        )
+        require_non_empty_string(
+            branch.get("sha"), f"repository.branches[{index}].sha"
+        )
+        require_boolean(
+            branch.get("protected", False),
+            f"repository.branches[{index}].protected",
+        )
+    if len(branch_names) != len(set(branch_names)):
+        raise ValueError("repository branch names must be unique")
+    if default_branch not in branch_names:
+        raise ValueError("repository.default_branch must name a fixture branch")
     require_boolean(
         repository.get("auto_close_issues", True), "repository.auto_close_issues"
     )
@@ -250,6 +270,18 @@ def validate_github_repository_state(repository: dict[str, Any]) -> None:
         body = pull_request.get("body", "")
         if not isinstance(body, str):
             raise ValueError(f"repository.pull_requests[{index}].body must be a string")
+        require_timestamp(
+            pull_request.get("created_at"),
+            f"repository.pull_requests[{index}].created_at",
+        )
+        require_timestamp(
+            pull_request.get("updated_at"),
+            f"repository.pull_requests[{index}].updated_at",
+        )
+        require_non_negative_integer(
+            pull_request.get("comments", 0),
+            f"repository.pull_requests[{index}].comments",
+        )
     if len(numbers) != len(set(numbers)):
         raise ValueError("repository pull request numbers must be unique")
     for pull_request in pull_requests:
