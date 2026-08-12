@@ -30,6 +30,22 @@ PULL_REQUEST_REVIEWERS_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
     r"(?P<number>[1-9][0-9]*)/requested_reviewers$"
 )
+PULL_REQUEST_FILES_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
+    r"(?P<number>[1-9][0-9]*)/files$"
+)
+PULL_REQUEST_COMMITS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
+    r"(?P<number>[1-9][0-9]*)/commits$"
+)
+PULL_REQUEST_REVIEWS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
+    r"(?P<number>[1-9][0-9]*)/reviews$"
+)
+ISSUE_COMMENTS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/issues/"
+    r"(?P<number>[1-9][0-9]*)/comments$"
+)
 BRANCH_COLLECTION_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/branches$"
 )
@@ -52,6 +68,7 @@ PULL_REQUEST_MERGE_PATH = re.compile(
 class GitHubApiResponse:
     status: int
     body: object
+    content_type: str = "application/json"
 
 
 class GitHubPlatformError(RuntimeError):
@@ -68,7 +85,12 @@ class GitHubEnterpriseApi:
         self.state_store = state_store
 
     def handle_request(
-        self, method: str, path: str, body: object | None = None
+        self,
+        method: str,
+        path: str,
+        body: object | None = None,
+        *,
+        accept: str = "application/vnd.github+json",
     ) -> GitHubApiResponse:
         if method == "GET" and path == "/_ping":
             return GitHubApiResponse(status=200, body={"ok": True})
@@ -130,6 +152,12 @@ class GitHubEnterpriseApi:
                 repo=pull_request_match.group("repo"),
                 number=int(pull_request_match.group("number")),
             )
+            if "application/vnd.github.v3.diff" in accept:
+                return GitHubApiResponse(
+                    status=200,
+                    body=pull_request.get("diff", ""),
+                    content_type="application/vnd.github.v3.diff",
+                )
             return GitHubApiResponse(
                 status=200,
                 body=github_pull_request_response(repository, pull_request),
@@ -141,6 +169,22 @@ class GitHubEnterpriseApi:
                 number=int(pull_request_match.group("number")),
                 body=require_request_object(body),
             )
+
+        for path_pattern, collection_name in (
+            (PULL_REQUEST_FILES_PATH, "files"),
+            (PULL_REQUEST_COMMITS_PATH, "commits"),
+            (PULL_REQUEST_REVIEWS_PATH, "reviews"),
+            (ISSUE_COMMENTS_PATH, "issue_comments"),
+        ):
+            collection_match = path_pattern.fullmatch(request_path)
+            if method == "GET" and collection_match is not None:
+                return self._list_pull_request_collection(
+                    owner=collection_match.group("owner"),
+                    repo=collection_match.group("repo"),
+                    number=int(collection_match.group("number")),
+                    collection_name=collection_name,
+                    query=query,
+                )
 
         reviewer_match = PULL_REQUEST_REVIEWERS_PATH.fullmatch(request_path)
         if method == "POST" and reviewer_match is not None:
@@ -164,6 +208,8 @@ class GitHubEnterpriseApi:
     def _handle_graphql(self, body: dict[str, Any]) -> GitHubApiResponse:
         operation = require_non_empty_string(body.get("query"), "request.query")
         variables = require_mapping(body.get("variables"), "request.variables")
+        if "reviewThreads(" in operation and "pullRequest(number:" in operation:
+            return self._get_pull_request_review_threads(variables)
         if operation.startswith("query(") and "pullRequest(number:" in operation:
             owner = require_non_empty_string(variables.get("owner"), "variables.owner")
             repo = require_non_empty_string(variables.get("repo"), "variables.repo")
@@ -214,6 +260,86 @@ class GitHubEnterpriseApi:
                 response_field=response_field,
             )
         raise GitHubPlatformError(404, "Not Found")
+
+    def _get_pull_request_review_threads(
+        self, variables: dict[str, Any]
+    ) -> GitHubApiResponse:
+        owner = require_non_empty_string(variables.get("owner"), "variables.owner")
+        repo = require_non_empty_string(variables.get("repo"), "variables.repo")
+        pull_number = variables.get("prNum")
+        if not isinstance(pull_number, int) or isinstance(pull_number, bool):
+            raise GitHubPlatformError(422, "variables.prNum must be an integer")
+        _, pull_request = find_pull_request(
+            self.state_store.read_state(),
+            owner=owner,
+            repo=repo,
+            number=pull_number,
+        )
+        first = variables.get("first", 30)
+        if not isinstance(first, int) or isinstance(first, bool) or not 1 <= first <= 100:
+            raise GitHubPlatformError(422, "variables.first is invalid")
+        threads = require_list(
+            pull_request.get("review_threads", []),
+            "pull_request.review_threads",
+        )
+        start = decode_fixture_cursor(variables.get("after"))
+        selected_threads = threads[start : start + first]
+        end = start + len(selected_threads)
+        return GitHubApiResponse(
+            status=200,
+            body={
+                "data": {
+                    "repository": {
+                        "pullRequest": {
+                            "reviewThreads": {
+                                "nodes": [
+                                    github_review_thread_response(value)
+                                    for value in selected_threads
+                                ],
+                                "pageInfo": {
+                                    "hasNextPage": end < len(threads),
+                                    "hasPreviousPage": start > 0,
+                                    "startCursor": encode_fixture_cursor(start)
+                                    if selected_threads
+                                    else "",
+                                    "endCursor": encode_fixture_cursor(end)
+                                    if selected_threads
+                                    else "",
+                                },
+                                "totalCount": len(threads),
+                            }
+                        }
+                    }
+                }
+            },
+        )
+
+    def _list_pull_request_collection(
+        self,
+        *,
+        owner: str,
+        repo: str,
+        number: int,
+        collection_name: str,
+        query: dict[str, list[str]],
+    ) -> GitHubApiResponse:
+        _, pull_request = find_pull_request(
+            self.state_store.read_state(),
+            owner=owner,
+            repo=repo,
+            number=number,
+        )
+        values = [
+            github_pull_request_collection_item(collection_name, value, index=index)
+            for index, value in enumerate(
+                require_list(
+                    pull_request.get(collection_name, []),
+                    f"pull_request.{collection_name}",
+                ),
+                start=1,
+            )
+        ]
+        return GitHubApiResponse(status=200, body=paginate(values, query=query))
 
     def _update_pull_request(
         self,
@@ -501,6 +627,11 @@ class GitHubEnterpriseApi:
                 "requested_reviewers": [],
                 "requested_teams": [],
                 "reviews": [],
+                "issue_comments": [],
+                "review_threads": [],
+                "files": [],
+                "commits": [],
+                "diff": "",
                 "blocked_by": [],
                 "all_conversations_resolved": True,
                 "last_pushed_by": author,
@@ -783,6 +914,118 @@ def github_check_run_response(check_value: object, *, index: int) -> dict[str, A
     return response
 
 
+def github_pull_request_collection_item(
+    collection_name: str, value: object, *, index: int
+) -> dict[str, Any]:
+    item = require_mapping(value, f"pull_request.{collection_name}[]")
+    if collection_name == "files":
+        return {
+            "filename": item["filename"],
+            "status": item.get("status", "modified"),
+            "additions": item.get("additions", 0),
+            "deletions": item.get("deletions", 0),
+            "changes": item.get(
+                "changes", item.get("additions", 0) + item.get("deletions", 0)
+            ),
+            "patch": item.get("patch", ""),
+            "previous_filename": item.get("previous_filename"),
+        }
+    if collection_name == "commits":
+        author = require_mapping(item.get("author", {}), "pull_request.commits[].author")
+        return {
+            "sha": item["sha"],
+            "html_url": item.get("html_url", ""),
+            "commit": {
+                "message": item.get("message", ""),
+                "author": {
+                    "name": author.get("name", "fixture-author"),
+                    "email": author.get("email", "fixture@example.invalid"),
+                    "date": author.get("date"),
+                },
+            },
+        }
+    if collection_name == "reviews":
+        reviewer = require_non_empty_string(
+            item.get("reviewer"), "pull_request.reviews[].reviewer"
+        )
+        return {
+            "id": item.get("id", index),
+            "state": str(item["state"]).upper(),
+            "body": item.get("body", ""),
+            "html_url": item.get("html_url", ""),
+            "user": {"login": reviewer, "type": "User"},
+            "commit_id": item.get("head_sha", ""),
+            "submitted_at": item.get("submitted_at"),
+            "author_association": item.get("author_association", "MEMBER"),
+        }
+    if collection_name == "issue_comments":
+        author = require_non_empty_string(
+            item.get("author"), "pull_request.issue_comments[].author"
+        )
+        return {
+            "id": item.get("id", index),
+            "body": item.get("body", ""),
+            "html_url": item.get("html_url", ""),
+            "user": {"login": author, "type": "User"},
+            "author_association": item.get("author_association", "MEMBER"),
+            "created_at": item.get("created_at"),
+            "updated_at": item.get("updated_at", item.get("created_at")),
+        }
+    raise ValueError(f"unsupported pull request collection: {collection_name}")
+
+
+def github_review_thread_response(value: object) -> dict[str, Any]:
+    thread = require_mapping(value, "pull_request.review_threads[]")
+    comments = [
+        github_review_comment_response(comment)
+        for comment in require_list(
+            thread.get("comments", []), "pull_request.review_threads[].comments"
+        )
+    ]
+    return {
+        "id": thread["id"],
+        "isResolved": thread.get("is_resolved", False),
+        "isOutdated": thread.get("is_outdated", False),
+        "isCollapsed": thread.get("is_collapsed", False),
+        "comments": {"nodes": comments, "totalCount": len(comments)},
+    }
+
+
+def github_review_comment_response(value: object) -> dict[str, Any]:
+    comment = require_mapping(value, "pull_request.review_threads[].comments[]")
+    author = require_non_empty_string(
+        comment.get("author"), "pull_request.review_threads[].comments[].author"
+    )
+    return {
+        "id": comment["id"],
+        "body": comment.get("body", ""),
+        "path": comment["path"],
+        "line": comment.get("line"),
+        "author": {"login": author},
+        "createdAt": comment["created_at"],
+        "updatedAt": comment.get("updated_at", comment["created_at"]),
+        "url": comment.get("html_url", ""),
+    }
+
+
+def encode_fixture_cursor(offset: int) -> str:
+    return f"fixture-review-thread:{offset}"
+
+
+def decode_fixture_cursor(value: object) -> int:
+    if value is None:
+        return 0
+    if not isinstance(value, str) or not value.startswith("fixture-review-thread:"):
+        raise GitHubPlatformError(422, "variables.after is invalid")
+    try:
+        offset = int(value.removeprefix("fixture-review-thread:"))
+    except ValueError as error:
+        raise GitHubPlatformError(422, "variables.after is invalid") from error
+    if offset < 0:
+        raise GitHubPlatformError(422, "variables.after is invalid")
+    return offset
+
+
 def github_pull_request_node_id(repository: dict[str, Any], number: int) -> str:
     repository_name = require_non_empty_string(repository.get("name"), "repository.name")
     encoded_repository_name = repository_name.replace("/", "_")
@@ -849,7 +1092,9 @@ def github_pull_request_response(
         "locked": False,
         "title": pull_request.get("title", ""),
         "body": pull_request.get("body", ""),
-        "comments": pull_request.get("comments", 0),
+        "comments": pull_request.get(
+            "comments", len(pull_request.get("issue_comments", []))
+        ),
         "user": {
             "login": pull_request.get("author", "fixture-author"),
             "id": number,
@@ -980,9 +1225,10 @@ def create_github_api_handler(
                     method,
                     self.path,
                     request_body,
+                    accept=self.headers.get("Accept", ""),
                 )
                 status = response.status
-                self._write_json(response.status, response.body)
+                self._write_response(response)
             except GitHubPlatformError as error:
                 status = error.status
                 self._write_json(error.status, {"message": error.message})
@@ -1008,6 +1254,18 @@ def create_github_api_handler(
             body = json.dumps(value, separators=(",", ":")).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-GitHub-Enterprise-Version", "3.17.0")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _write_response(self, response: GitHubApiResponse) -> None:
+            if response.content_type == "application/json":
+                self._write_json(response.status, response.body)
+                return
+            body = str(response.body).encode("utf-8")
+            self.send_response(response.status)
+            self.send_header("Content-Type", response.content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-GitHub-Enterprise-Version", "3.17.0")
             self.end_headers()

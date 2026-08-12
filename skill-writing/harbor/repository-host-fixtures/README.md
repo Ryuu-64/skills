@@ -97,13 +97,18 @@ The implemented GitHub REST slice currently covers:
 
 - `GET|POST /api/v3/repos/{owner}/{repo}/pulls`
 - `GET|PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}`
+- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}` with GitHub's diff media type
+- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}/files`
+- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}/commits`
+- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}/reviews`
+- `GET /api/v3/repos/{owner}/{repo}/issues/{number}/comments`
 - `POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers`
 - `GET /api/v3/repos/{owner}/{repo}/branches`
 - `GET /api/v3/repos/{owner}/{repo}/commits/{sha}/status`
 - `GET /api/v3/repos/{owner}/{repo}/commits/{sha}/check-runs`
 - `PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge`
 - `POST /api/graphql` for the official MCP server's pull-request Draft/Ready
-  query and mutations
+  query and mutations, plus paginated review threads
 
 Creation resolves the named head and base branches from fixture state, creates
 the PR, and records optional user or team reviewer requests made by the official

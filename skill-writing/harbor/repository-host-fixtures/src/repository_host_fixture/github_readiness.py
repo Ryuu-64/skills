@@ -355,7 +355,97 @@ def validate_github_repository_state(repository: dict[str, Any]) -> None:
             pull_request.get("comments", 0),
             f"repository.pull_requests[{index}].comments",
         )
+        diff = pull_request.get("diff", "")
+        if not isinstance(diff, str):
+            raise ValueError(
+                f"repository.pull_requests[{index}].diff must be a string"
+            )
+        validate_pull_request_files(pull_request, pull_request_index=index)
+        validate_pull_request_commits(pull_request, pull_request_index=index)
+        validate_pull_request_issue_comments(
+            pull_request, pull_request_index=index
+        )
+        validate_pull_request_review_threads(
+            pull_request, pull_request_index=index
+        )
     if len(numbers) != len(set(numbers)):
         raise ValueError("repository pull request numbers must be unique")
     for pull_request in pull_requests:
         assess_pull_request_delivery_readiness(repository, pull_request)
+
+
+def validate_pull_request_files(
+    pull_request: dict[str, Any], *, pull_request_index: int
+) -> None:
+    field = f"repository.pull_requests[{pull_request_index}].files"
+    for index, value in enumerate(require_list(pull_request.get("files", []), field)):
+        file_change = require_mapping(value, f"{field}[{index}]")
+        require_non_empty_string(
+            file_change.get("filename"), f"{field}[{index}].filename"
+        )
+        for count_name in ("additions", "deletions", "changes"):
+            if count_name in file_change:
+                require_non_negative_integer(
+                    file_change[count_name], f"{field}[{index}].{count_name}"
+                )
+
+
+def validate_pull_request_commits(
+    pull_request: dict[str, Any], *, pull_request_index: int
+) -> None:
+    field = f"repository.pull_requests[{pull_request_index}].commits"
+    for index, value in enumerate(require_list(pull_request.get("commits", []), field)):
+        commit = require_mapping(value, f"{field}[{index}]")
+        require_non_empty_string(commit.get("sha"), f"{field}[{index}].sha")
+        author = require_mapping(commit.get("author", {}), f"{field}[{index}].author")
+        if author.get("date") is not None:
+            require_timestamp(author["date"], f"{field}[{index}].author.date")
+
+
+def validate_pull_request_issue_comments(
+    pull_request: dict[str, Any], *, pull_request_index: int
+) -> None:
+    field = f"repository.pull_requests[{pull_request_index}].issue_comments"
+    for index, value in enumerate(
+        require_list(pull_request.get("issue_comments", []), field)
+    ):
+        comment = require_mapping(value, f"{field}[{index}]")
+        require_non_empty_string(comment.get("author"), f"{field}[{index}].author")
+        require_timestamp(
+            comment.get("created_at"), f"{field}[{index}].created_at"
+        )
+
+
+def validate_pull_request_review_threads(
+    pull_request: dict[str, Any], *, pull_request_index: int
+) -> None:
+    field = f"repository.pull_requests[{pull_request_index}].review_threads"
+    thread_ids = []
+    for index, value in enumerate(
+        require_list(pull_request.get("review_threads", []), field)
+    ):
+        thread = require_mapping(value, f"{field}[{index}]")
+        thread_ids.append(
+            require_non_empty_string(thread.get("id"), f"{field}[{index}].id")
+        )
+        for state_name in ("is_resolved", "is_outdated", "is_collapsed"):
+            require_boolean(
+                thread.get(state_name, False), f"{field}[{index}].{state_name}"
+            )
+        comments_field = f"{field}[{index}].comments"
+        for comment_index, comment_value in enumerate(
+            require_list(thread.get("comments", []), comments_field)
+        ):
+            comment = require_mapping(
+                comment_value, f"{comments_field}[{comment_index}]"
+            )
+            for name in ("id", "author", "path"):
+                require_non_empty_string(
+                    comment.get(name), f"{comments_field}[{comment_index}].{name}"
+                )
+            require_timestamp(
+                comment.get("created_at"),
+                f"{comments_field}[{comment_index}].created_at",
+            )
+    if len(thread_ids) != len(set(thread_ids)):
+        raise ValueError(f"{field} IDs must be unique")
