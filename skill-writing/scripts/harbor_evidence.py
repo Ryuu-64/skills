@@ -243,6 +243,26 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
                 errors.append(
                     {"code": "harbor.task_file", "message": f"{task_root / relative}: missing"}
                 )
+        environment_root = task_root / "environment"
+        for placeholder_name in (".keep", ".gitkeep"):
+            for placeholder in environment_root.rglob(placeholder_name):
+                try:
+                    placeholder_size = placeholder.stat().st_size
+                except OSError as exc:
+                    errors.append(
+                        {
+                            "code": "harbor.workspace_placeholder",
+                            "message": f"{placeholder}: {exc}",
+                        }
+                    )
+                    continue
+                if placeholder_size != 0:
+                    errors.append(
+                        {
+                            "code": "harbor.workspace_placeholder",
+                            "message": f"{placeholder}: placeholder must be empty",
+                        }
+                    )
         try:
             task_config = tomllib.loads(
                 (task_root / "task.toml").read_text(encoding="utf-8-sig")

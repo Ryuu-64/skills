@@ -312,6 +312,26 @@ assertions:
             "harbor.workspace_artifact", {error["code"] for error in errors}
         )
 
+    def test_static_task_validation_rejects_nonempty_placeholder(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            task_root = (
+                job_dir.parents[2]
+                / "harbor"
+                / "tasks"
+                / "reports-behavior-failure"
+            )
+            environment = task_root / "environment"
+            environment.mkdir()
+            (environment / ".gitkeep").write_text("\n", encoding="utf-8")
+
+            errors = validate_harbor_tasks(root, "demo")
+
+        self.assertIn(
+            "harbor.workspace_placeholder", {error["code"] for error in errors}
+        )
+
     def test_missing_reward_is_preserved_as_unknown_and_marks_evidence_incomplete(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
