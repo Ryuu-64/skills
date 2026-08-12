@@ -4,6 +4,7 @@ artifacts = [
   { source = "/var/lib/codex-task-fixture/final-state.json", service = "task-fixture" },
   { source = "/var/log/codex-task-fixture/calls.jsonl", service = "task-fixture" },
   { source = "/logs/agent/trajectory.json" },
+  { source = "/app" },
 ]
 
 [task]

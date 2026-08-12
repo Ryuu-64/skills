@@ -14,10 +14,42 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from harbor_evidence import validate_harbor_tasks, write_harbor_attempt  # noqa: E402
+from harbor_evidence import (  # noqa: E402
+    harbor_command,
+    validate_harbor_tasks,
+    write_harbor_attempt,
+)
 
 
 class HarborEvidenceTest(unittest.TestCase):
+    def test_filtered_harbor_command_selects_local_dataset(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            harbor_root = root / "evals/demo/harbor"
+            harbor_root.mkdir(parents=True)
+            (harbor_root / "job.yaml").write_text(
+                "datasets:\n  - path: evals/demo/harbor/tasks\n",
+                encoding="utf-8",
+            )
+
+            command = harbor_command(
+                root,
+                "demo",
+                executable="harbor",
+                job_name="demo-job",
+                case_ids=["routes-demo"],
+            )
+
+        self.assertIn("--path", command)
+        path_index = command.index("--path")
+        self.assertEqual(
+            Path(command[path_index + 1]),
+            root / "evals/demo/harbor/tasks",
+        )
+        self.assertIn("--include-task-name", command)
+        include_index = command.index("--include-task-name")
+        self.assertEqual(command[include_index + 1], "routes-demo")
+
     def test_adapter_suite_does_not_require_committed_generated_tasks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -75,6 +107,7 @@ assertions:
         )
         (task_root / "instruction.md").write_text("Use the demo skill.\n", encoding="utf-8")
         (task_root / "task.toml").write_text(
+            'artifacts = [{ source = "/app" }]\n\n'
             '[task]\nname = "skills/reports-behavior-failure"\n',
             encoding="utf-8",
         )
@@ -255,6 +288,28 @@ assertions:
 
         self.assertIn(
             "harbor.workspace_policy", {error["code"] for error in errors}
+        )
+
+    def test_static_task_validation_requires_agent_workspace_artifact(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job_dir = self.fixture(root)
+            task_path = (
+                job_dir.parents[2]
+                / "harbor"
+                / "tasks"
+                / "reports-behavior-failure"
+                / "task.toml"
+            )
+            task_path.write_text(
+                '[task]\nname = "skills/reports-behavior-failure"\n',
+                encoding="utf-8",
+            )
+
+            errors = validate_harbor_tasks(root, "demo")
+
+        self.assertIn(
+            "harbor.workspace_artifact", {error["code"] for error in errors}
         )
 
     def test_missing_reward_is_preserved_as_unknown_and_marks_evidence_incomplete(self) -> None:

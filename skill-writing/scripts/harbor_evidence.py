@@ -251,6 +251,24 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
                 errors.append(
                     {"code": "harbor.task_name", "message": f"{task_root / 'task.toml'}: name mismatch"}
                 )
+            artifact_sources = {
+                artifact.get("source")
+                for artifact in task_config.get("artifacts", [])
+                if isinstance(artifact, dict)
+            }
+            if (
+                manifest.get("workspace_policy", "unchanged") == "unchanged"
+                and "/app" not in artifact_sources
+            ):
+                errors.append(
+                    {
+                        "code": "harbor.workspace_artifact",
+                        "message": (
+                            f"{task_root / 'task.toml'}: unchanged workspace policy "
+                            "requires the /app artifact"
+                        ),
+                    }
+                )
         except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
             errors.append(
                 {"code": "harbor.task_toml", "message": f"{task_root / 'task.toml'}: {exc}"}
@@ -301,8 +319,14 @@ def harbor_command(
         "0",
         "--yes",
     ]
+    if case_ids:
+        job = yaml_module().safe_load(
+            harbor_job_config(repo_root, skill).read_text(encoding="utf-8-sig")
+        )
+        dataset_path = job["datasets"][0]["path"]
+        command.extend(["--path", str((repo_root / dataset_path).resolve())])
     for case_id in case_ids:
-        command.extend(["--include-task-name", f"skills/{case_id}"])
+        command.extend(["--include-task-name", case_id])
     return command
 
 

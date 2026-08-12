@@ -488,7 +488,10 @@ class SkillEvalTests(unittest.TestCase):
             Path(command[3]),
             REPO_ROOT / "evals" / "diagnose" / "harbor" / "job.yaml",
         )
-        self.assertIn("skills/rejects-test-first-known-fix", command)
+        self.assertIn("--path", command)
+        self.assertIn("--include-task-name", command)
+        include_index = command.index("--include-task-name")
+        self.assertEqual(command[include_index + 1], "rejects-test-first-known-fix")
         self.assertNotIn("--artifact-root", command)
         self.assertNotIn("--codex-command", command)
         self.assertNotIn("--grader-codex-command", command)

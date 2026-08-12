@@ -8,13 +8,16 @@ environment:
   type: docker
 agents:
   - name: codex
-    model_name: openai/gpt-5.6-terra
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - code-naming
       - improve-codebase-architecture
       - code-comments
     kwargs:
-      reasoning_effort: medium
+      reasoning_effort: high
       version: 0.147.0
 datasets:
   - path: evals/code-naming/harbor/tasks

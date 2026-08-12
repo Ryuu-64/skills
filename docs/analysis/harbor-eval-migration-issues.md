@@ -7,12 +7,12 @@ problems deferred during the Harbor migration. The migration phase records
 problems here but does not run tests or fix them. The deferred validation phase
 must resolve or explicitly dispose every open item before the Goal can complete.
 
-## Open issues
+## Issues
 
 ### HARBOR-001: Existing separate verifiers do not receive the Agent workspace
 
 - **Type:** verifier integrity
-- **Status:** Open
+- **Status:** Resolved on 2026-08-12
 - **Evidence:** Harbor 0.20.0 starts `environment_mode = "separate"` with a
   fresh verifier `/app`. Harbor copies the Agent workspace only when the task
   declares `{ source = "/app" }` as an artifact. A source audit found 122 tasks
@@ -27,8 +27,14 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Consequence:** those workspace criteria inspect the verifier's fresh
   workspace instead of the Agent's final workspace. Prior behavior outcomes may
   remain useful, but workspace-integrity evidence is not valid.
-- **Deferred work:** add native `/app` artifact transport, add a static contract
-  check, and rerun every affected suite during deferred validation.
+- **Resolution:** all 122 affected static tasks now declare the native `/app`
+  artifact. `validate_harbor_tasks()` rejects any static task whose unchanged
+  workspace policy lacks that artifact, and its focused regression tests pass.
+  A Harbor 0.21.0 trial of code-naming's `routes-function-name-choice` case with
+  `deepseek-v4-flash` also passed infrastructure evidence, workspace integrity,
+  routing, and skill behavior without retries. The affected suites still
+  require their ordinary deferred Harbor runs; those runs are tracked
+  separately from this transport defect.
 
 ### HARBOR-002: Recorded Agent behavior failures require post-migration triage
 

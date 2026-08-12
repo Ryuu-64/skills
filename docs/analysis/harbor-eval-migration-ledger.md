@@ -15,7 +15,7 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Current status
 
-- **Branch:** `feat/harbor-eval-migration-remaining`
+- **Branch:** `main`
 - **Skills in repository:** 31
 - **Harbor-native suites:** 31
 - **Suites still using legacy execution:** 0
@@ -28,6 +28,9 @@ belong in ignored Harbor artifacts and Git history.
 - **Completion state:** Skill migration and direct legacy-runner removal are
   complete. Deferred validation, governance-helper splitting, and the approved
   stateful Delivery Partner fixture work remain.
+- **Deferred validation progress:** HARBOR-001 is resolved. All 122 static
+  tasks that evaluate an unchanged Agent workspace now transport `/app` to the
+  separate verifier, and repository validation enforces this contract.
 
 ## Completed suites
 
