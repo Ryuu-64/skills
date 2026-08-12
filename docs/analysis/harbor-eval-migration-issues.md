@@ -56,6 +56,13 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   `separates-name-choice-from-repository-edit` failed activation because the
   Agent did not read code-naming before responding to the unavailable-repository
   condition; the latter case's two semantic assertions passed.
+- **2026-08-13 codex-task-create rerun:** all six stateful DeepSeek V4 Flash
+  trials completed with no infrastructure errors, fixture failures, retries,
+  or unknown assertions. All thirty preserved assertions produced explicit
+  outcomes. `creates-explicit-repo-task` and
+  `uses-handoff-for-explicit-continuation` passed. The other four cases retain
+  explicit behavior failures; these are recorded results, not migration
+  infrastructure defects, and do not authorize changing the skill or tests.
 - **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
 - **Deferred work:** rerun after HARBOR-001 is fixed, distinguish stable skill
   behavior from model variance or verifier error, and change skill behavior or
