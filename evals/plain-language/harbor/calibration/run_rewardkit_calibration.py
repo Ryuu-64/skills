@@ -15,7 +15,7 @@ from skill_eval_three_state import PassFailUnknown
 
 
 REPO = Path("/repo")
-TASKS = REPO / "evals/plain-language/harbor/tasks"
+CASES = REPO / "evals/plain-language/cases.yaml"
 CALIBRATION = REPO / "evals/plain-language/grader-calibration.yaml"
 OUTPUT = Path("/artifacts")
 MODEL = "deepseek-v4-flash"
@@ -124,9 +124,22 @@ def calibration_rows() -> list[dict[str, str]]:
 
 
 def formal_cases() -> list[dict[str, Any]]:
+    suite = yaml.safe_load(CASES.read_text(encoding="utf-8"))
     return [
-        yaml.safe_load(path.read_text(encoding="utf-8"))
-        for path in sorted(TASKS.glob("*/case.yaml"))
+        {
+            "id": case["id"],
+            "kind": case["kind"],
+            "critical": case["critical"],
+            "activation": case["expected"]["activation"],
+            "prompt": case["prompt"],
+            **(
+                {"rubric_positive": case["rubric_positive"]}
+                if "rubric_positive" in case
+                else {}
+            ),
+            "assertions": case["expected"]["assertions"],
+        }
+        for case in suite["cases"]
     ]
 
 
