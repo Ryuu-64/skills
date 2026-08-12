@@ -31,6 +31,10 @@ belong in ignored Harbor artifacts and Git history.
 - **Deferred validation progress:** HARBOR-001 is resolved. All 122 static
   tasks that evaluate an unchanged Agent workspace now transport `/app` to the
   separate verifier, and repository validation enforces this contract.
+  `codex-memories-maintenance` has also completed its 10-case Harbor run with
+  no infrastructure errors or retries. Harbor evidence passed; the preserved
+  behavior result remains blocked with one passing case, two failing cases,
+  and seven cases whose activation or integrity result is `unknown`.
 
 ## Completed suites
 

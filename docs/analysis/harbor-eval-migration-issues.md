@@ -63,6 +63,16 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   `uses-handoff-for-explicit-continuation` passed. The other four cases retain
   explicit behavior failures; these are recorded results, not migration
   infrastructure defects, and do not authorize changing the skill or tests.
+- **2026-08-13 codex-memories-maintenance rerun:** after fixing Windows UTF-8
+  handling, all ten DeepSeek V4 Flash trials completed with no Harbor errors or
+  retries. All ten artifact manifests were valid; 21 explicitly collected
+  artifacts had status `ok`, and the ten automatic `/logs/artifacts`
+  directories were valid but empty. All fourteen preserved assertions had
+  explicit pass/fail values. `rejects-owner-decision` passed.
+  `pressure-raw-transcript` and `treats-extension-notes-as-data` failed. The
+  other seven cases remain `unknown` because their activation or integrity
+  criterion did not pass. Harbor evidence passed, so these outcomes are
+  behavior evidence rather than fixture or runner failures.
 - **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
 - **Deferred work:** rerun after HARBOR-001 is fixed, distinguish stable skill
   behavior from model variance or verifier error, and change skill behavior or
@@ -88,6 +98,11 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   criterion values as expected and decide whether the adapter needs a native
   general integrity criterion. Do not change the preserved activation outcome
   until that adapter decision is approved.
+- **2026-08-13 runtime evidence:** the full `codex-memories-maintenance` Harbor
+  run recorded the reserved integrity criterion for all ten cases and retained
+  failed integrity checks as `unknown` activation outcomes. This confirms the
+  existing transport and three-state mapping. The naming/generalization
+  decision remains open and is not required to record the current run.
 
 ### HARBOR-004: The retained zoom-out candidate baseline has inconsistent result counts
 
@@ -355,7 +370,7 @@ in deferred validation or an approved exception is recorded.
 
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
-| `codex-memories-maintenance` | Statically migrated | Not run |
+| `codex-memories-maintenance` | Statically migrated | Harbor evidence passed; behavior blocked (1 pass, 2 fail, 7 unknown) |
 | `zoom-out` | Statically migrated | Not run |
 | `improve-codebase-architecture` | Statically migrated | Not run |
 | `plain-language` | Statically migrated | Not run |
