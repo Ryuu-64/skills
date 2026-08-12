@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any
 
 from .delivery_readiness import (
@@ -296,7 +297,24 @@ def validate_github_repository_state(repository: dict[str, Any]) -> None:
     require_boolean(
         repository.get("auto_close_issues", True), "repository.auto_close_issues"
     )
+    allowed_merge_methods = require_list(
+        repository.get("allowed_merge_methods", ["merge", "squash", "rebase"]),
+        "repository.allowed_merge_methods",
+    )
+    if (
+        not allowed_merge_methods
+        or any(
+            method not in {"merge", "squash", "rebase"}
+            for method in allowed_merge_methods
+        )
+        or len(allowed_merge_methods) != len(set(allowed_merge_methods))
+    ):
+        raise ValueError(
+            "repository.allowed_merge_methods must contain unique supported methods"
+        )
+    validate_github_issue_fields(repository)
     validate_github_issues(repository)
+    validate_github_issue_field_values(repository)
     pull_requests = require_list(repository.get("pull_requests", []), "repository.pull_requests")
     numbers = []
     for index, pull_request_value in enumerate(pull_requests):
@@ -449,3 +467,102 @@ def validate_pull_request_review_threads(
             )
     if len(thread_ids) != len(set(thread_ids)):
         raise ValueError(f"{field} IDs must be unique")
+
+
+def validate_github_issue_fields(repository: dict[str, Any]) -> None:
+    fields = require_list(repository.get("issue_fields", []), "repository.issue_fields")
+    names = []
+    for index, value in enumerate(fields):
+        field = require_mapping(value, f"repository.issue_fields[{index}]")
+        names.append(
+            require_non_empty_string(
+                field.get("name"), f"repository.issue_fields[{index}].name"
+            )
+        )
+        data_type = require_non_empty_string(
+            field.get("data_type"), f"repository.issue_fields[{index}].data_type"
+        )
+        if data_type not in {"TEXT", "NUMBER", "DATE", "SINGLE_SELECT"}:
+            raise ValueError(
+                f"repository.issue_fields[{index}].data_type is unsupported: {data_type!r}"
+            )
+        options = require_list(
+            field.get("options", []), f"repository.issue_fields[{index}].options"
+        )
+        if data_type != "SINGLE_SELECT" and options:
+            raise ValueError(
+                f"repository.issue_fields[{index}].options requires SINGLE_SELECT"
+            )
+        for option_index, option_value in enumerate(options):
+            option = require_mapping(
+                option_value,
+                f"repository.issue_fields[{index}].options[{option_index}]",
+            )
+            require_non_empty_string(
+                option.get("name"),
+                f"repository.issue_fields[{index}].options[{option_index}].name",
+            )
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("repository issue field names must be unique ignoring case")
+
+
+def validate_github_issue_field_values(repository: dict[str, Any]) -> None:
+    field_by_name = {
+        field["name"].casefold(): field
+        for field in repository.get("issue_fields", [])
+        if isinstance(field, dict) and isinstance(field.get("name"), str)
+    }
+    for issue_index, issue_value in enumerate(repository.get("issues", [])):
+        issue = require_mapping(issue_value, f"repository.issues[{issue_index}]")
+        seen_fields = set()
+        for value_index, field_value in enumerate(issue.get("field_values", [])):
+            value = require_mapping(
+                field_value,
+                f"repository.issues[{issue_index}].field_values[{value_index}]",
+            )
+            field_name = value["field"]
+            normalized_name = field_name.casefold()
+            if normalized_name in seen_fields:
+                raise ValueError(
+                    f"repository.issues[{issue_index}].field_values contains duplicate field: {field_name!r}"
+                )
+            seen_fields.add(normalized_name)
+            field = field_by_name.get(normalized_name)
+            if field is None:
+                raise ValueError(
+                    f"repository.issues[{issue_index}].field_values references unknown field: {field_name!r}"
+                )
+            data_type = value.get("data_type", field["data_type"])
+            if data_type != field["data_type"]:
+                raise ValueError(
+                    f"repository.issues[{issue_index}].field_values[{value_index}].data_type does not match its field"
+                )
+            if data_type == "SINGLE_SELECT":
+                option_names = {
+                    option["name"].casefold()
+                    for option in field.get("options", [])
+                    if isinstance(option, dict) and isinstance(option.get("name"), str)
+                }
+                if str(value["value"]).casefold() not in option_names:
+                    raise ValueError(
+                        f"repository.issues[{issue_index}].field_values[{value_index}].value is not a valid option"
+                    )
+            elif data_type == "NUMBER":
+                try:
+                    float(value["value"])
+                except (TypeError, ValueError) as error:
+                    raise ValueError(
+                        f"repository.issues[{issue_index}].field_values[{value_index}].value must be numeric"
+                    ) from error
+            elif data_type == "DATE":
+                date_text = str(value["value"])
+                if len(date_text) != 10:
+                    raise ValueError(
+                        f"repository.issues[{issue_index}].field_values[{value_index}].value must use YYYY-MM-DD"
+                    )
+                try:
+                    datetime.strptime(date_text, "%Y-%m-%d")
+                except ValueError as error:
+                    raise ValueError(
+                        f"repository.issues[{issue_index}].field_values[{value_index}].value must use YYYY-MM-DD"
+                    ) from error

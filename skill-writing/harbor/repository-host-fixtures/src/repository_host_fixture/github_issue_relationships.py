@@ -7,7 +7,9 @@ from typing import Any
 from .delivery_readiness import (
     require_list,
     require_mapping,
+    require_non_negative_integer,
     require_non_empty_string,
+    require_timestamp,
 )
 
 
@@ -113,6 +115,7 @@ def close_github_issues_after_pull_request_merge(
         issue["state"] = "closed"
         issue["state_reason"] = "completed"
         issue["closed_at"] = merged_at
+        issue["updated_at"] = merged_at
         issue.setdefault("timeline", []).append(
             {
                 "event": "closed",
@@ -139,6 +142,43 @@ def validate_github_issues(repository: dict[str, Any]) -> None:
             raise ValueError(f"repository.issues[{index}].number must be a positive integer")
         if issue.get("state") not in {"open", "closed"}:
             raise ValueError(f"repository.issues[{index}].state must be 'open' or 'closed'")
+        require_non_empty_string(
+            issue.get("title"), f"repository.issues[{index}].title"
+        )
+        require_timestamp(
+            issue.get("created_at"), f"repository.issues[{index}].created_at"
+        )
+        require_timestamp(
+            issue.get("updated_at"), f"repository.issues[{index}].updated_at"
+        )
+        require_non_negative_integer(
+            issue.get("comments", 0), f"repository.issues[{index}].comments"
+        )
+        labels = require_list(
+            issue.get("labels", []), f"repository.issues[{index}].labels"
+        )
+        if any(not isinstance(label, str) or not label for label in labels):
+            raise ValueError(
+                f"repository.issues[{index}].labels must contain non-empty strings"
+            )
+        for field_index, field_value in enumerate(
+            require_list(
+                issue.get("field_values", []),
+                f"repository.issues[{index}].field_values",
+            )
+        ):
+            field = require_mapping(
+                field_value,
+                f"repository.issues[{index}].field_values[{field_index}]",
+            )
+            require_non_empty_string(
+                field.get("field"),
+                f"repository.issues[{index}].field_values[{field_index}].field",
+            )
+            if "value" not in field:
+                raise ValueError(
+                    f"repository.issues[{index}].field_values[{field_index}].value is required"
+                )
         if "linked_pull_requests" in issue:
             raise ValueError(
                 f"repository.issues[{index}].linked_pull_requests is derived and must not be stored"

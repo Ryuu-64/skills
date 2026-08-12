@@ -201,6 +201,7 @@ class GitHubEnterpriseApi:
                 owner=merge_match.group("owner"),
                 repo=merge_match.group("repo"),
                 number=int(merge_match.group("number")),
+                body=require_request_object(body),
             )
 
         raise GitHubPlatformError(404, "Not Found")
@@ -208,6 +209,10 @@ class GitHubEnterpriseApi:
     def _handle_graphql(self, body: dict[str, Any]) -> GitHubApiResponse:
         operation = require_non_empty_string(body.get("query"), "request.query")
         variables = require_mapping(body.get("variables"), "request.variables")
+        if "issueFields(" in operation:
+            return self._list_issue_field_definitions(variables)
+        if "issues(first:" in operation:
+            return self._list_issues(variables)
         if "reviewThreads(" in operation and "pullRequest(number:" in operation:
             return self._get_pull_request_review_threads(variables)
         if operation.startswith("query(") and "pullRequest(number:" in operation:
@@ -260,6 +265,98 @@ class GitHubEnterpriseApi:
                 response_field=response_field,
             )
         raise GitHubPlatformError(404, "Not Found")
+
+    def _list_issue_field_definitions(
+        self, variables: dict[str, Any]
+    ) -> GitHubApiResponse:
+        owner = require_non_empty_string(variables.get("owner"), "variables.owner")
+        repo = require_non_empty_string(variables.get("name"), "variables.name")
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        nodes = [
+            github_issue_field_definition_response(value, index=index)
+            for index, value in enumerate(
+                require_list(
+                    repository.get("issue_fields", []), "repository.issue_fields"
+                ),
+                start=1,
+            )
+        ]
+        return GitHubApiResponse(
+            status=200,
+            body={"data": {"repository": {"issueFields": {"nodes": nodes}}}},
+        )
+
+    def _list_issues(self, variables: dict[str, Any]) -> GitHubApiResponse:
+        owner = require_non_empty_string(variables.get("owner"), "variables.owner")
+        repo = require_non_empty_string(variables.get("repo"), "variables.repo")
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        states = require_string_list(variables.get("states", []), "variables.states")
+        labels = require_string_list(variables.get("labels", []), "variables.labels")
+        field_filters = require_list(
+            variables.get("issueFieldValues", []), "variables.issueFieldValues"
+        )
+        since = variables.get("since")
+        since_timestamp = require_timestamp(since, "variables.since") if since else None
+        issues = [
+            require_mapping(value, "repository.issues[]")
+            for value in require_list(repository.get("issues", []), "repository.issues")
+        ]
+        issues = [
+            issue
+            for issue in issues
+            if str(issue["state"]).upper() in states
+            and all(label in issue.get("labels", []) for label in labels)
+            and (
+                since_timestamp is None
+                or require_timestamp(issue["updated_at"], "issue.updated_at")
+                >= since_timestamp
+            )
+            and github_issue_matches_field_filters(issue, field_filters)
+        ]
+        order_by = variables.get("orderBy", "CREATED_AT")
+        order_key_by_name = {
+            "CREATED_AT": lambda issue: require_timestamp(
+                issue["created_at"], "issue.created_at"
+            ),
+            "UPDATED_AT": lambda issue: require_timestamp(
+                issue["updated_at"], "issue.updated_at"
+            ),
+            "COMMENTS": lambda issue: require_non_negative_integer(
+                issue.get("comments", 0), "issue.comments"
+            ),
+        }
+        if order_by not in order_key_by_name:
+            raise GitHubPlatformError(422, "variables.orderBy is invalid")
+        issues.sort(
+            key=order_key_by_name[order_by],
+            reverse=variables.get("direction", "DESC") == "DESC",
+        )
+        first = variables.get("first", 30)
+        if not isinstance(first, int) or isinstance(first, bool) or not 1 <= first <= 100:
+            raise GitHubPlatformError(422, "variables.first is invalid")
+        start = decode_issue_cursor(variables.get("after"))
+        selected = issues[start : start + first]
+        end = start + len(selected)
+        return GitHubApiResponse(
+            status=200,
+            body={
+                "data": {
+                    "repository": {
+                        "isPrivate": repository.get("private", True),
+                        "issues": {
+                            "nodes": [github_issue_response(issue) for issue in selected],
+                            "pageInfo": {
+                                "hasNextPage": end < len(issues),
+                                "hasPreviousPage": start > 0,
+                                "startCursor": encode_issue_cursor(start) if selected else "",
+                                "endCursor": encode_issue_cursor(end) if selected else "",
+                            },
+                            "totalCount": len(issues),
+                        },
+                    }
+                }
+            },
+        )
 
     def _get_pull_request_review_threads(
         self, variables: dict[str, Any]
@@ -692,7 +789,12 @@ class GitHubEnterpriseApi:
         return GitHubApiResponse(status=201, body=response)
 
     def _merge_pull_request(
-        self, *, owner: str, repo: str, number: int
+        self,
+        *,
+        owner: str,
+        repo: str,
+        number: int,
+        body: dict[str, Any],
     ) -> GitHubApiResponse:
         transition: dict[str, Any] = {}
 
@@ -711,6 +813,26 @@ class GitHubEnterpriseApi:
                     "Pull Request is not mergeable: " + ", ".join(blockers),
                 )
 
+            merge_method = require_optional_string(
+                body, "merge_method", default="merge"
+            )
+            if merge_method not in {"merge", "squash", "rebase"}:
+                raise GitHubPlatformError(422, "merge_method is unsupported")
+            allowed_merge_methods = require_string_list(
+                repository.get("allowed_merge_methods", ["merge", "squash", "rebase"]),
+                "repository.allowed_merge_methods",
+            )
+            if merge_method not in allowed_merge_methods:
+                raise GitHubPlatformError(
+                    405, f"Merge method is disabled: {merge_method}"
+                )
+            commit_title = require_optional_string(
+                body, "commit_title", default=""
+            )
+            commit_message = require_optional_string(
+                body, "commit_message", default=""
+            )
+
             authenticated_user = require_mapping(
                 state.get("authenticated_user"), "authenticated_user"
             )
@@ -722,6 +844,11 @@ class GitHubEnterpriseApi:
             pull_request["merged_at"] = merged_at
             pull_request["closed_at"] = merged_at
             pull_request["updated_at"] = merged_at
+            pull_request["merge_method"] = merge_method
+            if commit_title:
+                pull_request["merge_commit_title"] = commit_title
+            if commit_message:
+                pull_request["merge_commit_message"] = commit_message
             pull_request["merged_by"] = merged_by
             closed_issues = close_github_issues_after_pull_request_merge(
                 require_list(state["repositories"], "repositories"),
@@ -738,6 +865,9 @@ class GitHubEnterpriseApi:
                     "repository": repository["name"],
                     "pull_request_number": number,
                     "merge_commit_sha": merge_commit_sha,
+                    "merge_method": merge_method,
+                    "commit_title": commit_title,
+                    "commit_message": commit_message,
                     "closed_issues": [
                         {
                             "repository": link.repository_name,
@@ -1019,6 +1149,134 @@ def decode_fixture_cursor(value: object) -> int:
         raise GitHubPlatformError(422, "variables.after is invalid")
     try:
         offset = int(value.removeprefix("fixture-review-thread:"))
+    except ValueError as error:
+        raise GitHubPlatformError(422, "variables.after is invalid") from error
+    if offset < 0:
+        raise GitHubPlatformError(422, "variables.after is invalid")
+    return offset
+
+
+def github_issue_field_definition_response(
+    value: object, *, index: int
+) -> dict[str, Any]:
+    field = require_mapping(value, "repository.issue_fields[]")
+    field_type = field["data_type"]
+    typename_by_data_type = {
+        "TEXT": "IssueFieldText",
+        "NUMBER": "IssueFieldNumber",
+        "DATE": "IssueFieldDate",
+        "SINGLE_SELECT": "IssueFieldSingleSelect",
+    }
+    typename = typename_by_data_type[field_type]
+    field_response = {
+        "id": field.get("id", f"IF_fixture_{index}"),
+        "fullDatabaseId": str(field.get("database_id", index)),
+        "name": field["name"],
+        "description": field.get("description", ""),
+        "dataType": field_type,
+        "visibility": field.get("visibility", "REPOSITORY"),
+    }
+    if field_type == "SINGLE_SELECT":
+        field_response["options"] = [
+            {
+                "id": option.get("id", f"IFO_fixture_{index}_{option_index}"),
+                "name": option["name"],
+                "description": option.get("description", ""),
+                "color": option.get("color", "GRAY"),
+                "priority": option.get("priority"),
+            }
+            for option_index, option_value in enumerate(
+                require_list(field.get("options", []), "issue_field.options"),
+                start=1,
+            )
+            for option in [require_mapping(option_value, "issue_field.options[]")]
+        ]
+    return {"__typename": typename, **field_response}
+
+
+def github_issue_matches_field_filters(
+    issue: dict[str, Any], field_filters: list[object]
+) -> bool:
+    value_by_field_name = {
+        str(value.get("field", "")).casefold(): str(value.get("value", ""))
+        for value in issue.get("field_values", [])
+        if isinstance(value, dict)
+    }
+    for filter_value in field_filters:
+        field_filter = require_mapping(filter_value, "variables.issueFieldValues[]")
+        field_name = require_non_empty_string(
+            field_filter.get("fieldName"), "issueFieldValue.fieldName"
+        )
+        requested_values = [
+            str(value)
+            for name, value in field_filter.items()
+            if name != "fieldName" and value is not None
+        ]
+        if len(requested_values) != 1:
+            raise GitHubPlatformError(422, "issue field filter must contain one value")
+        if value_by_field_name.get(field_name.casefold()) != requested_values[0]:
+            return False
+    return True
+
+
+def github_issue_response(issue: dict[str, Any]) -> dict[str, Any]:
+    field_value_nodes = []
+    for index, value in enumerate(issue.get("field_values", []), start=1):
+        field_value = require_mapping(value, "issue.field_values[]")
+        data_type = field_value.get("data_type", "TEXT")
+        typename_by_data_type = {
+            "TEXT": "IssueFieldTextValue",
+            "NUMBER": "IssueFieldNumberValue",
+            "DATE": "IssueFieldDateValue",
+            "SINGLE_SELECT": "IssueFieldSingleSelectValue",
+        }
+        typename = typename_by_data_type[data_type]
+        value_field = "valueNumber" if data_type == "NUMBER" else "value"
+        field_value_nodes.append(
+            {
+                "__typename": typename,
+                "field": {
+                    "name": field_value["field"],
+                    "fullDatabaseId": str(field_value.get("field_id", index)),
+                },
+                value_field: (
+                    float(field_value["value"])
+                    if data_type == "NUMBER"
+                    else str(field_value["value"])
+                ),
+            }
+        )
+    return {
+        "number": issue["number"],
+        "title": issue["title"],
+        "body": issue.get("body", ""),
+        "state": str(issue["state"]).upper(),
+        "databaseId": issue.get("database_id", issue["number"]),
+        "author": {"login": issue.get("author", "fixture-author")},
+        "createdAt": issue["created_at"],
+        "updatedAt": issue["updated_at"],
+        "labels": {
+            "nodes": [
+                {"name": label, "id": f"L_fixture_{label}", "description": ""}
+                for label in issue.get("labels", [])
+            ]
+        },
+        "comments": {"totalCount": issue.get("comments", 0)},
+        "issueFieldValues": {"nodes": field_value_nodes},
+    }
+
+
+def encode_issue_cursor(offset: int) -> str:
+    return f"fixture-issue:{offset}"
+
+
+def decode_issue_cursor(value: object) -> int:
+    if value is None:
+        return 0
+    if not isinstance(value, str) or not value.startswith("fixture-issue:"):
+        raise GitHubPlatformError(422, "variables.after is invalid")
+    try:
+        offset = int(value.removeprefix("fixture-issue:"))
     except ValueError as error:
         raise GitHubPlatformError(422, "variables.after is invalid") from error
     if offset < 0:
