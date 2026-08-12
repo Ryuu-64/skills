@@ -99,6 +99,8 @@ The implemented GitHub REST slice currently covers:
 - `GET|PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}`
 - `POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers`
 - `GET /api/v3/repos/{owner}/{repo}/branches`
+- `GET /api/v3/repos/{owner}/{repo}/commits/{sha}/status`
+- `GET /api/v3/repos/{owner}/{repo}/commits/{sha}/check-runs`
 - `PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge`
 - `POST /api/graphql` for the official MCP server's pull-request Draft/Ready
   query and mutations
@@ -113,6 +115,11 @@ Issues referenced by real GitHub closing keywords, and records the call and
 transition.
 Unsupported paths return a normal GitHub-style `404`; internal fixture failures
 are written to `fixture-errors.jsonl`.
+
+Commit statuses and check runs are separate repository-level collections keyed
+by commit SHA, matching GitHub's two APIs. Required-status evaluation accepts
+either entity type by context and rejects fixture input that defines the same
+SHA/context pair in both collections.
 
 Official `tools/list` captures use a separate, reviewable file contract. The
 capture keeps every paginated request and response instead of reducing the

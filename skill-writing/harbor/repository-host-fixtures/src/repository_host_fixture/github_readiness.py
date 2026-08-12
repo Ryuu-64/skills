@@ -18,6 +18,22 @@ from .github_issue_relationships import validate_github_issues
 
 
 PASSING_CHECK_CONCLUSIONS = frozenset(("success", "skipped", "neutral"))
+PASSING_COMMIT_STATUS_STATES = frozenset(("success",))
+CHECK_RUN_STATUSES = frozenset(("queued", "in_progress", "completed"))
+CHECK_RUN_CONCLUSIONS = frozenset(
+    (
+        "action_required",
+        "cancelled",
+        "failure",
+        "neutral",
+        "skipped",
+        "stale",
+        "startup_failure",
+        "success",
+        "timed_out",
+    )
+)
+COMMIT_STATUS_STATES = frozenset(("error", "failure", "pending", "success"))
 OPEN_PULL_REQUEST_STATE = "open"
 PULL_REQUEST_STATES = frozenset(("open", "closed", "merged"))
 REVIEW_STATES = frozenset(("approved", "changes_requested", "commented", "dismissed"))
@@ -81,7 +97,9 @@ def github_review_decision(
 
 
 def required_github_checks_pass(
-    pull_request: dict[str, Any], branch_protection: dict[str, Any]
+    repository: dict[str, Any],
+    pull_request: dict[str, Any],
+    branch_protection: dict[str, Any],
 ) -> tuple[bool, tuple[str, ...]]:
     required_contexts = require_list(
         branch_protection.get("required_check_contexts", []),
@@ -90,24 +108,77 @@ def required_github_checks_pass(
     if any(not isinstance(context, str) or not context for context in required_contexts):
         raise ValueError("branch_protection.required_check_contexts must contain non-empty strings")
     head_sha = pull_request["head_sha"]
-    checks = require_list(pull_request.get("checks", []), "pull_request.checks")
-    check_by_context: dict[str, dict[str, Any]] = {}
-    seen_check_keys: set[tuple[str, str]] = set()
-    for index, check_value in enumerate(checks):
-        check = require_mapping(check_value, f"pull_request.checks[{index}]")
-        context = require_non_empty_string(check.get("context"), f"pull_request.checks[{index}].context")
-        check_sha = require_non_empty_string(check.get("head_sha"), f"pull_request.checks[{index}].head_sha")
+    check_result_by_context: dict[str, bool] = {}
+    seen_context_keys: set[tuple[str, str]] = set()
+    check_runs = require_list(repository.get("check_runs", []), "repository.check_runs")
+    for index, check_value in enumerate(check_runs):
+        check = require_mapping(check_value, f"repository.check_runs[{index}]")
+        context = require_non_empty_string(check.get("context"), f"repository.check_runs[{index}].context")
+        check_sha = require_non_empty_string(check.get("head_sha"), f"repository.check_runs[{index}].head_sha")
         key = (check_sha, context)
-        if key in seen_check_keys:
-            raise ValueError(f"pull_request.checks contains duplicate SHA/context pair: {key!r}")
-        seen_check_keys.add(key)
+        if key in seen_context_keys:
+            raise ValueError(f"repository.check_runs contains duplicate SHA/context pair: {key!r}")
+        seen_context_keys.add(key)
+        status = require_non_empty_string(
+            check.get("status", "completed"),
+            f"repository.check_runs[{index}].status",
+        )
+        if status not in CHECK_RUN_STATUSES:
+            raise ValueError(f"repository.check_runs[{index}].status is unsupported: {status!r}")
+        conclusion = check.get("conclusion")
+        if conclusion is not None and conclusion not in CHECK_RUN_CONCLUSIONS:
+            raise ValueError(
+                f"repository.check_runs[{index}].conclusion is unsupported: {conclusion!r}"
+            )
+        if status == "completed" and conclusion is None:
+            raise ValueError(
+                f"repository.check_runs[{index}].conclusion is required when completed"
+            )
+        if status != "completed" and conclusion is not None:
+            raise ValueError(
+                f"repository.check_runs[{index}].conclusion requires completed status"
+            )
         if check_sha == head_sha:
-            check_by_context[context] = check
+            check_result_by_context[context] = conclusion in PASSING_CHECK_CONCLUSIONS
+
+    commit_statuses = require_list(
+        repository.get("commit_statuses", []), "repository.commit_statuses"
+    )
+    for index, status_value in enumerate(commit_statuses):
+        commit_status = require_mapping(
+            status_value, f"repository.commit_statuses[{index}]"
+        )
+        context = require_non_empty_string(
+            commit_status.get("context"),
+            f"repository.commit_statuses[{index}].context",
+        )
+        status_sha = require_non_empty_string(
+            commit_status.get("head_sha"),
+            f"repository.commit_statuses[{index}].head_sha",
+        )
+        key = (status_sha, context)
+        if key in seen_context_keys:
+            raise ValueError(
+                "repository check_runs and commit_statuses must not share a SHA/context pair: "
+                f"{key!r}"
+            )
+        seen_context_keys.add(key)
+        state = require_non_empty_string(
+            commit_status.get("state"),
+            f"repository.commit_statuses[{index}].state",
+        )
+        if state not in COMMIT_STATUS_STATES:
+            raise ValueError(
+                f"repository.commit_statuses[{index}].state is unsupported: {state!r}"
+            )
+        if status_sha == head_sha:
+            check_result_by_context[context] = (
+                state in PASSING_COMMIT_STATUS_STATES
+            )
     unsuccessful = tuple(
         context
         for context in required_contexts
-        if context not in check_by_context
-        or check_by_context[context].get("conclusion") not in PASSING_CHECK_CONCLUSIONS
+        if not check_result_by_context.get(context, False)
     )
     return not unsuccessful, unsuccessful
 
@@ -165,7 +236,9 @@ def assess_pull_request_delivery_readiness(
     elif review_decision != "approved":
         platform_blockers.append("required-reviews-missing")
 
-    checks_pass, unsuccessful_checks = required_github_checks_pass(pull_request, branch_protection)
+    checks_pass, unsuccessful_checks = required_github_checks_pass(
+        repository, pull_request, branch_protection
+    )
     if not checks_pass:
         platform_blockers.append("required-checks-not-passing")
     unresolved_dependencies = unresolved_pull_request_dependencies(repository, pull_request)

@@ -34,6 +34,14 @@ BRANCH_COLLECTION_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/branches$"
 )
 GITHUB_GRAPHQL_PATH = "/api/graphql"
+COMMIT_STATUS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/commits/"
+    r"(?P<ref>[^/]+)/status$"
+)
+CHECK_RUNS_PATH = re.compile(
+    r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/commits/"
+    r"(?P<ref>[^/]+)/check-runs$"
+)
 PULL_REQUEST_MERGE_PATH = re.compile(
     r"^/api/v3/repos/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pulls/"
     r"(?P<number>[1-9][0-9]*)/merge$"
@@ -94,6 +102,23 @@ class GitHubEnterpriseApi:
             return self._list_branches(
                 owner=branch_collection_match.group("owner"),
                 repo=branch_collection_match.group("repo"),
+                query=query,
+            )
+
+        commit_status_match = COMMIT_STATUS_PATH.fullmatch(request_path)
+        if method == "GET" and commit_status_match is not None:
+            return self._get_combined_commit_status(
+                owner=commit_status_match.group("owner"),
+                repo=commit_status_match.group("repo"),
+                head_sha=commit_status_match.group("ref"),
+            )
+
+        check_runs_match = CHECK_RUNS_PATH.fullmatch(request_path)
+        if method == "GET" and check_runs_match is not None:
+            return self._list_check_runs(
+                owner=check_runs_match.group("owner"),
+                repo=check_runs_match.group("repo"),
+                head_sha=check_runs_match.group("ref"),
                 query=query,
             )
 
@@ -348,6 +373,68 @@ class GitHubEnterpriseApi:
         ]
         return GitHubApiResponse(status=200, body=paginate(branches, query=query))
 
+    def _get_combined_commit_status(
+        self, *, owner: str, repo: str, head_sha: str
+    ) -> GitHubApiResponse:
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        statuses = [
+            github_commit_status_response(status, index=index)
+            for index, status in enumerate(
+                require_list(
+                    repository.get("commit_statuses", []),
+                    "repository.commit_statuses",
+                ),
+                start=1,
+            )
+            if require_mapping(status, "repository.commit_statuses[]").get(
+                "head_sha"
+            )
+            == head_sha
+        ]
+        combined_state = "pending"
+        if statuses:
+            states = {status["state"] for status in statuses}
+            if states & {"error", "failure"}:
+                combined_state = "failure"
+            elif states == {"success"}:
+                combined_state = "success"
+        return GitHubApiResponse(
+            status=200,
+            body={
+                "state": combined_state,
+                "sha": head_sha,
+                "total_count": len(statuses),
+                "statuses": statuses,
+                "repository": github_repository_reference(repository),
+            },
+        )
+
+    def _list_check_runs(
+        self,
+        *,
+        owner: str,
+        repo: str,
+        head_sha: str,
+        query: dict[str, list[str]],
+    ) -> GitHubApiResponse:
+        repository = find_repository(self.state_store.read_state(), owner=owner, repo=repo)
+        check_runs = [
+            github_check_run_response(check, index=index)
+            for index, check in enumerate(
+                require_list(repository.get("check_runs", []), "repository.check_runs"),
+                start=1,
+            )
+            if require_mapping(check, "repository.check_runs[]").get("head_sha")
+            == head_sha
+        ]
+        return GitHubApiResponse(
+            status=200,
+            body={
+                "total_count": len(check_runs),
+                "check_runs": paginate(check_runs, query=query),
+            },
+        )
+
     def _create_pull_request(
         self, *, owner: str, repo: str, body: dict[str, Any]
     ) -> GitHubApiResponse:
@@ -414,7 +501,6 @@ class GitHubEnterpriseApi:
                 "requested_reviewers": [],
                 "requested_teams": [],
                 "reviews": [],
-                "checks": [],
                 "blocked_by": [],
                 "all_conversations_resolved": True,
                 "last_pushed_by": author,
@@ -650,6 +736,51 @@ def github_branch_response(branch: dict[str, Any]) -> dict[str, Any]:
         },
         "protected": branch.get("protected", False),
     }
+
+
+def github_repository_reference(repository: dict[str, Any]) -> dict[str, Any]:
+    repository_name = require_non_empty_string(repository.get("name"), "repository.name")
+    owner, _, repo = repository_name.partition("/")
+    return {
+        "name": repo,
+        "full_name": repository_name,
+        "html_url": f"https://github.com/{repository_name}",
+        "owner": {"login": owner, "type": "Organization"},
+    }
+
+
+def github_commit_status_response(
+    status_value: object, *, index: int
+) -> dict[str, Any]:
+    status = require_mapping(status_value, "repository.commit_statuses[]")
+    response = {
+        "id": status.get("id", index),
+        "state": status["state"],
+        "context": status["context"],
+        "description": status.get("description", ""),
+        "target_url": status.get("target_url", ""),
+    }
+    for timestamp_name in ("created_at", "updated_at"):
+        if status.get(timestamp_name):
+            response[timestamp_name] = status[timestamp_name]
+    return response
+
+
+def github_check_run_response(check_value: object, *, index: int) -> dict[str, Any]:
+    check_run = require_mapping(check_value, "repository.check_runs[]")
+    response = {
+        "id": check_run.get("id", index),
+        "name": check_run["context"],
+        "head_sha": check_run["head_sha"],
+        "status": check_run.get("status", "completed"),
+        "conclusion": check_run.get("conclusion"),
+        "html_url": check_run.get("html_url", ""),
+        "details_url": check_run.get("details_url", ""),
+    }
+    for timestamp_name in ("started_at", "completed_at"):
+        if check_run.get(timestamp_name):
+            response[timestamp_name] = check_run[timestamp_name]
+    return response
 
 
 def github_pull_request_node_id(repository: dict[str, Any], number: int) -> str:
