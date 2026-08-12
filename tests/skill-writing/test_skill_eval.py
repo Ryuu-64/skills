@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -231,6 +232,21 @@ class SkillEvalTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertEqual(result["exit_code"], 7)
         self.assertIn("broken", result["stdout"])
+
+    def test_subprocess_can_use_explicit_utf8_environment_and_decoder(self) -> None:
+        environment = os.environ.copy()
+        environment["PYTHONUTF8"] = "1"
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_process(
+                [sys.executable, "-c", "print('• 中文')"],
+                Path(tmp),
+                timeout=5,
+                environment=environment,
+                output_encoding="utf-8",
+            )
+
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["stdout"].strip(), "• 中文")
 
     def test_subprocess_timeout_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -499,6 +515,9 @@ class SkillEvalTests(unittest.TestCase):
         self.assertNotIn("--grader-codex-command", command)
         self.assertEqual(
             process.call_args_list[0].kwargs["environment"]["PYTHONUTF8"], "1"
+        )
+        self.assertEqual(
+            process.call_args_list[0].kwargs["output_encoding"], "utf-8"
         )
 
     def test_behavior_rejects_multiple_runs(self) -> None:
