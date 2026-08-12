@@ -153,6 +153,26 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   bind it to the exact Harbor trial and assertion IDs, and compose it with the
   unmodified automated result during deferred validation.
 
+### HARBOR-009: Durable docs open-language assertions use legacy keyword checks
+
+- **Type:** verifier quality and grader metadata
+- **Status:** Open
+- **Evidence:** the canonical case file labels 29 assertions deterministic, 18
+  model, and 14 human, but the removed runner dispatched all 61 assertions to
+  one programmatic function. Its recorded model and calibration call counts
+  were zero. The Harbor migration preserves those effective checks and records
+  the original labels separately. The old runner also loaded llm-wiki from the
+  current user's installation; Harbor uses the existing repository-owned
+  llm-wiki routing fixture instead.
+- **Affected suite:** `durable-docs-writing`.
+- **Consequence:** migration parity is preserved, but several open-language
+  semantic claims still rely on keyword matching and have not been calibrated
+  against human labels. Runtime parity for the fixed llm-wiki routing fixture
+  is also deferred.
+- **Deferred work:** after all migrations, atomize the open-language assertions,
+  select their evidence owners, calibrate any model grader against reviewed
+  human labels, and run parity checks before changing the verifier contract.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -167,3 +187,4 @@ in deferred validation or an approved exception is recorded.
 | `plain-language` | Statically migrated | Not run |
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
+| `durable-docs-writing` | Statically migrated | Not run |

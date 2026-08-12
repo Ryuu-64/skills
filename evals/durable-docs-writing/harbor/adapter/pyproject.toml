@@ -1,0 +1,16 @@
+[project]
+name = "durable-docs-writing-harbor-adapter"
+version = "0.1.0"
+description = "Generate durable-docs-writing evaluation tasks for Harbor"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6,<7"]
+
+[project.scripts]
+durable-docs-writing-harbor-adapter = "durable_docs_writing_harbor_adapter.main:main"
+
+[build-system]
+requires = ["hatchling>=1,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/durable_docs_writing_harbor_adapter"]

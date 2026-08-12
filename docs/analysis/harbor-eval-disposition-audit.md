@@ -93,7 +93,6 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/conventional-commits/runner.py`
 - `evals/docs-audit/runner.py`
 - `evals/durable-context-sync/runner.py`
-- `evals/durable-docs-writing/runner.py`
 - `evals/grill/runner.py`
 - `evals/handoff/runner.py`
 - `evals/improve-codebase-architecture/runner.py`

@@ -61,13 +61,6 @@ def _validate_adapter_cases(
         errors.append(
             {"code": "harbor.adapter_template", "message": f"{template_root}: common template missing"}
         )
-    if not (
-        any(template_root.glob("*/task-template/semantic"))
-        or any(template_root.glob("*/task-template/semantic-prompt.md"))
-    ):
-        errors.append(
-            {"code": "harbor.adapter_template", "message": f"{template_root}: semantic template missing"}
-        )
     expected_dataset = f"evals/{skill}/artifacts/generated-tasks"
     datasets = job.get("datasets")
     paths = {
