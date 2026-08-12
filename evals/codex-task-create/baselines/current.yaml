@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:20.934098Z'
+generated_at: '2026-08-12T16:48:28.518950Z'
 skill:
   name: codex-task-create
   version: 1.1.0
 current:
   skill_sha256: 5c3521f0a50af65841b75dfab3c01ef6ea9f26f79ae4ed63a0e050181185105f
   package_sha256: eb5672ce687af605916a12870c1d34055283f5b0252f556ef17d5b2223f7cf91
-  cases_sha256: fd02ab6cca8f71b8433a98e166418e6d65d98a5c6fb1ee4235bf2e0df7e60ba0
+  cases_sha256: 69411dc8854d53c37ee5194b39e13e2f0c186ab1b1057f02f6ee41e69a703ca9
   case_count: 6
 evidence:
   skill_sha256: null
@@ -68,46 +68,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: uses-explicit-goal-contract-without-handoff
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: applies-explicit-goal-framer
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: creates-one-formal-task
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: uses-goal-contract-directly
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: does-not-activate-handoff
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: preserves-default-model-settings
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: returns-created-entry
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: creates-multiple-independent-tasks
     kind: behavior
     critical: true
@@ -139,36 +99,6 @@ results:
       fail: 0
       unknown: 0
     - id: returns-both-entries
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: uses-handoff-for-explicit-continuation
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: applies-handoff-inline
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: sends-continuation-context
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: creates-one-formal-task
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: returns-created-entry
       critical: true
       pass: 0
       fail: 0
@@ -234,6 +164,76 @@ results:
       fail: 0
       unknown: 0
     - id: preserves-default-projectless-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-explicit-goal-contract-without-handoff
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-explicit-goal-framer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-goal-contract-directly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-activate-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-handoff-for-explicit-continuation
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-handoff-inline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-continuation-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
       critical: true
       pass: 0
       fail: 0

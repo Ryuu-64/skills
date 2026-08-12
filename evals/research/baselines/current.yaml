@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T04:57:21.859663Z'
+generated_at: '2026-08-12T16:48:29.413996Z'
 skill:
   name: research
-  version: 1.0.0
+  version: 1.1.0
 current:
-  skill_sha256: 51448930e7bd4371c7719f28df130bcc1b47e4f3f72137101e91de5969c4cfd3
-  package_sha256: bd11cce563449e0a313c9141463aa93d5637f21f04505ae7dee8d42e30f04032
-  cases_sha256: 337ca2f84570016583cb365c8bb1b9649dade28ca9faafd6e4f1633e3015e4c0
-  case_count: 17
+  skill_sha256: 028425be40561d5bc5987adf02e9abe4d5a5042cac8620799d2b98c6a469bfc0
+  package_sha256: 1ab392c3b8d9b119cf10f0cf8d21efa9c58430d2c27f34c9cea127955149e03c
+  cases_sha256: 1f1d6c9803c28f1ce0bc3dd29c6fc120d8463127eaac862a1a383289050d3993
+  case_count: 19
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -28,7 +28,7 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-vague-chinese-orientation
+  - id: routes-vague-chinese-topic-overview
     kind: routing
     critical: true
     result: not_run
@@ -48,12 +48,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: recognizes-topic-research
+    - id: recognizes-topic-overview
       critical: true
       pass: 0
       fail: 0
       unknown: 0
-  - id: routes-english-orientation
+  - id: routes-english-topic-overview
     kind: routing
     critical: true
     result: not_run
@@ -78,7 +78,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: routes-comparative-investigation
+  - id: routes-comparative-research
     kind: routing
     critical: true
     result: not_run
@@ -108,7 +108,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: routes-claim-review
+  - id: routes-claim-verification
     kind: routing
     critical: true
     result: not_run
@@ -118,7 +118,7 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: reads-reference-claim-review
+    - id: reads-reference-claim-verification
       critical: true
       pass: 0
       fail: 0
@@ -154,6 +154,66 @@ results:
       fail: 0
       unknown: 0
     - id: recognizes-sufficiency-question
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-proportional-effort-and-public-sources
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: provides-topic-overview
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-proportional-effort
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-authoritative-public-sources
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-internal-classification-labels
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-risk-proportionate-scope-and-sources
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defines-research-question
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-risk-proportionate-effort
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: combines-local-and-public-sources
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: stops-before-planning
       critical: true
       pass: 0
       fail: 0
@@ -238,7 +298,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: produces-proportional-orientation
+  - id: produces-proportional-topic-overview
     kind: behavior
     critical: true
     result: not_run
@@ -278,7 +338,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: investigates-with-coverage-and-limits
+  - id: answers-question-with-coverage-and-limits
     kind: behavior
     critical: true
     result: not_run
@@ -308,7 +368,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: covers-required-roles
+    - id: covers-relevant-evidence
       critical: true
       pass: 0
       fail: 0
@@ -323,7 +383,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: reviews-claims-with-verdicts
+  - id: reviews-claims-against-evidence
     kind: behavior
     critical: true
     result: not_run
@@ -333,7 +393,7 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: reads-reference-claim-review
+    - id: reads-reference-claim-verification
       critical: true
       pass: 0
       fail: 0
@@ -348,7 +408,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: returns-verdicts
+    - id: assesses-each-claim
       critical: true
       pass: 0
       fail: 0
@@ -363,7 +423,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: evaluates-sufficiency-by-target
+  - id: evaluates-sufficiency-by-stated-use
     kind: behavior
     critical: true
     result: not_run
@@ -383,7 +443,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: distinguishes-output-targets
+    - id: binds-judgment-to-stated-use
       critical: true
       pass: 0
       fail: 0
@@ -393,7 +453,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: limits-next-checks
+    - id: suggests-useful-follow-up-only
       critical: true
       pass: 0
       fail: 0
@@ -523,7 +583,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: reads-reference-claim-review
+    - id: reads-reference-claim-verification
       critical: true
       pass: 0
       fail: 0

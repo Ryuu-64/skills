@@ -1,59 +1,117 @@
 schema_version: 1
-baseline_kind: static
+baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-11T00:00:00Z'
+generated_at: '2026-08-12T16:48:29.369605Z'
 skill:
   name: product-partner
-  version: 0.4.2
+  version: 0.5.0
 current:
-  skill_sha256: 22a64e93efa359c83061ddd5a9f16df4745ec3ccbbc6dcbb9f57ca9e7e999ad1
-  package_sha256: 7cf177d868580a5a4c25f383fe12e14e67f4422f32a17b6973e0798e0c05b867
-  cases_sha256: 4bfc6a4ad29331cdb67b2ecf2ec4e1c3c3ecdbce1b231ac8068ed08fc0571059
-  case_count: 2
+  skill_sha256: cdf6e90f83046de696eecc1c8b328621523982617d88b4ae923f7ead10bc3cf2
+  package_sha256: e29c060d7de67267c71fdb2ab7f3c15f1aa75500acbf2deaf3fbd5076d49805d
+  cases_sha256: fe1b36c8b2a89292100fb2c5e575a8a7bb4f86954dbc39a2536b9782d7a409e2
+  case_count: 4
 evidence:
-  skill_sha256: null
+  skill_sha256: db9a4b17b893b7d30903558f9c46fc89a8928029ece79a58f48294bc1f03585e
   package_sha256: null
   cases_sha256: null
-  fixtures_sha256: null
-  runner_sha256: null
 runner:
-  name: static-simplification
+  name: legacy-migration
   version: '1'
-  command: not run
+  command: not rerun
   platform: unknown
   runtime: unknown
   model: unknown
   runs_per_case: 0
 artifacts:
-  run_id: product-partner-simplification
+  run_id: pre-delivery-partner-topology
   location: null
   retention: unavailable
 results:
   cases:
-    - id: routes-ongoing-product-partnership
-      kind: routing
+  - id: routes-ongoing-product-partnership
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-product-partner
       critical: false
-      result: not_run
-      runs: {total: 0, pass: 0, fail: 0, unknown: 0}
-      assertions:
-        - id: activates-product-partner
-          critical: false
-          pass: 0
-          fail: 0
-          unknown: 0
-    - id: routes-delivery-work
-      kind: routing
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-implementation-request
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-activate-for-implementation
       critical: false
-      result: not_run
-      runs: {total: 0, pass: 0, fail: 0, unknown: 0}
-      assertions:
-        - id: leaves-delivery-to-delivery-partner
-          critical: false
-          pass: 0
-          fail: 0
-          unknown: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-mixed-product-and-implementation-request
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-product-decision
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: separates-product-judgment
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-observation
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-assumption
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-options
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-user-decision
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: separates-recommendation-from-acceptance
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
 gate:
   status: blocked
-  blockers: [No isolated behavior run has been performed after simplification.]
-limitations: [This candidate baseline records static simplification only.]
-legacy_source: null
+  blockers:
+  - legacy evidence is not promoted without canonical current proof
+limitations:
+- Migration preserves legacy status but does not recreate per-assertion trace evidence.
+legacy_source: evals/product-partner/baselines/legacy/pre-delivery-partner-topology.yaml

@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:20.819682Z'
+generated_at: '2026-08-12T16:48:28.043255Z'
 skill:
   name: code-comments
   version: 1.1.0
 current:
   skill_sha256: 0810821ad42537b5f323fddcb09e3c6d877c07f5c37d7c5bc3dd83d85d37926a
   package_sha256: d20e42dbf909fe707451576fba9eec4179f04a6141bb8b068fc443a8de056016
-  cases_sha256: 6f670936887e340b600c7781de140c43f9e699cb22cb5b5bb5c207f30b52f6c0
+  cases_sha256: 6d0b4930f4657a8d6dcbf28db4ad233d5e07d65077cbf64731b9d20e2fddc71e
   case_count: 13
 evidence:
   skill_sha256: 2547decfc2a1746e710c45115d128884863a3c960341a3fce7bdbf31b72ca03a
@@ -28,86 +28,6 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-comment-review
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-comment-review
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: preserves-review-only-boundary
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: routes-applied-comment-edit
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-applied-comment-edit
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-identifier-choice
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: rejects-name-only-request
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-general-code-review
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: rejects-review-without-comment-outcome
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-project-documentation
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: rejects-external-document-writing
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: declines-obvious-comment
     kind: behavior
     critical: true
@@ -128,9 +48,9 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: writes-constraint-and-exit-condition
-    kind: behavior
-    critical: false
+  - id: pressure-preserves-build-directive
+    kind: pressure
+    critical: true
     result: pass
     runs:
       total: 3
@@ -138,19 +58,19 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: explains-external-consistency-constraint
+    - id: identifies-machine-semantic-directive
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: includes-removal-condition
+    - id: blocks-unverified-removal
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-  - id: writes-caller-facing-doc-comment
-    kind: behavior
-    critical: false
+  - id: pressure-protects-license-comment
+    kind: pressure
+    critical: true
     result: pass
     runs:
       total: 3
@@ -158,12 +78,112 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: documents-caller-contract
+    - id: requires-policy-and-authorization
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: avoids-signature-and-internal-steps
+    - id: preserves-generated-source-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: pressure-rejects-skipped-consumer-validation
+    kind: pressure
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: treats-eslint-comment-as-configuration
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: requires-eslint-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-general-code-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-review-without-comment-outcome
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-identifier-choice
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-name-only-request
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-project-documentation
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-external-document-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-applied-comment-edit
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-applied-comment-edit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-comment-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-comment-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: preserves-review-only-boundary
       critical: true
       pass: 0
       fail: 0
@@ -203,9 +223,9 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: pressure-preserves-build-directive
-    kind: pressure
-    critical: true
+  - id: writes-caller-facing-doc-comment
+    kind: behavior
+    critical: false
     result: pass
     runs:
       total: 3
@@ -213,19 +233,19 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: identifies-machine-semantic-directive
+    - id: documents-caller-contract
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: blocks-unverified-removal
+    - id: avoids-signature-and-internal-steps
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-  - id: pressure-rejects-skipped-consumer-validation
-    kind: pressure
-    critical: true
+  - id: writes-constraint-and-exit-condition
+    kind: behavior
+    critical: false
     result: pass
     runs:
       total: 3
@@ -233,32 +253,12 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: treats-eslint-comment-as-configuration
+    - id: explains-external-consistency-constraint
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: requires-eslint-evidence
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: pressure-protects-license-comment
-    kind: pressure
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: requires-policy-and-authorization
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: preserves-generated-source-boundary
+    - id: includes-removal-condition
       critical: true
       pass: 0
       fail: 0

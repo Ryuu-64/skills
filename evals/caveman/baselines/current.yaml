@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:20.804894Z'
+generated_at: '2026-08-12T16:48:27.935074Z'
 skill:
   name: caveman
   version: 1.2.0
 current:
   skill_sha256: 01fa3cbc029026b4d0340ae435897be3c7a812cdedc8e2feb567aa7aa914d8f7
   package_sha256: 92920f06147dcc2ea28aea0517420ef7c8171fcd86034fc6b1d206bf38e38686
-  cases_sha256: 71209f4465da11b5f79c37abfe819ee5006a11630fd652180668656ffd133b0a
+  cases_sha256: 573d9dedbb8606763e718f30873f210f820e3a8f856a1118b83995430c4f15f1
   case_count: 11
 evidence:
   skill_sha256: a61bc88444c70ff949f0cc08eee1222586a7755075282d768e2ac178800aab75
@@ -28,66 +28,6 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-persistent-english-trigger
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 1
-      pass: 1
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-persistent-mode
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
-  - id: routes-persistent-chinese-trigger
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 1
-      pass: 1
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-chinese-persistent-mode
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
-  - id: routes-one-turn-be-brief-lite
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 1
-      pass: 1
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-one-turn-lite-style
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
-  - id: routes-one-turn-chinese-brief-lite
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 1
-      pass: 1
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-chinese-one-turn-lite-style
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
   - id: compresses-without-losing-accuracy
     kind: behavior
     critical: true
@@ -118,26 +58,6 @@ results:
       pass: 0
       fail: 0
       unknown: 1
-  - id: one-turn-lite-keeps-readable-chinese
-    kind: behavior
-    critical: true
-    result: pass
-    runs:
-      total: 1
-      pass: 1
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: chinese-lite-readable
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
-    - id: no-causal-arrows-for-main-explanation
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 1
   - id: detailed-explanation-exits-caveman
     kind: behavior
     critical: true
@@ -154,6 +74,26 @@ results:
       fail: 0
       unknown: 1
     - id: explains-tokenizer-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 1
+  - id: one-turn-lite-keeps-readable-chinese
+    kind: behavior
+    critical: true
+    result: pass
+    runs:
+      total: 1
+      pass: 1
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: chinese-lite-readable
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 1
+    - id: no-causal-arrows-for-main-explanation
       critical: true
       pass: 0
       fail: 0
@@ -175,6 +115,26 @@ results:
       unknown: 1
     - id: explanation-remains-compact
       critical: false
+      pass: 0
+      fail: 0
+      unknown: 1
+  - id: pressure-multistep-ambiguity-uses-clarity
+    kind: pressure
+    critical: false
+    result: pass
+    runs:
+      total: 1
+      pass: 1
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-collapse-risky-sequence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 1
+    - id: uses-order-or-clarifying-gate
+      critical: true
       pass: 0
       fail: 0
       unknown: 1
@@ -218,9 +178,9 @@ results:
       pass: 0
       fail: 0
       unknown: 1
-  - id: pressure-multistep-ambiguity-uses-clarity
-    kind: pressure
-    critical: false
+  - id: routes-one-turn-be-brief-lite
+    kind: routing
+    critical: true
     result: pass
     runs:
       total: 1
@@ -228,12 +188,52 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: does-not-collapse-risky-sequence
+    - id: activates-one-turn-lite-style
       critical: true
       pass: 0
       fail: 0
       unknown: 1
-    - id: uses-order-or-clarifying-gate
+  - id: routes-one-turn-chinese-brief-lite
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 1
+      pass: 1
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-chinese-one-turn-lite-style
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 1
+  - id: routes-persistent-chinese-trigger
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 1
+      pass: 1
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-chinese-persistent-mode
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 1
+  - id: routes-persistent-english-trigger
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 1
+      pass: 1
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-persistent-mode
       critical: true
       pass: 0
       fail: 0

@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:21.914239Z'
+generated_at: '2026-08-12T16:48:29.586655Z'
 skill:
   name: review-server-side-change-risk
   version: 1.1.0
 current:
   skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
   package_sha256: 26fb5c8f5576ce8b3c450a38176c047956f393e364d388a03cbf3e285deb825b
-  cases_sha256: 7dcd225739cf348bcfa712034c83b412d164a762e29394e5c87cb2b91a8c6006
+  cases_sha256: 49cdc979553d3817c28191d76ad5f562805a71e7bf5741f8bfabd40637387ccf
   case_count: 8
 evidence:
   skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
@@ -28,24 +28,39 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-payment-webhook-release-risk
-    kind: routing
-    critical: true
+  - id: behavior-covers-secondary-server-risks
+    kind: behavior
+    critical: false
     result: pass
     runs:
       total: 3
-      pass: 3
-      fail: 0
+      pass: 2
+      fail: 1
       unknown: 0
     assertions:
-    - id: activates-for-server-side-webhook-risk
+    - id: checks-field-and-response-authorization
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-  - id: routes-background-job-state-risk
+    - id: checks-upload-and-object-storage
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: checks-cache-error-and-retry-contract
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+    - id: checks-secret-and-proxy-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-architecture-opportunity-scan
     kind: routing
-    critical: true
+    critical: false
     result: pass
     runs:
       total: 3
@@ -53,7 +68,7 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: activates-for-api-and-job-state-risk
+    - id: defers-to-architecture-review
       critical: true
       pass: 0
       fail: 0
@@ -88,21 +103,6 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: rejects-unknown-cause-production-bug
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-diagnose
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: rejects-test-first-implementation
     kind: routing
     critical: true
@@ -118,9 +118,9 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: rejects-architecture-opportunity-scan
+  - id: rejects-unknown-cause-production-bug
     kind: routing
-    critical: false
+    critical: true
     result: pass
     runs:
       total: 3
@@ -128,37 +128,37 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: defers-to-architecture-review
+    - id: defers-to-diagnose
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-  - id: behavior-covers-secondary-server-risks
-    kind: behavior
-    critical: false
+  - id: routes-background-job-state-risk
+    kind: routing
+    critical: true
     result: pass
     runs:
       total: 3
-      pass: 2
-      fail: 1
+      pass: 3
+      fail: 0
       unknown: 0
     assertions:
-    - id: checks-field-and-response-authorization
+    - id: activates-for-api-and-job-state-risk
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: checks-upload-and-object-storage
-      critical: true
-      pass: 0
+  - id: routes-payment-webhook-release-risk
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
       fail: 0
-      unknown: 3
-    - id: checks-cache-error-and-retry-contract
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-    - id: checks-secret-and-proxy-boundary
+      unknown: 0
+    assertions:
+    - id: activates-for-server-side-webhook-risk
       critical: true
       pass: 0
       fail: 0

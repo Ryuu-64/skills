@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-06T06:40:44.718110Z'
+generated_at: '2026-08-12T16:48:28.577678Z'
 skill:
   name: codex-task-write-review-loop
   version: 2.0.0
 current:
   skill_sha256: 956616bc956eea2080334f0f030c8b2995dbacec541686ae7c6eb83bf43e81e5
   package_sha256: 9944164b2ec92959b16795de825e39ef5232c46e0bef58c6edbffbfe7ba1f075
-  cases_sha256: baba0e0eed67933a59f655db628863df053f670212769b2fbd85007353cc09ff
+  cases_sha256: 85b1a55f181e6c0d14742f461bd5059031a76673fa4a5e358d4ca6f12b72c0b4
   case_count: 1
 evidence:
   skill_sha256: null

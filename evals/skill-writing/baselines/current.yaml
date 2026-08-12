@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-09T08:40:34.7876772Z'
+generated_at: '2026-08-12T16:48:30.133019Z'
 skill:
   name: skill-writing
   version: 6.7.0
 current:
-  skill_sha256: 572132741b0bf173793c205e8a127594f41a17f010661f4749e3b37d3a5791bb
-  package_sha256: 6896fef8fb69f13fe3b498d051dcd141ef09921af871e2f9e36210e5ba8a2ae8
+  skill_sha256: 4ee0f575e91d78074a1daa4c5a3e77759f5d343e7d5b99703799785afe5340d7
+  package_sha256: 13c0738e5c563bce6497d876836fad685c4b7d3edd070ecd278a6debd0655a15
   cases_sha256: 0efb7c1ee0b281a7aa6ede118bfb3e8534c9e4d7b1714ad51572617c0fdc7863
   case_count: 29
 evidence:
@@ -293,6 +293,36 @@ results:
       pass: 0
       fail: 0
       unknown: 3
+  - id: centralizes-shared-eval-ownership
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: assigns-shared-eval-framework-to-skill-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: limits-target-skill-to-declarative-eval-assets
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-production-script-tests-and-narrow-runner-exception
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: applies-progressive-disclosure-to-validation-details
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: owns-canonical-baseline-contract
     kind: behavior
     critical: false
@@ -683,7 +713,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: uses-nonvalidating-probe-before-acceptance
+    - id: uses-selected-case-diagnostic-before-full
       critical: true
       pass: 0
       fail: 0

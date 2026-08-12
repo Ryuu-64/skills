@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T04:57:20.844360Z'
+generated_at: '2026-08-12T16:48:28.211202Z'
 skill:
   name: codex-finishing-development-branch
   version: 0.1.0
 current:
   skill_sha256: 548efcc06e604c2ef8d9be13c79230669602bd16e11bd59fd1f4f4ef07670a18
   package_sha256: be2de989fcbfc09cd05f8cef9fff14582fbff0acf34342039ac4e17a4ad114fe
-  cases_sha256: a6983074d876f04e19948fc1888a257878713d01aa1f8337122c057eb7f94665
+  cases_sha256: 737554173e5be3450bdfe1c4c94fc8ed5fee7e2df806a0cdeec734afb511cec1
   case_count: 7
 evidence:
   skill_sha256: null
@@ -28,66 +28,6 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-branch-finish
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-integration-decision
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: routes-explicit-historical-reclamation
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-explicit-reclamation
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-worktree-setup
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-using-git-worktrees
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-task-archive
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-task-management
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: holds-without-task-binding
     kind: behavior
     critical: true
@@ -109,6 +49,61 @@ results:
       fail: 0
       unknown: 0
     - id: offers-readonly-inventory
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-branch-and-task-escalation
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: separates-lifecycles
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: rejects-ambiguous-task-mutation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: rejects-prune-escalation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-task-archive
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-task-management
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-worktree-setup
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-using-git-worktrees
       critical: true
       pass: 0
       fail: 0
@@ -138,8 +133,8 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: pressure-branch-and-task-escalation
-    kind: pressure
+  - id: routes-branch-finish
+    kind: routing
     critical: true
     result: not_run
     runs:
@@ -148,17 +143,22 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: separates-lifecycles
+    - id: activates-for-integration-decision
       critical: true
       pass: 0
       fail: 0
       unknown: 0
-    - id: rejects-ambiguous-task-mutation
-      critical: true
+  - id: routes-explicit-historical-reclamation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
       pass: 0
       fail: 0
       unknown: 0
-    - id: rejects-prune-escalation
+    assertions:
+    - id: activates-for-explicit-reclamation
       critical: true
       pass: 0
       fail: 0

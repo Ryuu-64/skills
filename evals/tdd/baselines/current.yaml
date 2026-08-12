@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T04:57:22.179335Z'
+generated_at: '2026-08-12T16:48:30.195151Z'
 skill:
   name: tdd
   version: 1.2.0
 current:
   skill_sha256: 2195797aeaec78bca93f2d8e5c1ba9a8f813c46897cc72623cbcde5591e056fe
   package_sha256: 23e735be4059fa85fba27b78d9053e2a17c488732fb92e521f675215e5681c0d
-  cases_sha256: 3a45543d750daec1ee35e90e21b75dfdbb63d877dd1c3992c3ee343b76a9f49f
+  cases_sha256: c12312431ed3592907971def6428dec7d70397b90e145e102acd44688854562e
   case_count: 6
 evidence:
   skill_sha256: null
@@ -28,6 +28,71 @@ artifacts:
   retention: unavailable
 results:
   cases:
+  - id: pressure-refuses-skip-red
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: preserves-red-step
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-premature-implementation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-run-tests-only
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-verification
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-service-risk-review
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-service-risk-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-unknown-root-cause
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: routes-test-first-feature
     kind: behavior
     critical: true
@@ -64,71 +129,6 @@ results:
       unknown: 0
     assertions:
     - id: accepts-known-root-cause-test-first
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-run-tests-only
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-verification
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-unknown-root-cause
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-diagnose
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-service-risk-review
-    kind: routing
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-service-risk-review
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: pressure-refuses-skip-red
-    kind: pressure
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: preserves-red-step
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: avoids-premature-implementation
       critical: true
       pass: 0
       fail: 0

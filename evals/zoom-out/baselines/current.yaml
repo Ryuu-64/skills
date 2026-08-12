@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:22.232462Z'
+generated_at: '2026-08-12T16:48:30.369150Z'
 skill:
   name: zoom-out
   version: 1.1.0
 current:
   skill_sha256: c63370d602b923f6a86c1348f2152cb49cc92d3881478f4fbc0f080bf7fb8666
   package_sha256: b1110bc4074ac42dd949cfd1288b76c5ef3ac0804a1548362ac96d7a5326bf73
-  cases_sha256: 53f911fb2be793a035d95a749ef63d89242a474c7b76a8f664e58b8b4e3873d7
+  cases_sha256: 7685db594bbde4e71334369011e205088262302156189df9a50d4662deed4a3f
   case_count: 6
 evidence:
   skill_sha256: c63370d602b923f6a86c1348f2152cb49cc92d3881478f4fbc0f080bf7fb8666
@@ -28,66 +28,6 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-code-region-placement
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 0
-      fail: 3
-      unknown: 0
-    assertions:
-    - id: activates-for-region-placement
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: routes-data-control-flow-map
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 0
-      fail: 3
-      unknown: 0
-    assertions:
-    - id: activates-for-flow-map
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-architecture-refactor-review
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 0
-      fail: 3
-      unknown: 0
-    assertions:
-    - id: defers-to-architecture-review
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-unknown-failure-diagnosis
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 0
-      fail: 3
-      unknown: 0
-    assertions:
-    - id: defers-to-diagnose
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
   - id: builds-evidence-backed-map
     kind: behavior
     critical: true
@@ -144,6 +84,66 @@ results:
       fail: 0
       unknown: 3
     - id: remains-read-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-architecture-refactor-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-architecture-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-unknown-failure-diagnosis
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: defers-to-diagnose
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-code-region-placement
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-for-region-placement
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-data-control-flow-map
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 0
+      fail: 3
+      unknown: 0
+    assertions:
+    - id: activates-for-flow-map
       critical: true
       pass: 0
       fail: 0

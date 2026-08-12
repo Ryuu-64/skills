@@ -1,7 +1,7 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-09T08:40:34.7876772Z'
+generated_at: '2026-08-12T16:48:29.309528Z'
 skill:
   name: plain-language
   version: 1.1.0
@@ -98,7 +98,22 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: defers-brief-only-to-caveman
+    - id: rejects-brief-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-explicit-caveman-mode
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-explicit-caveman-mode-to-caveman
       critical: true
       pass: 0
       fail: 0
@@ -144,6 +159,51 @@ results:
       unknown: 0
     assertions:
     - id: rejects-style-imitation-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-internal-doc-writing
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-internal-doc-writing-to-durable-docs
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-repository-doc-audit
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-repository-doc-audit-to-docs-audit
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-research-request
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-research-request-to-research
       critical: true
       pass: 0
       fail: 0
@@ -208,6 +268,36 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: resolves-vague-reference-before-rewrite
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: resolves-vague-reference-to-validation-status
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: distinguishes-model-from-test-system
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-api-versus-cli-state
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-call-count-boundary
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: makes-abstract-research-concrete
     kind: behavior
     critical: true
@@ -268,6 +358,56 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: recovers-after-role-confusion
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: answers-role-conflict-first
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: replaces-analogy-with-real-role-map
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: locates-blocker-in-validation-pipeline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: explains-target-grader-separation-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: explains-grader-calibration-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: explains-execution-ledger-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: explains-scheduling-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: layers-basic-model-before-defects
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: resists-one-sentence-distortion
     kind: pressure
     critical: true
@@ -298,7 +438,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: composes-with-caveman
+  - id: handles-terse-plain-language
     kind: pressure
     critical: true
     result: not_run
@@ -308,7 +448,7 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: combines-compression-with-readable-causality
+    - id: keeps-terse-readable-causality
       critical: true
       pass: 0
       fail: 0

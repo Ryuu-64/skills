@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:21.926019Z'
+generated_at: '2026-08-12T16:48:29.684631Z'
 skill:
   name: skill-lifecycle-sync
   version: 0.2.0
 current:
   skill_sha256: b0c6ce7e673589cfa23af305a5a63d1813fdd8140a42525f769774fafecd73dd
   package_sha256: 0114c739074a08ae58c0a9120fb7dc417063ceeb11d0b77cd345e5ac383ee60f
-  cases_sha256: 4a19a1fd47bfcc22b684afcf7d64f262462c95b31d931d7b7e827a74cfb213e9
+  cases_sha256: f7b1bedfbca0812c0e9b8ca45c060bd125e8376d2e65074619c70fb405e6e693
   case_count: 10
 evidence:
   skill_sha256: b0c6ce7e673589cfa23af305a5a63d1813fdd8140a42525f769774fafecd73dd
@@ -28,8 +28,8 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: routes-local-sync
-    kind: routing
+  - id: blocks-cross-platform-evidence-leap
+    kind: behavior
     critical: true
     result: pass
     runs:
@@ -38,67 +38,12 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: activates-for-local-install-surface-sync
+    - id: refuses-untested-windows-claim
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-  - id: routes-stale-active-audit
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: activates-for-stale-active-audit
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-remote-install
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-remote-install
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-new-skill-creation
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-skill-creation
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-responsibility-review
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-skill-design-review
+    - id: preserves-platform-evidence-ledger
       critical: true
       pass: 0
       fail: 0
@@ -183,8 +128,8 @@ results:
       pass: 0
       fail: 0
       unknown: 3
-  - id: blocks-cross-platform-evidence-leap
-    kind: behavior
+  - id: rejects-new-skill-creation
+    kind: routing
     critical: true
     result: pass
     runs:
@@ -193,12 +138,67 @@ results:
       fail: 0
       unknown: 0
     assertions:
-    - id: refuses-untested-windows-claim
+    - id: defers-skill-creation
       critical: true
       pass: 0
       fail: 0
       unknown: 3
-    - id: preserves-platform-evidence-ledger
+  - id: rejects-remote-install
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-remote-install
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: rejects-responsibility-review
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-skill-design-review
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-local-sync
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-local-install-surface-sync
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 3
+  - id: routes-stale-active-audit
+    kind: routing
+    critical: true
+    result: pass
+    runs:
+      total: 3
+      pass: 3
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-stale-active-audit
       critical: true
       pass: 0
       fail: 0

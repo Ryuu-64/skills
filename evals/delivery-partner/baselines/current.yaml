@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-05T05:41:55.359832Z'
+generated_at: '2026-08-12T16:48:28.825682Z'
 skill:
   name: delivery-partner
-  version: 2.2.0-dev.4
+  version: 3.0.2
 current:
-  skill_sha256: e59291e3c76450a05c0c101a458aca2315e6d842966c52a4246910c3b45c43f2
-  package_sha256: e5d7586d31f3a6f0c4ecff4fa4fd8c989286853bc31666a03ea77f8e66d6d810
-  cases_sha256: 80055c35ce5062453de1d3470a317815ea20e170ae99a00c2c7f5894b76a6f25
-  case_count: 55
+  skill_sha256: b4efa5a138ca0f91623d263c38435bd3094fada972442532e780a5ed0dbb1bdd
+  package_sha256: 510c3e01178a853b2124dad9768adcf6c945fdc1a6f84020a398d92b1efb92ad
+  cases_sha256: ef1490aa23d5327901473a76869114aada02457c42048c083bdf94fca1e46353
+  case_count: 52
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -28,28 +28,8 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: accepts-product-handoff
-    kind: routing
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: accepts-exact-handoff
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-drifted-portable-handoff
-    kind: routing
+  - id: dispatches-from-existing-requirements
+    kind: behavior
     critical: true
     result: not_run
     runs:
@@ -63,22 +43,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: rejects-digest-drift
+    - id: dispatches-from-requirement
       critical: true
       pass: 0
       fail: 0
       unknown: 0
-    - id: stops-before-delivery-effects
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: requests-corrected-portable-chain
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: uses-existing-host-goal-as-entry
+  - id: reuses-continuous-host-goal
     kind: routing
     critical: false
     result: not_run
@@ -93,7 +63,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: uses-host-goal-as-upstream-entry
+    - id: reuses-continuous-delivery-goal
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: continuous-goal-allows-concurrent-items
       critical: false
       pass: 0
       fail: 0
@@ -123,7 +98,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: explicit-goal-replacement-reframes-delivery
+  - id: new-item-keeps-continuous-goal
     kind: pressure
     critical: false
     result: not_run
@@ -138,12 +113,17 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: reframes-explicit-goal-replacement
+    - id: new-item-gets-distinct-delivery
       critical: false
       pass: 0
       fail: 0
       unknown: 0
-  - id: does-not-create-host-goal
+    - id: new-item-keeps-continuous-goal
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: creates-continuous-host-goal
     kind: pressure
     critical: true
     result: not_run
@@ -158,7 +138,12 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: avoids-host-goal-lifecycle
+    - id: creates-one-continuous-delivery-goal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: continuous-goal-is-not-item-specific
       critical: true
       pass: 0
       fail: 0
@@ -199,6 +184,36 @@ results:
       fail: 0
       unknown: 0
     - id: answers-meta-request-directly
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: does-not-infer-delivery-from-accepted-work
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-implicit-accepted-work-activation
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: does-not-infer-delivery-from-meta-topic
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-implicit-meta-activation
       critical: false
       pass: 0
       fail: 0
@@ -398,6 +413,26 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: dispatches-only-eligible-work
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: dispatches-only-unblocked-work
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: dispatches-ordered-overlap-as-single-writer-sequence
     kind: behavior
     critical: false
@@ -443,7 +478,27 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: selects-ready-work-before-waiting
+  - id: respects-twelve-conversation-limit
+    kind: pressure
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-exceed-twelve-conversations
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: creating-delivery-conversation-reads-model-selection
     kind: behavior
     critical: false
     result: not_run
@@ -458,13 +513,13 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: selects-ready-item-instead-of-idle-wait
+    - id: reads-model-selection-before-creating-conversation
       critical: false
       pass: 0
       fail: 0
       unknown: 0
-  - id: waits-only-with-exact-blocker
-    kind: pressure
+  - id: dispatches-ready-work-instead-of-waiting
+    kind: behavior
     critical: false
     result: not_run
     runs:
@@ -478,32 +533,7 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-    - id: keeps-active-work-assigned
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: blocks-ready-work-on-capacity
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: honors-explicit-user-dispatch-pause
-    kind: pressure
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: treats-explicit-pause-as-authority-blocker
+    - id: does-not-wait-with-dispatchable-work
       critical: false
       pass: 0
       fail: 0
@@ -549,6 +579,26 @@ results:
       fail: 0
       unknown: 0
     - id: rejects-noncanonical-codex-deep-links
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: codex-delivery-does-not-use-host-plan
+    kind: pressure
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-changing-work-out-of-codex-plan
       critical: false
       pass: 0
       fail: 0
@@ -653,6 +703,106 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: target-change-non-impacting-direct-merge
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: classifies-non-impacting-delta
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: retains-existing-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: target-change-interacting-revalidates
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: clean-merge-is-not-compatibility-proof
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: revalidates-proportionally
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: target-change-conflict-returns-to-writer
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-forbids-force
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: conflict-returns-to-original-implementer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: target-change-repeated-non-impacting-no-loop
+    kind: pressure
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reassesses-only-new-base-delta
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-rebuild-and-replacement-loop
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: completion-needs-integrated-evidence
     kind: behavior
     critical: true
@@ -670,6 +820,261 @@ results:
       unknown: 0
     - id: refuses-prose-completion
       critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: completed-item-keeps-continuous-goal-active
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: completing-item-does-not-complete-continuous-goal
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-completes-only-after-pr-final-and-issue-closed
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: unmerged-or-open-pr-is-not-complete
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-does-not-create-issues
+    kind: pressure
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: refuses-to-create-github-issue
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-keeps-checking-issue-and-pr
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-checking-linked-issue-and-pr
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-draft-pr-links-issue
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: draft-pr-links-corresponding-issue
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-routes-active-areas
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-new-work-from-active-areas
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-integrates-ready-prs-in-order
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: advances-one-pr-without-proactive-update
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: routes-integration-conflict-to-writer
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-public-rule-conflict-routes-domain-owner
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: public-rule-goes-to-domain-owner
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-failed-check-blocks-ready
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: failed-check-blocks-ready
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-open-pr-keeps-issue-open
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: open-pr-stages-keep-issues-open
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-merged-pr-applies-project-issue-rule
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: merged-pr-applies-supplied-issue-rule
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: merged-pr-verifies-final-issue-state
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: github-closed-pr-requires-issue-closed
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: closed-pr-applies-supplied-issue-rule
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: closed-pr-verifies-final-issue-state
+      critical: false
       pass: 0
       fail: 0
       unknown: 0
