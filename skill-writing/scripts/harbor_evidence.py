@@ -14,7 +14,7 @@ from baseline_contract import (
 )
 
 
-HARBOR_VERSION = "0.20.0"
+HARBOR_VERSION = "0.21.0"
 
 
 def harbor_job_config(repo_root: Path, skill: str) -> Path:

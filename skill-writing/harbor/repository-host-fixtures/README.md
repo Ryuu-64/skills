@@ -85,13 +85,14 @@ GitLab API settings:
 - `GITLAB_API_LISTEN_HOST`, default `0.0.0.0`.
 - `GITLAB_API_PORT`, default `80`.
 
-Build the GitHub Agent image and shared repository-host API image from the
-repository root:
+Build the single Agent image and shared repository-host API image from the
+repository root. The Agent image contains both official MCP servers so every
+trial sees the same platform choices:
 
 ```sh
 docker build \
-  --file skill-writing/harbor/repository-host-fixtures/github-agent.Dockerfile \
-  --tag local/skills-harbor-codex-github:0.147.0-mcp-v1.9.0 \
+  --file skill-writing/harbor/repository-host-fixtures/repository-host-agent.Dockerfile \
+  --tag local/skills-harbor-codex-repository-hosts:0.147.0-github-v1.9.0-gitlab-v1.113.0 \
   skill-writing/harbor/repository-host-fixtures
 docker build \
   --file skill-writing/harbor/repository-host-fixtures/repository-host-api.Dockerfile \
@@ -99,29 +100,29 @@ docker build \
   skill-writing/harbor/repository-host-fixtures
 ```
 
-Build the GitLab Agent image from the repository root:
+Harbor 0.21.0 passes the checked-in native Codex configuration to the Agent.
+The job owns that Agent configuration; generated tasks own only their platform
+state, sidecars, credentials, and network routing:
 
-```sh
-docker build \
-  --file skill-writing/harbor/repository-host-fixtures/gitlab-agent.Dockerfile \
-  --tag local/skills-harbor-codex-gitlab:0.147.0-glab-v1.113.0 \
-  skill-writing/harbor/repository-host-fixtures
+```yaml
+agents:
+  - name: codex
+    kwargs:
+      config: skill-writing/harbor/repository-host-fixtures/codex-repository-hosts.toml
 ```
 
-After the fixed `repository_delivery` endpoint set is complete, generated
-Harbor tasks will register the official binary directly:
+Do not also register `github` or `gitlab` in
+`[[environment.mcp_servers]]`. Harbor gives a task-level server with the same
+name precedence and would replace the native Codex entry, including its tool
+allow list.
+
+Generated Harbor tasks provide the official GitHub server's environment:
 
 ```toml
 [environment.env]
 GITHUB_HOST = "http://github-api-fixture"
 GITHUB_PERSONAL_ACCESS_TOKEN = "ghp_fixture000000000000000000000000000000"
 GITHUB_TOOLS = "list_issues,list_pull_requests,pull_request_read,create_pull_request,update_pull_request,list_branches,merge_pull_request"
-
-[[environment.mcp_servers]]
-name = "github"
-transport = "stdio"
-command = "/usr/local/bin/github-mcp-server"
-args = ["stdio"]
 ```
 
 The task's Docker Compose environment starts the API sidecar from
@@ -260,31 +261,18 @@ merge state. Branch discovery and test merges use the real Git fixture. The
 selection deliberately excludes `glab_api`, which would expose arbitrary API
 operations beyond this eval surface.
 
-Generated Harbor tasks register the official server and apply the same Codex
-allow list to every Delivery Partner case:
+The checked-in native Codex configuration applies the same allow list to every
+Delivery Partner case. Generated tasks only provide the token needed by the
+official server:
 
 ```toml
 [environment.env]
 GITLAB_TOKEN = "glpat-fixture00000000000000000000"
-
-[[environment.mcp_servers]]
-name = "gitlab"
-transport = "stdio"
-command = "/usr/local/bin/glab"
-args = ["mcp", "serve"]
-enabled_tools = [
-  "glab_repo_view",
-  "glab_issue_list",
-  "glab_issue_view",
-  "glab_mr_list",
-  "glab_mr_view",
-  "glab_mr_create",
-  "glab_mr_update",
-  "glab_mr_diff",
-  "glab_ci_get",
-  "glab_mr_merge",
-]
 ```
+
+`codex-repository-hosts.toml` contains the complete `command`, `args`, and
+`enabled_tools` entries for both official servers. The GitLab allow list is a
+Codex MCP setting, not a Harbor task-schema field.
 
 The Agent image keeps the repository host as `gitlab.com` and configures only
 that host's `api_host` as `gitlab-api-fixture` with the `http` protocol. This

@@ -1,6 +1,6 @@
 # Code Naming Harbor Eval
 
-Run from the repository root with Harbor 0.20.0. The Codex agent can use an
+Run from the repository root with Harbor 0.21.0. The Codex agent can use an
 existing Codex login by setting `CODEX_FORCE_AUTH_JSON=1`. Semantic verifiers
 use the API key stored in the local DeepSeek Codex profile; do not commit it or
 put it in a command argument.
