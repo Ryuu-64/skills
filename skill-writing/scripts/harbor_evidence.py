@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import sys
 import tomllib
+from pathlib import Path
 from typing import Any, Sequence
 
 from baseline_contract import (
@@ -326,11 +327,7 @@ def harbor_command(
     job_name: str,
     case_ids: Sequence[str],
 ) -> list[str]:
-    command = [
-        executable,
-        "run",
-        "-c",
-        str(harbor_job_config(repo_root, skill)),
+    harbor_arguments = [
         "--job-name",
         job_name,
         "--n-attempts",
@@ -344,10 +341,41 @@ def harbor_command(
             harbor_job_config(repo_root, skill).read_text(encoding="utf-8-sig")
         )
         dataset_path = job["datasets"][0]["path"]
-        command.extend(["--path", str((repo_root / dataset_path).resolve())])
+        harbor_arguments.extend(["--path", str((repo_root / dataset_path).resolve())])
     for case_id in case_ids:
-        command.extend(["--include-task-name", case_id])
-    return command
+        harbor_arguments.extend(["--include-task-name", case_id])
+
+    harbor_root = repo_root / "evals" / skill / "harbor"
+    if (harbor_root / "adapter").is_dir():
+        entry_point = next(
+            (
+                path
+                for path in (
+                    harbor_root / "run_calibrated_harbor.py",
+                    harbor_root / "run_harbor.py",
+                )
+                if path.is_file()
+            ),
+            None,
+        )
+        if entry_point is None:
+            raise ValueError(f"{harbor_root}: adapter entry point is missing")
+        return [
+            sys.executable,
+            str(entry_point),
+            "--harbor",
+            executable,
+            "--",
+            *harbor_arguments,
+        ]
+
+    return [
+        executable,
+        "run",
+        "-c",
+        str(harbor_job_config(repo_root, skill)),
+        *harbor_arguments,
+    ]
 
 
 def _read_object(path: Path, errors: list[dict[str, str]]) -> dict[str, Any] | None:

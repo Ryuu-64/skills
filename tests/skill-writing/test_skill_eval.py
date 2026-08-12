@@ -478,16 +478,18 @@ class SkillEvalTests(unittest.TestCase):
         ) as process:
             behavior_report(args)
 
-        command = next(
-            call.args[0]
-            for call in process.call_args_list
-            if call.args[0][:2] == ["harbor", "run"]
-        )
-        self.assertEqual(command[:3], ["harbor", "run", "-c"])
+        command = process.call_args_list[0].args[0]
+        self.assertEqual(Path(command[0]), Path(sys.executable))
         self.assertEqual(
-            Path(command[3]),
-            REPO_ROOT / "evals" / "diagnose" / "harbor" / "job.yaml",
+            Path(command[1]),
+            REPO_ROOT
+            / "evals"
+            / "diagnose"
+            / "harbor"
+            / "run_calibrated_harbor.py",
         )
+        self.assertEqual(command[2:5], ["--harbor", "harbor", "--"])
+        self.assertNotIn("-c", command)
         self.assertIn("--path", command)
         self.assertIn("--include-task-name", command)
         include_index = command.index("--include-task-name")

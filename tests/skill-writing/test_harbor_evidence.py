@@ -75,6 +75,33 @@ class HarborEvidenceTest(unittest.TestCase):
 
         self.assertEqual(errors, [])
 
+    def test_adapter_harbor_command_uses_generation_entry_point(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            harbor_root = root / "evals/demo/harbor"
+            (harbor_root / "adapter").mkdir(parents=True)
+            entry_point = harbor_root / "run_harbor.py"
+            entry_point.write_text("", encoding="utf-8")
+            (harbor_root / "job.yaml").write_text(
+                "datasets:\n  - path: evals/demo/artifacts/generated-tasks\n",
+                encoding="utf-8",
+            )
+
+            command = harbor_command(
+                root,
+                "demo",
+                executable="harbor-custom",
+                job_name="demo-job",
+                case_ids=["routes-demo"],
+            )
+
+        self.assertEqual(Path(command[0]), Path(sys.executable))
+        self.assertEqual(Path(command[1]), entry_point)
+        self.assertEqual(command[2:5], ["--harbor", "harbor-custom", "--"])
+        self.assertNotIn("-c", command)
+        self.assertIn("--path", command)
+        self.assertIn("--include-task-name", command)
+
     def fixture(self, root: Path, *, retries: int = 0) -> Path:
         skill_root = root / "demo"
         skill_root.mkdir(parents=True)
