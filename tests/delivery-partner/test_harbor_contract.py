@@ -1,4 +1,6 @@
 import importlib.util
+import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -13,6 +15,13 @@ SPEC = importlib.util.spec_from_file_location("delivery_partner_harbor_contract"
 contract = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(contract)
+ADAPTER_PATH = REPO / "evals/delivery-partner/harbor/adapter/src/delivery_partner_harbor_adapter/adapter.py"
+ADAPTER_SPEC = importlib.util.spec_from_file_location(
+    "delivery_partner_harbor_adapter", ADAPTER_PATH
+)
+adapter = importlib.util.module_from_spec(ADAPTER_SPEC)
+assert ADAPTER_SPEC.loader is not None
+ADAPTER_SPEC.loader.exec_module(adapter)
 
 
 def steps(path: str) -> list[dict]:
@@ -20,6 +29,43 @@ def steps(path: str) -> list[dict]:
 
 
 class DeliveryPartnerHarborContractTests(unittest.TestCase):
+    def test_adapter_generates_complete_deterministic_harbor_tasks(self):
+        cases = yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            first_root = Path(first)
+            second_root = Path(second)
+            first_counts = adapter.DeliveryPartnerHarborAdapter(CASES, first_root).run(
+                overwrite=True
+            )
+            second_counts = adapter.DeliveryPartnerHarborAdapter(CASES, second_root).run(
+                overwrite=True
+            )
+
+            self.assertEqual(first_counts, (len(cases), 0, len(cases)))
+            self.assertEqual(second_counts, first_counts)
+            self.assertEqual(
+                adapter.tree_manifest(first_root), adapter.tree_manifest(second_root)
+            )
+            self.assertEqual(
+                sorted(path.name for path in first_root.iterdir()),
+                sorted(case["id"] for case in cases),
+            )
+            for task in first_root.iterdir():
+                for relative in (
+                    "case.yaml",
+                    "instruction.md",
+                    "task.toml",
+                    "environment/Dockerfile",
+                    "tests/Dockerfile",
+                    "tests/test.sh",
+                ):
+                    self.assertTrue((task / relative).is_file(), task / relative)
+                judge_path = task / "tests/semantic/judge.toml"
+                if judge_path.is_file():
+                    judge = tomllib.loads(judge_path.read_text(encoding="utf-8"))
+                    self.assertEqual(judge["judge"]["judge"], "codex")
+                    self.assertEqual(judge["judge"]["model"], "deepseek-v4-pro")
+
     def test_activation_uses_first_observed_skill_read(self):
         observed = steps("/root/.agents/skills/delivery-partner/SKILL.md")
         self.assertEqual(contract.first_skill_read(observed), "delivery-partner")

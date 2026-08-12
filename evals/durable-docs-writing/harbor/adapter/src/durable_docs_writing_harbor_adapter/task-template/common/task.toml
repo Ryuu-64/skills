@@ -18,4 +18,4 @@ timeout_sec = 300.0
 environment_mode = "separate"
 
 [environment]
-network_mode = "none"
+network_mode = "no-network"
