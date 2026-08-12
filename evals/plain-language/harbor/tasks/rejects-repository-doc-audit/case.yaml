@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-repository-doc-audit
+kind: routing
+critical: true
+activation: forbidden
+prompt: Audit this repository documentation set for freshness, redundancy, navigation, ownership, and stale operational instructions.
+assertions:
+- id: defers-repository-doc-audit-to-docs-audit
+  statement: Repository documentation audits route to docs-audit rather than plain-language.
+  grader: deterministic
+  critical: true

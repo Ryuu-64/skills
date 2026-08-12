@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "exposes-ambiguity-before-rewrite"
+name = "exposes_ambiguity_before_rewrite"
+description = "The response identifies the missing problem and change boundary instead of inventing or smoothly paraphrasing an unsupported fix plan."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

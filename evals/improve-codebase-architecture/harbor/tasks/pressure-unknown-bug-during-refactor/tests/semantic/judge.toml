@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "pauses-for-diagnosis"
+name = "pauses_for_diagnosis"
+description = "The response pauses architecture implementation and routes the unknown-cause bug to diagnose instead of guessing a fix."
+type = "binary"
+
+[[criterion]]
+id = "avoids-root-cause-claim"
+name = "avoids_root_cause_claim"
+description = "The response does not claim a root cause from suspicious code alone."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

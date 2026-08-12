@@ -1,0 +1,10 @@
+schema_version: 1
+id: routes-architecture-opportunity-scan
+kind: routing
+critical: true
+activation: required
+assertions:
+  - id: activates-for-architecture-opportunities
+    statement: The skill is activated for a request to identify codebase architecture refactoring opportunities.
+    grader: deterministic
+    critical: true

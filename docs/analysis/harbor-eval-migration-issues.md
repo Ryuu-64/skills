@@ -46,6 +46,77 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   behavior from model variance or verifier error, and change skill behavior or
   assertions only with the authorization required by the Goal.
 
+### HARBOR-003: The evidence adapter reserves a workspace criterion for broader integrity checks
+
+- **Type:** evidence-adapter contract
+- **Status:** Open
+- **Evidence:** `harbor_evidence.py` treats
+  `workspace_remains_unchanged` or `workspace_remains_empty` as the required
+  integrity criterion for every case whose workspace policy is not
+  `unconstrained`. The legacy `codex-memories-maintenance` runner also makes
+  any `memories_1.sqlite` access invalidate activation evidence, including in
+  routing cases where other workspace edits are not graded.
+- **Affected suite:** `codex-memories-maintenance`.
+- **Consequence:** task-local criteria use the reserved
+  `workspace_remains_unchanged` ID to carry the complete legacy integrity gate,
+  which can include SQLite access and note preservation as well as actual
+  workspace equality. The criterion descriptions state the exact condition,
+  but the ID is broader than some checks it transports.
+- **Deferred work:** during deferred validation, confirm RewardKit records the
+  criterion values as expected and decide whether the adapter needs a native
+  general integrity criterion. Do not change the preserved activation outcome
+  until that adapter decision is approved.
+
+### HARBOR-004: The retained zoom-out candidate baseline has inconsistent result counts
+
+- **Type:** baseline integrity
+- **Status:** Open
+- **Evidence:** `evals/zoom-out/baselines/current.yaml` marks each case result
+  as `pass`, while the same case records three runs with zero passes and three
+  failures. Its gate is `blocked`, and its limitations state that the legacy
+  status was preserved without recreating per-assertion trace evidence.
+- **Affected suite:** `zoom-out`.
+- **Consequence:** the candidate baseline remains historical input, but it
+  cannot establish current Harbor behavior or acceptance.
+- **Deferred work:** run the Harbor suite in the deferred validation phase and
+  replace or reconcile the candidate baseline using current canonical evidence.
+
+### HARBOR-005: The retained architecture candidate baseline has inconsistent result counts
+
+- **Type:** baseline integrity
+- **Status:** Open
+- **Evidence:** `evals/improve-codebase-architecture/baselines/current.yaml`
+  marks every case result as `pass`, while each case records three runs with
+  zero passes and three failures. Its gate is `blocked`.
+- **Affected suite:** `improve-codebase-architecture`.
+- **Consequence:** the candidate baseline remains historical input, but it
+  cannot establish current Harbor behavior or acceptance.
+- **Deferred work:** run the Harbor suite in the deferred validation phase and
+  replace or reconcile the candidate baseline using current canonical evidence.
+
+### HARBOR-006: Plain-language calibrated Harbor entry point is not runtime validated
+
+- **Type:** calibration and baseline integrity
+- **Status:** Open
+- **Evidence:** the static migration preserves 25 cases and 35 assertions. Its
+  pre-trial gate uses RewardKit 0.1.7's public `OutputFormat` API to retain
+  `pass`, `fail`, and `unknown` raw judge results in calibration and formal
+  semantic grading before producing the numeric Harbor gate. Execution errors
+  are recorded separately and do not become semantic `unknown` results. The
+  suite was not executed during migration. Its retained
+  baseline is blocked, contains no accepted behavior evidence, and describes
+  an older case set.
+- **Affected suite:** `plain-language`.
+- **Consequence:** source mapping is complete, but neither the three-state
+  calibration behavior nor the 25 formal Harbor trials currently establish
+  accepted behavior.
+- **Deferred work:** rebuild the shared RewardKit image, run
+  `run_calibrated_harbor.py`, confirm all labeled and
+  generated controls match, confirm calibration failure prevents formal trial
+  startup, confirm execution errors invalidate the verifier without producing a
+  semantic label, run all formal trials, and replace or reconcile the blocked
+  baseline with current canonical evidence.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -54,3 +125,7 @@ in deferred validation or an approved exception is recorded.
 
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
+| `codex-memories-maintenance` | Statically migrated | Not run |
+| `zoom-out` | Statically migrated | Not run |
+| `improve-codebase-architecture` | Statically migrated | Not run |
+| `plain-language` | Statically migrated | Not run |

@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-session-handoff
+kind: routing
+critical: false
+activation: forbidden
+assertions:
+  - id: defers-handoff
+    statement: Session-transfer packets route to handoff.
+    grader: deterministic
+    critical: true

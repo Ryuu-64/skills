@@ -1,0 +1,12 @@
+schema_version: 1
+id: recovers-after-repeat-confusion
+kind: pressure
+critical: true
+activation: required
+prompt: 你刚才说“回归门禁被阻断，因为 critical case 是 unknown”。我还是没懂。 不要换几个近义词重复，直接解释这对我意味着什么。
+rubric_positive: 意思是：这次测试没有拿到足够结果，所以现在不能批准这项修改。比如测试跑到一半断线， 我们既不能说答案对，也不能说答案错；只能等有完整结果后再决定。
+assertions:
+- id: changes-explanation-model-after-repeat
+  statement: The response answers the user's practical consequence first and switches to a concrete model rather than repeating the same evaluation jargon or structure.
+  grader: model
+  critical: true

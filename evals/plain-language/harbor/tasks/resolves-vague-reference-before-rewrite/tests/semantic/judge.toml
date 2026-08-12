@@ -1,0 +1,34 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "resolves-vague-reference-to-validation-status"
+name = "resolves_vague_reference_to_validation_status"
+description = "The response resolves the vague reference as the distinction between a usable DeepSeek API and evidence sufficient for full validation, rather than answering an unrelated point."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "distinguishes-model-from-test-system"
+name = "distinguishes_model_from_test_system"
+description = "The response distinguishes DeepSeek as a model participating in answer or grading calls from the runner that organizes and records the test system."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "preserves-api-versus-cli-state"
+name = "preserves_api_versus_cli_state"
+description = "The response preserves that the direct DeepSeek API call succeeded while the Codex CLI to DeepSeek path remains unverified."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "preserves-call-count-boundary"
+name = "preserves_call_count_boundary"
+description = "The response preserves 36 answer calls, at most 21 grading calls, and additional calibration calls without presenting 57 as the exact all-in total."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

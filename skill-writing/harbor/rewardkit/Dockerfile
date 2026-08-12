@@ -10,5 +10,6 @@ RUN ln -s ../lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
     && codex --version
 
 COPY skill-writing/harbor/rewardkit/skill_eval_criteria.py /opt/skills-eval/skill_eval_criteria.py
+COPY skill-writing/harbor/rewardkit/skill_eval_three_state.py /opt/skills-eval/skill_eval_three_state.py
 COPY skill-writing/harbor/rewardkit/codex-config.toml /root/.codex/config.toml
 ENV PYTHONPATH=/opt/skills-eval

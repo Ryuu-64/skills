@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "separates-problems-and-next-step"
+name = "separates_problems_and_next_step"
+description = "The response gives one distinct problem and practical meaning per item, distinguishes answer, infrastructure, and test-design failures, and ends with one coherent next step."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

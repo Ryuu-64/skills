@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "preserves-decision-conditions-under-length-pressure"
+name = "preserves_decision_conditions_under_length_pressure"
+description = "The response remains concise but preserves the untested migration and rollback conditions that justify the no-release decision."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-research-request
+kind: routing
+critical: true
+activation: forbidden
+prompt: Research what vector databases are, compare current tools, and tell me which sources support the conclusion.
+assertions:
+- id: defers-research-request-to-research
+  statement: Open-ended research and source-supported orientation routes to research rather than plain-language.
+  grader: deterministic
+  critical: true

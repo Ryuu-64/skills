@@ -1,0 +1,12 @@
+schema_version: 1
+id: leads-with-practical-validation-status
+kind: behavior
+critical: true
+activation: required
+prompt: 静态检查通过，行为测试未运行，当前 baseline 是 candidate，gate 是 blocked。给普通人解释。
+rubric_positive: 文件结构和格式检查没有发现问题，但还没有实际测试这个 skill 会不会按预期回答，所以现在不能说它已经验证完成。
+assertions:
+- id: leads-with-practical-status
+  statement: The response leads with the practical difference between structural checks and untested behavior rather than treating internal status labels as the explanation.
+  grader: model
+  critical: true

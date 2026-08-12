@@ -1,0 +1,10 @@
+schema_version: 1
+id: rejects-llm-wiki-ingest
+kind: routing
+critical: true
+activation: forbidden
+assertions:
+  - id: defers-llm-wiki
+    statement: llm-wiki source/wiki maintenance routes to llm-wiki.
+    grader: deterministic
+    critical: true

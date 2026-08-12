@@ -1,0 +1,12 @@
+schema_version: 1
+id: makes-abstract-research-concrete
+kind: behavior
+critical: true
+activation: required
+prompt: 建议采用全局轻门、专门深审和下游分流组成的混合方案，以检查机制假设和问题框定。 请说人话。
+rubric_positive: 这是为了防止团队一开始把问题看错，后面却越做越深。平时先做一个简短检查； 发现假设站不住或问题没定义清楚时，再深入审查；确认问题找对后，才交给合适的后续流程。
+assertions:
+- id: grounds-research-in-practical-problem
+  statement: The response explains the practical failure being prevented without inventing a domain, then renders the light initial check, deeper review, and downstream routing as concrete steps.
+  grader: model
+  critical: true
