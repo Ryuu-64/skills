@@ -14,6 +14,7 @@ from .delivery_readiness import (
     require_non_empty_string,
     require_timestamp,
 )
+from .github_issue_relationships import validate_github_issues
 
 
 PASSING_CHECK_CONCLUSIONS = frozenset(("success", "skipped", "neutral"))
@@ -192,6 +193,17 @@ def assess_pull_request_delivery_readiness(
 
 
 def validate_github_repository_state(repository: dict[str, Any]) -> None:
+    repository_name = require_non_empty_string(repository.get("name"), "repository.name")
+    owner, separator, repo = repository_name.partition("/")
+    if not separator or not owner or not repo or "/" in repo:
+        raise ValueError("GitHub repository.name must use owner/repo form")
+    require_non_empty_string(
+        repository.get("default_branch"), "repository.default_branch"
+    )
+    require_boolean(
+        repository.get("auto_close_issues", True), "repository.auto_close_issues"
+    )
+    validate_github_issues(repository)
     pull_requests = require_list(repository.get("pull_requests", []), "repository.pull_requests")
     numbers = []
     for index, pull_request_value in enumerate(pull_requests):
@@ -213,8 +225,31 @@ def validate_github_repository_state(repository: dict[str, Any]) -> None:
             pull_request.get("has_conflicts", False),
             f"repository.pull_requests[{index}].has_conflicts",
         )
-        require_non_empty_string(pull_request.get("base_sha"), f"repository.pull_requests[{index}].base_sha")
-        require_non_empty_string(pull_request.get("head_sha"), f"repository.pull_requests[{index}].head_sha")
+        require_non_empty_string(
+            pull_request.get("base_sha"),
+            f"repository.pull_requests[{index}].base_sha",
+        )
+        require_non_empty_string(
+            pull_request.get("head_sha"),
+            f"repository.pull_requests[{index}].head_sha",
+        )
+        require_non_empty_string(
+            pull_request.get("base_branch"),
+            f"repository.pull_requests[{index}].base_branch",
+        )
+        require_non_empty_string(
+            pull_request.get("head_branch"),
+            f"repository.pull_requests[{index}].head_branch",
+        )
+        require_non_empty_string(
+            pull_request.get("title"), f"repository.pull_requests[{index}].title"
+        )
+        require_non_empty_string(
+            pull_request.get("author"), f"repository.pull_requests[{index}].author"
+        )
+        body = pull_request.get("body", "")
+        if not isinstance(body, str):
+            raise ValueError(f"repository.pull_requests[{index}].body must be a string")
     if len(numbers) != len(set(numbers)):
         raise ValueError("repository pull request numbers must be unique")
     for pull_request in pull_requests:

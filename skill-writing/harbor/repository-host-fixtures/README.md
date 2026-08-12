@@ -1,15 +1,32 @@
 # Repository host fixtures
 
-This image is the shared process foundation for stateful GitHub and GitLab
-Harbor sidecars. It deliberately exposes no platform tools yet. A tool is added
-only after its pinned official contract and complete platform handler exist.
+These fixtures give Harbor trials isolated GitHub and GitLab state without
+replacing platform behavior that an official server can provide.
 
-FastMCP is installed only inside this image and is pinned exactly in
-`requirements.txt`. The fixture process reads immutable case input from
-`FIXTURE_INITIAL_STATE`, keeps mutable runtime data under `FIXTURE_STATE_DIR`,
-and serves MCP over streamable HTTP.
+GitHub uses two processes:
 
-The runner-only control surface is a container command, not an MCP tool:
+1. The pinned official GitHub MCP Server is installed in the Agent image and
+   runs over stdio.
+2. A small local GitHub Enterprise-style API sidecar stores scenario state and
+   implements only the REST and GraphQL endpoints required by accepted eval
+   cases.
+
+The Agent therefore sees official GitHub tool names, schemas, argument parsing,
+response shaping, and MCP errors. This repository does not reimplement those
+tools with FastMCP. Static HTTP recordings are also insufficient because
+delivery scenarios must preserve mutations across calls.
+
+GitLab cannot use the same boundary because its MCP server is embedded in the
+full GitLab application. Its narrow fixture must be implemented separately and
+checked against a pinned real GitLab instance before use.
+
+Each platform process reads immutable case input from `FIXTURE_INITIAL_STATE`
+and keeps mutable runtime data in `FIXTURE_STATE_DIR/fixture.sqlite3`. SQLite
+commits each platform state change and its transition record in one transaction.
+Calls and fixture failures use the same private database.
+
+The runner-only control surface is a container command, not an Agent-visible
+MCP tool:
 
 ```sh
 python -m repository_host_fixture write-evidence
@@ -21,23 +38,71 @@ and transition logs, and fixture failures below `FIXTURE_EVIDENCE_DIR`. These
 files can then be collected as sidecar artifacts without exposing a
 `get_fixture_state` shortcut to the Agent.
 
-The image uses the full `fastmcp` distribution because this process defines
-and runs servers. FastMCP documents `fastmcp-slim` as client-only, so it is not
-a valid replacement here. The image's transitive-license inventory must still
-be reviewed before release; the Apache-2.0 license of FastMCP alone does not
-describe every transitive package.
-
-Required environment variables:
+Shared environment variables:
 
 - `FIXTURE_PLATFORM`: `github` or `gitlab`.
 - `FIXTURE_INITIAL_STATE`: absolute path to the case's initial JSON document.
 - `FIXTURE_STATE_DIR`: private mutable directory for this sidecar instance.
 - `FIXTURE_EVIDENCE_DIR`: private snapshot destination for Harbor collection.
 
-Optional server settings:
+GitHub API settings:
 
-- `FIXTURE_HOST`, default `0.0.0.0`.
-- `FIXTURE_PORT`, default `8000`.
+- `GITHUB_API_LISTEN_HOST`, default `0.0.0.0`.
+- `GITHUB_API_PORT`, default `80`. Keep the container port at `80`: the
+  official GitHub MCP Server derives GHES endpoints from the hostname and does
+  not preserve a custom port.
+
+Build the two GitHub images from the repository root:
+
+```sh
+docker build \
+  --file skill-writing/harbor/repository-host-fixtures/github-agent.Dockerfile \
+  --tag local/skills-harbor-codex-github:0.147.0-mcp-v1.9.0 \
+  skill-writing/harbor/repository-host-fixtures
+docker build \
+  --file skill-writing/harbor/repository-host-fixtures/github-api.Dockerfile \
+  --tag local/skills-github-api-fixture:v1 \
+  skill-writing/harbor/repository-host-fixtures
+```
+
+After the fixed `repository_delivery` endpoint set is complete, generated
+Harbor tasks will register the official binary directly:
+
+```toml
+[environment.env]
+GITHUB_HOST = "http://github-api-fixture"
+GITHUB_PERSONAL_ACCESS_TOKEN = "ghp_fixture000000000000000000000000000000"
+GITHUB_TOOLSETS = "repos,issues,pull_requests,actions"
+
+[[environment.mcp_servers]]
+name = "github"
+transport = "stdio"
+command = "/usr/local/bin/github-mcp-server"
+args = ["stdio"]
+```
+
+The task's Docker Compose environment starts the API sidecar from
+`local/skills-github-api-fixture:v1`, exposes port `80`, mounts one case's
+initial state and private runtime directories, and gives the service the
+hostname `github-api-fixture`. Harbor starts a fresh Compose project for every
+trial, so cases never share this state.
+
+Do not add this registration to an eval while any tool in that fixed set still
+lacks a complete backend implementation. During development, a bounded probe
+may instead set `GITHUB_TOOLS` to the exact official tools whose paths it is
+checking. The final Delivery Partner cases must all receive the same complete
+tool set; individual cases must not trim tools to reveal the expected path.
+
+The first development slice is intentionally small:
+
+- `GET /api/v3/repos/{owner}/{repo}/pulls/{number}`
+- `PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge`
+
+The merge endpoint derives readiness from platform state plus the exact-SHA
+test-merge record, applies the state change, closes Issues referenced by real
+GitHub closing keywords, and records the call and transition. Unsupported
+paths return a normal GitHub-style `404`; internal fixture failures are written
+to `fixture-errors.jsonl`.
 
 Official `tools/list` captures use a separate, reviewable file contract. The
 capture keeps every paginated request and response instead of reducing the
