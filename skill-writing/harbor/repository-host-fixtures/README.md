@@ -51,6 +51,32 @@ python -m repository_host_fixture.contract_snapshot compare snapshot.json curren
 `compare` reports added, removed, and changed tools and exits nonzero when it
 finds drift. It never rewrites the accepted snapshot.
 
+The accepted GitHub contract is captured from the official `v1.9.0` image at
+its immutable digest. It enables the `repos`, `issues`, `pull_requests`, and
+`actions` toolsets and preserves all 42 official tools returned by that
+configuration. The non-secret placeholder token satisfies server startup only;
+contract capture does not call a tool or access repository data.
+
+```sh
+PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
+  --platform github \
+  --repository https://github.com/github/github-mcp-server \
+  --version v1.9.0 \
+  --revision cdfa34e0a9d3e1ae6825345471f25185dd61d74e \
+  --configuration image=ghcr.io/github/github-mcp-server@sha256:881b53d6f75f69bdbc1b5b10fc2f1361717c19054143b3a8529fb5c32061a50e \
+  --configuration toolsets=repos,issues,pull_requests,actions \
+  --output official-contracts/github-v1.9.0.json \
+  -- docker run -i --rm \
+    -e GITHUB_PERSONAL_ACCESS_TOKEN=fixture-contract-capture \
+    -e GITHUB_TOOLSETS=repos,issues,pull_requests,actions \
+    ghcr.io/github/github-mcp-server@sha256:881b53d6f75f69bdbc1b5b10fc2f1361717c19054143b3a8529fb5c32061a50e
+```
+
+GitLab contract capture cannot use source scanning or the current GitLab.com
+service as a substitute for the pinned version. GitLab builds `tools/list`
+dynamically for the authenticated user, so its accepted snapshot must come from
+an enabled GitLab `19.2.1-ee.0` instance through `/api/v4/mcp`.
+
 ## Derived delivery readiness
 
 Fixture input must not contain a stored `ready` flag. Readiness is calculated

@@ -292,6 +292,10 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   conflict, Draft, discussions, requested changes, and dependencies. A separate
   delivery gate requires test-merge evidence for the exact current target and
   candidate SHA pair, so a target-branch advance invalidates old evidence.
+  The official GitHub `v1.9.0` image is pinned by digest and revision; a complete
+  one-page `tools/list` snapshot preserves all 42 tools returned by the
+  `repos`, `issues`, `pull_requests`, and `actions` configuration. A second
+  capture produced no additions, removals, or changed fields.
 - **Affected suite:** `delivery-partner`.
 - **Consequence:** the existing response-only suite no longer needs the legacy
   runner, but it has not run under Harbor. It also does not implement the
