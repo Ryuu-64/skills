@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-migration-remaining`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 27
-- **Suites still using legacy execution:** 4
+- **Harbor-native suites:** 28
+- **Suites still using legacy execution:** 3
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -59,6 +59,7 @@ belong in ignored Harbor artifacts and Git history.
 | `durable-docs-writing` | 25 | 61 | Yes |
 | `durable-context-sync` | 24 | 57 | Yes |
 | `skill-writing` | 29 | 83 | Yes |
+| `product-partner` | 4 | 8 | Yes |
 
 ## Pending suites
 
@@ -67,10 +68,9 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 2 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 3 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 4 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 2 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 3 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

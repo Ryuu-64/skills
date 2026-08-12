@@ -111,7 +111,6 @@ shared runner can be removed:
 - `codex-task-write-review-loop`
 - `delivery-partner`
 - `diagnose`
-- `product-partner`
 - `tdd`
 
 ## Migration order proposal

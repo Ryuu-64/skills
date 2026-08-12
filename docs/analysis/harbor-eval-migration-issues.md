@@ -212,6 +212,26 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   268 calibration/preflight results, exercise critical and non-critical
   failures, and verify the installed `skill-creator` route before acceptance.
 
+### HARBOR-012: Product Partner distinct-model Harbor gate is not runtime validated
+
+- **Type:** model separation and behavior parity
+- **Status:** Open
+- **Evidence:** the current canonical suite has four cases and eight
+  non-critical assertions, not the stale 33/76 inventory previously recorded
+  in the migration ledger. The static adapter uses `deepseek-v4-flash` for the
+  target Agent and `deepseek-v4-pro` for the calibrated judge, preserving the
+  suite's distinct-model requirement. The official DeepSeek `/models` endpoint
+  returned both IDs for the configured account. Eight human-labeled calibration
+  fixtures and twenty rubric controls remain pre-trial gates.
+- **Affected suite:** `product-partner`.
+- **Consequence:** source mapping and current model availability are proven,
+  but no runtime evidence yet proves Pro matches the labels, calibration blocks
+  Flash trials on failure, all non-critical assertions remain non-blocking, or
+  first-skill routing matches the former shared runner.
+- **Deferred work:** run calibration and all four Harbor trials, force a
+  calibration failure in an isolated probe, inspect optional assertion detail,
+  and compare first-skill routing before acceptance.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -229,3 +249,4 @@ in deferred validation or an approved exception is recorded.
 | `durable-docs-writing` | Statically migrated | Not run |
 | `durable-context-sync` | Statically migrated | Not run |
 | `skill-writing` | Statically migrated | Not run |
+| `product-partner` | Statically migrated | Not run |
