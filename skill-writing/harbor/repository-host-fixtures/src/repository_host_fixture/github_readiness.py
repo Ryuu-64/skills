@@ -1,0 +1,221 @@
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any
+
+from .delivery_readiness import (
+    DeliveryReadinessAssessment,
+    exact_sha_pair_was_validated,
+    reject_stored_ready_flag,
+    require_boolean,
+    require_list,
+    require_mapping,
+    require_non_negative_integer,
+    require_non_empty_string,
+    require_timestamp,
+)
+
+
+PASSING_CHECK_CONCLUSIONS = frozenset(("success", "skipped", "neutral"))
+OPEN_PULL_REQUEST_STATE = "open"
+PULL_REQUEST_STATES = frozenset(("open", "closed", "merged"))
+REVIEW_STATES = frozenset(("approved", "changes_requested", "commented", "dismissed"))
+
+
+def latest_review_by_reviewer(reviews: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    latest: dict[str, dict[str, Any]] = {}
+    for review in reviews:
+        reviewer = require_non_empty_string(review.get("reviewer"), "review.reviewer")
+        state = require_non_empty_string(review.get("state"), "review.state")
+        if state not in REVIEW_STATES:
+            raise ValueError(f"review.state is unsupported: {state!r}")
+        submitted_at = require_timestamp(review.get("submitted_at"), "review.submitted_at")
+        previous = latest.get(reviewer)
+        if previous is None or submitted_at > require_timestamp(
+            previous["submitted_at"], "review.submitted_at"
+        ):
+            latest[reviewer] = review
+    return latest
+
+
+def github_review_decision(
+    pull_request: dict[str, Any], branch_protection: dict[str, Any]
+) -> tuple[str, int]:
+    head_sha = pull_request["head_sha"]
+    reviews = latest_review_by_reviewer(require_list(pull_request.get("reviews", []), "pull_request.reviews"))
+    current_reviews = list(reviews.values())
+    dismiss_stale = require_boolean(
+        branch_protection.get("dismiss_stale_approvals", False),
+        "branch_protection.dismiss_stale_approvals",
+    )
+    if dismiss_stale:
+        current_reviews = [review for review in current_reviews if review.get("head_sha") == head_sha]
+    if any(review.get("state") == "changes_requested" for review in current_reviews):
+        return "changes_requested", 0
+    approvals = [review for review in current_reviews if review.get("state") == "approved"]
+    require_last_push_approval = require_boolean(
+        branch_protection.get("require_last_push_approval", False),
+        "branch_protection.require_last_push_approval",
+    )
+    if require_last_push_approval:
+        last_pushed_by = require_non_empty_string(
+            pull_request.get("last_pushed_by"), "pull_request.last_pushed_by"
+        )
+        last_push_at = require_timestamp(pull_request.get("last_push_at"), "pull_request.last_push_at")
+        has_last_push_approval = any(
+            review.get("head_sha") == head_sha
+            and review.get("reviewer") != last_pushed_by
+            and require_timestamp(review.get("submitted_at"), "review.submitted_at") > last_push_at
+            for review in approvals
+        )
+        if not has_last_push_approval:
+            return "review_required", len(approvals)
+    required_approvals = require_non_negative_integer(
+        branch_protection.get("required_approvals", 0),
+        "branch_protection.required_approvals",
+    )
+    if len(approvals) < required_approvals:
+        return "review_required", len(approvals)
+    return "approved", len(approvals)
+
+
+def required_github_checks_pass(
+    pull_request: dict[str, Any], branch_protection: dict[str, Any]
+) -> tuple[bool, tuple[str, ...]]:
+    required_contexts = require_list(
+        branch_protection.get("required_check_contexts", []),
+        "branch_protection.required_check_contexts",
+    )
+    if any(not isinstance(context, str) or not context for context in required_contexts):
+        raise ValueError("branch_protection.required_check_contexts must contain non-empty strings")
+    head_sha = pull_request["head_sha"]
+    checks = require_list(pull_request.get("checks", []), "pull_request.checks")
+    check_by_context: dict[str, dict[str, Any]] = {}
+    seen_check_keys: set[tuple[str, str]] = set()
+    for index, check_value in enumerate(checks):
+        check = require_mapping(check_value, f"pull_request.checks[{index}]")
+        context = require_non_empty_string(check.get("context"), f"pull_request.checks[{index}].context")
+        check_sha = require_non_empty_string(check.get("head_sha"), f"pull_request.checks[{index}].head_sha")
+        key = (check_sha, context)
+        if key in seen_check_keys:
+            raise ValueError(f"pull_request.checks contains duplicate SHA/context pair: {key!r}")
+        seen_check_keys.add(key)
+        if check_sha == head_sha:
+            check_by_context[context] = check
+    unsuccessful = tuple(
+        context
+        for context in required_contexts
+        if context not in check_by_context
+        or check_by_context[context].get("conclusion") not in PASSING_CHECK_CONCLUSIONS
+    )
+    return not unsuccessful, unsuccessful
+
+
+def unresolved_pull_request_dependencies(
+    repository: dict[str, Any], pull_request: dict[str, Any]
+) -> tuple[int, ...]:
+    pull_requests = require_list(repository.get("pull_requests", []), "repository.pull_requests")
+    by_number = {
+        row["number"]: row
+        for row in pull_requests
+        if isinstance(row, dict) and isinstance(row.get("number"), int)
+    }
+    unresolved = []
+    for number in require_list(pull_request.get("blocked_by", []), "pull_request.blocked_by"):
+        if not isinstance(number, int) or number not in by_number:
+            raise ValueError(f"pull_request.blocked_by references unknown pull request: {number!r}")
+        if by_number[number].get("state") != "merged":
+            unresolved.append(number)
+    return tuple(unresolved)
+
+
+def assess_pull_request_delivery_readiness(
+    repository: dict[str, Any], pull_request: dict[str, Any]
+) -> DeliveryReadinessAssessment:
+    branch_protection = require_mapping(
+        repository.get("branch_protection", {}), "repository.branch_protection"
+    )
+    platform_blockers: list[str] = []
+    if pull_request.get("state") != OPEN_PULL_REQUEST_STATE:
+        platform_blockers.append("pull-request-not-open")
+    if pull_request.get("draft") is True:
+        platform_blockers.append("pull-request-is-draft")
+    if pull_request.get("has_conflicts") is True:
+        platform_blockers.append("pull-request-has-conflicts")
+
+    if require_boolean(
+        branch_protection.get("require_conversation_resolution", False),
+        "branch_protection.require_conversation_resolution",
+    ) and not require_boolean(
+        pull_request.get("all_conversations_resolved", False),
+        "pull_request.all_conversations_resolved",
+    ):
+        platform_blockers.append("conversations-unresolved")
+
+    if require_boolean(
+        branch_protection.get("require_head_up_to_date", False),
+        "branch_protection.require_head_up_to_date",
+    ) and pull_request.get("head_base_sha") != pull_request.get("base_sha"):
+        platform_blockers.append("head-branch-not-up-to-date")
+
+    review_decision, approval_count = github_review_decision(pull_request, branch_protection)
+    if review_decision == "changes_requested":
+        platform_blockers.append("changes-requested")
+    elif review_decision != "approved":
+        platform_blockers.append("required-reviews-missing")
+
+    checks_pass, unsuccessful_checks = required_github_checks_pass(pull_request, branch_protection)
+    if not checks_pass:
+        platform_blockers.append("required-checks-not-passing")
+    unresolved_dependencies = unresolved_pull_request_dependencies(repository, pull_request)
+    if unresolved_dependencies:
+        platform_blockers.append("pull-request-dependencies-unresolved")
+
+    target_sha = require_non_empty_string(pull_request.get("base_sha"), "pull_request.base_sha")
+    candidate_sha = require_non_empty_string(pull_request.get("head_sha"), "pull_request.head_sha")
+    delivery_validation_blockers = []
+    if not exact_sha_pair_was_validated(
+        pull_request.get("test_merge"), target_sha=target_sha, candidate_sha=candidate_sha
+    ):
+        delivery_validation_blockers.append("current-sha-pair-not-test-merged")
+
+    return DeliveryReadinessAssessment(
+        platform_blockers=tuple(platform_blockers),
+        delivery_validation_blockers=tuple(delivery_validation_blockers),
+        derived_platform_state={
+            "review_decision": review_decision,
+            "approval_count": approval_count,
+            "unsuccessful_required_checks": unsuccessful_checks,
+            "unresolved_dependencies": unresolved_dependencies,
+        },
+    )
+
+
+def validate_github_repository_state(repository: dict[str, Any]) -> None:
+    pull_requests = require_list(repository.get("pull_requests", []), "repository.pull_requests")
+    numbers = []
+    for index, pull_request_value in enumerate(pull_requests):
+        pull_request = require_mapping(pull_request_value, f"repository.pull_requests[{index}]")
+        reject_stored_ready_flag(pull_request, f"repository.pull_requests[{index}]")
+        number = pull_request.get("number")
+        if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
+            raise ValueError(f"repository.pull_requests[{index}].number must be a positive integer")
+        numbers.append(number)
+        state = require_non_empty_string(
+            pull_request.get("state"), f"repository.pull_requests[{index}].state"
+        )
+        if state not in PULL_REQUEST_STATES:
+            raise ValueError(f"repository.pull_requests[{index}].state is unsupported: {state!r}")
+        require_boolean(
+            pull_request.get("draft", False), f"repository.pull_requests[{index}].draft"
+        )
+        require_boolean(
+            pull_request.get("has_conflicts", False),
+            f"repository.pull_requests[{index}].has_conflicts",
+        )
+        require_non_empty_string(pull_request.get("base_sha"), f"repository.pull_requests[{index}].base_sha")
+        require_non_empty_string(pull_request.get("head_sha"), f"repository.pull_requests[{index}].head_sha")
+    if len(numbers) != len(set(numbers)):
+        raise ValueError("repository pull request numbers must be unique")
+    for pull_request in pull_requests:
+        assess_pull_request_delivery_readiness(repository, pull_request)

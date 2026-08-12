@@ -50,3 +50,22 @@ python -m repository_host_fixture.contract_snapshot compare snapshot.json curren
 
 `compare` reports added, removed, and changed tools and exits nonzero when it
 finds drift. It never rewrites the accepted snapshot.
+
+## Derived delivery readiness
+
+Fixture input must not contain a stored `ready` flag. Readiness is calculated
+from platform state whenever it is needed.
+
+GitHub pull requests and GitLab merge requests use separate calculators. The
+GitHub calculator covers open and Draft state, conflicts, protected-branch
+review rules, required checks on the current head SHA, conversation resolution,
+strict up-to-date branches, and unresolved pull-request dependencies. The
+GitLab calculator derives `detailed_merge_status` from open and Draft state,
+conflicts, current-source approvals, discussions, the latest current-source
+merge-request pipeline, configured external status checks, requested changes,
+and unresolved merge-request dependencies.
+
+Both calculators then apply a separate Delivery Partner gate: the exact current
+target SHA and candidate SHA must have a recorded successful test merge. This
+gate is fixture evidence; it is not presented as a GitHub or GitLab API field.
+Changing either SHA invalidates the previous test-merge evidence.

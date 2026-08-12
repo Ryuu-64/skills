@@ -95,6 +95,19 @@ class FixtureStateStore:
             raise FixtureInputError("every fixture repository must have a non-empty name")
         if len(names) != len(set(names)):
             raise FixtureInputError("fixture repository names must be unique")
+        try:
+            if platform == "github":
+                from .github_readiness import validate_github_repository_state
+
+                for repository in repositories:
+                    validate_github_repository_state(repository)
+            elif platform == "gitlab":
+                from .gitlab_readiness import validate_gitlab_repository_state
+
+                for repository in repositories:
+                    validate_gitlab_repository_state(repository)
+        except ValueError as error:
+            raise FixtureInputError(str(error)) from error
 
     @property
     def state_path(self) -> Path:

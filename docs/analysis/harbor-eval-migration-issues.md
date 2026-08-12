@@ -285,15 +285,22 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   `tools/list` request and response, validates official schema and annotation
   fields without inventing absent fields, and reports tool additions, removals,
   and changes without updating the accepted snapshot.
+  Platform-specific readiness calculators now reject stored `ready` shortcuts,
+  derive GitHub merge blockers from current review, check, conflict, Draft,
+  branch-protection, and dependency state, and derive GitLab
+  `detailed_merge_status` from current approvals, pipeline, external checks,
+  conflict, Draft, discussions, requested changes, and dependencies. A separate
+  delivery gate requires test-merge evidence for the exact current target and
+  candidate SHA pair, so a target-branch advance invalidates old evidence.
 - **Affected suite:** `delivery-partner`.
 - **Consequence:** the existing response-only suite no longer needs the legacy
   runner, but it has not run under Harbor. It also does not implement the
   separately approved autonomous GitHub/GitLab discovery, official contract
-  snapshots, sidecar state, or real-Git integration scenarios.
+  snapshots, complete sidecar handlers, or real-Git integration scenarios.
 - **Deferred work:** run calibration and all 52 response-only tasks during the
   validation phase. Separately implement and validate the official platform
   contract snapshots and handlers, compose both sidecars into each stateful
-  task, add contract drift checks, temporary Git repositories, URL rewriting,
+  task, add temporary Git repositories, URL rewriting, merge side effects,
   final-state checks, forbidden-behavior checks, and English/Chinese variants.
 
 ### HARBOR-016: Harbor-only entry point cleanup is not repository-validated
