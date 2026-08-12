@@ -24,10 +24,6 @@ Before merging a pull request, fetch the latest target branch and identify the
 commits added since the base used for the most recent verification. This range
 is the base delta.
 
-Explicit project gates, accepted delivery requirements, branch protection, and
-merge-queue requirements take precedence over the general judgment in this
-section.
-
 ### Test the integration result
 
 Test-merge the pull request with the latest target branch.

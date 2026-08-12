@@ -3,11 +3,6 @@
 `Researcher`, `Implementer`, and `Reviewer` each select a model and reasoning
 effort for the assigned task.
 
-Select from the current model catalog and request only a reasoning effort that
-the selected model supports. Record the model, reasoning effort, and reasoning
-mode that actually took effect. Record an unavailable or unobservable field as
-`unknown`; do not claim that a requested configuration took effect.
-
 ## Reasoning effort
 
 | Reasoning effort | Choose it when |
