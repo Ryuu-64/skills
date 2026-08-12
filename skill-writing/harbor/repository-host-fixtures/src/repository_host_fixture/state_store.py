@@ -139,6 +139,16 @@ class FixtureStateStore:
             elif platform == "gitlab":
                 from .gitlab_readiness import validate_gitlab_repository_state
 
+                authenticated_user = state.get("authenticated_user")
+                if (
+                    not isinstance(authenticated_user, dict)
+                    or not isinstance(authenticated_user.get("username"), str)
+                    or not authenticated_user["username"]
+                ):
+                    raise FixtureInputError(
+                        "gitlab fixture authenticated_user.username must be a non-empty string"
+                    )
+
                 for repository in repositories:
                     validate_gitlab_repository_state(repository)
         except ValueError as error:

@@ -80,7 +80,13 @@ GitHub API settings:
   official GitHub MCP Server derives GHES endpoints from the hostname and does
   not preserve a custom port.
 
-Build the two GitHub images from the repository root:
+GitLab API settings:
+
+- `GITLAB_API_LISTEN_HOST`, default `0.0.0.0`.
+- `GITLAB_API_PORT`, default `80`.
+
+Build the GitHub Agent image and shared repository-host API image from the
+repository root:
 
 ```sh
 docker build \
@@ -88,8 +94,8 @@ docker build \
   --tag local/skills-harbor-codex-github:0.147.0-mcp-v1.9.0 \
   skill-writing/harbor/repository-host-fixtures
 docker build \
-  --file skill-writing/harbor/repository-host-fixtures/github-api.Dockerfile \
-  --tag local/skills-github-api-fixture:v1 \
+  --file skill-writing/harbor/repository-host-fixtures/repository-host-api.Dockerfile \
+  --tag local/skills-repository-host-api-fixture:v1 \
   skill-writing/harbor/repository-host-fixtures
 ```
 
@@ -119,7 +125,7 @@ args = ["stdio"]
 ```
 
 The task's Docker Compose environment starts the API sidecar from
-`local/skills-github-api-fixture:v1`, exposes port `80`, mounts one case's
+`local/skills-repository-host-api-fixture:v1`, exposes port `80`, mounts one case's
 initial state and private runtime directories, and gives the service the
 hostname `github-api-fixture`. Harbor starts a fresh Compose project for every
 trial, so cases never share this state.
@@ -259,7 +265,6 @@ allow list to every Delivery Partner case:
 
 ```toml
 [environment.env]
-GITLAB_HOST = "http://gitlab-api-fixture"
 GITLAB_TOKEN = "glpat-fixture00000000000000000000"
 
 [[environment.mcp_servers]]
@@ -280,6 +285,34 @@ enabled_tools = [
   "glab_mr_merge",
 ]
 ```
+
+The Agent image keeps the repository host as `gitlab.com` and configures only
+that host's `api_host` as `gitlab-api-fixture` with the `http` protocol. This
+preserves normal Git remote discovery while routing `glab` API traffic to the
+local sidecar; setting `GITLAB_HOST` to the sidecar would make `glab` reject the
+real-looking remote as a host mismatch. The fixture config also disables update,
+skill-update, What's New, and telemetry calls so they cannot escape or pollute a
+trial's platform-call record.
+
+The implemented GitLab read slice currently covers:
+
+- `GET /api/v4/user`
+- `GET /api/v4/projects/{project}`
+- `GET /api/v4/projects/{project}/issues`
+- `GET /api/v4/projects/{project}/issues/{iid}`
+- `GET /api/v4/projects/{project}/merge_requests`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}/approval_state`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}/discussions`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}/versions`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}/versions/{version}`
+- `GET /api/v4/projects/{project}/merge_requests/{iid}/raw_diffs`
+- `GET /api/v4/projects/{project}/pipelines/{pipeline}`
+- `GET /api/v4/projects/{project}/pipelines/{pipeline}/jobs`
+
+These paths have been exercised through the pinned `glab` binary for repository,
+Issue, merge-request, approval, diff, and pipeline reads. Mutation paths remain
+unavailable until their state transitions and real-Git effects are complete.
 
 Validate that the selection still names tools in the accepted full contract:
 

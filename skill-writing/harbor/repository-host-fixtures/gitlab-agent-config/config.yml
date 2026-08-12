@@ -1,0 +1,8 @@
+check_update: false
+hosts:
+  gitlab.com:
+    api_host: gitlab-api-fixture
+    api_protocol: http
+notify_skill_updates: false
+show_whats_new: false
+telemetry: false
