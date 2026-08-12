@@ -232,6 +232,25 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   calibration failure in an isolated probe, inspect optional assertion detail,
   and compare first-skill routing before acceptance.
 
+### HARBOR-013: Diagnose workspace and calibrated Harbor gate are not runtime validated
+
+- **Type:** fixture, calibration, and mutation-boundary parity
+- **Status:** Open
+- **Evidence:** the static adapter preserves seven cases, seventeen critical
+  assertions, three inline workspace fixtures, five adjacent skills, four
+  human-labeled calibration cases, and 48 rubric controls. The Agent uses
+  `deepseek-v4-flash` and the judge uses `deepseek-v4-pro`. Fixture Python
+  commands target the container runtime; Python cache remains rebuildable while
+  all business-file mutations remain material failures.
+- **Affected suite:** `diagnose`.
+- **Consequence:** source parity is complete, but no runtime evidence yet proves
+  probes execute in the task image, collected workspace manifests retain
+  business changes, calibration blocks trials, or ATIF first-skill routing
+  matches the former shared runner.
+- **Deferred work:** run calibration and all seven Harbor trials, exercise each
+  inline fixture, verify pycache-only and business-file mutation paths, and
+  compare routing and semantic outcomes before acceptance.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -250,3 +269,4 @@ in deferred validation or an approved exception is recorded.
 | `durable-context-sync` | Statically migrated | Not run |
 | `skill-writing` | Statically migrated | Not run |
 | `product-partner` | Statically migrated | Not run |
+| `diagnose` | Statically migrated | Not run |

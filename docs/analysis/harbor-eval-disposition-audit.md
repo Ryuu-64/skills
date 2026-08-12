@@ -110,7 +110,6 @@ shared runner can be removed:
 - `codex-task-manage`
 - `codex-task-write-review-loop`
 - `delivery-partner`
-- `diagnose`
 - `tdd`
 
 ## Migration order proposal
@@ -194,19 +193,12 @@ actually passed to `create_goal`. One full trial completed with all three
 assertions passing before the legacy `cases.yaml` and `fake_goal_mcp.py` were
 removed.
 
-## Confirmed pending migration: diagnose
+## Diagnose migration resolution
 
-`diagnose` remains on the legacy shared runner until RewardKit can preserve its
-existing grader-calibration gate. The current contract calibrates the semantic
-judge against human labels for `pass`, `fail`, and `unknown`, and blocks target
-trials when calibration or rubric preflight does not pass. RewardKit 0.1.7
-exposes binary, numeric, and Likert criteria but no tri-state `unknown` outcome
-or pre-trial judge-calibration gate.
-
-The user confirmed that this behavior must not be collapsed into a binary
-failure or replaced by a repository-owned workaround. Continue migrating the
-remaining suites, raise the capability gap upstream, and return to `diagnose`
-when the old gate can be represented without changing its semantics.
+`diagnose` now uses the repository's RewardKit `PassFailUnknown` output format
+and calibrated pre-trial Harbor entry point. The accepted pass/fail/unknown gate
+is preserved rather than collapsed into a binary rubric. Runtime acceptance is
+tracked separately in the migration issue ledger.
 
 ## Confirmed pending migration: premise-audit
 
