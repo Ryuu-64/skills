@@ -38,6 +38,9 @@ belong in ignored Harbor artifacts and Git history.
   `zoom-out` has completed six trials with no infrastructure errors or retries;
   all six cases passed and its fresh full attempt is the accepted current
   baseline.
+  `improve-codebase-architecture` has completed all 12 trials with no
+  infrastructure errors or retries. Harbor evidence passed; nine cases passed,
+  one failed, and two retained `unknown` outcomes.
 
 ## Completed suites
 

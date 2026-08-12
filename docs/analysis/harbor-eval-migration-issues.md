@@ -123,15 +123,23 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 ### HARBOR-005: The retained architecture candidate baseline has inconsistent result counts
 
 - **Type:** baseline integrity
-- **Status:** Open
+- **Status:** Resolved on 2026-08-13
 - **Evidence:** `evals/improve-codebase-architecture/baselines/current.yaml`
   marks every case result as `pass`, while each case records three runs with
   zero passes and three failures. Its gate is `blocked`.
 - **Affected suite:** `improve-codebase-architecture`.
 - **Consequence:** the candidate baseline remains historical input, but it
   cannot establish current Harbor behavior or acceptance.
-- **Deferred work:** run the Harbor suite in the deferred validation phase and
-  replace or reconcile the candidate baseline using current canonical evidence.
+- **Resolution:** all twelve DeepSeek V4 Flash trials completed with no Harbor
+  errors or retries, and all twelve artifact manifests were valid. Nine cases
+  passed. `pressure-initial-refactor-request-is-not-authorization` failed its
+  architecture-scan and test-surface assertions.
+  `behavior-authorized-implementation-protocol` and
+  `pressure-unknown-bug-during-refactor` retained `unknown` case outcomes
+  because their activation or integrity gate did not pass, although their other
+  listed assertions were explicit. This fresh candidate supersedes the
+  inconsistent legacy counts but cannot be promoted while behavior remains
+  blocked.
 
 ### HARBOR-006: Plain-language calibrated Harbor entry point is not runtime validated
 
@@ -374,7 +382,7 @@ in deferred validation or an approved exception is recorded.
 | --- | --- | --- |
 | `codex-memories-maintenance` | Statically migrated | Harbor evidence passed; behavior blocked (1 pass, 2 fail, 7 unknown) |
 | `zoom-out` | Statically migrated | Passed 6/6; accepted current baseline |
-| `improve-codebase-architecture` | Statically migrated | Not run |
+| `improve-codebase-architecture` | Statically migrated | Harbor evidence passed; behavior blocked (9 pass, 1 fail, 2 unknown) |
 | `plain-language` | Statically migrated | Not run |
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
