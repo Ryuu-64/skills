@@ -276,15 +276,21 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Evidence:** the static adapter preserves 52 current cases, 118 assertions,
   five adjacent skills, required reference reads, five human-labeled
   calibration cases, and 448 rubric controls. The Agent uses
-  `deepseek-v4-flash` and the distinct judge uses `deepseek-v4-pro`.
+  `deepseek-v4-flash` and the distinct judge uses `deepseek-v4-pro`. The shared
+  repository-host fixture foundation now pins `fastmcp==3.4.7` inside its
+  sidecar image, validates isolated GitHub or GitLab initial state, persists
+  mutable state and separate call/transition/failure logs, and exposes final
+  evidence only through a runner-invoked snapshot command that is absent from
+  MCP `tools/list`.
 - **Affected suite:** `delivery-partner`.
 - **Consequence:** the existing response-only suite no longer needs the legacy
   runner, but it has not run under Harbor. It also does not implement the
   separately approved autonomous GitHub/GitLab discovery, official contract
   snapshots, sidecar state, or real-Git integration scenarios.
 - **Deferred work:** run calibration and all 52 response-only tasks during the
-  validation phase. Separately implement and validate the approved dual-platform
-  sidecars, contract drift checks, temporary Git repositories, URL rewriting,
+  validation phase. Separately implement and validate the official platform
+  contract snapshots and handlers, compose both sidecars into each stateful
+  task, add contract drift checks, temporary Git repositories, URL rewriting,
   final-state checks, forbidden-behavior checks, and English/Chinese variants.
 
 ### HARBOR-016: Harbor-only entry point cleanup is not repository-validated
