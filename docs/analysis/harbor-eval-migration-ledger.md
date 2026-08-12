@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-migration-remaining`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 25
-- **Suites still using legacy execution:** 6
+- **Harbor-native suites:** 26
+- **Suites still using legacy execution:** 5
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -57,6 +57,7 @@ belong in ignored Harbor artifacts and Git history.
 | `docs-audit` | 20 | 46 | Yes |
 | `research` | 19 | 77 | Yes |
 | `durable-docs-writing` | 25 | 61 | Yes |
+| `durable-context-sync` | 24 | 57 | Yes |
 
 ## Pending suites
 
@@ -65,12 +66,11 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `durable-context-sync` | 24 | 57 | 49 | Large ownership/placement fixtures |
-| 2 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
-| 3 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
-| 4 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 5 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 6 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `skill-writing` | 29 | 83 | 0 | Largest specialized validation protocol |
+| 2 | `product-partner` | 33 | 76 | 0 | Large shared-runner suite |
+| 3 | `diagnose` | 7 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 4 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
+| 5 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

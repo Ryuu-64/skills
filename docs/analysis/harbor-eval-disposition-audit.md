@@ -92,7 +92,6 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/codex-task-create/runner.py`
 - `evals/conventional-commits/runner.py`
 - `evals/docs-audit/runner.py`
-- `evals/durable-context-sync/runner.py`
 - `evals/grill/runner.py`
 - `evals/handoff/runner.py`
 - `evals/improve-codebase-architecture/runner.py`

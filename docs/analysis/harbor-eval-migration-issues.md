@@ -173,6 +173,25 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   select their evidence owners, calibrate any model grader against reviewed
   human labels, and run parity checks before changing the verifier contract.
 
+### HARBOR-010: Durable context sync model judge has no real calibration
+
+- **Type:** calibration and audit integrity
+- **Status:** Open
+- **Evidence:** the removed runner actually invoked its model grader for all 39
+  `model` assertions, but wrote zero model and calibration calls into its final
+  report. Its `grader-calibration.yaml` contained no cases, and the runner
+  fabricated a passing empty calibration result. The Harbor migration preserves
+  the 39 model assertions as three-state RewardKit criteria and the 18
+  deterministic assertions as task-local checks; it does not preserve the
+  incorrect audit counts or empty calibration result.
+- **Affected suite:** `durable-context-sync`.
+- **Consequence:** source-level case and grader mapping is complete, but there
+  is no reviewed calibration evidence for the semantic judge and no runtime
+  parity evidence for the ATIF context-access guards.
+- **Deferred work:** build reviewed pass/fail/unknown calibration examples,
+  exercise the model criteria and ATIF guards during deferred validation, and
+  keep judge execution errors separate from semantic `unknown` outcomes.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -188,3 +207,4 @@ in deferred validation or an approved exception is recorded.
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
 | `durable-docs-writing` | Statically migrated | Not run |
+| `durable-context-sync` | Statically migrated | Not run |
