@@ -56,3 +56,12 @@ The ignored Harbor artifacts retain the detailed trajectories and verifier
 results locally. The old plain-language runner, its runner-only tests, and the
 hand-expanded task tree were deleted only after the checks and full Harbor run
 completed without infrastructure exceptions.
+
+The Harbor 0.21.0 validation run on 2026-08-13 matched all four reviewed
+calibration labels and 92 generated rubric controls, then completed all 25
+trials with no errors or retries. The repository evidence adapter recorded all
+35 preserved assertions from the nested three-state details. All 25 cases
+remained behavior failures because the response-only route/protocol activation
+gate failed; the semantic assertions were not misclassified as missing
+evidence. A deterministic failure probe also confirms that calibration failure
+stops before task generation or Harbor startup.

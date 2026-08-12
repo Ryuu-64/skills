@@ -6,6 +6,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import yaml
 
@@ -104,6 +105,16 @@ class PlainLanguageHarborAdapterTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertFalse(harbor_entry.completed_without_trial_errors(job_dir))
+
+    def test_calibration_failure_stops_before_generation_and_harbor(self):
+        failed = Mock(returncode=1)
+        with patch.object(sys, "argv", ["run_calibrated_harbor.py"]), patch.dict(
+            "os.environ", {"DEEPSEEK_API_KEY": "test"}, clear=False
+        ), patch.object(harbor_entry.subprocess, "run", return_value=failed) as run:
+            result = harbor_entry.main()
+
+        self.assertEqual(result, 1)
+        self.assertEqual(run.call_count, 1)
 
 
 if __name__ == "__main__":

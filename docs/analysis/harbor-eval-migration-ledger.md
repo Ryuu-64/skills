@@ -41,6 +41,10 @@ belong in ignored Harbor artifacts and Git history.
   `improve-codebase-architecture` has completed all 12 trials with no
   infrastructure errors or retries. Harbor evidence passed; nine cases passed,
   one failed, and two retained `unknown` outcomes.
+  `plain-language` has passed its four labeled calibration cases and 92 rubric
+  controls, generated and validated 25 tasks, and completed all 25 Harbor
+  trials without errors or retries. Harbor evidence passed after reading the
+  suite's nested three-state details; all 25 cases remain behavior failures.
 
 ## Completed suites
 

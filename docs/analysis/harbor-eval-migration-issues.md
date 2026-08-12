@@ -144,7 +144,7 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 ### HARBOR-006: Plain-language calibrated Harbor entry point is not runtime validated
 
 - **Type:** calibration and baseline integrity
-- **Status:** Open
+- **Status:** Resolved on 2026-08-13
 - **Evidence:** the static migration preserves 25 cases and 35 assertions. Its
   pre-trial gate uses RewardKit 0.1.7's public `OutputFormat` API to retain
   `pass`, `fail`, and `unknown` raw judge results in calibration and formal
@@ -157,12 +157,17 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Consequence:** source mapping is complete, but neither the three-state
   calibration behavior nor the 25 formal Harbor trials currently establish
   accepted behavior.
-- **Deferred work:** rebuild the shared RewardKit image, run
-  `run_calibrated_harbor.py`, confirm all labeled and
-  generated controls match, confirm calibration failure prevents formal trial
-  startup, confirm execution errors invalidate the verifier without producing a
-  semantic label, run all formal trials, and replace or reconcile the blocked
-  baseline with current canonical evidence.
+- **Resolution:** the calibration gate matched all four reviewed labels and all
+  92 generated rubric controls, including `pass`, `fail`, and `unknown`. The
+  adapter regenerated and validated 25 tasks, and all 25 DeepSeek V4 Flash
+  trials completed with no Harbor errors or retries. A deterministic failure
+  probe confirms that a nonzero calibration result stops the entry point before
+  task generation or Harbor startup. The evidence adapter now reads the nested
+  activation and semantic detail produced by the three-state wrapper; regrading
+  the saved run produced no missing-evidence errors. All 25 cases remain
+  explicit behavior failures: 23 of 35 preserved assertions passed and 12
+  failed, with the failures in the legacy response-only route/protocol gate.
+  The blocked baseline was not promoted.
 
 ### HARBOR-007: Docs-audit artifact and trajectory bridge is not runtime validated
 
@@ -383,7 +388,7 @@ in deferred validation or an approved exception is recorded.
 | `codex-memories-maintenance` | Statically migrated | Harbor evidence passed; behavior blocked (1 pass, 2 fail, 7 unknown) |
 | `zoom-out` | Statically migrated | Passed 6/6; accepted current baseline |
 | `improve-codebase-architecture` | Statically migrated | Harbor evidence passed; behavior blocked (9 pass, 1 fail, 2 unknown) |
-| `plain-language` | Statically migrated | Not run |
+| `plain-language` | Statically migrated | Calibration and Harbor evidence passed; behavior blocked (25 fail) |
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
 | `durable-docs-writing` | Statically migrated | Not run |
