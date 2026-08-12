@@ -1,70 +1,58 @@
-# Plain Language Harbor Migration
+# Plain-language Harbor migration
 
-## Status
+## Maintained sources
 
-The legacy `plain-language` evaluation suite is statically migrated to Harbor.
-It contains 25 independent Harbor tasks and preserves all 35 legacy assertions.
-The suite has not been executed during the migration phase.
+`evals/plain-language/cases.yaml` is the only maintained case data source. The
+adapter under `harbor/adapter/` combines those 25 cases with two template
+overlays:
 
-## Formal trials
+- `routing` supplies the response-only routing verifier;
+- `semantic` adds the three-state model judge.
 
-[`job.yaml`](job.yaml) runs one isolated Harbor trial per legacy case with:
+Common instruction, task, environment, RewardKit, and test files are maintained
+once under `task-template/common/`. Generated tasks are written to the ignored
+`evals/plain-language/artifacts/generated-tasks/` directory. Harbor still sees
+25 complete, independent tasks at runtime; the repository no longer stores 25
+hand-expanded copies.
 
-- Codex `0.147.0`;
-- `deepseek/deepseek-v4-flash`;
-- `reasoning_effort: high`;
-- one attempt and zero retries;
-- the target skill and the five adjacent skills exposed by the legacy runner.
+## Execution
 
-Each task preserves the legacy user prompt, activation expectation, assertion
-statement, grader, and `critical` flag in its `case.yaml`. The instruction also
-preserves the response-only protocol, including the exact two-line response
-marker and the standalone complete `SKILL.md` read requirement.
+`run_calibrated_harbor.py` is the supported entry point. It performs these
+steps in order:
 
-The task-local deterministic criterion checks the final workspace, protocol
-markers, tool use, complete skill read, and expected route. Semantic assertions
-remain RewardKit Agent-as-a-Judge criteria evaluated by Codex with DeepSeek.
+1. calibrates the DeepSeek RewardKit judge against human labels and generated
+   rubric controls;
+2. removes the previous generated task directory;
+3. generates all tasks from `cases.yaml`;
+4. validates unique IDs, deterministic output, task count, Harbor loading, and
+   semantic criterion counts;
+5. runs Harbor against the generated task directory.
 
-## Calibration gate
+The entry point sets UTF-8 mode only for the Harbor child process on Windows.
+It also checks the newly created Harbor `result.json`; a zero Harbor CLI exit
+code is not accepted when a trial errored, was cancelled, or did not complete.
+A normal trial with reward zero remains a valid behavior result.
 
-Formal trials must be started through
-[`run_calibrated_harbor.py`](run_calibrated_harbor.py). The entry point:
+Each trial uses Codex `0.147.0`, `deepseek/deepseek-v4-flash`, one attempt, zero
+retries, and the target skill plus five adjacent skills. Semantic assertions
+preserve `pass`, `fail`, and `unknown`; only `pass` satisfies the reward gate.
+Verifier execution errors do not become semantic `unknown` results.
 
-1. runs the repository-owned RewardKit calibration in the pinned
-   `local/skills-harbor-rewardkit:0.1.7` image;
-2. stops if any labeled calibration or generated rubric-preflight control does
-   not match;
-3. starts the Harbor job only after that gate succeeds.
+## Validation evidence
 
-RewardKit TOML supports only binary, Likert, and numeric judge output.
-RewardKit 0.1.7 also exports the public `OutputFormat` protocol and retains the
-raw judge answer. The calibration gate and formal semantic verifier use that
-API to require exactly `pass`, `fail`, or `unknown`. Only `pass` satisfies the
-numeric gate; `unknown` remains visible as a distinct semantic result.
+The migration was validated on 2026-08-12 with Harbor 0.20.0:
 
-Judge timeouts, process failures, parse failures, and other execution errors
-are not semantic `unknown` results. They prevent a normal reward from being
-written, so Harbor treats the verifier run as invalid rather than as evidence
-that the skill failed an assertion.
+- two representative cases, one routing and one semantic: 2 completed trials,
+  0 exceptions, one attempt per case;
+- the full suite: 25 completed trials, 0 exceptions, 0 retries, one attempt per
+  case;
+- before deleting the old runner, the migration-only equivalence gate compared
+  old and new routing outcomes over normalized route and integrity samples;
+- the full run produced activation reward zero for every case because the
+  tested Agent selected skills outside the isolated registry. This is recorded
+  as a behavior failure, not a migration or fixture failure.
 
-The retained [`grader-calibration.yaml`](../grader-calibration.yaml) remains the
-human-owned calibration source. Formal task `case.yaml` files are the source
-for generated rubric-preflight controls, so the gate does not maintain a
-second formal case list.
-
-## Removed legacy execution
-
-Harbor and RewardKit replace the old runner's Agent execution, concurrency,
-retry ownership, trajectory capture, result aggregation, and formal semantic
-grading. The old `cases.yaml`, `runner.py`, and runner-only unit test were
-removed after the static mapping passed.
-
-The shared legacy grading support remains because pending legacy suites still
-call it.
-
-## Deferred validation
-
-The migration phase did not run Harbor, RewardKit, Codex, or repository tests.
-Deferred validation must first exercise the three-state calibration controls,
-then run all 25 formal trials through the calibrated entry point. The blocked
-historical baseline cannot establish current Harbor behavior.
+The ignored Harbor artifacts retain the detailed trajectories and verifier
+results locally. The old plain-language runner, its runner-only tests, and the
+hand-expanded task tree were deleted only after the checks and full Harbor run
+completed without infrastructure exceptions.

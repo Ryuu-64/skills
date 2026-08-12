@@ -25,9 +25,100 @@ def uses_harbor(repo_root: Path, skill: str) -> bool:
     return harbor_job_config(repo_root, skill).is_file()
 
 
+def _validate_adapter_cases(
+    repo_root: Path,
+    skill: str,
+    job: dict[str, Any],
+) -> list[dict[str, str]]:
+    errors: list[dict[str, str]] = []
+    eval_root = repo_root / "evals" / skill
+    harbor_root = eval_root / "harbor"
+    adapter_root = harbor_root / "adapter"
+    cases_path = eval_root / "cases.yaml"
+    required_sources = (
+        adapter_root / "pyproject.toml",
+        harbor_root / "run_calibrated_harbor.py",
+        harbor_root / "validate_generated_tasks.py",
+    )
+    for path in required_sources:
+        if not path.is_file():
+            errors.append({"code": "harbor.adapter_file", "message": f"{path}: missing"})
+    template_root = adapter_root / "src"
+    if not any(template_root.glob("*/task-template/routing")):
+        errors.append(
+            {"code": "harbor.adapter_template", "message": f"{template_root}: routing template missing"}
+        )
+    if not any(template_root.glob("*/task-template/semantic")):
+        errors.append(
+            {"code": "harbor.adapter_template", "message": f"{template_root}: semantic template missing"}
+        )
+    expected_dataset = f"evals/{skill}/artifacts/generated-tasks"
+    datasets = job.get("datasets")
+    paths = {
+        row.get("path")
+        for row in datasets
+        if isinstance(row, dict) and isinstance(row.get("path"), str)
+    } if isinstance(datasets, list) else set()
+    if expected_dataset not in paths:
+        errors.append(
+            {
+                "code": "harbor.adapter_dataset",
+                "message": f"{harbor_job_config(repo_root, skill)}: dataset must include {expected_dataset}",
+            }
+        )
+    try:
+        suite = yaml_module().safe_load(cases_path.read_text(encoding="utf-8-sig"))
+        cases = suite.get("cases") if isinstance(suite, dict) else None
+        if not isinstance(cases, list) or not cases:
+            raise ValueError("cases must be a non-empty list")
+    except (OSError, UnicodeError, ValueError) as exc:
+        errors.append({"code": "harbor.adapter_cases", "message": f"{cases_path}: {exc}"})
+        return errors
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        location = f"{cases_path}: cases[{index}]"
+        if not isinstance(case, dict):
+            errors.append({"code": "harbor.case_manifest", "message": f"{location}: expected a mapping"})
+            continue
+        case_id = case.get("id")
+        if not isinstance(case_id, str) or not case_id or case_id in seen:
+            errors.append({"code": "harbor.case_id", "message": f"{location}: invalid or duplicate id"})
+            continue
+        seen.add(case_id)
+        if case.get("kind") not in {"routing", "behavior", "pressure"}:
+            errors.append({"code": "harbor.case_kind", "message": f"{location}: invalid kind"})
+        if not isinstance(case.get("critical"), bool):
+            errors.append({"code": "harbor.case_critical", "message": f"{location}: critical must be boolean"})
+        expected = case.get("expected")
+        if not isinstance(expected, dict):
+            errors.append({"code": "harbor.expected", "message": f"{location}: expected mapping is required"})
+            continue
+        if expected.get("activation") not in {"required", "forbidden"}:
+            errors.append({"code": "harbor.activation", "message": f"{location}: invalid activation"})
+        assertions = expected.get("assertions")
+        if not isinstance(assertions, list) or not assertions:
+            errors.append({"code": "harbor.assertions", "message": f"{location}: assertions are required"})
+            continue
+        assertion_ids = [
+            row.get("id") for row in assertions if isinstance(row, dict)
+        ]
+        if len(assertion_ids) != len(assertions) or len(set(assertion_ids)) != len(assertions):
+            errors.append({"code": "harbor.assertion_id", "message": f"{location}: assertion IDs must be unique"})
+        for assertion in assertions:
+            if not isinstance(assertion, dict):
+                errors.append({"code": "harbor.assertion", "message": f"{location}: assertions must be mappings"})
+                continue
+            if assertion.get("grader") not in {"deterministic", "model"}:
+                errors.append({"code": "harbor.assertion_grader", "message": f"{location}: invalid grader"})
+            if not isinstance(assertion.get("critical"), bool):
+                errors.append({"code": "harbor.assertion_critical", "message": f"{location}: assertion critical must be boolean"})
+    return errors
+
+
 def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
     job_path = harbor_job_config(repo_root, skill)
+    job: dict[str, Any] = {}
     try:
         job = yaml_module().safe_load(job_path.read_text(encoding="utf-8-sig"))
         if not isinstance(job, dict):
@@ -47,6 +138,10 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
     tasks_root = repo_root / "evals" / skill / "harbor" / "tasks"
     manifests = sorted(tasks_root.glob("*/case.yaml"))
     if not manifests:
+        adapter_root = repo_root / "evals" / skill / "harbor" / "adapter"
+        if adapter_root.is_dir():
+            errors.extend(_validate_adapter_cases(repo_root, skill, job))
+            return errors
         errors.append({"code": "harbor.tasks_missing", "message": str(tasks_root)})
         return errors
     task_directories = {
