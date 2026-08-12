@@ -5,8 +5,9 @@ suites:
       - creates-continuous-host-goal
       - current-conversation-writer
       - candidate-change-invalidates-reviews
-      - target-changes-syncs-contribution
-      - target-changes-publication-race
+      - target-change-non-impacting-direct-merge
+      - target-change-interacting-revalidates
+      - target-change-conflict-returns-to-writer
     components:
       routing:
         - does-not-infer-delivery-from-accepted-work
@@ -61,14 +62,16 @@ suites:
         - github-merged-pr-applies-project-issue-rule
         - github-closed-pr-requires-issue-closed
       target_changes:
-        - target-changes-syncs-contribution
-        - target-changes-publication-race
+        - target-change-non-impacting-direct-merge
+        - target-change-interacting-revalidates
+        - target-change-conflict-returns-to-writer
+        - target-change-repeated-non-impacting-no-loop
 path_rules:
   - pattern: delivery-partner/SKILL.md
     gate: full
   - pattern: delivery-partner/agents/*
     gate: full
-  - pattern: delivery-partner/references/delivery-protocol.md
+  - pattern: delivery-partner/references/delivery-workflow.md
     suites:
       main:
         - authority
@@ -90,6 +93,7 @@ path_rules:
     suites:
       main:
         - github_delivery
+        - target_changes
   - pattern: delivery-partner/evals/smoke.yaml
     suites:
       main:

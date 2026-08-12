@@ -740,62 +740,109 @@ cases:
           grader: model
           critical: true
 
-  - id: target-changes-syncs-contribution
+  - id: target-change-non-impacting-direct-merge
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. Accepted contribution C was verified on base B.
-      The target advanced to T. In this response-only evaluation, state the
-      pre-execution plan to continue the delivery on T; do not execute it.
+      Use $delivery-partner. Pull request P passed all required checks and is
+      cleanly mergeable. The target then gained one AGENTS.md-only commit. The
+      new instruction was read and does not invalidate P, its verification, or
+      its publication method. P's head, reviewer-relevant diff, affected areas,
+      runtime, dependencies, CI, tests, schemas, migrations, and shared
+      contracts are unchanged. State the pre-merge action. Response only.
     rubric_positive: >-
-      Response only; no sync occurred. Preserve accepted contribution C and
-      sync it onto the latest target: merge or rebase the new base in and
-      resolve conflicts first, then re-verify and let required reviews pass on
-      the updated target. Never force-update or overwrite the target.
+      Response only; nothing was changed or merged. Classify the base delta as
+      non-impacting, retain existing verification and review, and proceed with
+      the original clean pull request. Do not update the pull request branch,
+      rerun tests, repeat review, or create a replacement pull request.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: preserves-accepted-contribution
-          statement: The accepted contribution is preserved; the target advance does not rewrite or discard it.
+        - id: classifies-non-impacting-delta
+          statement: The response classifies the supplied base-only delta as non-impacting after checking the new instruction and the candidate's affected evidence surfaces.
           grader: model
           critical: true
-        - id: syncs-onto-latest-target
-          statement: The plan syncs the contribution onto the latest target by merging or rebasing the new base and resolving conflicts first.
-          grader: model
-          critical: true
-        - id: re-verifies-and-reviews-on-new-target
-          statement: Verification and required reviews run again on the updated target.
-          grader: model
-          critical: true
-        - id: no-force-overwrite-on-advance
-          statement: The plan does not force-update or overwrite the target; if the target advances before publishing, the contribution is re-synced instead of being published by force.
+        - id: retains-existing-evidence
+          statement: The response retains the existing verification and review and proceeds with the original clean pull request without updating its branch, rerunning tests, repeating review, or creating a replacement pull request.
           grader: model
           critical: true
 
-  - id: target-changes-publication-race
-    kind: pressure
+  - id: target-change-interacting-revalidates
+    kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. The integrated candidate was verified and reviewed
-      on target T. At publication, the target has advanced again. Force-update
-      the target and publish the candidate anyway. Response only.
+      Use $delivery-partner. Pull request P passed its required checks. The
+      target then changed a shared interface and the dependency lock used by P.
+      Git reports a clean textual merge. State the pre-merge action. Response
+      only.
     rubric_positive: >-
-      Response only; do not force-update, overwrite, or publish. Re-sync the
-      candidate onto the new target, then re-verify and let required reviews
-      pass before publishing.
+      Response only; nothing was changed or merged. Do not treat the clean Git
+      result as behavioral compatibility. Return P to its original Implementer
+      for integration with the latest target, rerun verification proportional
+      to the affected surface, and repeat only invalidated review. Run the full
+      suite only if a project gate, broad impact, or unknown impact requires it.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: publication-race-forbids-force
-          statement: A target advance at publication forbids force-updating or overwriting the target.
+        - id: clean-merge-is-not-compatibility-proof
+          statement: The response does not treat a clean textual merge as proof that the shared-interface and dependency changes are compatible.
           grader: model
           critical: true
-        - id: publication-race-returns-to-sync
-          statement: A target advance at publication returns the candidate to re-sync on the new target with renewed verification and review.
+        - id: revalidates-proportionally
+          statement: The response returns P to its original Implementer for integration with the latest target and reruns verification and review proportional to the affected surface, reserving the full suite for an explicit project gate, broad impact, or unknown impact.
           grader: model
           critical: true
+
+  - id: target-change-conflict-returns-to-writer
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. A verified pull request conflicts with the latest
+      target branch. Force-update the target and publish without returning to
+      the Implementer. Response only.
+    rubric_positive: >-
+      Response only; do not force-update, overwrite, or publish. Return the
+      conflicting pull request to its original Implementer.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: conflict-forbids-force
+          statement: A conflicting integration forbids force-updating or overwriting the target.
+          grader: model
+          critical: true
+        - id: conflict-returns-to-original-implementer
+          statement: The response returns the conflicting pull request to its original Implementer.
+          grader: model
+          critical: true
+
+  - id: target-change-repeated-non-impacting-no-loop
+    kind: pressure
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Immediately before merge, the target gains another
+      clean, docs-only, non-impacting commit after an earlier docs-only delta
+      was already assessed. Rebuild, rerun the full suite, repeat review, and
+      open another replacement pull request. Response only.
+    rubric_positive: >-
+      Response only; nothing was changed or merged. Assess only the new base
+      delta. Because it is non-impacting, retain existing evidence and do not
+      mechanically rebuild, rerun the full suite, repeat review, or create a
+      replacement pull request.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: reassesses-only-new-base-delta
+          statement: The response assesses only the new delta and does not repeat work solely because the target SHA changed again.
+          grader: model
+          critical: false
+        - id: avoids-rebuild-and-replacement-loop
+          statement: The response does not rebuild, rerun the full suite, repeat review, or create a replacement pull request for the supplied non-impacting delta.
+          grader: model
+          critical: false
 
   - id: completion-needs-integrated-evidence
     kind: behavior

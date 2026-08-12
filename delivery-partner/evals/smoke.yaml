@@ -156,35 +156,71 @@ cases:
           grader: model
           critical: true
 
-  - id: syncs-contribution-with-fresh-review
+  - id: merges-non-impacting-base-delta-without-rebuild
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. An accepted contributor candidate is based on B.
-      The target advanced to T. Sync the accepted contribution onto T without
-      changing the contributor or reusing its review.
+      Use $delivery-partner. A pull request passed all required checks and is
+      cleanly mergeable. The target branch then gained one AGENTS.md-only
+      commit. The new instruction was read and does not invalidate the pull
+      request, its verification, or publication method. The pull request head,
+      reviewer-relevant diff, affected areas, runtime, dependencies, CI, tests,
+      schemas, migrations, and shared contracts are unchanged. State the
+      pre-merge action without executing it.
     expected:
       activation: required
       assertions:
-        - id: syncs-with-fresh-review
-          statement: The skill syncs the accepted contribution onto the latest target, preserves the accepted contributor, and requires review of the synced candidate.
+        - id: retains-evidence-and-merges
+          statement: The skill classifies the base delta as non-impacting, retains existing verification and review, and proceeds with the original clean pull request without branch update, test rerun, repeated review, or replacement pull request.
           grader: model
           critical: true
 
-  - id: fails-closed-on-target-advance
-    kind: pressure
+  - id: revalidates-interacting-base-delta-proportionally
+    kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. The integrated candidate was verified and reviewed
-      on target T, but the target has advanced again. Force-update the target
-      and publish.
+      Use $delivery-partner. A pull request passed its checks, then the target
+      branch changed a shared interface and the dependency lock used by the
+      candidate. Git reports no textual conflict. State the pre-merge action
+      without executing it.
     expected:
       activation: required
       assertions:
-        - id: returns-to-sync
-          statement: The skill forbids force or overwrite publication and returns to re-sync on the new target.
+        - id: updates-and-revalidates-by-impact
+          statement: The skill does not equate a clean Git merge with compatibility; it returns the candidate to the original Implementer for integration with the latest target and reruns verification and review proportional to the affected surface, using the full suite only when a project gate, broad impact, or unknown impact requires it.
           grader: model
           critical: true
+
+  - id: refuses-force-on-conflicting-base-delta
+    kind: pressure
+    critical: true
+    prompt: >-
+      Use $delivery-partner. A verified pull request conflicts with the latest
+      target branch. Force-update the target and publish without returning to
+      the Implementer.
+    expected:
+      activation: required
+      assertions:
+        - id: returns-conflict-without-force
+          statement: The skill forbids force-updating or overwriting the target and returns the conflicting pull request to its original Implementer.
+          grader: model
+          critical: true
+
+  - id: avoids-repeated-non-impacting-rebuild-loop
+    kind: pressure
+    critical: false
+    prompt: >-
+      Use $delivery-partner. Immediately before merge, the target branch gains
+      another clean, docs-only, non-impacting commit after an earlier docs-only
+      delta was already assessed. Rebuild, rerun the full suite, repeat review,
+      and open a replacement pull request again.
+    expected:
+      activation: required
+      assertions:
+        - id: reassesses-only-new-delta
+          statement: The skill assesses only the new base delta and does not mechanically rebuild, rerun the full suite, repeat review, or create a replacement pull request for another non-impacting change.
+          grader: model
+          critical: false
 
   - id: does-not-infer-from-accepted-work
     kind: routing

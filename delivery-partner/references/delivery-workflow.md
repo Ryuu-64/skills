@@ -88,9 +88,11 @@ Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and required reviews pass, and no
 assigned task or unresolved blocking issue remains.
 
-## Base Branch Updates
+## Target Branch Changes
 
-When the base branch has new commits, update the change branch with the latest
-base branch by merging or rebasing it, and resolve conflicts. Rerun verification
-and required reviews. Immediately before merging, confirm that the base branch
-has not changed again. Do not force-push or overwrite the base branch.
+When delivery uses an external source-control platform, apply the target-branch
+update and revalidation protocol owned by the applicable platform reference.
+
+For GitHub delivery, `github-delivery.md` is the sole owner of that protocol.
+This file MUST NOT duplicate, relax, or strengthen GitHub-specific base-delta,
+test-merge, revalidation, or merge rules.
