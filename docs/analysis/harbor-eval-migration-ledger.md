@@ -17,8 +17,8 @@ belong in ignored Harbor artifacts and Git history.
 
 - **Branch:** `feat/harbor-eval-migration-remaining`
 - **Skills in repository:** 31
-- **Harbor-native suites:** 29
-- **Suites still using legacy execution:** 2
+- **Harbor-native suites:** 30
+- **Suites still using legacy execution:** 1
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -61,6 +61,7 @@ belong in ignored Harbor artifacts and Git history.
 | `skill-writing` | 29 | 83 | Yes |
 | `product-partner` | 4 | 8 | Yes |
 | `diagnose` | 7 | 17 | Yes |
+| `premise-audit` | 11 | 17 | Yes |
 
 ## Pending suites
 
@@ -69,8 +70,7 @@ large fixtures or unresolved RewardKit capabilities.
 
 | Order | Skill | Legacy cases | Assertions | Fixture files | Current constraint |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | `premise-audit` | 11 | 17 | 0 | Requires reuse and deferred validation of the three-state calibration pattern |
-| 2 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
+| 1 | `delivery-partner` | 48 | 110 | 0 | Requires the separate GitHub/GitLab and real Git fixture work |
 
 Fixture-file counts describe the current legacy tree only. They do not measure
 case difficulty and must not be used to drop or merge fixture behavior.

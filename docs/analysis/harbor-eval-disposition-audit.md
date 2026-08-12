@@ -97,7 +97,6 @@ files is **REMOVE AFTER THAT SKILL MIGRATES**:
 - `evals/improve-codebase-architecture/runner.py`
 - `evals/memory-maintenance/runner.py`
 - `evals/plain-language/runner.py`
-- `evals/premise-audit/runner.py`
 - `evals/review-server-side-change-risk/runner.py`
 - `evals/skill-lifecycle-sync/runner.py`
 - `evals/verification-before-completion/runner.py`
@@ -200,17 +199,12 @@ and calibrated pre-trial Harbor entry point. The accepted pass/fail/unknown gate
 is preserved rather than collapsed into a binary rubric. Runtime acceptance is
 tracked separately in the migration issue ledger.
 
-## Confirmed pending migration: premise-audit
+## Premise-audit migration resolution
 
-`premise-audit` remains on the legacy shared runner for the same capability
-gap. Before any target case runs, its current contract calibrates the semantic
-judge against repository-owned `pass`, `fail`, and `unknown` labels and runs a
-rubric preflight containing positive, negative, unknown-boundary, and
-grader-hacking controls. A failed calibration or preflight blocks the target
-trials.
-
-RewardKit 0.1.7 cannot preserve the tri-state `unknown` result or this
-pre-trial calibration gate. Do not collapse the contract into binary criteria
-and do not add a repository-owned workaround. Continue with the remaining
-suites and return to `premise-audit` when the existing gate can be represented
-without changing its semantics.
+`premise-audit` now uses the same repository-owned RewardKit
+`PassFailUnknown` output format and calibrated pre-trial Harbor gate proven for
+the other three-state suites. Its three reviewed calibration cases and 44
+generated rubric controls run before the eleven target tasks. The six routing
+assertions retain exact first-skill destinations, and all seventeen assertions
+remain critical. Runtime acceptance is tracked separately in the migration
+issue ledger.

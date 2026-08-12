@@ -251,6 +251,24 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   inline fixture, verify pycache-only and business-file mutation paths, and
   compare routing and semantic outcomes before acceptance.
 
+### HARBOR-014: Premise Audit calibrated Harbor gate is not runtime validated
+
+- **Type:** calibration, routing, and behavior parity
+- **Status:** Open
+- **Evidence:** the static adapter preserves eleven cases, seventeen critical
+  assertions, five adjacent skills, three human-labeled calibration cases, and
+  44 rubric controls. The six deterministic assertions retain their exact
+  first-skill destinations. The Agent uses `deepseek-v4-flash` and the judge
+  uses `deepseek-v4-pro`.
+- **Affected suite:** `premise-audit`.
+- **Consequence:** source parity is complete, but no runtime evidence yet proves
+  the judge matches all three labels, calibration blocks target trials,
+  first-skill routing matches the former runner, or every critical semantic
+  assertion gates the case.
+- **Deferred work:** run calibration and all eleven Harbor trials, force a
+  calibration failure in an isolated probe, inspect all 44 rubric controls,
+  and compare routing and semantic outcomes before acceptance.
+
 ## Validation backlog
 
 Suites migrated after the two-phase policy took effect are added here without a
@@ -270,3 +288,4 @@ in deferred validation or an approved exception is recorded.
 | `skill-writing` | Statically migrated | Not run |
 | `product-partner` | Statically migrated | Not run |
 | `diagnose` | Statically migrated | Not run |
+| `premise-audit` | Statically migrated | Not run |
