@@ -497,6 +497,9 @@ class SkillEvalTests(unittest.TestCase):
         self.assertNotIn("--artifact-root", command)
         self.assertNotIn("--codex-command", command)
         self.assertNotIn("--grader-codex-command", command)
+        self.assertEqual(
+            process.call_args_list[0].kwargs["environment"]["PYTHONUTF8"], "1"
+        )
 
     def test_behavior_rejects_multiple_runs(self) -> None:
         for skill, extra, expected_code in (

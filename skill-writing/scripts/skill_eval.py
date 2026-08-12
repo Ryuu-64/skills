@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import platform
 import random
 import subprocess
@@ -531,6 +532,7 @@ def run_process(
     *,
     timeout: float,
     output_limit: int = 8000,
+    environment: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     try:
         process = subprocess.Popen(
@@ -539,6 +541,7 @@ def run_process(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            env=environment,
             **popen_start_kwargs(),
         )
     except OSError as exc:
@@ -1523,11 +1526,14 @@ def harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         job_name=job_name,
         case_ids=args.case_id,
     )
+    harbor_environment = os.environ.copy()
+    harbor_environment["PYTHONUTF8"] = "1"
     process = run_process(
         command,
         repo_root,
         timeout=args.process_timeout,
         output_limit=1_000_000,
+        environment=harbor_environment,
     )
     if process["status"] != "pass":
         return {
