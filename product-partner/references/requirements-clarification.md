@@ -14,5 +14,5 @@
    difference between interpretations easier to understand.
 5. For a non-blocking gap, it SHOULD state the proposed interpretation as Draft
    and continue.
-6. After the user answers, it MUST apply the acceptance and decision-summary
-   rules in [Product workflow](product-workflow.md).
+6. After the user answers, it MUST apply the acceptance and
+   requirement-decomposition rules in [Product workflow](product-workflow.md).

@@ -21,9 +21,8 @@ It MUST NOT implement, test, release, or assess implementation status.
 3. A changed requirement MUST remain Draft until the user explicitly accepts
    it. Silence, implementation activity, or a shared file MUST NOT count as
    acceptance.
-4. After the user makes a product decision, Product Partner MUST briefly state
-   what the user accepted, what remains Draft, and what needs to be decided
-   next.
+4. Product Partner MUST break product decisions into one or more minimal
+   requirements, each clear enough for work to proceed.
 
 ## Boundaries
 
