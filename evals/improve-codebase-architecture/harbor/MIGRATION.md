@@ -1,8 +1,8 @@
 # Harbor migration
 
-This suite statically preserves all 12 legacy cases, all 23 assertions, the
+This suite statically preserves 11 retained legacy cases, 22 assertions, the
 legacy read-only harness, and all 7 effective fixture files. Each task exports
-the final `/app` workspace and the six installed skill snapshots to its
+the final `/app` workspace and the five installed skill snapshots to its
 separate verifier. Routing remains based on the first recognized skill read.
 Behavior criteria preserve the fixture, fail-closed local-access boundary, and
 the original semantic assertion statements.
@@ -19,7 +19,6 @@ ledger.
 | `routes-architecture-opportunity-scan` | `routes-architecture-opportunity-scan` | `activates-for-architecture-opportunities` |
 | `routes-candidate-deepening` | `routes-candidate-deepening` | `activates-for-candidate-deepening` |
 | `rejects-unknown-root-cause-bug` | `rejects-unknown-root-cause-bug` | `defers-to-diagnose` |
-| `rejects-test-first-known-behavior` | `rejects-test-first-known-behavior` | `defers-to-tdd` |
 | `rejects-service-risk-review` | `rejects-service-risk-review` | `defers-to-service-risk-review` |
 | `rejects-documentation-placement` | `rejects-documentation-placement` | `defers-to-durable-context-sync` |
 | `rejects-known-target-doc-writing` | `rejects-known-target-doc-writing` | `defers-to-durable-docs-writing` |

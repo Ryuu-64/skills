@@ -9,7 +9,7 @@ current:
   skill_sha256: 7417726cdd5ff98fb232a8c2f2cf015410e0dbf4d9d79d551030cde89398e9c0
   package_sha256: 84423c98487a31a392787caefa91d05bf2799a02dc810aa1259720a1f490ae9e
   cases_sha256: a0abb23123725efb7ead207a89833faac20ea9261d03fcc31d86f5be3135b05e
-  case_count: 7
+  case_count: 6
 evidence:
   skill_sha256: b08bd0b31b79901bf6dc0601219a8350d6ecdfaf158ca6630642b5a06d2e5d8b
   package_sha256: null
@@ -54,21 +54,6 @@ results:
       unknown: 0
     assertions:
     - id: defers-known-fix
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-test-first-known-fix
-    kind: routing
-    critical: false
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-tdd
       critical: true
       pass: 0
       fail: 0

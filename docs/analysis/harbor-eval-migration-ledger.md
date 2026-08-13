@@ -62,7 +62,6 @@ belong in ignored Harbor artifacts and Git history.
 | `handoff` | 9 | 25 | Static tasks |
 | `review-server-side-change-risk` | 8 | 11 | Static tasks |
 | `skill-lifecycle-sync` | 10 | 15 | Static tasks |
-| `tdd` | 6 | 9 | Static tasks |
 | `verification-before-completion` | 8 | 17 | Static tasks |
 | `zoom-out` | 6 | 12 | Static tasks |
 | `improve-codebase-architecture` | 12 | 23 | Static tasks |

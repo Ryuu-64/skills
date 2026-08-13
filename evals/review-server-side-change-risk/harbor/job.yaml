@@ -15,7 +15,6 @@ agents:
     skills:
       - review-server-side-change-risk
       - verification-before-completion
-      - tdd
       - diagnose
       - improve-codebase-architecture
       - docs-audit

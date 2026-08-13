@@ -9,7 +9,7 @@ current:
   skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
   package_sha256: 26fb5c8f5576ce8b3c450a38176c047956f393e364d388a03cbf3e285deb825b
   cases_sha256: 49cdc979553d3817c28191d76ad5f562805a71e7bf5741f8bfabd40637387ccf
-  case_count: 8
+  case_count: 7
 evidence:
   skill_sha256: 8b6d8004288384d29ab9bc9fb0cf6da39232ee028ac49ad77941f419ec76bfed
   package_sha256: null
@@ -99,21 +99,6 @@ results:
       unknown: 0
     assertions:
     - id: defers-to-verification-before-completion
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 3
-  - id: rejects-test-first-implementation
-    kind: routing
-    critical: true
-    result: pass
-    runs:
-      total: 3
-      pass: 3
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: defers-to-tdd
       critical: true
       pass: 0
       fail: 0

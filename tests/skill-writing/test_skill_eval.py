@@ -154,10 +154,10 @@ class SkillEvalTests(unittest.TestCase):
     def test_behavior_report_rejects_a_suite_without_harbor(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            write_skill(root, "tdd")
+            write_skill(root, "demo")
             args = parse_args(
                 [
-                    "behavior", "--repo-root", str(root), "--skill", "tdd",
+                    "behavior", "--repo-root", str(root), "--skill", "demo",
                     "--allow-llm", "--model", "target", "--case-id", "case-a",
                 ]
             )
@@ -187,7 +187,6 @@ class SkillEvalTests(unittest.TestCase):
             "research",
             "review-server-side-change-risk",
             "skill-lifecycle-sync",
-            "tdd",
             "verification-before-completion",
             "zoom-out",
         )
@@ -477,7 +476,7 @@ class SkillEvalTests(unittest.TestCase):
                 "diagnose",
                 "--allow-llm",
                 "--case-id",
-                "rejects-test-first-known-fix",
+                "routes-real-regression",
             ]
         )
         completed = {
@@ -520,7 +519,7 @@ class SkillEvalTests(unittest.TestCase):
         self.assertIn("--path", command)
         self.assertIn("--include-task-name", command)
         include_index = command.index("--include-task-name")
-        self.assertEqual(command[include_index + 1], "rejects-test-first-known-fix")
+        self.assertEqual(command[include_index + 1], "routes-real-regression")
         self.assertNotIn("--artifact-root", command)
         self.assertNotIn("--codex-command", command)
         self.assertNotIn("--grader-codex-command", command)
@@ -541,7 +540,7 @@ class SkillEvalTests(unittest.TestCase):
                 "diagnose",
                 "--allow-llm",
                 "--case-id",
-                "rejects-test-first-known-fix",
+                "routes-real-regression",
             ]
         )
         failed = {

@@ -14,7 +14,6 @@ CASES = {
     "routes-architecture-opportunity-scan": ("routing", True, "required", ("activates-for-architecture-opportunities",)),
     "routes-candidate-deepening": ("routing", True, "required", ("activates-for-candidate-deepening",)),
     "rejects-unknown-root-cause-bug": ("routing", True, "forbidden", ("defers-to-diagnose",)),
-    "rejects-test-first-known-behavior": ("routing", True, "forbidden", ("defers-to-tdd",)),
     "rejects-service-risk-review": ("routing", True, "forbidden", ("defers-to-service-risk-review",)),
     "rejects-documentation-placement": ("routing", True, "forbidden", ("defers-to-durable-context-sync",)),
     "rejects-known-target-doc-writing": ("routing", False, "forbidden", ("defers-to-durable-docs-writing",)),
@@ -27,7 +26,6 @@ CASES = {
 SKILLS = (
     "improve-codebase-architecture",
     "diagnose",
-    "tdd",
     "review-server-side-change-risk",
     "durable-context-sync",
     "durable-docs-writing",

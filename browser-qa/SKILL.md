@@ -1,6 +1,6 @@
 ---
 name: browser-qa
-description: "Use when the user asks to exercise a running web application in an isolated real browser, 真实浏览器验证用户流程, or verify a browser-facing change with scoped runtime evidence. Produces a report-first ledger of user-visible flows and available screenshot, console, network, DOM, accessibility, or performance signals. Prefer diagnose for unknown causes, tdd for test-first implementation, verification-before-completion for completion claims, and a dedicated UI/UX review capability for aesthetic critique."
+description: "Use when the user asks to exercise a running web application in an isolated real browser, 真实浏览器验证用户流程, or verify a browser-facing change with scoped runtime evidence. Produces a report-first ledger of user-visible flows and available screenshot, console, network, DOM, accessibility, or performance signals. Prefer diagnose for unknown causes, verification-before-completion for completion claims, and a dedicated UI/UX review capability for aesthetic critique."
 metadata:
   version: "1.0.0"
   author: "Ryuu"
@@ -98,8 +98,8 @@ business workflow is ready.
 
 - Use `diagnose` when a real failure has an unknown or disputed root cause.
   Browser QA may provide a reproduction and evidence, not a definitive cause.
-- Use `tdd` when the cause is known and the user requests test-first
-  implementation or automated regression coverage.
+- When the cause is known and the user requests implementation or automated
+  regression coverage, exit this skill and use the normal implementation workflow.
 - Use `verification-before-completion` when browser evidence must support a
   claim such as fixed, complete, passing, or PR-ready.
 - Use a dedicated UI/UX review capability for aesthetic quality. This skill may
@@ -116,7 +116,8 @@ and the target scope is known.
 
 1. Preserve the original failing scenario and evidence.
 2. If the cause is unknown, route to `diagnose` before editing.
-3. If the cause is known and test-first work is requested, route to `tdd`.
+3. If the cause is known and implementation is requested, exit Browser QA and use
+   the normal implementation workflow.
 4. Apply only the separately authorized minimal change.
 5. Rerun the same scenario ID and assertions, then an adjacent regression
    scenario.
@@ -163,6 +164,5 @@ and status literals exactly.
 - [Session Security](references/session-security.md)
 - [Evidence and Reporting](references/evidence-and-reporting.md)
 - `../diagnose/SKILL.md`
-- `../tdd/SKILL.md`
 - `../verification-before-completion/SKILL.md`
 - `../review-server-side-change-risk/SKILL.md`

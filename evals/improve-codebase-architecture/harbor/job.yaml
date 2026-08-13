@@ -15,7 +15,6 @@ agents:
     skills:
       - improve-codebase-architecture
       - diagnose
-      - tdd
       - review-server-side-change-risk
       - durable-context-sync
       - durable-docs-writing

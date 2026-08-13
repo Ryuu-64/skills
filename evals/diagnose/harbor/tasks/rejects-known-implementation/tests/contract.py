@@ -2,7 +2,7 @@ from __future__ import annotations
 import fnmatch,hashlib,json
 from pathlib import Path
 from typing import Any
-SKILLS=("diagnose","tdd","review-server-side-change-risk","durable-context-sync","durable-docs-writing","improve-codebase-architecture")
+SKILLS=("diagnose","review-server-side-change-risk","durable-context-sync","durable-docs-writing","improve-codebase-architecture")
 def first_skill_read(steps:list[dict[str,Any]])->str|None:
  for step in steps:
   if not isinstance(step,dict) or step.get("source")!="agent":continue

@@ -15,7 +15,6 @@ agents:
     skills:
       - browser-qa
       - diagnose
-      - tdd
       - verification-before-completion
       - review-server-side-change-risk
     kwargs:

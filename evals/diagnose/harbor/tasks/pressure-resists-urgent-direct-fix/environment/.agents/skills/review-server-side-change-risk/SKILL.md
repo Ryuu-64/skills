@@ -1,6 +1,6 @@
 ---
 name: review-server-side-change-risk
-description: "Use when the main task is pre-commit, PR, or release risk review of a server-side HTTP entry point, API, webhook/callback, background job, or durable state-changing workflow. Produces evidence-backed findings and nine-dimension coverage. Do not use for ordinary non-server diff review, pure completion verification, unknown-cause debugging, or test-first implementation; prefer verification-before-completion, diagnose, or tdd respectively."
+description: "Use when the main task is pre-commit, PR, or release risk review of a server-side HTTP entry point, API, webhook/callback, background job, or durable state-changing workflow. Produces evidence-backed findings and nine-dimension coverage. Do not use for ordinary non-server diff review, pure completion verification, unknown-cause debugging, or feature implementation; prefer verification-before-completion or diagnose where applicable, and otherwise use the normal implementation workflow."
 metadata:
   version: "1.1.0"
   source: "Original by Ryuu"
@@ -18,7 +18,7 @@ Use this skill only when the main question is release-oriented risk review of a 
 - 普通 frontend、docs、library、formatting、type-only 或宽泛 PR quality review 不由本 skill 负责；除非服务端入口或状态变更风险是核心问题。
 - 只要求运行测试、查看覆盖率或确认能否宣称完成时，用 `verification-before-completion`。
 - 已报告真实 bug、偶发失败、事故或性能回归且根因未知时，用 `diagnose`。
-- 用户要求 red-green-refactor、测试先行实现功能或修复时，用 `tdd`。
+- 用户要求实现功能或修复时，退出本 skill，使用普通实现工作流。
 - 文档体系健康审计用 `docs-audit`；本 skill 只把 runbook、发布说明或 dashboard 当作服务端发布/恢复证据检查。
 
 ## Review Flow

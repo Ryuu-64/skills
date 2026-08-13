@@ -60,7 +60,6 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-lifecycle-sync](./skill-lifecycle-sync/SKILL.md) | 同步和审计本地 skill 安装面，支持 dry-run、退役归档、例外保留和指纹验证 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、可执行协议和验证证据 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
-| [tdd](./tdd/SKILL.md) | 用红绿重构循环实现功能或修复缺陷 | mattpocock/skills |
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 在宣称完成前强制做验证闭环 | obra/superpowers |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 

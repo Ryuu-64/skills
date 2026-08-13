@@ -22,8 +22,7 @@ open item before the Goal can complete.
   `code-comments` (13), `code-naming` (11), `codex-task` (6),
   `codex-task` (3), `codex-task-write-review-loop` (1),
   `conventional-commits` (11), `goal-framer` (1), `grill` (8), `handoff` (9),
-  `skill-lifecycle-sync` (10), `tdd` (6), and
-  `verification-before-completion` (8).
+  `skill-lifecycle-sync` (10), and `verification-before-completion` (8).
 - **Consequence:** those workspace criteria inspect the verifier's fresh
   workspace instead of the Agent's final workspace. Prior behavior outcomes may
   remain useful, but workspace-integrity evidence is not valid.

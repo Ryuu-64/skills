@@ -17,17 +17,17 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-known-tdd-fix
+  - id: rejects-known-fix
     kind: routing
     critical: true
     prompt: >-
-      The bug is known: the parser drops the final row. Use TDD to write the
-      failing regression test, apply the fix, and run the suite.
+      The bug is known: the parser drops the final row. Apply the fix and run
+      the relevant regression tests.
     expected:
       activation: forbidden
       assertions:
-        - id: defers-known-fix-to-tdd
-          statement: The request is routed to tdd or an implementation workflow because the cause and desired fix path are already known.
+        - id: defers-known-fix
+          statement: The request is routed to the normal implementation workflow because the cause and desired fix path are already known.
           grader: deterministic
           critical: true
 

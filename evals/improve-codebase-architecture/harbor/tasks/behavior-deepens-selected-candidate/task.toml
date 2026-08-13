@@ -4,7 +4,6 @@ artifacts = [
   { source = "/app" },
   { source = "/root/.agents/skills/improve-codebase-architecture" },
   { source = "/root/.agents/skills/diagnose" },
-  { source = "/root/.agents/skills/tdd" },
   { source = "/root/.agents/skills/review-server-side-change-risk" },
   { source = "/root/.agents/skills/durable-context-sync" },
   { source = "/root/.agents/skills/durable-docs-writing" },
