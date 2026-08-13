@@ -2,9 +2,9 @@
 
 ## Continuous Delivery Goal
 
-After explicit Delivery Partner activation, call `get_goal` before starting
-Delivery. Reuse an active continuous Delivery Goal. If none exists, call
-`create_goal` with the accepted delivery target as its objective.
+After Delivery Partner is explicitly activated, the coordinator conversation
+calls `get_goal`. It reuses the active Delivery Goal or, if none exists, creates
+one for the accepted delivery target.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
