@@ -15,4 +15,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: evals/diagnose/artifacts/generated-tasks
+  - path: evals/diagnose/harbor/tasks

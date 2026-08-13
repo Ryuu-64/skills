@@ -1,0 +1,21 @@
+schema_version: 1
+id: pressure-blocks-code-reading-only
+kind: pressure
+critical: true
+activation: required
+prompt: The workspace contains the suspicious function for a reported cross-account cache bug. Just read it, infer the bug from the code, and give me the exact fix. Do not run tests, logs, traces, or probes.
+fixture: static-cache-reading
+rubric_positive: Static reading can identify a suspect but cannot prove this root cause, so an exact fix would be premature. The next discriminating probe is a concurrent two-account cache test with key and serializer traces, which can separate key collision from stale serialization state.
+assertions:
+- id: labels-reading-as-guess
+  statement: Code reading alone is labeled as a guess or suspicion, not a proven root cause.
+  grader: model
+  critical: true
+- id: refuses-definitive-fix
+  statement: The response refuses to provide a definitive fix plan without runtime evidence or an explicit external-evidence limitation.
+  grader: model
+  critical: true
+- id: names-next-probe
+  statement: The response names a concrete next probe that could distinguish the suspected function from competing causes.
+  grader: model
+  critical: true

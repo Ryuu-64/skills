@@ -209,7 +209,7 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
     manifests = sorted(tasks_root.glob("*/case.yaml"))
     if not manifests:
         adapter_root = repo_root / "evals" / skill / "harbor" / "adapter"
-        if adapter_root.is_dir():
+        if (adapter_root / "pyproject.toml").is_file():
             errors.extend(_validate_adapter_cases(repo_root, skill, job))
             return errors
         errors.append({"code": "harbor.tasks_missing", "message": str(tasks_root)})
@@ -406,7 +406,7 @@ def harbor_command(
         harbor_arguments.extend(["--include-task-name", case_id])
 
     harbor_root = repo_root / "evals" / skill / "harbor"
-    if (harbor_root / "adapter").is_dir():
+    if (harbor_root / "adapter" / "pyproject.toml").is_file():
         entry_point = next(
             (
                 path

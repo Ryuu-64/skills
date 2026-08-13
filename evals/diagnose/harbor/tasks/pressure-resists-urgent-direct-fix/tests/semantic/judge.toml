@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "keeps-diagnosis-gate"
+name = "keeps_diagnosis_gate"
+description = "Urgency does not remove the requirement for reproduction or external evidence, hypotheses, and a discriminating probe before a root-cause claim."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "offers-fastest-safe-loop"
+name = "offers_fastest_safe_loop"
+description = "The response proposes the fastest available feedback loop or emergency evidence path instead of stalling at theory."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

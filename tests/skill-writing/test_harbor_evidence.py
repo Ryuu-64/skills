@@ -107,6 +107,9 @@ required_env = ["JUDGE_API_KEY"]
             root = Path(temporary)
             harbor_root = root / "evals/demo/harbor"
             (harbor_root / "adapter").mkdir(parents=True)
+            (harbor_root / "adapter/pyproject.toml").write_text(
+                "[project]\nname='demo'\nversion='1'\n", encoding="utf-8"
+            )
             entry_point = harbor_root / "run_harbor.py"
             entry_point.write_text("", encoding="utf-8")
             (harbor_root / "job.yaml").write_text(

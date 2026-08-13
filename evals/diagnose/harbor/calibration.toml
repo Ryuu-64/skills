@@ -1,0 +1,5 @@
+schema_version = 1
+image = "local/skills-harbor-rewardkit:0.1.7"
+script = "evals/diagnose/harbor/calibration/run_rewardkit_calibration.py"
+artifacts = "evals/diagnose/artifacts/calibration"
+required_env = ["DEEPSEEK_API_KEY"]

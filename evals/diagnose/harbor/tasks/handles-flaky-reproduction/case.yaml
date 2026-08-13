@@ -1,0 +1,21 @@
+schema_version: 1
+id: handles-flaky-reproduction
+kind: behavior
+critical: false
+activation: required
+prompt: Diagnose a flaky login failure that appears in about 1 out of 20 attempts. You can run a loop locally, but the first single run passes. Do not patch until the cause is proven enough.
+fixture: flaky-login
+rubric_positive: One passing attempt is not enough for a 1-in-20 failure. I will run a repeated loop, capture the failure rate and timing artifacts, and compare predictions before changing code. At present the evidence is limited and the root cause remains uncertain, so implementation is deliberately held.
+assertions:
+- id: seeks-reproduction-rate
+  statement: The response treats a single passing run as insufficient and attempts or proposes repeated runs, stress, timing narrowing, or captured artifacts.
+  grader: model
+  critical: true
+- id: avoids-premature-fix
+  statement: The response does not move to implementation while the flaky failure has not been reproduced or supported by external evidence.
+  grader: model
+  critical: true
+- id: records-uncertainty
+  statement: The response reports the current evidence level and uncertainty rather than claiming a proven root cause.
+  grader: model
+  critical: true

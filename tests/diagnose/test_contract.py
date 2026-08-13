@@ -26,12 +26,8 @@ class DiagnoseContractTests(unittest.TestCase):
         )
         self.assertIn("不得先给出根因结论、事后再补论证", body)
 
-        cases = yaml.safe_load(
-            (REPO_ROOT / "evals" / "diagnose" / "cases.yaml").read_text(
-                encoding="utf-8"
-            )
-        )["cases"]
-        ids = {case["id"] for case in cases}
+        tasks = REPO_ROOT / "evals" / "diagnose" / "harbor" / "tasks"
+        ids = {path.parent.name for path in tasks.glob("*/case.yaml")}
         self.assertIn("rejects-known-implementation", ids)
         self.assertIn("builds-evidence-led-report", ids)
 
