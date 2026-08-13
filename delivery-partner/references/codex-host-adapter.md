@@ -9,15 +9,10 @@ Delivery. Reuse an active continuous Delivery Goal. If none exists, call
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
 
-- The current conversation can be the coordinator and, when Implementer policy
-  permits, also one Implementer; it can also do bounded read-only research.
-- Delegate only when work is genuinely independent, needs isolated context, or
-  can safely run in parallel. Use an existing user-visible task only when the
-  user supplied or authorized its exact handle.
-- Confirm before each dispatch that the chosen environment can access every needed
-  tool and accepts any requested model/reasoning override. A visible schema or
-  successful coordinator call does not prove a subagent can use that tool.
-- A send or task status is not a returned result.
+## Work Dispatch
+
+Delivery Partner MAY dispatch work through subagents or independent Codex
+conversations.
 
 ## User-Facing Task Links
 
@@ -26,10 +21,3 @@ a clickable Markdown deep link next to the task identity. Build the destination
 only as `codex://threads/<exact-thread-id>`. Use a role-specific label when
 known, for example `[Open Implementer task]`, `[Open Reviewer task]`, or
 `[Open Research task]`.
-
-Only an exact thread ID returned or resolved through native Codex task tools
-qualifies as a link. A link must not be built from a title, issue number, Goal
-locator, or client thread ID. A current-session subagent handle, work-item ID,
-or guessed recent task is not a valid link either. If the exact thread ID is
-unavailable, keep the task identity unresolved and do not invent a link. Never
-use `codex://thread/`.
