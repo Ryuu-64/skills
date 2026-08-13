@@ -49,6 +49,8 @@ suites:
         - completion-needs-integrated-evidence
         - completed-item-keeps-continuous-goal-active
         - rejects-partial-final-integration
+      verification:
+        - avoids-unnecessary-test-expansion
       github_delivery:
         - github-completes-only-after-pr-final-and-issue-closed
         - github-does-not-create-issues
@@ -79,7 +81,12 @@ path_rules:
         - parallelism
         - models
         - review
+        - verification
         - target_changes
+  - pattern: delivery-partner/references/verification.md
+    suites:
+      main:
+        - verification
   - pattern: delivery-partner/references/codex-host-adapter.md
     suites:
       main:
@@ -93,10 +100,6 @@ path_rules:
     suites:
       main:
         - github_delivery
-        - target_changes
-  - pattern: delivery-partner/evals/smoke.yaml
-    suites:
-      main:
         - target_changes
   - pattern: evals/delivery-partner/cases.yaml
     gate: full

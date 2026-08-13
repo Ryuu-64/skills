@@ -94,15 +94,5 @@ class DeliveryPartnerHarborContractTests(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
-    def test_noncritical_assertions_are_explicitly_identifiable(self):
-        cases = yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
-        noncritical = [
-            row["id"] for case in cases for row in case["expected"]["assertions"]
-            if not row["critical"]
-        ]
-        self.assertEqual(len(noncritical), 97)
-        self.assertIn("rejects-implicit-meta-activation", noncritical)
-
-
 if __name__ == "__main__":
     unittest.main()

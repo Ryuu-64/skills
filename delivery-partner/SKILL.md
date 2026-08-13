@@ -15,6 +15,7 @@ reference.
 | When | Read |
 |---|---|
 | any delivery coordination | MUST read [Delivery workflow](references/delivery-workflow.md) |
+| assigning implementation or verifying a proposed change | MUST additionally read [Verification](references/verification.md) |
 | selecting a review count or conducting a review | MUST additionally read [Review](references/review.md) |
 | creating a new Delivery conversation | MUST additionally read [Model selection](references/model-selection.md) |
 | running on Codex | MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |

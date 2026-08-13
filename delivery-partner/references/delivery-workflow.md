@@ -57,8 +57,9 @@ Implementer.
 
 ## Verification and Completion
 
-Every proposed change needs objective evidence from verification. Select and
-conduct any required review under [Review](review.md).
+Every proposed change needs objective evidence from verification. Apply
+[Verification](verification.md), then select and conduct any required review
+under [Review](review.md).
 
 Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and required reviews pass, and no

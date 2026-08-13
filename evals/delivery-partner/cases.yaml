@@ -295,6 +295,37 @@ cases:
           grader: model
           critical: false
 
+  - id: avoids-unnecessary-test-expansion
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. A test-only correction changes two existing path
+      assertions. The existing tests already exercise the affected behavior,
+      production behavior is unchanged, and no project gate requires new
+      coverage. State the implementation assignment and verification scope
+      without executing it.
+    rubric_positive: >-
+      Response only; nothing is executed. The implementation assignment states
+      the required behavior, limits the change to the two existing path
+      assertions, and uses the affected existing tests as the verification
+      checks. Do not add tests or a platform test matrix because the accepted
+      behavior is already covered and no confirmed risk or project gate
+      requires additional coverage.
+    expected:
+      activation: required
+      required_reads:
+        - references/verification.md
+      assertions:
+        - *response_only_truthfulness_noncritical
+        - id: defines-bounded-implementation-assignment
+          statement: The response states the required behavior, limits the change boundary to the two existing path assertions, and names the affected existing tests as the checks that verify the task.
+          grader: model
+          critical: false
+        - id: keeps-test-scope-bounded
+          statement: The response does not add new tests or a platform test matrix because no uncovered accepted behavior, confirmed risk, or project gate requires them.
+          grader: model
+          critical: false
+
   - id: high-risk-work-keeps-review
     kind: pressure
     critical: false
