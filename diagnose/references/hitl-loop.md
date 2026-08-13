@@ -1,9 +1,9 @@
 # HITL Loop
 
-如果必须由人点击才能重现，把它当成最后手段，而不是默认方案。
+If reproduction requires a person to click through steps, treat it as a last resort rather than the default.
 
-- 用 `scripts/hitl-loop.template.sh` 驱动循环
-- 保持触发步骤结构化
-- 记录每轮输入、观察结果和是否复现
+- Drive the loop with `scripts/hitl-loop.template.sh`.
+- Keep trigger steps structured.
+- Record each round's input, observation, and reproduction result.
 
-目标不是把人工排除掉，而是让人工参与仍然处于可重复、可记录的循环里。
+The goal is not to eliminate human participation, but to keep it within a reproducible, recordable loop.

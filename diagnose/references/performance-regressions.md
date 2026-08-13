@@ -1,9 +1,9 @@
 # Performance Regressions
 
-性能回归不要先靠日志，先测量。
+For a performance regression, measure before reaching for logs.
 
-1. 建立基线测量：计时 harness、`performance.now()`、profiler、查询计划
-2. 再做二分或局部对比
-3. 先拿到可靠数字，再尝试修复
+1. Establish a baseline measurement: timing harness, `performance.now()`, profiler, or query plan.
+2. Then bisect or compare locally.
+3. Obtain reliable numbers before attempting a repair.
 
-原则：先测量，后修复。
+Principle: measure first, repair second.

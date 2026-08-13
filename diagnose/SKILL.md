@@ -10,150 +10,150 @@ metadata:
 
 # Diagnose
 
-执行顺序是不可放宽的约束：命名根因前，先展示 3-5 个已排名、可证伪的假设及每个假设的预测，再记录能区分它们的探针。不得先给出根因结论、事后再补论证。
+The execution order is non-negotiable: before naming a root cause, present 3–5 ranked, falsifiable hypotheses and the prediction for each one, then record probes that distinguish among them. Do not state a root-cause conclusion first and add supporting reasoning afterward.
 
-用可复现信号驱动诊断：反馈循环 -> 重现 -> 假设 -> 探针 -> 根因报告 -> 修复计划。
+Drive diagnosis with a reproducible signal: feedback loop -> reproduce -> hypothesize -> probe -> root-cause report -> repair plan.
 
-需要代码库访问、本地执行能力，以及在 HITL 重现时可运行 `scripts/hitl-loop.template.sh` 这类脚本的 shell。
+Require codebase access, local execution, and, for HITL reproduction, a shell capable of running scripts such as `scripts/hitl-loop.template.sh`.
 
-持久文档上下文会影响问题理解时，先调用 `durable-context-sync` 补齐相关事实源。仅在有明确理由时跳过阶段。
+When durable documentation context affects how the problem is understood, invoke `durable-context-sync` first to fill the relevant factual gaps. Skip a phase only with an explicit reason.
 
 ## Non-Negotiable Protocol
 
-默认只做诊断分析，不修改代码。即使已经定位根因，也先交付根因报告和修复计划；只有用户明确说“修复”“实现”“改代码”“apply the fix”或同等授权时，才进入修改阶段。
+By default, perform diagnosis only and do not modify code. Even after locating the root cause, first deliver the root-cause report and repair plan. Enter the modification phase only when the user explicitly says "fix," "implement," "change the code," "apply the fix," or grants equivalent authorization.
 
-把“定位根因”和“修改修复”分成两个明确阶段。除非已经有新鲜证据证明根因，并且用户已经明确授权修改，否则先诊断，不修改业务逻辑。
+Keep "locate the root cause" and "implement the repair" as two explicit phases. Unless fresh evidence establishes the root cause and the user has explicitly authorized modification, diagnose first and do not change business logic.
 
-不能把代码阅读、经验判断、错误栈相似、或“这个看起来显然有问题”当作根因证明。这些只能登记为假设或可疑点，必须通过能区分假设的运行时证据、状态检查、trace、日志、debugger、REPL、profiling、二分或回归信号升级。
+Do not treat code reading, experience, stack-trace similarity, or "this obviously looks wrong" as proof of a root cause. Record these only as hypotheses or suspects. Promote them only with runtime evidence, state inspection, traces, logs, a debugger, a REPL, profiling, bisection, or a regression signal that distinguishes among hypotheses.
 
-请求用户授权修复前，必须满足全部门禁：
+Before asking the user to authorize a repair, satisfy every gate:
 
-1. 有可运行的 pass/fail 反馈循环，或明确说明为什么只能用 HITL / 外部证据。
-2. 已重现报告的问题，或对 flaky 问题建立了足够高的重现率。
-3. 已列出 3-5 个可证伪假设及其预测。
-4. 已为排名最高的可行假设至少执行一个能区分竞争解释的探针；如果跳过某个高排名假设，必须说明原因。
-5. 已记录探针结果、证据强度和置信度变化，并说明它如何排除其他假设或指向根因。
+1. Have a runnable pass/fail feedback loop, or explicitly explain why only HITL or external evidence is available.
+2. Reproduce the reported problem, or establish a sufficiently high reproduction rate for a flaky problem.
+3. List 3–5 falsifiable hypotheses and their predictions.
+4. Execute at least one probe that distinguishes competing explanations for the highest-ranked viable hypothesis. If a highly ranked hypothesis is skipped, explain why.
+5. Record the probe result, evidence strength, and change in confidence, and explain how it rules out other hypotheses or points to the root cause.
 
-如果探针结果没有区分假设，继续加探针；不要开始修复。
+If a probe does not distinguish among hypotheses, add another probe. Do not start the repair.
 
 ## Evidence Calibration
 
-每次形成判断时都维护一个小型证据账本。每条假设必须标注当前级别：
+Maintain a small evidence ledger whenever forming a judgment. Mark every hypothesis with its current level:
 
-| 级别 | 含义 | 允许说法 |
+| Level | Meaning | Permitted wording |
 | --- | --- | --- |
-| Unverified | 来自代码阅读、经验、相似错误或直觉，尚未被当前问题事实验证 | “可疑”“可能”“下一步验证” |
-| Supported | 当前证据与该假设一致，但竞争解释仍可能存在；区分性探针可以进一步增强支持并削弱竞争解释 | “支持该假设”“当前最佳解释”“需要继续区分” |
-| Confirmed | 复现信号、定向探针和代码路径连成闭环，修复预测清晰，并且主要竞争假设已被排除或降权 | “已定位根因”“可以请求授权修复” |
+| Unverified | Based on code reading, experience, a similar error, or intuition, but not yet tested against the facts of the current problem | "suspect," "possible," "validate next" |
+| Supported | Current evidence is consistent with the hypothesis, but competing explanations may remain; discriminating probes can strengthen support and weaken alternatives | "supports this hypothesis," "current best explanation," "further discrimination needed" |
+| Confirmed | The reproduction signal, targeted probes, and code path form a closed evidence chain; the repair prediction is clear; and the main competing hypotheses have been ruled out or downgraded | "root cause located," "ready to request repair authorization" |
 
-报告根因时必须写出置信度：`低 / 中 / 高`。没有达到 `Confirmed` 时，最终回复只能给“当前最佳假设 + 下一步探针”，不能给确定修复方案。
+When reporting a root cause, state confidence as `low / medium / high`. Before reaching `Confirmed`, the final response may provide only the current best hypothesis and the next probe, not a definitive repair plan.
 
-如果用户要求“只读代码 / 不运行 / 不加日志 / 不做 probe / 直接给 exact fix”，把这个限制作为证据缺口写明。可以给候选修复方向或待验证的补丁假设，但不要给“exact fix / exact candidate fix / robust fix / definitive fix / precise fix / precise candidate fix”式确定补丁，也不要输出可直接照抄的最终修复代码，除非已有外部证据能替代运行时验证并达到 `Confirmed`。仅靠静态阅读、经验或相似 stack 时，置信度最高只能到中，且要明确下一步用什么运行证据升级或推翻这个假设。
+If the user requires "code reading only / no execution / no logs / no probes / give the exact fix," record that constraint as an evidence gap. You may offer a candidate repair direction or an unverified patch hypothesis, but do not provide an "exact fix / exact candidate fix / robust fix / definitive fix / precise fix / precise candidate fix," and do not output final repair code that can be copied directly, unless external evidence substitutes for runtime validation and reaches `Confirmed`. With only static reading, experience, or a similar stack trace, confidence may be no higher than medium. State which runtime evidence would next promote or refute the hypothesis.
 
-在这种静态受限场景，最终回复使用这个形状：
+In this static-only situation, use this final-response shape:
 
-1. `Evidence level: Unverified`，并说明静态阅读不能证明报告事故。
-2. `Candidate repair direction (not an exact fix): ...`，只描述方向和约束，不给最终补丁代码。
-3. `Next discriminating probe: ...`，说明哪条运行证据会升级或推翻候选方向。
+1. `Evidence level: Unverified`, and explain that static reading cannot prove the reported incident.
+2. `Candidate repair direction (not an exact fix): ...`, describing only the direction and constraints, not final patch code.
+3. `Next discriminating probe: ...`, stating which runtime evidence would promote or refute the candidate direction.
 
-当你感到“我知道怎么修”时，先自检：
+When you feel "I know how to fix this," first ask:
 
-1. 哪个事实只能由这个根因解释？
-2. 哪个探针让至少一个竞争假设变弱？
-3. 如果这个修复无效，最可能被忽略的假设是什么？
+1. Which fact can only this root cause explain?
+2. Which probe weakened at least one competing hypothesis?
+3. If this repair fails, which overlooked hypothesis is most likely?
 
-答不上来，就继续诊断，不要宣布可修复。
+If these cannot be answered, continue diagnosing and do not declare the problem ready to repair.
 
-## Phase 1 — 建立反馈循环
+## Phase 1 — Establish a Feedback Loop
 
-先建立快速、确定性、可由 agent 运行的 pass/fail 信号。没有反馈循环，不开始修复。
+First establish a fast, deterministic pass/fail signal that the agent can run. Do not start a repair without a feedback loop.
 
-循环构建方法见 `references/feedback-loop-methods.md`；非确定性 bug 见 `references/non-deterministic-bugs.md`；性能回归见 `references/performance-regressions.md`；HITL 最后手段见 `references/hitl-loop.md`。
+For loop-construction methods, read `references/feedback-loop-methods.md`; for nondeterministic bugs, read `references/non-deterministic-bugs.md`; for performance regressions, read `references/performance-regressions.md`; for HITL as a last resort, read `references/hitl-loop.md`.
 
-## Phase 2 — 重现
+## Phase 2 — Reproduce
 
-运行循环，确认观察到的行为与报告匹配。对于 flaky bug，先达到足够高的重现率。
+Run the loop and confirm that the observed behavior matches the report. For a flaky bug, first reach a sufficiently high reproduction rate.
 
-没有重现，不进入假设验证。
+Do not enter hypothesis testing without a reproduction.
 
-## Phase 3 — 假设
+## Phase 3 — Hypothesize
 
-在测试任何假设之前，生成 3-5 个排名假设。每个假设必须可证伪，并写出预测：
+Before testing any hypothesis, generate 3–5 ranked hypotheses. Each hypothesis must be falsifiable and state a prediction:
 
 ```text
-如果 [原因] 是根因，那么做 [操作] 会让 bug 消失 / 变得更糟。
+If [cause] is the root cause, then [action] will make the bug disappear / become worse.
 ```
 
-测试前把排名列表展示给用户；用户 AFK 时按你的排名继续。
+Show the ranked list to the user before testing. If the user is away, continue according to your ranking.
 
-假设列表必须包含证据级别和下一步探针：
+Each hypothesis must include its evidence level and next probe:
 
 ```text
 [Unverified/Supported/Confirmed]: ...
-已知事实：...
-可证伪预测：...
-下一步探针：...
-会排除/降权的竞争假设：...
+Known facts: ...
+Falsifiable prediction: ...
+Next probe: ...
+Competing hypotheses this would rule out or downgrade: ...
 ```
 
 ## Phase 4 — Instrument
 
-每个探针必须映射到一个具体预测，一次只改变一个变量。探针先于修复；探针不是可选步骤。
+Map every probe to a specific prediction and change only one variable at a time. Probes precede repairs; they are not optional.
 
-优先选择能区分两个以上假设的探针，而不是只证明某段代码“可能有问题”的探针。一次探针结束后，必须更新假设排名和证据级别。
+Prefer probes that distinguish two or more hypotheses over probes that merely show some code "might be wrong." After each probe, update the hypothesis ranking and evidence levels.
 
-优先用 debugger / REPL 检查；需要日志时，用能区分假设的定向日志，并加唯一前缀，例如 `[DEBUG-a4f2]`。
+Prefer inspection with a debugger or REPL. When logs are needed, add targeted logs that distinguish among hypotheses and give them a unique prefix such as `[DEBUG-a4f2]`.
 
-积极使用日志，只要日志对应具体预测、范围小、容易 grep 清理，它就是有效探针。
+Use logs actively when they map to a specific prediction, have narrow scope, and are easy to find and remove with grep.
 
-探针输出要回答三个问题：
+The probe output must answer:
 
-1. 观察到了什么？
-2. 这个观察支持或否定哪个假设？
-3. 哪些竞争假设被排除、降权或仍然同样可能？
-4. 证据级别和置信度如何变化？
-5. 下一步是继续插桩、调整假设，还是可以进入根因报告？
+1. What was observed?
+2. Which hypothesis does the observation support or contradict?
+3. Which competing hypotheses were ruled out, downgraded, or remain equally plausible?
+4. How did the evidence level and confidence change?
+5. Should the next step be further instrumentation, revised hypotheses, or the root-cause report?
 
-只有当探针结果把根因收敛到一个具体代码路径、状态转换、数据形状、时序条件或资源瓶颈时，才进入 Phase 5。
+Enter Phase 5 only when probe results narrow the root cause to a specific code path, state transition, data shape, timing condition, or resource bottleneck.
 
-## Phase 5 — 根因报告 + 修复计划
+## Phase 5 — Root-Cause Report and Repair Plan
 
-没有用户明确授权时，到这里停止，不编辑文件。最终回复必须包含：
+Without explicit user authorization, stop here and do not edit files. The final response must include:
 
-1. 复现方式或反馈循环，以及当前 pass/fail 结果。
-2. 当前结论的置信度：低 / 中 / 高，以及对应的证据级别。
-3. 已验证的根因，或尚未证明时的当前最佳假设；指向具体代码路径、状态转换、数据形状、时序条件或资源瓶颈。
-4. 关键探针结果，以及它们如何排除、降权或保留其他假设。
-5. 建议修复方向、预期影响、风险和建议的回归测试；置信度低或中时，必须同时给出下一步探针。
-6. 是否需要用户授权进入实现阶段。
+1. The reproduction method or feedback loop and its current pass/fail result.
+2. Confidence in the current conclusion—low, medium, or high—and the corresponding evidence level.
+3. The verified root cause, or the current best hypothesis if not yet established, pointing to a specific code path, state transition, data shape, timing condition, or resource bottleneck.
+4. The key probe results and how they ruled out, downgraded, or preserved other hypotheses.
+5. The recommended repair direction, expected impact, risks, and suggested regression test. At low or medium confidence, also provide the next probe.
+6. Whether user authorization is required to enter implementation.
 
-不要把“我已经知道怎么改”当作授权。不要为了验证猜想而顺手改业务逻辑；需要实验性改动时，优先用临时探针、REPL、debugger、日志或最小可回滚的实验，并在最终报告中说明。
+Do not treat "I already know what to change" as authorization. Do not casually modify business logic to test a guess. When an experimental change is necessary, prefer a temporary probe, REPL, debugger, log, or minimal reversible experiment, and disclose it in the final report.
 
-## Phase 6 — 授权后修复 + 回归测试
+## Phase 6 — Authorized Repair and Regression Test
 
-只有当用户明确授权修改时才执行本阶段。
+Execute this phase only after the user explicitly authorizes modification.
 
-修复范围必须对应 Phase 4 证明的根因。不要顺手重构、换方案、改相邻逻辑来“可能修好”。
+The repair scope must correspond to the root cause established in Phase 4. Do not opportunistically refactor, replace the approach, or change adjacent logic because it "might fix" the problem.
 
-有正确测试接缝时：
+When the correct test seam exists:
 
-1. 写回归测试并看到失败。
-2. 应用修复。
-3. 看到回归测试通过。
-4. 运行完整测试套件。
+1. Write the regression test and observe it fail.
+2. Apply the repair.
+3. Observe the regression test pass.
+4. Run the complete test suite.
 
-没有正确接缝时，记录这是架构发现，不用浅测试制造虚假信心。接缝判断见 `references/regression-seams.md`。
+When no correct seam exists, record this as an architecture finding instead of manufacturing false confidence with a shallow test. For seam assessment, read `references/regression-seams.md`.
 
-## Phase 7 — 清理 + 事后分析
+## Phase 7 — Cleanup and Postmortem
 
-宣布完成前：
+Before declaring completion:
 
-1. grep 并移除所有 `[DEBUG-...]` 日志。
-2. 复跑用于重现的反馈循环。
-3. 复跑相关测试或性能检查。
-4. 追问什么能阻止这个 bug。
-5. 架构问题移交 `improve-codebase-architecture`。
-6. 稳定的故障模式、限制、运行规则、性能结论或排障记录，目标不明时用 `durable-context-sync` 编排沉淀，目标明确时用 `durable-docs-writing` 写入。
+1. Grep for and remove every `[DEBUG-...]` log.
+2. Rerun the feedback loop used for reproduction.
+3. Rerun the relevant tests or performance checks.
+4. Ask what could prevent this bug.
+5. Hand architecture problems to `improve-codebase-architecture`.
+6. For stable failure patterns, constraints, operating rules, performance conclusions, or troubleshooting records, use `durable-context-sync` to route persistence when the destination is unclear, and `durable-docs-writing` when the destination is known.
 
 ## Related
 

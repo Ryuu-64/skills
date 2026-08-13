@@ -1,19 +1,19 @@
 # Non-Deterministic Bugs
 
-目标不是干净重现，而是更高的重现率。
+The goal is not a clean reproduction, but a higher reproduction rate.
 
-- 循环触发器 100 次
-- 并行化
-- 加压力
-- 缩小时间窗口
-- 注入 sleep
+- Loop the trigger 100 times.
+- Parallelize.
+- Add stress.
+- Narrow timing windows.
+- Inject sleeps.
 
-50% flake 可以调试；1% 不行。不断提高重现率直到循环可用。
+A 50% flake is debuggable; a 1% flake is not. Keep increasing the reproduction rate until the loop is useful.
 
-如果确实无法构建循环，停下来明确说明，并向用户请求：
+If a loop genuinely cannot be constructed, stop, say so explicitly, and ask the user for:
 
-- 可重现环境的访问权限
-- 捕获的产物，例如 HAR、日志 dump、core dump、带时间戳的录屏
-- 添加临时生产 instrumentation 的权限
+- Access to a reproducible environment
+- Captured artifacts such as a HAR file, log dump, core dump, or timestamped screen recording
+- Permission to add temporary production instrumentation
 
-没有你相信的循环，不要进入 Phase 2。
+Do not enter Phase 2 without a loop you trust.
