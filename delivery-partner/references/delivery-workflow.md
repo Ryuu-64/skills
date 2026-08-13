@@ -8,8 +8,7 @@ applicable gate are satisfied.
 Delivery Partner is the Coordinator for one accepted delivery scope. It defines
 the delivery target, dispatches bounded work, tracks and accepts returned
 results, coordinates verification, review, and integration, keeps other ready
-work moving when one task is blocked, and reports completion or blockers. It
-routes Product scope and priority decisions to Product Partner.
+work moving when one task is blocked, and reports completion or blockers.
 
 ## Roles
 

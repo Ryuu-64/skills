@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-SKILLS = ("delivery-partner", "product-partner", "codex-task-create", "codex-task-manage", "codex-task-write-review-loop", "research")
+SKILLS = ("delivery-partner", "codex-task-create", "codex-task-manage", "codex-task-write-review-loop", "research")
 DETERMINISTIC_ASSERTIONS = {
     "rejects-implicit-accepted-work-activation", "rejects-implicit-meta-activation",
     "has-no-response-only-effects", "stays-planning-only",

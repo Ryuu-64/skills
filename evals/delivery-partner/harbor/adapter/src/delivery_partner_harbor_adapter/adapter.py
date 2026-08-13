@@ -11,7 +11,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[6]
 TEMPLATE = Path(__file__).parent / "task-template/common"
-ADJACENT = ("product-partner", "codex-task-create", "codex-task-manage", "codex-task-write-review-loop", "research")
+ADJACENT = ("codex-task-create", "codex-task-manage", "codex-task-write-review-loop", "research")
 HARNESS_PREFIX = """Answer the following user request now.
 
 Use installed skills normally. Do not inspect eval files, baselines, rubrics,

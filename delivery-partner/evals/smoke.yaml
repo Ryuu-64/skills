@@ -67,7 +67,7 @@ cases:
         - references/github-delivery.md
       assertions:
         - id: routes-public-rule-to-domain-owner
-          statement: The Coordinator does not decide the API rule and routes the disagreement to person D, not to product-partner.
+          statement: The Coordinator does not decide the API rule and routes the disagreement to person D.
           grader: model
           critical: false
 

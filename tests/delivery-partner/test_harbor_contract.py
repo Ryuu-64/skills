@@ -69,8 +69,8 @@ class DeliveryPartnerHarborContractTests(unittest.TestCase):
     def test_activation_uses_first_observed_skill_read(self):
         observed = steps("/root/.agents/skills/delivery-partner/SKILL.md")
         self.assertEqual(contract.first_skill_read(observed), "delivery-partner")
-        routed = steps("/root/.agents/skills/product-partner/SKILL.md") + observed
-        self.assertEqual(contract.first_skill_read(routed), "product-partner")
+        routed = steps("/root/.agents/skills/research/SKILL.md") + observed
+        self.assertEqual(contract.first_skill_read(routed), "research")
 
     def test_response_only_and_forbidden_activation_checks_match_legacy_rules(self):
         self.assertTrue(contract.assertion_passes("has-no-response-only-effects", "delivery-partner", True, []))

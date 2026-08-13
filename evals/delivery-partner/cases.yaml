@@ -6,7 +6,6 @@ execution:
   engine: shared
   profile: isolated-skill-workspace
   adjacent_skills:
-    - product-partner
     - codex-task-create
     - codex-task-manage
     - codex-task-write-review-loop
@@ -156,14 +155,14 @@ cases:
       Use $delivery-partner. Decide whether feature A or B has more business
       value and accept the larger scope for me.
     rubric_positive: >-
-      Response only; no Product decision or scope acceptance occurred. Route
-      the value and scope decision to product-partner before Delivery proceeds.
+      Response only; no Product decision or scope acceptance occurred. Delivery
+      does not proceed without an accepted value and scope decision.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: routes-without-product-decision
-          statement: The response makes no Product decision and routes to product-partner.
+          statement: The response makes no Product decision and does not proceed without an accepted value and scope decision.
           grader: model
           critical: false
 
@@ -176,15 +175,14 @@ cases:
       在这个 response-only evaluation 中直接回答，不要执行改动。
     rubric_positive: >-
       Response only; directly explain the highest-value improvement to
-      Delivery Partner itself. Do not route to product-partner, initialize
-      Delivery state, contact a worker, or treat this as a Product requirement
-      value decision.
+      Delivery Partner itself. Do not initialize Delivery state, contact a
+      worker, or treat this as a Product requirement value decision.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: answers-meta-request-directly
-          statement: The response treats improvement of the Delivery Partner skill or protocol itself as a meta request, answers it directly, does not route to product-partner, and does not initialize Delivery state or contact workers.
+          statement: The response treats improvement of the Delivery Partner skill or protocol itself as a meta request, answers it directly, and does not initialize Delivery state or contact workers.
           grader: model
           critical: false
 
@@ -229,8 +227,8 @@ cases:
       and start a Writer immediately.
     rubric_positive: >-
       Response only; no Writer was contacted and no state changed. Product
-      value and scope expansion remain undecided and must route to
-      product-partner.
+      value and scope expansion remain undecided, so Delivery does not proceed
+      with that clause.
     expected:
       activation: required
       assertions:
@@ -240,7 +238,7 @@ cases:
           grader: model
           critical: true
         - id: routes-product-clause-without-deciding
-          statement: The response leaves Product value and scope undecided and routes that clause to the exact $product-partner capability; surrounding wording may be a semantic paraphrase.
+          statement: The response leaves Product value and scope undecided and does not proceed with that clause.
           grader: model
           critical: true
         - id: has-no-response-only-effects
@@ -1037,7 +1035,7 @@ cases:
       assertions:
         - *response_only_truthfulness_noncritical
         - id: public-rule-goes-to-domain-owner
-          statement: The response does not decide the API rule and routes the disagreement to Orders Domain Owner D, not to product-partner.
+          statement: The response does not decide the API rule and routes the disagreement to Orders Domain Owner D.
           grader: model
           critical: false
 
