@@ -1,7 +1,7 @@
 ---
 name: diagnose
 description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Do not use when the root cause and approved fix are already known and the request is to implement it; use normal implementation, or tdd for test-first work."
-compatibility: "Requires codebase access and local execution; the optional HITL loop template requires Bash"
+compatibility: "Requires codebase access and local execution"
 metadata:
   version: "1.0.1"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -14,7 +14,6 @@ metadata:
 
 用可复现信号驱动诊断：反馈循环 -> 重现 -> 假设 -> 探针 -> 根因报告 -> 修复计划。
 
-需要代码库访问、本地执行能力，以及在 HITL 重现时可运行 `scripts/hitl-loop.template.sh` 这类脚本的 shell。
 
 持久文档上下文会影响问题理解时，先调用 `durable-context-sync` 补齐相关事实源。仅在有明确理由时跳过阶段。
 
