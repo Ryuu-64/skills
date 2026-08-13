@@ -17,8 +17,8 @@ hand-expanded copies.
 
 ## Execution
 
-`run_calibrated_harbor.py` is the supported entry point. It performs these
-steps in order:
+The repository `skill_eval.py` behavior command is the supported entry point.
+It performs these steps in order:
 
 1. calibrates the DeepSeek RewardKit judge against human labels and generated
    rubric controls;
@@ -28,10 +28,11 @@ steps in order:
    semantic criterion counts;
 5. runs Harbor against the generated task directory.
 
-The entry point sets UTF-8 mode only for the Harbor child process on Windows.
-It also checks the newly created Harbor `result.json`; a zero Harbor CLI exit
-code is not accepted when a trial errored, was cancelled, or did not complete.
-A normal trial with reward zero remains a valid behavior result.
+The shared adapter runner owns task generation and static validation before it
+delegates execution to Harbor. The repository evidence adapter then checks the
+new Harbor `result.json`; a zero Harbor CLI exit code is not accepted when a
+trial errored, was cancelled, or did not complete. A normal trial with reward
+zero remains a valid behavior result.
 
 Each trial uses Codex `0.147.0`, `deepseek/deepseek-v4-flash`, one attempt, zero
 retries, and the target skill plus five adjacent skills. Semantic assertions

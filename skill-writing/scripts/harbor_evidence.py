@@ -14,6 +14,7 @@ from baseline_contract import (
     current_context,
     yaml_module,
 )
+from harbor_adapter_runner import adapter_module_name
 
 
 def harbor_job_config(repo_root: Path, skill: str) -> Path:
@@ -115,20 +116,10 @@ def _validate_adapter_cases(
     for path in required_sources:
         if not path.is_file():
             errors.append({"code": "harbor.adapter_file", "message": f"{path}: missing"})
-    entry_points = (
-        harbor_root / "run_harbor.py",
-        harbor_root / "run_calibrated_harbor.py",
-    )
-    if not any(path.is_file() for path in entry_points):
-        errors.append(
-            {
-                "code": "harbor.adapter_entry_point",
-                "message": (
-                    f"{harbor_root}: missing run_harbor.py or "
-                    "run_calibrated_harbor.py"
-                ),
-            }
-        )
+    try:
+        adapter_module_name(adapter_root / "pyproject.toml")
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, ValueError) as exc:
+        errors.append({"code": "harbor.adapter_config", "message": str(exc)})
     template_root = adapter_root / "src"
     if not any(template_root.glob("*/task-template/common")):
         errors.append(
@@ -419,22 +410,14 @@ def harbor_command(
 
     harbor_root = repo_root / "evals" / skill / "harbor"
     if (harbor_root / "adapter" / "pyproject.toml").is_file():
-        entry_point = next(
-            (
-                path
-                for path in (
-                    harbor_root / "run_calibrated_harbor.py",
-                    harbor_root / "run_harbor.py",
-                )
-                if path.is_file()
-            ),
-            None,
-        )
-        if entry_point is None:
-            raise ValueError(f"{harbor_root}: adapter entry point is missing")
+        runner = Path(__file__).with_name("harbor_adapter_runner.py")
         return [
             sys.executable,
-            str(entry_point),
+            str(runner),
+            "--repo-root",
+            str(repo_root.resolve()),
+            "--skill",
+            skill,
             "--harbor",
             executable,
             "--",

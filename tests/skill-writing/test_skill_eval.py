@@ -533,6 +533,51 @@ class SkillEvalTests(unittest.TestCase):
             process.call_args_list[1].kwargs["output_encoding"], "utf-8"
         )
 
+    def test_behavior_calibration_failure_stops_before_harbor(self) -> None:
+        args = parse_args(
+            [
+                "behavior",
+                "--repo-root",
+                str(REPO_ROOT),
+                "--skill",
+                "diagnose",
+                "--allow-llm",
+                "--case-id",
+                "rejects-test-first-known-fix",
+            ]
+        )
+        failed = {
+            "status": "fail",
+            "exit_code": 1,
+            "command": ["fake-calibration"],
+            "stdout": "",
+            "stderr": "calibration failed",
+        }
+        git_head = {
+            "status": "pass",
+            "exit_code": 0,
+            "command": ["git", "rev-parse", "HEAD"],
+            "stdout": "a" * 40 + "\n",
+            "stderr": "",
+        }
+        with patch.dict(
+            "skill_eval.os.environ", {"DEEPSEEK_API_KEY": "test"}, clear=False
+        ), patch(
+            "skill_eval.run_process", side_effect=[failed, git_head]
+        ) as process, patch(
+            "skill_eval.read_harbor_version", return_value="0.21.0"
+        ):
+            report = behavior_report(args)
+
+        self.assertEqual(report["errors"][0]["code"], "harbor.calibration_fail")
+        self.assertEqual(process.call_count, 2)
+        self.assertEqual(
+            process.call_args_list[0].args[0][:3], ["docker", "run", "--rm"]
+        )
+        self.assertEqual(
+            process.call_args_list[1].args[0], ["git", "rev-parse", "HEAD"]
+        )
+
     def test_behavior_rejects_multiple_runs(self) -> None:
         for skill, extra, expected_code in (
             (

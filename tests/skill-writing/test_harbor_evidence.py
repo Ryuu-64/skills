@@ -109,8 +109,11 @@ required_env = ["JUDGE_API_KEY"]
             (package / "task-template/common").mkdir(parents=True)
             (package / "task-template/routing").mkdir(parents=True)
             (package / "task-template/semantic").mkdir(parents=True)
-            (harbor_root / "adapter/pyproject.toml").write_text("[project]\nname='demo'\nversion='1'\n", encoding="utf-8")
-            (harbor_root / "run_calibrated_harbor.py").write_text("", encoding="utf-8")
+            (harbor_root / "adapter/pyproject.toml").write_text(
+                "[project]\nname='demo'\nversion='1'\n"
+                "[project.scripts]\ndemo='demo_adapter.main:main'\n",
+                encoding="utf-8",
+            )
             (harbor_root / "validate_generated_tasks.py").write_text("", encoding="utf-8")
             (harbor_root / "job.yaml").write_text(
                 "n_attempts: 1\nretry:\n  max_retries: 0\ndatasets:\n  - path: evals/demo/artifacts/generated-tasks\n",
@@ -126,16 +129,16 @@ required_env = ["JUDGE_API_KEY"]
 
         self.assertEqual(errors, [])
 
-    def test_adapter_harbor_command_uses_generation_entry_point(self) -> None:
+    def test_adapter_harbor_command_uses_shared_runner(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             harbor_root = root / "evals/demo/harbor"
             (harbor_root / "adapter").mkdir(parents=True)
             (harbor_root / "adapter/pyproject.toml").write_text(
-                "[project]\nname='demo'\nversion='1'\n", encoding="utf-8"
+                "[project]\nname='demo'\nversion='1'\n"
+                "[project.scripts]\ndemo='demo_adapter.main:main'\n",
+                encoding="utf-8",
             )
-            entry_point = harbor_root / "run_harbor.py"
-            entry_point.write_text("", encoding="utf-8")
             (harbor_root / "job.yaml").write_text(
                 "datasets:\n  - path: evals/demo/artifacts/generated-tasks\n",
                 encoding="utf-8",
@@ -150,8 +153,10 @@ required_env = ["JUDGE_API_KEY"]
             )
 
         self.assertEqual(Path(command[0]), Path(sys.executable))
-        self.assertEqual(Path(command[1]), entry_point)
-        self.assertEqual(command[2:5], ["--harbor", "harbor-custom", "--"])
+        self.assertEqual(Path(command[1]), SCRIPTS / "harbor_adapter_runner.py")
+        self.assertEqual(command[2:4], ["--repo-root", str(root.resolve())])
+        self.assertEqual(command[4:6], ["--skill", "demo"])
+        self.assertEqual(command[6:9], ["--harbor", "harbor-custom", "--"])
         self.assertNotIn("-c", command)
         self.assertIn("--path", command)
         self.assertIn("--include-task-name", command)
