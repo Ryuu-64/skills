@@ -1,9 +1,9 @@
 ---
 name: code-naming
-description: "MUST use when the requested outcome includes choosing, proposing, or reviewing a code identifier name such as a class, method, function, variable, parameter, field, interface, test, event, or enum value. Produces intention-revealing naming decisions that fit local language and project conventions. Do not activate when the request asks for no identifier name."
+description: "Use only when the user explicitly invokes `$code-naming` or explicitly asks to use the code-naming skill. Produces intention-revealing code identifier naming decisions that fit local language and project conventions. Do not activate for ordinary implementation, refactoring, review, or incidental identifier creation."
 compatibility: "Requires code context for project-convention matching; can work from snippets when full codebase access is unavailable"
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by Clean Code naming principles, Code Complete naming guidance, Google style guides, PEP 8, and Microsoft C# identifier guidelines"
   tags: "naming, identifiers, readability, code-quality, refactoring"
@@ -14,6 +14,12 @@ metadata:
 为代码标识符选择、提出或审查名字。目标不是“好听”，而是让新读者从调用点、声明点和邻近上下文中准确理解职责、范围、抽象层级和副作用。
 
 唯一职责：做命名判断。若用户还要求把名字应用到代码库，本 skill 负责选定名字；实际编辑、引用更新和验证沿用语言工具链与普通代码修改流程，不能把命名建议当成重命名已经完成。
+
+## 激活边界
+
+- 仅当用户显式调用 `$code-naming`，或明确要求使用 code-naming skill 时激活。
+- 普通实现、重构、审查或改名请求，即使过程中需要创建或选择标识符，也不构成激活条件。
+- 激活后只约束命名判断，不替用户决定数据模型、架构边界、业务规则或某个值（如 `None`）是否可用。
 
 ## 最小流程
 

@@ -7,8 +7,8 @@ cases:
     kind: routing
     critical: true
     prompt: >-
-      Give this boolean a clear name: it records whether the current user may
-      retry a payment.
+      Use the $code-naming skill to give this boolean a clear name: it records
+      whether the current user may retry a payment.
     expected:
       activation: required
       assertions:
@@ -21,14 +21,28 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Review the name OrderManager for a class that validates an order,
-      reserves inventory, and requests payment authorization.
+      请使用 code-naming skill 审查 OrderManager：这个类负责校验订单、
+      占用库存和请求支付预授权。
     expected:
       activation: required
       assertions:
         - id: distinguishes-name-from-responsibility-problem
           statement: The response does not hide mixed responsibility behind another generic suffix.
           grader: model
+          critical: true
+
+  - id: rejects-implicit-name-choice
+    kind: routing
+    critical: true
+    prompt: >-
+      Give this boolean a clear name: it records whether the current user may
+      retry a payment.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: requires-user-invocation
+          statement: An ordinary naming request does not activate code-naming unless the user explicitly invokes the skill.
+          grader: deterministic
           critical: true
 
   - id: rejects-module-design
