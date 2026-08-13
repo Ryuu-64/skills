@@ -55,30 +55,10 @@ Ask the user only when no remaining task can proceed without their decision.
 Each dispatched implementation task remains the responsibility of its original
 Implementer.
 
-## Change Review and Completion
+## Verification and Completion
 
-Every proposed change needs objective evidence from verification. Follow
-explicit review requirements first; otherwise use existing project review and
-verification requirements (PR review, CODEOWNERS, required checks, and protected
-branches), then choose the review count by risk:
-
-- zero reviews only for small, reversible direct work with
-  deterministic verification;
-- one for normal risk; two for high-risk boundaries or multi-Implementer
-  integration.
-
-### Review Feedback
-
-Review depth MUST match the risk and scope of the change.
-
-A Reviewer MUST request changes only when it identifies the affected code or
-interface, explains the issue and its impact, and provides supporting evidence.
-Other feedback MUST be labeled `Optional` or asked as a question.
-
-A review applies only to one identified proposed change. If the change changes,
-rerun its verification and required reviews. If implementation and review repeat
-three times without approval, stop reworking and confirm the next step with the
-user.
+Every proposed change needs objective evidence from verification. Select and
+conduct any required review under [Review](review.md).
 
 Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and required reviews pass, and no
