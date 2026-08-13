@@ -22,8 +22,8 @@ class DiagnoseContractTests(unittest.TestCase):
         )
         self.assertIn("use normal implementation", description)
         self.assertIn("references/diagnosis-workflow.md", raw)
-        self.assertIn("present 3–5 ranked, falsifiable hypotheses", body)
-        self.assertIn("Do not state a root-cause conclusion first", body)
+        self.assertIn("generate 3–5 ranked hypotheses", body)
+        self.assertIn("Enter Phase 5 only when probe results narrow the root cause", body)
 
         cases = yaml.safe_load(
             (REPO_ROOT / "evals" / "diagnose" / "cases.yaml").read_text(

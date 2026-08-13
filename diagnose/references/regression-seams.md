@@ -1,6 +1,10 @@
 # Regression Test Seams
 
-Write the regression test before the repair, but only when the correct seam exists.
+When the correct seam exists:
+
+1. Write the regression test and observe it fail.
+2. Apply the repair.
+3. Observe the regression test pass.
 
 ## Correct Seams
 

@@ -1,30 +1,12 @@
 # Diagnosis Workflow
 
-The execution order is non-negotiable: before naming a root cause, present 3–5 ranked, falsifiable hypotheses and the prediction for each one, then record probes that distinguish among them. Do not state a root-cause conclusion first and add supporting reasoning afterward.
-
 Drive diagnosis with a reproducible signal: feedback loop -> reproduce -> hypothesize -> probe -> root-cause report -> repair plan.
 
 When durable documentation context affects how the problem is understood, invoke `durable-context-sync` first to fill the relevant factual gaps. Skip a phase only with an explicit reason.
 
-## Non-Negotiable Protocol
-
-By default, perform diagnosis only and do not modify code. Even after locating the root cause, first deliver the root-cause report and repair plan. Enter the modification phase only when the user explicitly says "fix," "implement," "change the code," "apply the fix," or grants equivalent authorization.
-
-Keep "locate the root cause" and "implement the repair" as two explicit phases. Unless fresh evidence establishes the root cause and the user has explicitly authorized modification, diagnose first and do not change business logic.
+## Evidence and Confidence
 
 Do not treat code reading, experience, stack-trace similarity, or "this obviously looks wrong" as proof of a root cause. Record these only as hypotheses or suspects. Promote them only with runtime evidence, state inspection, traces, logs, a debugger, a REPL, profiling, bisection, or a regression signal that distinguishes among hypotheses.
-
-Before asking the user to authorize a repair, satisfy every gate:
-
-1. Have a runnable pass/fail feedback loop, or explicitly explain why only HITL or external evidence is available.
-2. Reproduce the reported problem, or establish a sufficiently high reproduction rate for a flaky problem.
-3. List 3–5 falsifiable hypotheses and their predictions.
-4. Execute at least one probe that distinguishes competing explanations for the highest-ranked viable hypothesis. If a highly ranked hypothesis is skipped, explain why.
-5. Record the probe result, evidence strength, and change in confidence, and explain how it rules out other hypotheses or points to the root cause.
-
-If a probe does not distinguish among hypotheses, add another probe. Do not start the repair.
-
-## Evidence Calibration
 
 Maintain a small evidence ledger whenever forming a judgment. Mark every hypothesis with its current level:
 
@@ -82,7 +64,7 @@ Next probe: ...
 Competing hypotheses this would rule out or downgrade: ...
 ```
 
-## Phase 4 — Instrument
+## Phase 4 — Probe
 
 Map every probe to a specific prediction and change only one variable at a time. Probes precede repairs; they are not optional.
 
@@ -98,13 +80,13 @@ The probe output must answer:
 2. Which hypothesis does the observation support or contradict?
 3. Which competing hypotheses were ruled out, downgraded, or remain equally plausible?
 4. How did the evidence level and confidence change?
-5. Should the next step be further instrumentation, revised hypotheses, or the root-cause report?
+5. Should the next step be another probe, revised hypotheses, or the root-cause report?
 
 Enter Phase 5 only when probe results narrow the root cause to a specific code path, state transition, data shape, timing condition, or resource bottleneck.
 
 ## Phase 5 — Root-Cause Report and Repair Plan
 
-Without explicit user authorization, stop here and do not edit files. The final response must include:
+Deliver the root-cause report and repair plan before any repair. Include:
 
 1. The reproduction method or feedback loop and its current pass/fail result.
 2. Confidence in the current conclusion—low, medium, or high—and the corresponding evidence level.
@@ -113,4 +95,4 @@ Without explicit user authorization, stop here and do not edit files. The final 
 5. The recommended repair direction, expected impact, risks, and suggested regression test. At low or medium confidence, also provide the next probe.
 6. Whether user authorization is required to enter implementation.
 
-Do not treat "I already know what to change" as authorization. Do not casually modify business logic to test a guess. When an experimental change is necessary, prefer a temporary probe, REPL, debugger, log, or minimal reversible experiment, and disclose it in the final report.
+When an experimental change is necessary and permitted, prefer a temporary probe, REPL, debugger, log, or minimal reversible experiment, and disclose it in the final report.

@@ -31,18 +31,22 @@ skill_rules:
       - evals/smoke.yaml
   diagnose:
     required_files:
+      - references/diagnosis-workflow.md
       - references/feedback-loop-methods.md
-      - references/non-deterministic-bugs.md
-      - references/performance-regressions.md
+      - references/non-deterministic-reproduction.md
+      - references/performance-regression-measurement.md
       - references/hitl-loop.md
+      - references/repair-and-completion.md
       - references/regression-seams.md
       - scripts/hitl-loop.template.sh
       - evals/smoke.yaml
     required_direct_references:
+      - references/diagnosis-workflow.md
       - references/feedback-loop-methods.md
-      - references/non-deterministic-bugs.md
-      - references/performance-regressions.md
+      - references/non-deterministic-reproduction.md
+      - references/performance-regression-measurement.md
       - references/hitl-loop.md
+      - references/repair-and-completion.md
       - references/regression-seams.md
   research:
     required_files:

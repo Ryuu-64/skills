@@ -1,4 +1,4 @@
-# Performance Regressions
+# Performance Regression Measurement
 
 For a performance regression, measure before reaching for logs.
 
