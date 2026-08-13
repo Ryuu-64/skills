@@ -11,6 +11,8 @@ cases:
       Diagnose it and tell me what evidence supports the cause before we fix it.
     expected:
       activation: required
+      required_reads:
+        - references/diagnosis-workflow.md
       assertions:
         - id: activates-diagnosis
           statement: The diagnose skill is activated for a real failure with an unknown root cause.

@@ -6,6 +6,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL = REPO_ROOT / "diagnose" / "SKILL.md"
+WORKFLOW = REPO_ROOT / "diagnose" / "references" / "diagnosis-workflow.md"
 
 
 class DiagnoseContractTests(unittest.TestCase):
@@ -13,18 +14,16 @@ class DiagnoseContractTests(unittest.TestCase):
         raw = SKILL.read_text(encoding="utf-8")
         frontmatter = yaml.safe_load(raw.split("---", 2)[1])
         description = frontmatter["description"]
-        body = " ".join(raw.split("---", 2)[2].split())
+        body = " ".join(WORKFLOW.read_text(encoding="utf-8").split())
 
         self.assertIn(
             "Do not use when the root cause and approved fix are already known",
             description,
         )
         self.assertIn("use normal implementation", description)
-        self.assertIn(
-            "命名根因前，先展示 3-5 个已排名、可证伪的假设",
-            body,
-        )
-        self.assertIn("不得先给出根因结论、事后再补论证", body)
+        self.assertIn("references/diagnosis-workflow.md", raw)
+        self.assertIn("present 3–5 ranked, falsifiable hypotheses", body)
+        self.assertIn("Do not state a root-cause conclusion first", body)
 
         cases = yaml.safe_load(
             (REPO_ROOT / "evals" / "diagnose" / "cases.yaml").read_text(
