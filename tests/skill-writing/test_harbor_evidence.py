@@ -47,7 +47,10 @@ required_env = ["JUDGE_API_KEY"]
         self.assertEqual(command[:3], ["docker-custom", "run", "--rm"])
         self.assertIn("JUDGE_API_KEY", command)
         self.assertIn("demo/rewardkit:1", command)
-        self.assertEqual(artifacts, root / "evals/demo/artifacts/calibration")
+        self.assertEqual(
+            artifacts,
+            (root / "evals/demo/artifacts/calibration").resolve(),
+        )
 
     def test_filtered_harbor_command_selects_local_dataset(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -71,7 +74,7 @@ required_env = ["JUDGE_API_KEY"]
         path_index = command.index("--path")
         self.assertEqual(
             Path(command[path_index + 1]),
-            root / "evals/demo/harbor/tasks",
+            (root / "evals/demo/harbor/tasks").resolve(),
         )
         self.assertIn("--include-task-name", command)
         include_index = command.index("--include-task-name")
