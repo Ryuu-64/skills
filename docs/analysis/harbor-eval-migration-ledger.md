@@ -2,15 +2,15 @@
 
 ## Purpose and authority
 
-This document is the canonical progress ledger and execution runbook for the
-repository-wide Harbor migration. The migration scope, completion conditions,
-and stop rules remain authoritative in
-[`harbor-eval-migration-goal.md`](harbor-eval-migration-goal.md). The accepted
-artifact dispositions remain authoritative in
-[`harbor-eval-disposition-audit.md`](harbor-eval-disposition-audit.md).
+This document is the canonical current-state ledger for the repository-wide
+Harbor migration. The migration scope, completion conditions, and stop rules
+remain authoritative in
+[`harbor-eval-migration-goal.md`](harbor-eval-migration-goal.md). The current
+static-task and generated-dataset source contract is authoritative in
+[`skill-writing/references/validation.md`](../../skill-writing/references/validation.md).
 
-Update this ledger after each skill migration is committed and pushed. Do not
-copy individual trial logs, transient job IDs, costs, or commit SHAs here. Those
+Update this ledger when the durable migration state changes. Do not copy
+individual trial logs, transient job IDs, costs, or commit SHAs here. Those
 belong in ignored Harbor artifacts and Git history.
 
 ## Current status
@@ -23,15 +23,11 @@ belong in ignored Harbor artifacts and Git history.
   datasets. Generated tasks are ignored runtime artifacts; their retained
   `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
   source rather than a legacy duplicate.
-- **Execution authorization:** Continue the remaining migrations one skill at
-  a time. During this phase, do not run tests or fix deferred problems; record
-  them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
-  Do not request confirmation between ordinary migrations. Apply the Goal's
-  stop rules whenever a migration would change behavior, assertions,
-  dependencies, shared boundaries, or an approved exception.
-- **Completion state:** Skill migration and direct legacy-runner removal are
-  complete. Deferred validation, governance-helper splitting, and the approved
-  stateful Delivery Partner fixture work remain.
+- **Migration phase:** Complete. Skill migration and direct legacy-runner
+  removal are complete.
+- **Current phase:** Deferred validation. Governance-helper splitting and the
+  approved stateful Delivery Partner fixture work also remain. Track this work
+  in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
 - **Deferred validation progress:** HARBOR-001 is resolved. All 122 static
   tasks that evaluate an unchanged Agent workspace now transport `/app` to the
   separate verifier, and repository validation enforces this contract.
@@ -50,7 +46,7 @@ belong in ignored Harbor artifacts and Git history.
   trials without errors or retries. Harbor evidence passed after reading the
   suite's nested three-state details; all 25 cases remain behavior failures.
 
-## Completed suites
+## Migrated suites
 
 | Skill | Harbor cases | Assertions | Canonical case source |
 | --- | ---: | ---: | --- |
@@ -86,138 +82,13 @@ belong in ignored Harbor artifacts and Git history.
 | `premise-audit` | 11 | 17 | Static tasks |
 | `delivery-partner` | 52 | 118 | Generated dataset |
 
-## Pending suites
+## Remaining work
 
-There are no remaining legacy-execution suites. The separately approved
-GitHub/GitLab sidecar and real-Git scenarios are new fixture coverage, not a
-legacy runner caller, and remain tracked in the issue ledger.
-
-## Standard migration procedure
-
-### Preconditions
-
-- Work on `feat/harbor-eval-integration` unless the user changes the branch.
-- The worktree contains no unrelated staged changes.
-- Read the Goal, this ledger, and the target suite's current cases, runner,
-  runner tests, fixtures, and baseline.
-- Preserve every prompt, case ID, activation expectation, assertion statement,
-  grader, and `critical` flag unless the user separately approves a change.
-
-### 1. Inventory one suite
-
-Record the legacy case and assertion counts. Identify which runner checks are:
-
-- Harbor-owned orchestration and must disappear;
-- repository-owned deterministic evidence and must move to RewardKit;
-- semantic assertions and must move unchanged to `judge.toml`;
-- fixture state or behavior that must move into the Harbor task environment.
-
-Do not edit the skill during a behavior-preserving migration.
-
-### 2. Select the proven task pattern
-
-- **No external state:** Use a normal Harbor task with an isolated workspace,
-  activation checks, deterministic checks, and semantic criteria.
-- **Workspace fixture:** Put the case's initial files under the task environment.
-  When the verifier uses `environment_mode = "separate"`, declare the Agent
-  workspace (normally `/app`) as a task artifact. Harbor then collects the
-  final Agent workspace and re-materializes it at the same path in the verifier
-  container. Without that artifact declaration, RewardKit's `/app` is the
-  verifier's fresh empty workspace, not the Agent's workspace.
-- **Stateful external tool:** Use a Docker Compose sidecar and streamable HTTP
-  MCP. Keep state and call logs in the sidecar. Stop the Agent container before
-  the collect hook copies final state and logs into the separate verifier.
-
-Each case gets a fresh Harbor trial. Do not share or reset mutable state across
-cases. Expose the full relevant tool surface when tool choice is part of the
-behavior under test.
-
-### 3. Implement the selected Harbor form
-
-Create `evals/<skill>/harbor/job.yaml`. Use direct task directories when the
-suite is small and needs no meaningful transformation. Use an approved
-generated dataset only when its case volume, fixtures, calibration, or evidence
-mapping justify the Adapter layer; in that form, keep one editable dataset
-source and treat generated tasks as disposable runtime artifacts.
-Use:
-
-- `n_attempts: 1`;
-- `retry.max_retries: 0`;
-- `deepseek/deepseek-v4-flash` for the Agent;
-- `deepseek-v4-flash` for RewardKit semantic judges;
-- Codex `0.147.0` and `reasoning_effort: high` until the repository pins a new
-  shared version.
-
-Install only the skills the original case makes available or requires. Do not
-add prompt text that tells the Agent which skill, tool, entity, or route the
-test expects unless that text already exists in the legacy prompt or harness.
-
-### 4. Verify the mapping statically
-
-Run a static comparison that proves:
-
-- the Harbor suite has the same number of cases and assertions;
-- every old case/assertion ID exists exactly once;
-- statements, graders, critical flags, activation expectations, and user
-  prompts are unchanged;
-- Harbor task manifests and Python verifier files parse successfully.
-
-Do not run Harbor, RewardKit, unit tests, integration tests, or the repository
-validator during the migration phase. Record any implementation uncertainty or
-known failure in the issue ledger instead of repairing it now.
-
-### 5. Apply the static migration gate
-
-The source migration is ready for cleanup when:
-
-- every legacy case and assertion has exactly one Harbor equivalent;
-- prompts, activation expectations, statements, graders, and critical flags
-  are unchanged;
-- every repository-owned fixture and test responsibility has been retained or
-  moved to a named Harbor or repository test artifact;
-- no unresolved disposition choice or Goal stop condition remains;
-- all known runtime or behavior concerns are recorded in the issue ledger.
-
-### 6. Remove only the replaced legacy files
-
-After the gate passes:
-
-- for a static task set, remove `evals/<skill>/cases.yaml` after its content is
-  canonical in `harbor/tasks/`;
-- for an approved generated dataset, retain `cases.yaml` as canonical input and
-  ensure generated tasks are ignored, reproducible, and never hand-edited;
-- remove `evals/<skill>/runner.py` when Harbor/RewardKit owns all its remaining
-  responsibilities;
-- remove runner-only tests;
-- retain or move tests for repository-owned fixture, state-transition, schema,
-  baseline, or contract behavior.
-
-Do not remove shared execution code while any pending suite calls it.
-
-### 7. Finish one suite
-
-Run only source-level checks that do not execute tests, such as:
-
-```text
-git diff --check
-```
-
-Update the two tables in this ledger. Commit only that suite and the ledger
-update, then push `feat/harbor-eval-integration`. Use a commit message shaped
-like:
-
-```text
-feat(evals): migrate <skill phrase> to Harbor
-```
-
-Proceed directly to the next pending suite unless a Goal stop rule applies.
-
-### 8. Deferred validation after all migrations
-
-After no legacy skill runner or shared caller remains, run every migrated
-Harbor suite, retained repository test, and repository-wide validator. Use one
-attempt per Harbor case and zero retries. Resolve every open issue in the issue
-ledger, then rerun affected suites before claiming completion.
+There are no remaining legacy-execution suites. Deferred validation must run
+the migrated Harbor suites and retained repository tests with one attempt per
+case and zero retries. The separately approved GitHub/GitLab sidecar and
+real-Git scenarios are new fixture coverage, not migration work. The issue
+ledger records both categories.
 
 ## Proven implementation notes
 
@@ -254,25 +125,10 @@ with `skill behavior: fail`. This means the run and evidence are trustworthy
 and the Agent failed one or more preserved expectations. Do not treat that pair
 as a fixture failure and do not change the skill during migration.
 
-## Stop conditions
-
-Stop and ask the user when any action would:
-
-- change, split, rename, add, or remove an existing assertion;
-- change a skill's behavior or prompt meaning;
-- add or replace a dependency;
-- introduce a repository-owned workaround for a Harbor or RewardKit limitation;
-- delete repository-owned fixture, state, baseline, or contract logic;
-- require a new shared abstraction whose boundary is not already approved;
-- mutate a real external service or merge/push to `main`.
-
-Ordinary implementation choices within the proven patterns above do not need a
-new confirmation.
-
 ## Lifecycle
 
-When all suites have migrated, remove the remaining shared legacy execution
-code, run repository-wide verification, and mark this ledger **Complete**. Keep
-the final tables as the migration record. If a later migration replaces Harbor
-or changes the execution contract, create a new goal and mark this ledger
-superseded instead of silently reusing it.
+The migration phase is complete, but the Goal remains active until deferred
+validation and the separately approved fixture work satisfy its completion
+conditions. Keep the final suite table as the migration record. If a later
+migration replaces Harbor or changes the execution contract, create a new goal
+and mark this ledger superseded instead of silently reusing it.

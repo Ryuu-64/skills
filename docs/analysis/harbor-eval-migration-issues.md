@@ -3,9 +3,9 @@
 ## Purpose
 
 This is the canonical backlog for runtime, verifier, fixture, and skill-behavior
-problems deferred during the Harbor migration. The migration phase records
-problems here but does not run tests or fix them. The deferred validation phase
-must resolve or explicitly dispose every open item before the Goal can complete.
+problems deferred during the Harbor migration. The migration phase is complete.
+The current deferred validation phase must resolve or explicitly dispose every
+open item before the Goal can complete.
 
 ## Issues
 
@@ -74,9 +74,10 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   criterion did not pass. Harbor evidence passed, so these outcomes are
   behavior evidence rather than fixture or runner failures.
 - **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
-- **Deferred work:** rerun after HARBOR-001 is fixed, distinguish stable skill
-  behavior from model variance or verifier error, and change skill behavior or
-  assertions only with the authorization required by the Goal.
+- **Deferred work:** HARBOR-001 is resolved. Complete the remaining suite
+  reruns, distinguish stable skill behavior from model variance or verifier
+  error, and change skill behavior or assertions only with the authorization
+  required by the Goal.
 
 ### HARBOR-003: The evidence adapter reserves a workspace criterion for broader integrity checks
 
@@ -248,7 +249,7 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 
 - **Type:** calibration, criticality, and environment parity
 - **Status:** Open
-- **Evidence:** the static adapter preserves 29 cases, 83 assertions, 17
+- **Evidence:** the generated dataset preserves 29 cases, 83 assertions, 17
   deterministic checks, and 66 pass/fail/unknown model criteria. Its pre-trial
   gate preserves four reviewed calibration cases and generates 264 rubric
   controls. Six non-critical assertions remain observable while only critical
@@ -270,8 +271,8 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 - **Status:** Open
 - **Evidence:** the current canonical suite has four cases and eight
   non-critical assertions, not the stale 33/76 inventory previously recorded
-  in the migration ledger. The static adapter uses `deepseek-v4-flash` for the
-  target Agent and `deepseek-v4-pro` for the calibrated judge, preserving the
+  in the migration ledger. The static Harbor tasks use `deepseek-v4-flash` for
+  the target Agent and `deepseek-v4-pro` for the calibrated judge, preserving the
   suite's distinct-model requirement. The official DeepSeek `/models` endpoint
   returned both IDs for the configured account. Eight human-labeled calibration
   fixtures and twenty rubric controls remain pre-trial gates.
@@ -288,7 +289,7 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 
 - **Type:** fixture, calibration, and mutation-boundary parity
 - **Status:** Open
-- **Evidence:** the static adapter preserves seven cases, seventeen critical
+- **Evidence:** the static Harbor tasks preserve seven cases, seventeen critical
   assertions, three inline workspace fixtures, five adjacent skills, four
   human-labeled calibration cases, and 48 rubric controls. The Agent uses
   `deepseek-v4-flash` and the judge uses `deepseek-v4-pro`. Fixture Python
@@ -307,16 +308,16 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 
 - **Type:** calibration, routing, and behavior parity
 - **Status:** Open
-- **Evidence:** the static adapter preserves eleven cases, seventeen critical
+- **Evidence:** the static Harbor tasks preserve eleven cases, seventeen critical
   assertions, five adjacent skills, three human-labeled calibration cases, and
   44 rubric controls. The six deterministic assertions retain their exact
   first-skill destinations. The Agent uses `deepseek-v4-flash` and the judge
   uses `deepseek-v4-pro`.
 - **Affected suite:** `premise-audit`.
-- **Consequence:** source parity is complete, but no runtime evidence yet proves
-  the judge matches all three labels, calibration blocks target trials,
-  first-skill routing matches the former runner, or every critical semantic
-  assertion gates the case.
+- **Consequence:** source parity is complete, but no accepted full-suite
+  evidence yet proves the judge matches all three labels, calibration blocks
+  target trials, first-skill routing matches the former runner, or every
+  critical semantic assertion gates the case.
 - **Deferred work:** run calibration and all eleven Harbor trials, force a
   calibration failure in an isolated probe, inspect all 44 rubric controls,
   and compare routing and semantic outcomes before acceptance.
@@ -325,7 +326,7 @@ must resolve or explicitly dispose every open item before the Goal can complete.
 
 - **Type:** calibration, routing, and missing stateful fixture coverage
 - **Status:** Open
-- **Evidence:** the static adapter preserves 52 current cases, 118 assertions,
+- **Evidence:** the generated dataset preserves 52 current cases, 118 assertions,
   five adjacent skills, required reference reads, five human-labeled
   calibration cases, and 448 rubric controls. The Agent uses
   `deepseek-v4-flash` and the distinct judge uses `deepseek-v4-pro`. The shared
@@ -350,32 +351,44 @@ must resolve or explicitly dispose every open item before the Goal can complete.
   capture produced no additions, removals, or changed fields.
 - **Affected suite:** `delivery-partner`.
 - **Consequence:** the existing response-only suite no longer needs the legacy
-  runner, but it has not run under Harbor. It also does not implement the
-  separately approved autonomous GitHub/GitLab discovery, official contract
-  snapshots, complete sidecar handlers, or real-Git integration scenarios.
+  runner, but it has not run under Harbor. The GitHub contract snapshot exists;
+  the suite still lacks the complete GitLab snapshot, autonomous dual-platform
+  discovery scenarios, complete sidecar handlers, and real-Git integration.
 - **Deferred work:** run calibration and all 52 response-only tasks during the
-  validation phase. Separately implement and validate the official platform
-  contract snapshots and handlers, compose both sidecars into each stateful
-  task, add temporary Git repositories, URL rewriting, merge side effects,
-  final-state checks, forbidden-behavior checks, and English/Chinese variants.
+  validation phase. Separately implement and validate the GitLab contract
+  snapshot and remaining platform handlers, compose both sidecars into each
+  stateful task, add temporary Git repositories, URL rewriting, merge side
+  effects, final-state checks, forbidden-behavior checks, and English/Chinese
+  variants.
 
-### HARBOR-016: Harbor-only entry point cleanup is not repository-validated
+### HARBOR-016: Harbor-only entry point cleanup is repository-validated
 
 - **Type:** shared execution cleanup and governance boundary
-- **Status:** Open
+- **Status:** Resolved on 2026-08-13
 - **Evidence:** all 31 skills have `harbor/job.yaml`; no per-skill `runner.py`
   remains. The shared direct runner, its execution package, compatibility
   facades, and runner-only tests were removed. `skill_eval.py` now rejects a
   suite without Harbor instead of falling back to direct Codex execution.
 - **Affected scope:** repository-wide skill evaluation.
-- **Consequence:** static caller searches show no remaining direct runner entry,
-  but repository tests have not run. Canonical `runner_support.py`,
-  `trace_evidence.py`, and `model_grading.py` still contain mixed historical
-  baseline/artifact governance and old process helpers; deleting them wholesale
-  would discard retained governance responsibilities.
-- **Deferred work:** run repository validation, then split retained historical
-  evidence support from obsolete direct-process helpers and remove only the
-  latter with focused tests.
+- **Resolution:** repository validation completed on `main` with 58 checks and
+  zero failures. It reported stale behavior baselines separately and did not run
+  behavior. Static caller searches and the repository gate both confirm that no
+  direct runner entry point remains.
+
+### HARBOR-017: Retained governance helpers still mix historical process support
+
+- **Type:** governance-helper boundary
+- **Status:** Open
+- **Evidence:** canonical `runner_support.py`, `trace_evidence.py`, and
+  `model_grading.py` retain baseline and artifact governance that must remain,
+  alongside historical process-oriented helpers. Deleting the files wholesale
+  would discard repository-owned governance responsibilities.
+- **Affected scope:** repository-wide skill evaluation.
+- **Consequence:** Harbor-only execution is validated, but the retained helper
+  boundary remains broader than its current responsibility.
+- **Deferred work:** identify callers, split retained baseline and artifact
+  governance from obsolete direct-process helpers, and remove only the obsolete
+  code with focused tests.
 
 ## Validation backlog
 

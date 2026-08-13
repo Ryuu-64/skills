@@ -56,26 +56,31 @@ prompts, and Delivery Partner-specific assertions.
 1. Install and use the isolated Python 3.14.6 runtime under
    `C:\Workspace\runtimes\python-3.14.6`. Do not use `C:\Python314` as the
    agent-managed runtime.
-2. Use Harbor 0.21.0 as the isolated execution framework for stateful,
-   container-backed evaluations. Keep the direct Codex runner for ordinary
-   routing and workspace cases that do not need Harbor.
+2. Use Harbor 0.21.0 as the execution framework for every skill evaluation,
+   including stateful, container-backed evaluations. Do not retain a direct
+   Codex evaluation runner.
 3. Pin the Harbor, Codex CLI, Node.js, and shared agent-image versions in one
    repository manifest.
 4. Build one reusable agent image with Codex already installed. Harbor trials
    must use the pinned Codex version and skip per-trial installation.
 5. Set `PYTHONUTF8=1` for Harbor so Windows process output is decoded as UTF-8.
-6. Provide a repository-owned Harbor adapter that starts an already generated
-   task, injects the selected skill, disables retries, and preserves Harbor
-   artifacts.
+6. Use `skill-writing/scripts/skill_eval.py` to prepare the approved task
+   source, select cases, start Harbor, validate official Harbor results, and
+   preserve the repository evidence record. Harbor remains responsible for
+   trial orchestration, isolation, Agent startup, artifact collection, and
+   verifier execution.
 7. Do not accept the Harbor process exit code as proof of success. Read the job
-   and per-trial results and fail when a trial errors, is incomplete, retries,
-   lacks verifier evidence, or has any reward other than `1`.
+   and per-trial results. Treat trial errors, incomplete trials, retries, and
+   missing verifier evidence as infrastructure or evidence failures. Report a
+   verifier reward below `1` as a skill-behavior failure without relabeling it
+   as an infrastructure failure.
 8. Treat Codex raw output as mixed structured events and process logs. Do not
    parse the complete `codex.txt` file as one JSON stream.
 
 ### 2. Multiple fixture servers and case isolation
 
-1. Extend the runner from one `fixture_mcp` to multiple fixture MCP servers.
+1. Configure each applicable Harbor task with both the GitHub and GitLab
+   fixture MCP servers.
 2. Preserve each server's platform name and official tool names.
 3. Give one agent session both GitHub and GitLab fixtures.
 4. Require the agent to select the platform from the Git remote.

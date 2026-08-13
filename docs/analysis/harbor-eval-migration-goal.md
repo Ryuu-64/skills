@@ -1,5 +1,12 @@
 # Harbor Eval Migration Goal
 
+## Status
+
+The migration phase is complete: all 31 skill suites use Harbor and no legacy
+direct-execution runner remains. The Goal is still active because deferred
+validation, governance-helper cleanup, and the separately approved stateful
+Delivery Partner fixture work are incomplete.
+
 ## Goal
 
 Make Harbor the repository's single skill-evaluation execution environment.
@@ -57,7 +64,10 @@ These are candidates for removal, not automatic deletions:
   Harbor results;
 - repository validation and English/Chinese synchronization rules.
 
-## Migration protocol
+## Completed migration protocol
+
+The following protocol records how the completed source migration was
+performed. It is not a procedure for starting additional suite migrations.
 
 1. Produce a complete responsibility and dependency inventory.
 2. For each file, state `remove`, `retain`, or `split`, with the caller and the
@@ -83,11 +93,11 @@ These are candidates for removal, not automatic deletions:
 
 ## Two-phase execution policy
 
-- **Migration phase:** migrate one skill at a time, preserve old logic, perform
+- **Migration phase — complete:** migrate one skill at a time, preserve old logic, perform
   static mapping checks, record problems, commit, and push the feature branch.
   Do not run Harbor jobs, unit tests, integration tests, repository test
   commands, or fix deferred runtime and behavior problems during this phase.
-- **Deferred validation phase:** begins only after all skill suites and shared
+- **Deferred validation phase — current:** begins only after all skill suites and shared
   legacy callers have migrated. Run the full Harbor and repository validation
   scope, resolve the issue ledger, and collect the completion evidence required
   below.
@@ -163,8 +173,9 @@ evidence, choices, and consequences, then wait for confirmation.
   current branch and base commit belong in Git history rather than this durable
   contract.
 - Runtime: `C:\Workspace\runtimes\python-3.14.6`.
-- Current migration progress and the repeatable per-skill procedure are maintained
-  in [`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md).
+- Current migration state and remaining work are maintained in
+  [`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md) and
+  [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
 - Existing unrelated workspace changes belong to the user and must be
   preserved unless the user explicitly authorizes their removal.
 - This file is the canonical contract for the Harbor migration goal. Progress

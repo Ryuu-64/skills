@@ -1,5 +1,9 @@
 # Repository Testing
 
+All commands on this page require exactly Python 3.14.6. In the examples,
+`<python>` means a Python 3.14.6 interpreter; another Python version is not a
+supported substitute.
+
 ## Default
 
 The default command runs programmatic checks only:
@@ -73,9 +77,8 @@ Use the combined command only for an explicit affected/adjacent regression set f
 ```
 
 It runs all programmatic checks first, then runs each declared LLM case once for that one skill. For a
-Harbor-migrated skill, model and judge configuration come from the versioned Harbor job/task. A legacy
-runner still requires its explicit target model, grader model, and schedule seed. The command does not
-promote a baseline.
+Harbor skill, model and judge configuration come from the versioned Harbor job/task. The command does
+not promote a baseline.
 
 Reports always use the canonical command name.
 

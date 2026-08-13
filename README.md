@@ -19,11 +19,11 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 <python> skill-writing/scripts/skill_eval.py status --repo-root .
 ```
 
-`<python>` 表示当前环境已经选定的 Python 3 解释器。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。所有 receipt 分开报告 Harbor evidence、skill behavior 和 baseline。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+`<python>` 表示 Python 3.14.6 解释器；其他 Python 版本不受支持。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。所有 receipt 分开报告 Harbor evidence、skill behavior 和 baseline。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
 
 ## 共享 Skill 约定
 
-- [共享 Skill 的私有上下文边界](./docs/references/private-context-boundary.md)：共享能力协议、本机私有资料与 memory 索引的分工，以及相关 skill 的优化项和验证案例。
+- [共享 Skill 的私有上下文边界（设计提案）](./docs/references/private-context-boundary.md)：待评审的共享能力协议、本机私有资料与 memory 索引分工，以及相关 skill 的候选优化项和验证案例。
 
 ## 许可与来源
 
