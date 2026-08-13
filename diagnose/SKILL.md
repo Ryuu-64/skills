@@ -1,7 +1,7 @@
 ---
 name: diagnose
 description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Do not use when the root cause and approved fix are already known and the request is to implement it; use normal implementation, or tdd for test-first work."
-compatibility: "Requires codebase access and local execution; the optional HITL loop template requires Bash"
+compatibility: "Requires codebase access and local execution"
 metadata:
   version: "1.0.1"
   source: "Adapted from mattpocock/skills (MIT)"
