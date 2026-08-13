@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -17,12 +18,30 @@ sys.path.insert(0, str(SCRIPTS))
 from harbor_evidence import (  # noqa: E402
     harbor_calibration_command,
     harbor_command,
+    read_harbor_version,
     validate_harbor_tasks,
     write_harbor_attempt,
 )
 
 
 class HarborEvidenceTest(unittest.TestCase):
+    def test_harbor_version_comes_from_executable(self) -> None:
+        with patch("harbor_evidence.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = "0.21.0\n"
+            run.return_value.stderr = ""
+
+            version = read_harbor_version("harbor-custom")
+
+        self.assertEqual(version, "0.21.0")
+        run.assert_called_once_with(
+            ["harbor-custom", "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
     def test_calibration_manifest_builds_fail_closed_preflight_command(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -79,6 +98,8 @@ required_env = ["JUDGE_API_KEY"]
         self.assertIn("--include-task-name", command)
         include_index = command.index("--include-task-name")
         self.assertEqual(command[include_index + 1], "routes-demo")
+        self.assertNotIn("--n-attempts", command)
+        self.assertNotIn("--max-retries", command)
 
     def test_adapter_suite_does_not_require_committed_generated_tasks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -208,6 +229,7 @@ assertions:
                     "task_name": "skills/reports-behavior-failure",
                     "exception_info": None,
                     "agent_info": {"model_info": {"name": "example/model"}},
+                    "verifier_result": {"rewards": {"reward": 0.0}},
                 }
             ),
             encoding="utf-8",
@@ -266,10 +288,6 @@ assertions:
             ),
             encoding="utf-8",
         )
-        (verifier_dir / "reward.json").write_text(
-            json.dumps({"reward": 0.0}),
-            encoding="utf-8",
-        )
         return job_dir
 
     def test_complete_harbor_evidence_preserves_skill_behavior_failure(self) -> None:
@@ -283,12 +301,14 @@ assertions:
                 job_dir,
                 command=["harbor", "run"],
                 selected_case_ids=[],
+                runner_version="0.21.0",
             )
 
         self.assertEqual(evidence_errors, [])
         self.assertEqual(attempt["results"]["cases"][0]["result"], "fail")
         self.assertEqual(attempt["acceptance"], "candidate")
         self.assertEqual(attempt["gate"]["status"], "blocked")
+        self.assertEqual(attempt["runner"]["version"], "0.21.0")
         self.assertEqual(attempt_path.name, "latest-attempt.yaml")
 
     def test_retry_is_reported_as_incomplete_evidence(self) -> None:
@@ -469,8 +489,13 @@ assertions:
                 ),
                 encoding="utf-8",
             )
-            (job_dir / "trial-1" / "verifier" / "reward.json").write_text(
-                json.dumps({"activation": 0.0, "semantic": 1.0, "reward": 0.0}),
+            trial_path = job_dir / "trial-1" / "result.json"
+            trial = json.loads(trial_path.read_text(encoding="utf-8"))
+            trial["verifier_result"] = {
+                "rewards": {"activation": 0.0, "semantic": 1.0, "reward": 0.0}
+            }
+            trial_path.write_text(
+                json.dumps(trial),
                 encoding="utf-8",
             )
 

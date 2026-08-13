@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -29,12 +30,9 @@ from research_harbor_adapter.adapter import (  # noqa: E402
 CASES = REPO / "evals/research/cases.yaml"
 REQUIRED = (
     "case.yaml",
-    "instruction.md",
-    "task.toml",
     "environment/Dockerfile",
     "tests/Dockerfile",
     "tests/reward.toml",
-    "tests/test.sh",
     "tests/activation/checks.py",
     "tests/activation/contract.py",
 )
@@ -92,7 +90,8 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         missing = [relative for relative in REQUIRED if not (task_dir / relative).is_file()]
         if missing:
             raise ValueError(f"{task_dir}: missing required files: {missing}")
-        tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
+        if not Task.is_valid_dir(task_dir):
+            raise ValueError(f"{task_dir}: Harbor task is invalid")
         record = yaml.safe_load((task_dir / "case.yaml").read_text(encoding="utf-8"))
         if record != expected_record(case):
             raise ValueError(f"{task_dir}: case mapping differs from canonical source")

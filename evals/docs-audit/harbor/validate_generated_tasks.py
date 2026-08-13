@@ -8,11 +8,11 @@ import hashlib
 import json
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 from typing import Any
 
 import yaml
+from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -27,11 +27,8 @@ from docs_audit_harbor_adapter import contract  # noqa: E402
 CASES = REPO / "evals/docs-audit/cases.yaml"
 REQUIRED_TASK_PATHS = (
     "case.yaml",
-    "instruction.md",
-    "task.toml",
     "tests/Dockerfile",
     "tests/reward.toml",
-    "tests/test.sh",
     "tests/initial-state.json",
     "tests/deterministic/checks.py",
     "tests/deterministic/contract.py",
@@ -108,7 +105,8 @@ def validate_task_structure(tasks_dir: Path, cases: list[dict[str, Any]]) -> Non
         missing = [name for name in REQUIRED_TASK_PATHS if not (task_dir / name).is_file()]
         if missing:
             raise ValueError(f"{task_dir}: missing required files: {missing}")
-        tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
+        if not Task.is_valid_dir(task_dir):
+            raise ValueError(f"{task_dir}: Harbor task is invalid")
         record = yaml.safe_load((task_dir / "case.yaml").read_text(encoding="utf-8"))
         if record != expected_record(case):
             raise ValueError(f"{task_dir}: case mapping differs from canonical source")

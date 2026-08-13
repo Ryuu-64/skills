@@ -21,6 +21,7 @@ from harbor_evidence import (
     harbor_calibration_command,
     harbor_calibration_spec,
     harbor_command as build_harbor_command,
+    read_harbor_version,
     uses_harbor,
     validate_harbor_tasks,
     write_harbor_attempt,
@@ -1520,6 +1521,17 @@ def harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             model=None,
         )
 
+    try:
+        runner_version = read_harbor_version(args.harbor_command)
+    except ValueError as exc:
+        return behavior_failure(
+            repo_root,
+            skill,
+            code="harbor.version",
+            message=str(exc),
+            model=None,
+        )
+
     calibration = harbor_calibration_command(repo_root, skill)
     if calibration is not None:
         calibration_spec = harbor_calibration_spec(repo_root, skill)
@@ -1606,6 +1618,7 @@ def harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         job_dir,
         command=command,
         selected_case_ids=args.case_id,
+        runner_version=runner_version,
     )
     case_results = attempt.get("results", {}).get("cases", [])
     behavior_passed = bool(case_results) and all(

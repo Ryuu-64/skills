@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -34,12 +35,9 @@ from durable_context_sync_harbor_adapter.contract import DETERMINISTIC_ASSERTION
 CASES = REPO / "evals/durable-context-sync/cases.yaml"
 REQUIRED = (
     "case.yaml",
-    "instruction.md",
-    "task.toml",
     "environment/Dockerfile",
     "tests/Dockerfile",
     "tests/reward.toml",
-    "tests/test.sh",
     "tests/initial-state.json",
     "tests/activation/checks.py",
     "tests/activation/contract.py",
@@ -102,7 +100,8 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         missing = [path for path in REQUIRED if not (task / path).is_file()]
         if missing:
             raise ValueError(f"{task}: missing {missing}")
-        tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+        if not Task.is_valid_dir(task):
+            raise ValueError(f"{task}: Harbor task is invalid")
         tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
         for source in task.rglob("*.py"):
             ast.parse(source.read_text(encoding="utf-8"), filename=str(source))

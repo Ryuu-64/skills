@@ -5,6 +5,7 @@ import argparse, ast, hashlib, json, sys, tempfile, tomllib
 from pathlib import Path
 from typing import Any
 import yaml
+from harbor.models.task.task import Task
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "evals/delivery-partner/harbor/adapter/src"; sys.path.insert(0, str(SOURCE))
@@ -54,10 +55,11 @@ def validate(tasks: Path, rows: list[dict[str,Any]]) -> None:
     fixture=expected_fixture()
     for task in (tasks / case_id for case_id in sorted(by_id)):
         case=by_id[task.name]
-        required=("case.yaml","instruction.md","task.toml","environment/Dockerfile","tests/Dockerfile","tests/reward.toml","tests/test.sh","tests/initial-state.json","tests/activation/checks.py","tests/activation/contract.py","tests/activation/verifier.py")
+        required=("case.yaml","environment/Dockerfile","tests/Dockerfile","tests/reward.toml","tests/initial-state.json","tests/activation/checks.py","tests/activation/contract.py","tests/activation/verifier.py")
         missing=[name for name in required if not (task/name).is_file()]
         if missing: raise ValueError(f"{task}: missing {missing}")
-        tomllib.loads((task/"task.toml").read_text(encoding="utf-8")); tomllib.loads((task/"tests/reward.toml").read_text(encoding="utf-8"))
+        if not Task.is_valid_dir(task): raise ValueError(f"{task}: Harbor task is invalid")
+        tomllib.loads((task/"tests/reward.toml").read_text(encoding="utf-8"))
         for source in task.rglob("*.py"): ast.parse(source.read_text(encoding="utf-8"),filename=str(source))
         record=yaml.safe_load((task/"case.yaml").read_text(encoding="utf-8"))
         if record["assertions"] != case["expected"]["assertions"] or record["activation"] != case["expected"]["activation"] or record["required_reads"] != case["expected"].get("required_reads", []): raise ValueError(f"{task}: case contract differs")

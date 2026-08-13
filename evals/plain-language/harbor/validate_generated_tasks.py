@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from harbor.models.task.config import TaskConfig
+from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -46,12 +46,9 @@ from skill_eval_criteria import response_only_skill_route_outcome  # noqa: E402
 CASES = REPO / "evals/plain-language/cases.yaml"
 REQUIRED_TASK_PATHS = (
     "case.yaml",
-    "instruction.md",
-    "task.toml",
     "environment/AGENTS.md",
     "tests/Dockerfile",
     "tests/reward.toml",
-    "tests/test.sh",
     "tests/activation/checks.py",
 )
 
@@ -101,9 +98,8 @@ def validate_task_structure(tasks_dir: Path, cases: list[dict[str, Any]]) -> Non
         missing = [name for name in REQUIRED_TASK_PATHS if not (task_dir / name).is_file()]
         if missing:
             raise ValueError(f"{task_dir}: missing required files: {missing}")
-        TaskConfig.model_validate_toml(
-            (task_dir / "task.toml").read_text(encoding="utf-8")
-        )
+        if not Task.is_valid_dir(task_dir):
+            raise ValueError(f"{task_dir}: Harbor task is invalid")
         record = yaml.safe_load((task_dir / "case.yaml").read_text(encoding="utf-8"))
         semantic = [row for row in record["assertions"] if row["grader"] == "model"]
         judge = task_dir / "tests/semantic/judge.toml"

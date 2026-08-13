@@ -7,11 +7,11 @@ import argparse
 import hashlib
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 from typing import Any
 
 import yaml
+from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -27,8 +27,8 @@ from durable_docs_writing_harbor_adapter.adapter import (  # noqa: E402
 
 CASES = REPO / "evals/durable-docs-writing/cases.yaml"
 REQUIRED = (
-    "case.yaml", "instruction.md", "task.toml", "environment/Dockerfile",
-    "tests/Dockerfile", "tests/reward.toml", "tests/test.sh",
+    "case.yaml", "environment/Dockerfile",
+    "tests/Dockerfile", "tests/reward.toml",
     "tests/initial-state.json", "tests/deterministic/checks.py",
     "tests/deterministic/contract.py", "tests/deterministic/verifier.py",
 )
@@ -68,7 +68,8 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         missing = [path for path in REQUIRED if not (task / path).is_file()]
         if missing:
             raise ValueError(f"{task}: missing {missing}")
-        tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+        if not Task.is_valid_dir(task):
+            raise ValueError(f"{task}: Harbor task is invalid")
         record = yaml.safe_load((task / "case.yaml").read_text(encoding="utf-8"))
         expected_assertions = [
             {**assertion, "grader": "deterministic"}

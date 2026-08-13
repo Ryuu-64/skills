@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -15,15 +16,30 @@ from baseline_contract import (
 )
 
 
-HARBOR_VERSION = "0.21.0"
-
-
 def harbor_job_config(repo_root: Path, skill: str) -> Path:
     return repo_root / "evals" / skill / "harbor" / "job.yaml"
 
 
 def uses_harbor(repo_root: Path, skill: str) -> bool:
     return harbor_job_config(repo_root, skill).is_file()
+
+
+def read_harbor_version(executable: str) -> str:
+    try:
+        completed = subprocess.run(
+            [executable, "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f"could not query Harbor version: {exc}") from exc
+    version = completed.stdout.strip()
+    if completed.returncode != 0 or not version:
+        detail = completed.stderr.strip() or f"exit code {completed.returncode}"
+        raise ValueError(f"could not query Harbor version: {detail}")
+    return version
 
 
 def harbor_calibration_config(repo_root: Path, skill: str) -> Path:
@@ -390,10 +406,6 @@ def harbor_command(
     harbor_arguments = [
         "--job-name",
         job_name,
-        "--n-attempts",
-        "1",
-        "--max-retries",
-        "0",
         "--yes",
     ]
     if case_ids:
@@ -766,6 +778,7 @@ def collect_harbor_evidence(
     *,
     command: Sequence[str],
     selected_case_ids: Sequence[str],
+    runner_version: str = "unknown",
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     errors: list[dict[str, str]] = []
     context = current_context(repo_root, skill)
@@ -797,7 +810,13 @@ def collect_harbor_evidence(
         task_name = trial.get("task_name")
         case_id = task_name.removeprefix("skills/") if isinstance(task_name, str) else ""
         details = _read_object(path.parent / "verifier" / "reward-details.json", errors)
-        rewards = _read_object(path.parent / "verifier" / "reward.json", errors)
+        verifier_result = trial.get("verifier_result")
+        rewards = (
+            verifier_result.get("rewards")
+            if isinstance(verifier_result, dict)
+            and isinstance(verifier_result.get("rewards"), dict)
+            else None
+        )
         if case_id in trial_by_case:
             errors.append(
                 {
@@ -927,7 +946,7 @@ def collect_harbor_evidence(
         },
         "runner": {
             "name": "harbor",
-            "version": HARBOR_VERSION,
+            "version": runner_version,
             "command": " ".join(command),
             "model": model,
             "runs_per_case": 1,
@@ -946,6 +965,7 @@ def write_harbor_attempt(
     *,
     command: Sequence[str],
     selected_case_ids: Sequence[str],
+    runner_version: str = "unknown",
 ) -> tuple[dict[str, Any], list[dict[str, str]], Path]:
     report, evidence_errors = collect_harbor_evidence(
         repo_root,
@@ -953,6 +973,7 @@ def write_harbor_attempt(
         job_dir,
         command=command,
         selected_case_ids=selected_case_ids,
+        runner_version=runner_version,
     )
     context = current_context(repo_root, skill)
     scope = "targeted" if selected_case_ids else "full"

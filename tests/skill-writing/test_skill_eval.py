@@ -507,7 +507,9 @@ class SkillEvalTests(unittest.TestCase):
             "skill_eval.os.environ", {"DEEPSEEK_API_KEY": "test"}, clear=False
         ), patch(
             "skill_eval.run_process", side_effect=[completed, stopped, git_head]
-        ) as process:
+        ) as process, patch(
+            "skill_eval.read_harbor_version", return_value="0.21.0"
+        ):
             behavior_report(args)
 
         calibration_command = process.call_args_list[0].args[0]
