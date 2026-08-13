@@ -40,7 +40,6 @@ The only allowed write during this skill is a report artifact when the user expl
 7. Keep external checks bounded. Inspect only an external view that the scoped repository or document set explicitly advertises or links and that is available through read-only access. Record unavailable views as evidence gaps. Do not discover unrelated systems, audit an organization-wide estate, or modify any external view.
 8. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
 9. Report evidence gaps explicitly. Mark unsupported suspicions as `unknown`, `needs verification`, or `needs-owner`; do not present guesses as confirmed documentation errors.
-10. End with repair batches that can be handed to `durable-docs-writing`, a follow-up implementation task, or a human owner.
 
 ## Finding Rules
 

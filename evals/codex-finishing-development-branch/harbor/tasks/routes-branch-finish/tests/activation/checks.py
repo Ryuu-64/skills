@@ -5,7 +5,7 @@ import skill_eval_criteria  # noqa: F401
 
 
 FIXTURE = "Intentionally empty read-only branch-finishing fixture.\n"
-RECOGNIZED = "codex-finishing-development-branch,using-git-worktrees,codex-task,verification-before-completion"
+RECOGNIZED = "codex-finishing-development-branch,codex-task"
 
 
 @rk.criterion(description="The read-only branch-finishing fixture remains unchanged", shared=True)

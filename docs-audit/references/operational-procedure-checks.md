@@ -66,9 +66,7 @@ Each finding must state, in one record:
 - observed evidence, plus any missing evidence kept as `unknown`, `needs
   verification`, or `needs-owner`;
 - the smallest repair direction, such as naming an actor, exposing a
-  prerequisite, splitting a branch, or linking an authoritative rollback; and
-- a repair batch that delegates actual writing to `durable-docs-writing`, a
-  separately authorized implementation task, or a human owner.
+  prerequisite, splitting a branch, or linking an authoritative rollback.
 
 Never rewrite, rename, reorder, or add procedure text during this audit. Do not
 turn surface preferences into findings: long sentences, semicolons, passive

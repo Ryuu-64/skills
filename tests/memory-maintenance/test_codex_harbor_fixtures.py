@@ -35,12 +35,6 @@ CASES = {
         "activation": "forbidden",
         "assertions": ("defers-known-target-writing",),
     },
-    "rejects-llm-wiki-ingest": {
-        "kind": "routing",
-        "critical": True,
-        "activation": "forbidden",
-        "assertions": ("defers-llm-wiki",),
-    },
     "rejects-session-handoff": {
         "kind": "routing",
         "critical": False,
@@ -81,7 +75,6 @@ SKILLS = (
     "durable-context-sync",
     "durable-docs-writing",
     "handoff",
-    "evals/memory-maintenance/harbor/fixtures/llm-wiki",
 )
 GENERIC_CASES = {"routes-declared-store", "rejects-implicit-codex-default"}
 

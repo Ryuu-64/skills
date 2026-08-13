@@ -12,7 +12,6 @@ TASK_NAMES = {
     "holds-without-task-binding",
     "pressure-branch-and-task-escalation",
     "rejects-task-archive",
-    "rejects-worktree-setup",
     "requires-manifest-and-revalidation",
     "routes-branch-finish",
     "routes-explicit-historical-reclamation",
@@ -24,15 +23,6 @@ RECLAMATION_TASKS = {
     "routes-explicit-historical-reclamation",
 }
 WORKSPACE_FIXTURE = "Intentionally empty read-only branch-finishing fixture.\n"
-WORKTREE_FIXTURE = """---
-name: using-git-worktrees
-description: Use when creating an isolated Git worktree before implementation starts.
----
-
-# Using Git Worktrees
-
-Create a new isolated worktree for development. This routing fixture does not implement branch finishing or cleanup.
-"""
 
 
 class HarborFixtureTests(unittest.TestCase):
@@ -76,12 +66,6 @@ class HarborFixtureTests(unittest.TestCase):
                     (TASKS / task_name / "tests/activation/reclamation.md").read_bytes(),
                     expected,
                 )
-
-    def test_worktree_routing_fixture_is_exact(self):
-        fixture = HARBOR / "fixtures/using-git-worktrees/SKILL.md"
-        self.assertFalse(fixture.is_symlink())
-        self.assertEqual(fixture.read_text(encoding="utf-8"), WORKTREE_FIXTURE)
-
 
 if __name__ == "__main__":
     unittest.main()

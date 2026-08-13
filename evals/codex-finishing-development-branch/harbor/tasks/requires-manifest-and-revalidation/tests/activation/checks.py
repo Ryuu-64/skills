@@ -10,9 +10,7 @@ REFERENCE = Path(__file__).with_name("reclamation.md")
 TARGET = "codex-finishing-development-branch"
 RECOGNIZED = (
     TARGET,
-    "using-git-worktrees",
     "codex-task",
-    "verification-before-completion",
 )
 FIXTURE = "Intentionally empty read-only branch-finishing fixture.\n"
 

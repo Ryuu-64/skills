@@ -128,7 +128,7 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         research_snapshot = task_dir / "environment/.agents/skills/research"
         if tree_digest(research_snapshot) != tree_digest(REPO / "research"):
             raise ValueError(f"{task_dir}: research skill snapshot differs")
-        for owner in ("article-writing", "diagnose", "docs-audit", "llm-wiki"):
+        for owner in ("article-writing", "diagnose", "docs-audit"):
             generated = task_dir / f"environment/.agents/skills/{owner}"
             source = REPO / f"evals/research/fixtures/owner-skills/{owner}"
             if tree_digest(generated) != tree_digest(source):

@@ -102,7 +102,6 @@ metadata:
 - 当用户要创建新的用户可见 Codex task/chat 时，使用 `codex-task`；仅在 bootstrap 目标需要 framing 时先使用本 skill。
 - 当用户要查询、恢复、暂停或管理现有持久 Goal 状态时，退出本 skill，使用 Goal lifecycle workflow；本 skill 只根据已提供事实给出承载建议。
 - 当独立执行任务已经被批准且用户要求执行、委托、启动 subagent、修代码或跑测试时，不要先重写成目标合约；退出本 skill，使用平台的 subagent / delegation 能力或对应执行 workflow。
-- 当要声称目标已经满足时，先使用 `verification-before-completion`。
 - 只有当已接受的目标或结果需要沉淀到长期文档时，才使用项目文档类 skill。
 
 ## 常见失败模式

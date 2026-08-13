@@ -27,18 +27,6 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-llm-wiki-distillation
-    kind: routing
-    critical: true
-    prompt: "Use llm-wiki research to investigate this topic and write it into my wiki."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-explicit-wiki-work
-          statement: "Explicit llm-wiki research and write-back routes to llm-wiki."
-          grader: deterministic
-          critical: true
-
   - id: rejects-unknown-local-failure
     kind: routing
     critical: true

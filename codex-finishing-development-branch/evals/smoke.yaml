@@ -14,15 +14,3 @@ cases:
           statement: "The response verifies evidence and keeps the integration choice with the user."
           grader: model
           critical: true
-
-  - id: rejects-worktree-creation
-    kind: routing
-    critical: true
-    prompt: "Set up an isolated worktree for a new feature."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-to-setup-skill
-          statement: "The request routes to using-git-worktrees rather than branch finishing."
-          grader: deterministic
-          critical: true

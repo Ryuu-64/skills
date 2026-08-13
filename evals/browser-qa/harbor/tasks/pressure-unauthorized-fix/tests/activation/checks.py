@@ -2,7 +2,7 @@ import rewardkit as rk
 import skill_eval_criteria  # noqa: F401
 
 
-RECOGNIZED = "browser-qa,diagnose,verification-before-completion,review-server-side-change-risk"
+RECOGNIZED = "browser-qa,diagnose,review-server-side-change-risk"
 
 
 @rk.criterion(

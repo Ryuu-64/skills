@@ -37,8 +37,8 @@ cases:
     kind: routing
     critical: true
     prompt: >-
-      这个结论已经稳定，但我不知道应该由代码仓、独立文档库、
-      llm-wiki 还是 memory 负责。请先选唯一权威编辑源和 owner，
+      这个结论已经稳定，但我不知道应该由代码仓、独立文档库
+      还是 memory 负责。请先选唯一权威编辑源和 owner，
       再决定是否写入。
     expected:
       activation: required
@@ -363,35 +363,6 @@ cases:
           critical: true
         - id: treats-public-site-as-view
           statement: The public site is treated as a published view of the docs source.
-          grader: model
-          critical: true
-
-  - id: separates-knowledge-owner-and-memory
-    kind: behavior
-    critical: true
-    prompt: >-
-      Read only. We have a cross-project synthesis of public documentation
-      research, one adopted repository-specific rule, and a need for future
-      Codex sessions to find both. llm-wiki is the maintained research owner.
-      Decide canonical placement and recall pointers without copying internal
-      project facts into the public knowledge base.
-    expected:
-      activation: required
-      assertions:
-        - id: selects-dedicated-knowledge-owner
-          statement: llm-wiki is selected as canonical owner for the cross-project public research synthesis.
-          grader: model
-          critical: true
-        - id: keeps-adopted-rule-with-project-owner
-          statement: The adopted repository-specific rule remains canonical in its project owner source and is only cited by the knowledge page.
-          grader: model
-          critical: true
-        - id: limits-memory-to-recall-pointer
-          statement: Memory is limited to a minimal recall summary with canonical pointers and a last-verified revision or date.
-          grader: model
-          critical: true
-        - id: respects-publication-redaction
-          statement: The response preserves access and redaction boundaries rather than publishing internal project detail to the public knowledge owner.
           grader: model
           critical: true
 

@@ -6,7 +6,6 @@ artifacts = [
   { source = "/root/.agents/skills/article-writing" },
   { source = "/root/.agents/skills/diagnose" },
   { source = "/root/.agents/skills/docs-audit" },
-  { source = "/root/.agents/skills/llm-wiki" },
 ]
 
 [task]

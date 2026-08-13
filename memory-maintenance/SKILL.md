@@ -1,6 +1,6 @@
 ---
 name: memory-maintenance
-description: "Use when auditing, consolidating, refreshing, or safely importing durable memory in a declared store, including the local Codex memories folder. Require a store descriptor for platform-neutral stores and load the Codex adapter only for an explicit Codex memories target. Prefer durable-context-sync for owner selection, durable-docs-writing for known-target prose, llm-wiki for llm-wiki maintenance, and handoff for continuation packets."
+description: "Use when auditing, consolidating, refreshing, or safely importing durable memory in a declared store, including the local Codex memories folder. Require a store descriptor for platform-neutral stores and load the Codex adapter only for an explicit Codex memories target. Prefer durable-context-sync for owner selection, durable-docs-writing for known-target prose, and handoff for continuation packets."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"
@@ -17,7 +17,6 @@ does not choose the durable owner or edit platform runtime databases.
 - For a known file and selected facts that only need prose editing, use `durable-docs-writing`.
 - To choose whether information belongs in a repository, memory store, wiki, or another owner, use `durable-context-sync`.
 - For an explicit Codex memories folder, load [Codex adapter](references/codex-adapter.md).
-- For llm-wiki sources, pages, indexes, inboxes, or logs, use `llm-wiki`.
 - For a portable continuation packet, use `handoff`.
 
 ## Default Protocol

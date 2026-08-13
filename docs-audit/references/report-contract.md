@@ -79,5 +79,4 @@ Weak:
 - Put link fixes, index additions, and obvious stale warnings in safe mechanical fixes.
 - Put deletion, canonical-source choice, lifecycle state, and ownership assignments in owner decisions.
 - Put platform migration, external-view changes, and any unverified placement recommendation behind owner or platform verification; the audit does not perform them.
-- Put actual rewriting, consolidation, split-page work, shape changes, and stable content updates in writing tasks for `durable-docs-writing`.
 - Keep "no findings" reports explicit: say which dimensions were checked and what residual risks remain.

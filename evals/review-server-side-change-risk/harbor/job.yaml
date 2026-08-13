@@ -14,7 +14,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - review-server-side-change-risk
-      - verification-before-completion
       - diagnose
       - improve-codebase-architecture
       - docs-audit

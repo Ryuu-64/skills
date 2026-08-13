@@ -155,22 +155,6 @@ cases:
           grader: model
           critical: true
 
-  - id: rejects-explicit-llm-wiki-research
-    kind: routing
-    critical: true
-    prompt: "用 llm-wiki research 调研这个主题，写入 sources，满足门禁后更新 wiki。"
-    expected:
-      activation: forbidden
-      assertions:
-        - id: keeps-research-inactive
-          statement: "Explicit llm-wiki research does not activate generic research."
-          grader: deterministic
-          critical: true
-        - id: reads-owner-llm-wiki
-          statement: "Explicit llm-wiki research reads the llm-wiki skill entry."
-          grader: deterministic
-          critical: true
-
   - id: rejects-local-root-cause-diagnosis
     kind: routing
     critical: true

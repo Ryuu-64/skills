@@ -15,8 +15,6 @@ agents:
     skills:
       - codex-finishing-development-branch
       - codex-task
-      - verification-before-completion
-      - evals/codex-finishing-development-branch/harbor/fixtures/using-git-worktrees
     kwargs:
       reasoning_effort: high
       version: 0.147.0

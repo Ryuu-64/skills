@@ -19,7 +19,7 @@ Use this adapter for:
 
 Use `durable-docs-writing` when a target Markdown file and source facts are
 already selected for prose editing. Use `durable-context-sync` when the owner or
-destination is unresolved, `llm-wiki` for llm-wiki maintenance, and `handoff`
+destination is unresolved, and `handoff`
 for continuation packets.
 
 ## Runtime data boundary

@@ -130,7 +130,7 @@ indexing; do not invent bidirectional synchronization.
 
 ### Dedicated knowledge owners
 
-- Use `llm-wiki` or another dedicated knowledge owner for cross-project
+- Use another dedicated knowledge owner for cross-project
   research, reusable methods, external-source synthesis, and concept
   explanations when that knowledge base owns their review and lifecycle.
 - Adopted project rules still belong in the project owner source. The knowledge

@@ -1,6 +1,6 @@
 ---
 name: codex-finishing-development-branch
-description: "Use when implementation is complete and the user needs to merge, create a PR, preserve, or safely finish a development branch and its worktree. For an explicit inventory or recovery of stale linked Git worktrees, load the reclamation reference and require a reviewed candidate manifest. Prefer using-git-worktrees for setting up isolation and codex-task for Codex task lifecycle actions."
+description: "Use when implementation is complete and the user needs to merge, create a PR, preserve, or safely finish a development branch and its worktree. For an explicit inventory or recovery of stale linked Git worktrees, load the reclamation reference and require a reviewed candidate manifest. Prefer codex-task for Codex task lifecycle actions."
 metadata:
   version: "0.1.0"
   author: "Ryuu"
@@ -15,7 +15,7 @@ The Git procedures require Git 2.39 or newer and currently have macOS evidence o
 
 ## Current Branch Protocol
 
-1. Run the complete relevant test suite on the exact commit about to be integrated. If it fails or no fresh evidence exists, stop before presenting a successful completion state. Use `verification-before-completion` for the evidence claim.
+1. Run the complete relevant test suite on the exact commit about to be integrated. If it fails or no fresh evidence exists, stop before presenting a successful completion state.
 2. Detect whether the current checkout is a main checkout, a named linked worktree, or a detached linked worktree. Check the submodule case before inferring worktree ownership.
 3. Resolve the intended base branch from the approved plan, the user, or a verified upstream. If the target is uncertain, ask; never assume `main`.
 4. Present the user with only the applicable choices:
