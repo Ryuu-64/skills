@@ -19,7 +19,7 @@ belong in ignored Harbor artifacts and Git history.
 - **Skills in repository:** 31
 - **Harbor-native suites:** 31
 - **Suites still using legacy execution:** 0
-- **Canonical case sources:** 21 static Harbor task sets and 10 generated
+- **Canonical case sources:** 22 static Harbor task sets and 9 generated
   datasets. Generated tasks are ignored runtime artifacts; their retained
   `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
   source rather than a legacy duplicate.
@@ -81,7 +81,7 @@ belong in ignored Harbor artifacts and Git history.
 | `durable-docs-writing` | 25 | 61 | Generated dataset |
 | `durable-context-sync` | 24 | 57 | Generated dataset |
 | `skill-writing` | 29 | 83 | Generated dataset |
-| `product-partner` | 4 | 8 | Generated dataset |
+| `product-partner` | 4 | 8 | Static tasks |
 | `diagnose` | 7 | 17 | Generated dataset |
 | `premise-audit` | 11 | 17 | Generated dataset |
 | `delivery-partner` | 52 | 118 | Generated dataset |

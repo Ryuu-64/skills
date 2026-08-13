@@ -15,6 +15,7 @@ SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from harbor_evidence import (  # noqa: E402
+    harbor_calibration_command,
     harbor_command,
     validate_harbor_tasks,
     write_harbor_attempt,
@@ -22,6 +23,32 @@ from harbor_evidence import (  # noqa: E402
 
 
 class HarborEvidenceTest(unittest.TestCase):
+    def test_calibration_manifest_builds_fail_closed_preflight_command(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            harbor_root = root / "evals/demo/harbor"
+            script = harbor_root / "calibration/run.py"
+            script.parent.mkdir(parents=True)
+            script.write_text("print('calibrate')\n", encoding="utf-8")
+            (harbor_root / "calibration.toml").write_text(
+                """schema_version = 1
+image = "demo/rewardkit:1"
+script = "evals/demo/harbor/calibration/run.py"
+artifacts = "evals/demo/artifacts/calibration"
+required_env = ["JUDGE_API_KEY"]
+""",
+                encoding="utf-8",
+            )
+
+            result = harbor_calibration_command(root, "demo", executable="docker-custom")
+
+        self.assertIsNotNone(result)
+        command, artifacts = result
+        self.assertEqual(command[:3], ["docker-custom", "run", "--rm"])
+        self.assertIn("JUDGE_API_KEY", command)
+        self.assertIn("demo/rewardkit:1", command)
+        self.assertEqual(artifacts, root / "evals/demo/artifacts/calibration")
+
     def test_filtered_harbor_command_selects_local_dataset(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

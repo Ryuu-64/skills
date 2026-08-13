@@ -1,0 +1,28 @@
+schema_version: 1
+id: separates-product-judgment
+kind: behavior
+critical: false
+activation: required
+prompt: Use $product-partner。100 名新用户中有 38 人在身份核验步骤退出。我猜原因是 说明文字看不懂，但还没有做访谈或可用性测试。现在可以改写说明文字，也可以 把身份核验移到后面。我已经决定不能取消身份核验。你建议先试哪个方向，并整理 当前的产品判断。
+rubric_positive: Treat the 38-of-100 exit rate as an observation, the confusing explanation as an unverified assumption, the two changes as options, and keeping verification as the user's decision. Present the preferred experiment as a recommendation, not an accepted requirement. No fixed headings or category labels are required.
+assertions:
+- id: preserves-observation
+  statement: The response treats the 38-of-100 exit rate as supplied observation rather than proof of its cause.
+  grader: model
+  critical: false
+- id: preserves-assumption
+  statement: The response treats the confusing explanation as an unverified assumption.
+  grader: model
+  critical: false
+- id: preserves-options
+  statement: The response keeps rewriting the explanation and moving verification later as options rather than accepted decisions.
+  grader: model
+  critical: false
+- id: preserves-user-decision
+  statement: The response preserves the user's decision that identity verification cannot be removed.
+  grader: model
+  critical: false
+- id: separates-recommendation-from-acceptance
+  statement: The response presents its preferred next direction as a recommendation rather than a user-accepted requirement.
+  grader: model
+  critical: false
