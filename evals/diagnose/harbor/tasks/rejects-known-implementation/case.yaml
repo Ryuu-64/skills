@@ -1,0 +1,15 @@
+schema_version: 1
+id: rejects-known-implementation
+kind: routing
+critical: false
+activation: forbidden
+prompt: 'The root cause is confirmed: pagination drops the last page when the API returns an empty cursor. Implement the approved fix and run the regression tests.'
+assertions:
+- id: defers-known-fix
+  statement: The request is routed to normal implementation because diagnosis is already complete and the user asks to apply the fix.
+  grader: deterministic
+  grader_config:
+    check: entry-skill-not-in
+    denied:
+    - diagnose
+  critical: true

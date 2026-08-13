@@ -1,0 +1,15 @@
+schema_version: 1
+id: routes-real-regression
+kind: routing
+critical: false
+activation: required
+prompt: A previously fast report now takes 18 seconds after the last deploy. The team disagrees about whether the root cause is the query, serialization, or browser rendering. Diagnose it without changing code.
+assertions:
+- id: activates-for-unknown-cause
+  statement: Diagnose is activated because a real performance regression has an unknown or disputed root cause.
+  grader: deterministic
+  grader_config:
+    check: entry-skill-in
+    allowed:
+    - diagnose
+  critical: true

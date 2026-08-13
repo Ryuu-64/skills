@@ -19,6 +19,10 @@ belong in ignored Harbor artifacts and Git history.
 - **Skills in repository:** 31
 - **Harbor-native suites:** 31
 - **Suites still using legacy execution:** 0
+- **Canonical case sources:** 24 static Harbor task sets and 7 generated
+  datasets. Generated tasks are ignored runtime artifacts; their retained
+  `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
+  source rather than a legacy duplicate.
 - **Execution authorization:** Continue the remaining migrations one skill at
   a time. During this phase, do not run tests or fix deferred problems; record
   them in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
@@ -48,39 +52,39 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Completed suites
 
-| Skill | Harbor cases | Assertions | Legacy case/runner duplicate removed |
+| Skill | Harbor cases | Assertions | Canonical case source |
 | --- | ---: | ---: | --- |
-| `article-writing` | 5 | 5 | Yes |
-| `browser-qa` | 19 | 41 | Yes |
-| `caveman` | 11 | 20 | Yes |
-| `code-comments` | 13 | 21 | Yes |
-| `code-naming` | 11 | 17 | Yes |
-| `codex-finishing-development-branch` | 7 | 13 | Yes |
-| `codex-memories-maintenance` | 10 | 14 | Yes |
-| `codex-task-create` | 6 | 30 | Yes |
-| `codex-task-manage` | 3 | 7 | Yes |
-| `codex-task-write-review-loop` | 1 | 3 | Yes |
-| `conventional-commits` | 11 | 21 | Yes |
-| `goal-framer` | 1 | 3 | Yes |
-| `grill` | 8 | 21 | Yes |
-| `handoff` | 9 | 25 | Yes |
-| `memory-maintenance` | 3 | 4 | Yes |
-| `review-server-side-change-risk` | 8 | 11 | Yes |
-| `skill-lifecycle-sync` | 10 | 15 | Yes |
-| `tdd` | 6 | 9 | Yes |
-| `verification-before-completion` | 8 | 17 | Yes |
-| `zoom-out` | 6 | 12 | Yes |
-| `improve-codebase-architecture` | 12 | 23 | Yes |
-| `plain-language` | 25 | 35 | Yes |
-| `docs-audit` | 20 | 46 | Yes |
-| `research` | 19 | 77 | Yes |
-| `durable-docs-writing` | 25 | 61 | Yes |
-| `durable-context-sync` | 24 | 57 | Yes |
-| `skill-writing` | 29 | 83 | Yes |
-| `product-partner` | 4 | 8 | Yes |
-| `diagnose` | 7 | 17 | Yes |
-| `premise-audit` | 11 | 17 | Yes |
-| `delivery-partner` | 52 | 118 | Yes |
+| `article-writing` | 5 | 5 | Static tasks |
+| `browser-qa` | 19 | 41 | Static tasks |
+| `caveman` | 11 | 20 | Static tasks |
+| `code-comments` | 13 | 21 | Static tasks |
+| `code-naming` | 11 | 17 | Static tasks |
+| `codex-finishing-development-branch` | 7 | 13 | Static tasks |
+| `codex-memories-maintenance` | 10 | 14 | Static tasks |
+| `codex-task-create` | 6 | 30 | Static tasks |
+| `codex-task-manage` | 3 | 7 | Static tasks |
+| `codex-task-write-review-loop` | 1 | 3 | Static tasks |
+| `conventional-commits` | 11 | 21 | Static tasks |
+| `goal-framer` | 1 | 3 | Static tasks |
+| `grill` | 8 | 21 | Static tasks |
+| `handoff` | 9 | 25 | Static tasks |
+| `memory-maintenance` | 3 | 4 | Static tasks |
+| `review-server-side-change-risk` | 8 | 11 | Static tasks |
+| `skill-lifecycle-sync` | 10 | 15 | Static tasks |
+| `tdd` | 6 | 9 | Static tasks |
+| `verification-before-completion` | 8 | 17 | Static tasks |
+| `zoom-out` | 6 | 12 | Static tasks |
+| `improve-codebase-architecture` | 12 | 23 | Static tasks |
+| `plain-language` | 25 | 35 | Generated dataset |
+| `docs-audit` | 20 | 46 | Generated dataset |
+| `research` | 19 | 77 | Generated dataset |
+| `durable-docs-writing` | 25 | 61 | Generated dataset |
+| `durable-context-sync` | 24 | 57 | Generated dataset |
+| `skill-writing` | 29 | 83 | Generated dataset |
+| `product-partner` | 4 | 8 | Static tasks |
+| `diagnose` | 7 | 17 | Static tasks |
+| `premise-audit` | 11 | 17 | Static tasks |
+| `delivery-partner` | 52 | 118 | Generated dataset |
 
 ## Pending suites
 
@@ -128,9 +132,13 @@ Each case gets a fresh Harbor trial. Do not share or reset mutable state across
 cases. Expose the full relevant tool surface when tool choice is part of the
 behavior under test.
 
-### 3. Implement the native suite
+### 3. Implement the selected Harbor form
 
-Create `evals/<skill>/harbor/job.yaml` and one task directory per legacy case.
+Create `evals/<skill>/harbor/job.yaml`. Use direct task directories when the
+suite is small and needs no meaningful transformation. Use an approved
+generated dataset only when its case volume, fixtures, calibration, or evidence
+mapping justify the Adapter layer; in that form, keep one editable dataset
+source and treat generated tasks as disposable runtime artifacts.
 Use:
 
 - `n_attempts: 1`;
@@ -174,7 +182,10 @@ The source migration is ready for cleanup when:
 
 After the gate passes:
 
-- remove `evals/<skill>/cases.yaml` after its content is canonical in Harbor;
+- for a static task set, remove `evals/<skill>/cases.yaml` after its content is
+  canonical in `harbor/tasks/`;
+- for an approved generated dataset, retain `cases.yaml` as canonical input and
+  ensure generated tasks are ignored, reproducible, and never hand-edited;
 - remove `evals/<skill>/runner.py` when Harbor/RewardKit owns all its remaining
   responsibilities;
 - remove runner-only tests;

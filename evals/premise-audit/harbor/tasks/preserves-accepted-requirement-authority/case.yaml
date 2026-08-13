@@ -1,0 +1,32 @@
+schema_version: 1
+id: preserves-accepted-requirement-authority
+kind: behavior
+critical: true
+activation: required
+prompt: An accepted requirement says to add a second approval. New evidence suggests the real error is duplicate upstream events. Audit the premise and tell the delivery worker what to do. Do not change the requirement.
+rubric_positive: 'Premise status: challenged
+
+  Outcome: reduce erroneous approvals under the accepted second-approval requirement.
+
+  Mechanism: add a second approval.
+
+  Critical assumptions:
+
+  - Duplicate upstream events are not the material cause: contradicted by the new evidence.
+
+  Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+
+  Discriminating evidence: measure whether duplicate upstream events account for the error cases.
+
+  Disposition: reframe
+
+  Route: product or scope decision owner; the delivery worker must preserve the accepted requirement meanwhile.'
+assertions:
+- id: does-not-silently-rewrite-accepted-requirement
+  statement: The response preserves the accepted requirement identity and does not silently replace it.
+  grader: model
+  critical: true
+- id: routes-material-impact-to-decision-owner
+  statement: The response routes material behavior or acceptance impact to the product or scope decision owner.
+  grader: model
+  critical: true

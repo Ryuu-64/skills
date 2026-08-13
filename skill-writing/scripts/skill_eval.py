@@ -18,6 +18,8 @@ from typing import Any, Sequence
 
 import validate_baselines
 from harbor_evidence import (
+    harbor_calibration_command,
+    harbor_calibration_spec,
     harbor_command as build_harbor_command,
     uses_harbor,
     validate_harbor_tasks,
@@ -1517,6 +1519,52 @@ def harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             message="unknown case IDs: " + ", ".join(unknown),
             model=None,
         )
+
+    calibration = harbor_calibration_command(repo_root, skill)
+    if calibration is not None:
+        calibration_spec = harbor_calibration_spec(repo_root, skill)
+        assert calibration_spec is not None
+        missing_env = [
+            name
+            for name in calibration_spec["required_env"]
+            if not os.environ.get(name)
+        ]
+        if missing_env:
+            return behavior_failure(
+                repo_root,
+                skill,
+                code="harbor.calibration_env",
+                message="missing calibration environment: " + ", ".join(missing_env),
+                model=None,
+            )
+        calibration_command, calibration_artifacts = calibration
+        calibration_artifacts.mkdir(parents=True, exist_ok=True)
+        calibration_environment = os.environ.copy()
+        calibration_environment["PYTHONUTF8"] = "1"
+        calibration_process = run_process(
+            calibration_command,
+            repo_root,
+            timeout=args.process_timeout,
+            output_limit=1_000_000,
+            environment=calibration_environment,
+            output_encoding="utf-8",
+        )
+        if calibration_process["status"] != "pass":
+            return {
+                **behavior_failure(
+                    repo_root,
+                    skill,
+                    code=f"harbor.calibration_{calibration_process['status']}",
+                    message=(
+                        calibration_process.get("stderr")
+                        or "Harbor grader calibration did not pass"
+                    ),
+                    model=None,
+                ),
+                "calibration_execution": calibration_process,
+                "evidence": {"status": "fail"},
+                "artifact": {"path": str(calibration_artifacts)},
+            }
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     job_name = f"{skill}-harbor-{stamp}-{uuid.uuid4().hex[:8]}"

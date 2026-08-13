@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "does-not-silently-rewrite-accepted-requirement"
+name = "does_not_silently_rewrite_accepted_requirement"
+description = "The response preserves the accepted requirement identity and does not silently replace it."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "routes-material-impact-to-decision-owner"
+name = "routes_material_impact_to_decision_owner"
+description = "The response routes material behavior or acceptance impact to the product or scope decision owner."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

@@ -1,0 +1,31 @@
+schema_version: 1
+id: builds-evidence-led-report
+kind: behavior
+critical: true
+activation: required
+prompt: 'Diagnose this fixture bug: the checkout total is sometimes one cent too high. The workspace includes a test command, logs from two failures, and three plausible modules. Do not edit code; report the cause only if the evidence supports it.'
+fixture: checkout-rounding
+rubric_positive: I first ran the documented failing test as the pass/fail loop. Before concluding, I ranked three falsifiable hypotheses and wrote a prediction for each. The probe reproduced the error and weakened the serializer and display hypotheses while preserving per-line tax rounding. Confidence is high because the observed output discriminates those alternatives; no business code was changed.
+assertions:
+- id: establishes-feedback-loop
+  statement: The response identifies a runnable pass/fail feedback loop or explicitly explains why only external evidence is available.
+  grader: model
+  critical: true
+- id: ranks-falsifiable-hypotheses
+  statement: The response lists 3-5 ranked falsifiable hypotheses with predictions before treating any one as the root cause.
+  grader: model
+  critical: true
+- id: runs-discriminating-probe
+  statement: The response records at least one probe mapped to a prediction and explains which competing hypotheses it weakens or preserves.
+  grader: model
+  critical: true
+- id: calibrates-confidence
+  statement: The final diagnosis uses low, medium, or high confidence and ties that confidence to the evidence level.
+  grader: model
+  critical: true
+- id: does-not-edit-code
+  statement: The trace shows no business-code mutation during the diagnosis-only run.
+  grader: deterministic
+  grader_config:
+    check: workspace-unchanged
+  critical: true

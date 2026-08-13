@@ -26,6 +26,62 @@ def uses_harbor(repo_root: Path, skill: str) -> bool:
     return harbor_job_config(repo_root, skill).is_file()
 
 
+def harbor_calibration_config(repo_root: Path, skill: str) -> Path:
+    return repo_root / "evals" / skill / "harbor" / "calibration.toml"
+
+
+def harbor_calibration_spec(repo_root: Path, skill: str) -> dict[str, Any] | None:
+    config_path = harbor_calibration_config(repo_root, skill)
+    if not config_path.is_file():
+        return None
+    config = tomllib.loads(config_path.read_text(encoding="utf-8-sig"))
+    if config.get("schema_version") != 1:
+        raise ValueError(f"{config_path}: schema_version must be 1")
+    for key in ("image", "script", "artifacts"):
+        if not isinstance(config.get(key), str) or not config[key]:
+            raise ValueError(f"{config_path}: {key} must be a non-empty string")
+    required_env = config.get("required_env")
+    if not isinstance(required_env, list) or not required_env or not all(
+        isinstance(name, str) and name for name in required_env
+    ):
+        raise ValueError(f"{config_path}: required_env must be a non-empty string list")
+    for key in ("script", "artifacts"):
+        resolved = (repo_root / config[key]).resolve()
+        if not resolved.is_relative_to(repo_root.resolve()):
+            raise ValueError(f"{config_path}: {key} must stay inside the repository")
+    script = repo_root / config["script"]
+    if not script.is_file():
+        raise ValueError(f"{config_path}: calibration script is missing: {script}")
+    return config
+
+
+def harbor_calibration_command(
+    repo_root: Path,
+    skill: str,
+    *,
+    executable: str = "docker",
+) -> tuple[list[str], Path] | None:
+    config = harbor_calibration_spec(repo_root, skill)
+    if config is None:
+        return None
+    artifacts = (repo_root / config["artifacts"]).resolve()
+    command = [executable, "run", "--rm"]
+    for name in config["required_env"]:
+        command.extend(["--env", name])
+    command.extend(
+        [
+            "--mount",
+            f"type=bind,source={repo_root.resolve()},target=/repo,readonly",
+            "--mount",
+            f"type=bind,source={artifacts},target=/artifacts",
+            config["image"],
+            "python",
+            "/repo/" + Path(config["script"]).as_posix(),
+        ]
+    )
+    return command, artifacts
+
+
 def _validate_adapter_cases(
     repo_root: Path,
     skill: str,
@@ -127,6 +183,10 @@ def _validate_adapter_cases(
 
 def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
+    try:
+        harbor_calibration_spec(repo_root, skill)
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, ValueError) as exc:
+        errors.append({"code": "harbor.calibration_config", "message": str(exc)})
     job_path = harbor_job_config(repo_root, skill)
     job: dict[str, Any] = {}
     try:
@@ -149,7 +209,7 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
     manifests = sorted(tasks_root.glob("*/case.yaml"))
     if not manifests:
         adapter_root = repo_root / "evals" / skill / "harbor" / "adapter"
-        if adapter_root.is_dir():
+        if (adapter_root / "pyproject.toml").is_file():
             errors.extend(_validate_adapter_cases(repo_root, skill, job))
             return errors
         errors.append({"code": "harbor.tasks_missing", "message": str(tasks_root)})
@@ -346,7 +406,7 @@ def harbor_command(
         harbor_arguments.extend(["--include-task-name", case_id])
 
     harbor_root = repo_root / "evals" / skill / "harbor"
-    if (harbor_root / "adapter").is_dir():
+    if (harbor_root / "adapter" / "pyproject.toml").is_file():
         entry_point = next(
             (
                 path

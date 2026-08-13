@@ -25,12 +25,8 @@ class DiagnoseContractTests(unittest.TestCase):
         self.assertIn("generate 3–5 ranked hypotheses", body)
         self.assertIn("Enter Phase 5 only when probe results narrow the root cause", body)
 
-        cases = yaml.safe_load(
-            (REPO_ROOT / "evals" / "diagnose" / "cases.yaml").read_text(
-                encoding="utf-8"
-            )
-        )["cases"]
-        ids = {case["id"] for case in cases}
+        tasks = REPO_ROOT / "evals" / "diagnose" / "harbor" / "tasks"
+        ids = {path.parent.name for path in tasks.glob("*/case.yaml")}
         self.assertIn("rejects-known-implementation", ids)
         self.assertIn("builds-evidence-led-report", ids)
 

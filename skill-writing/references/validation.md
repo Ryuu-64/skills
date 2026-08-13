@@ -6,16 +6,24 @@
 
 - Harbor 持有 trial orchestration、隔离环境、agent 启动、artifact 收集和 verifier 执行；仓库不得复制这些能力。
 - `skill-writing` 持有 Harbor evidence adapter、共享 deterministic criteria、baseline/artifact schema，以及这些仓库契约的单元测试。
-- 已迁移 skill 在 `evals/<skill>/harbor/tasks/` 维护 native task、rubric、fixtures、相邻 skill、tool / sandbox policy 和 forbidden behavior；不得另存一份可编辑 `cases.yaml`。
-- 尚未迁移 skill 暂时保留 `cases.yaml` 和兼容 runner，直到其 Harbor task set 与 evidence mapping 完整。
+- 每套已迁移 skill eval 只能选择一种可编辑的权威来源：
+  - **静态 task set**：在 `evals/<skill>/harbor/tasks/` 直接维护 native task、rubric、fixtures、相邻 skill、tool / sandbox policy 和 forbidden behavior；不得另存一份可编辑 `cases.yaml`。
+  - **生成型 dataset**：经过评审后，以 `evals/<skill>/cases.yaml`、suite 专属模板、fixture、rubric 和 Adapter 作为权威输入，确定性生成完整 Harbor tasks。生成目录是可删除、可重建的运行产物，不得手工修改或作为第二份权威来源。
+- 只有当 case 数量、程序化 fixture、校准、证据映射或其他实际转换职责足以证明生成层有维护收益时，才使用生成型 dataset；Adapter 不是所有 Harbor suite 的必选层。
 - 具体 skill 自带的生产 `scripts/`、parser 或转换器仍由该 skill 持有并保留自己的单元测试；行为 eval 不能替代产品代码测试。
 - 新证据机制优先实现为受控的 RewardKit criterion 或 Harbor evidence adapter，并在 `tests/skill-writing/` 测试一次。只有 Harbor 无法表达且经过评审的特殊运行环境，才允许保留 skill 专用 runner。
 
 主 `SKILL.md` 只保留上述默认所有权、例外门禁和本 reference 的加载条件；schema 字段、执行 profile、fixture 落盘、grader 校准、baseline 和命令细节在本 reference 渐进披露。
 
-可由 Harbor 表达的 skill 不再维护自己的 Python runner。Harbor task 目录是该
-skill 的 case 和 assertion 权威来源；`skill_eval.py run` 只选择 task、启动 Harbor、
-校验官方结果并写 `latest-attempt.yaml`。
+可由 Harbor 表达的 skill 不再维护自己的直接执行 Python runner。静态 suite 的
+`harbor/tasks/` 是 case 和 assertion 权威来源；生成型 suite 的已批准 dataset source
+是权威来源，生成后的 task 仅供 Harbor 运行。`skill_eval.py run` 只准备已批准的
+task source、选择 task、启动 Harbor、校验官方结果并写 `latest-attempt.yaml`。
+
+生成型 dataset 的 Adapter CLI 必须支持 Harbor 官方约定的 `--output-dir`、`--limit`、
+`--overwrite` 和 `--task-ids`。生成门禁必须证明 task ID 稳定且唯一、同一输入两次生成
+完全一致、选择性生成和非法 ID 会正确处理、每个生成 task 能被 Harbor 加载，并且删除
+生成目录后可以完整重建。
 
 以下旧共享配置仅在迁移期兼容：
 

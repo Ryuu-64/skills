@@ -482,30 +482,41 @@ class SkillEvalTests(unittest.TestCase):
                 "rejects-test-first-known-fix",
             ]
         )
-        with patch(
-            "skill_eval.run_process",
-            return_value={
-                "status": "fail",
-                "exit_code": 1,
-                "command": ["fake"],
-                "stdout": "",
-                "stderr": "stopped",
-            },
+        completed = {
+            "status": "pass",
+            "exit_code": 0,
+            "command": ["fake-calibration"],
+            "stdout": "",
+            "stderr": "",
+        }
+        stopped = {
+            "status": "fail",
+            "exit_code": 1,
+            "command": ["fake-harbor"],
+            "stdout": "",
+            "stderr": "stopped",
+        }
+        git_head = {
+            "status": "pass",
+            "exit_code": 0,
+            "command": ["git", "rev-parse", "HEAD"],
+            "stdout": "a" * 40 + "\n",
+            "stderr": "",
+        }
+        with patch.dict(
+            "skill_eval.os.environ", {"DEEPSEEK_API_KEY": "test"}, clear=False
+        ), patch(
+            "skill_eval.run_process", side_effect=[completed, stopped, git_head]
         ) as process:
             behavior_report(args)
 
-        command = process.call_args_list[0].args[0]
-        self.assertEqual(Path(command[0]), Path(sys.executable))
-        self.assertEqual(
-            Path(command[1]),
-            REPO_ROOT
-            / "evals"
-            / "diagnose"
-            / "harbor"
-            / "run_calibrated_harbor.py",
-        )
-        self.assertEqual(command[2:5], ["--harbor", "harbor", "--"])
-        self.assertNotIn("-c", command)
+        calibration_command = process.call_args_list[0].args[0]
+        self.assertEqual(calibration_command[:3], ["docker", "run", "--rm"])
+        self.assertIn("DEEPSEEK_API_KEY", calibration_command)
+
+        command = process.call_args_list[1].args[0]
+        self.assertEqual(command[:2], ["harbor", "run"])
+        self.assertIn("-c", command)
         self.assertIn("--path", command)
         self.assertIn("--include-task-name", command)
         include_index = command.index("--include-task-name")
@@ -514,10 +525,10 @@ class SkillEvalTests(unittest.TestCase):
         self.assertNotIn("--codex-command", command)
         self.assertNotIn("--grader-codex-command", command)
         self.assertEqual(
-            process.call_args_list[0].kwargs["environment"]["PYTHONUTF8"], "1"
+            process.call_args_list[1].kwargs["environment"]["PYTHONUTF8"], "1"
         )
         self.assertEqual(
-            process.call_args_list[0].kwargs["output_encoding"], "utf-8"
+            process.call_args_list[1].kwargs["output_encoding"], "utf-8"
         )
 
     def test_behavior_rejects_multiple_runs(self) -> None:
