@@ -1,6 +1,6 @@
 ---
 name: durable-docs-writing
-description: "Use only when a known, authorized internal document needs verified, stable conclusions written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories; for runbooks, how-tos, and references, applies controlled technical writing only when operational or interpretation risk warrants it. Document shape alone does not make a target known. Do not use for a request only to shorten text or when no target is supplied. Prefer durable-context-sync when target, owner, or required context is unresolved; article-writing for public long-form content; docs-audit for read-only documentation review; grill when a plan still needs challenge; and handoff for session-transfer artifacts."
+description: "Use only when a known, authorized internal document needs verified, stable conclusions written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories; for runbooks, how-tos, and references, applies controlled technical writing only when operational or interpretation risk warrants it. Document shape alone does not make a target known. Do not use for a request only to shorten text or when no target is supplied."
 compatibility: "Requires access to the target-document context. Filesystem updates require permission to update the selected target."
 metadata:
   version: "2.2.0"
@@ -13,7 +13,7 @@ metadata:
 
 唯一职责：把已核实、已稳定的内部结论写进一个已知且获准的目标文档，使后来者无需当前对话也能复用。它不负责寻找上下文、决定落点、审计整套文档，或把内容普遍压缩成某种文风。
 
-边界：公开长文交给 `article-writing`；仅要求“写短一点”属于普通响应风格指令；只读检查文档健康度交给 `docs-audit`。ADR 和 design/architecture doc 仍可由本 skill 写入已知目标，但保留论证、取舍与限定，不能因“受控技术写作”而被机械改成操作步骤。
+ADR 和 design/architecture doc 仍可由本 skill 写入已知目标，但保留论证、取舍与限定，不能因“受控技术写作”而被机械改成操作步骤。
 
 ## 核心原则
 
@@ -35,7 +35,7 @@ metadata:
 
 ## 最小流程
 
-1. 确认已知目标、目标读者、写入授权，以及目标已经是 owner 认可的 canonical source 或明确的派生 view；任一 placement/owner/source 关系未决时停止，明确交给 `durable-context-sync`，且不推荐惯例目录或 fallback path。
+1. 确认已知目标、目标读者、写入授权，以及目标已经是 owner 认可的 canonical source 或明确的派生 view；任一 placement/owner/source 关系未决时停止，且不推荐惯例目录或 fallback path。
 2. 读取目标文档及理解其术语、结构和直接入口所需的最小上下文。
 3. 按 `references/SEMANTIC-SYNC-AND-LIFECYCLE.md` 判断稳定语义是否改变。若现有长期事实仍准确，不为满足“代码变了就改 docs”制造措辞 churn；说明无需 durable docs 更新并保持目标不变。
 4. 提炼已改变的稳定事实、边界、流程、限制和结论，移除聊天痕迹、临时 task state 与平台 metadata 副本。
@@ -47,10 +47,7 @@ metadata:
 ## 边界
 
 - `AGENTS.md`、README、community files、schema 等平台或机器识别文件若已是批准目标，就在其固定位置维护；不把它们搬进普通 `docs/` 充当第二权威源。
-- 公开文章使用 `article-writing`；session 续接材料使用 `handoff`。
 - 不要因为用户说“短一点”、句子长、分号或被动语态就启用严格分支；这不是全局“去 AI 味”或响应风格规则。
-- `docs-audit` 只产出只读证据和修复建议；已指定目标且获写入授权的修复，才回到本 skill。
-- 用户明确要先审清方案再沉淀项目文档时，先用 `grill` 收敛决策；只有目标文档和稳定事实都明确后，才用本 skill 写入。
 
 ## Related
 

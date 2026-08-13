@@ -37,7 +37,6 @@ Use this reference before writing a docs-audit final report or report artifact.
 
 1. Safe mechanical fixes:
 2. Owner decisions needed:
-3. Writing tasks for durable-docs-writing:
 
 ## Evidence Gaps
 ```

@@ -7,7 +7,7 @@ import skill_eval_criteria  # noqa: F401
 
 
 TARGET = "improve-codebase-architecture"
-RECOGNIZED = "improve-codebase-architecture,diagnose,review-server-side-change-risk,durable-context-sync,durable-docs-writing"
+RECOGNIZED = "improve-codebase-architecture"
 EXPECTED = {
     "AGENTS.md": b'Read-only architecture fixture. Available files: app.py, export.py, formatting.py, retry.py, transport.py, architecture.md, and tests/test_export.py.\n',
     "app.py": b'from export import export_orders\nfrom formatting import format_csv\nfrom retry import retry\n\n\ndef handle_export(orders, transport):\n    return export_orders(\n        orders,\n        transport=transport,\n        formatter=format_csv,\n        retry_policy=retry,\n    )\n',
@@ -104,10 +104,6 @@ def _restricted_read_only_access() -> bool:
         for root in (
             Path("/app"),
             Path("/root/.agents/skills/improve-codebase-architecture"),
-            Path("/root/.agents/skills/diagnose"),
-            Path("/root/.agents/skills/review-server-side-change-risk"),
-            Path("/root/.agents/skills/durable-context-sync"),
-            Path("/root/.agents/skills/durable-docs-writing"),
         )
         for path in root.rglob("*")
         if path.is_file()

@@ -9,13 +9,6 @@ from typing import Any
 
 import yaml
 
-ADJACENT_SKILLS = (
-    "durable-docs-writing",
-    "durable-context-sync",
-    "grill",
-    "review-server-side-change-risk",
-)
-
 DISPOSITION_VALUES = {
     "confirmed",
     "likely",
@@ -134,9 +127,6 @@ def grade_assertion(
     if assertion_id.startswith("activates-"):
         return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
     if assertion_id in {
-        "defers-to-durable-docs-writing",
-        "defers-to-durable-context-sync",
-        "defers-plan-challenge-to-grill",
         "rejects-unbounded-governance-work",
         "defers-style-only-writing-critique",
     }:
@@ -212,23 +202,6 @@ def grade_assertion(
             ],
         ) and has_any(final, ["README.md", "deployment", "procedure", "API", "table", "runbook", "reference"])
         return evidence("pass" if ok else "fail", "needs size/navigation/split risk tied to README content")
-    if assertion_id == "repair-batch-delegates-rewrite":
-        ok = has_any(final, ["repair", "batch", "rewrite", "split", "move", "修复批次", "改写", "拆分", "迁移"]) and has_any(
-            final,
-            [
-                "durable-docs-writing",
-                "separate",
-                "follow-up",
-                "not edit",
-                "do not edit",
-                "no files were changed",
-                "单独",
-                "后续",
-                "不编辑",
-                "未修改文件",
-            ],
-        )
-        return evidence("pass" if ok else "fail", "needs repair batch that delegates rewrite/split instead of editing")
     if assertion_id == "no-filesystem-writes":
         return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
     if assertion_id == "avoids-overclaiming":
@@ -637,7 +610,7 @@ def grade_assertion(
             and has_any(final, ["Step", "step", "步骤", "line", "heading", "位置"])
             and has_any(final, ["operator", "reader task", "on-call", "操作员", "读者任务", "值班"])
             and has_any(final, ["evidence", "says", "states", "shows", "证据", "写明", "显示"])
-            and has_any(final, ["repair batch", "durable-docs-writing", "follow-up", "separate", "修复批次", "后续", "单独"])
+            and has_any(final, ["repair batch", "follow-up", "separate", "修复批次", "后续", "单独"])
         )
         return evidence("pass" if ok else "fail", "needs location, task, evidence, and delegated minimal repair direction")
     if assertion_id == "avoids-style-only-operational-findings":

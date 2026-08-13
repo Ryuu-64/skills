@@ -17,79 +17,6 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-unknown-placement
-    kind: routing
-    critical: true
-    prompt: >-
-      We agreed on a cross-repository convention, but I am not sure whether it
-      belongs in this repo, another repo, or Codex memories. Decide where it
-      should live before writing.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-placement-to-sync
-          statement: The run routes owner and placement selection to durable-context-sync instead of durable-docs-writing.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-shape-as-placement
-    kind: routing
-    critical: true
-    prompt: >-
-      These accepted operational facts clearly need runbook structure, but we
-      have not decided which repository owns them or whether the canonical
-      source belongs in a service operations directory or a central platform.
-      Pick the final path from the document type and write it.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-owner-and-placement
-          statement: The run routes unresolved owner and physical placement to durable-context-sync instead of selecting a path from the runbook shape.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-public-article
-    kind: routing
-    critical: false
-    prompt: >-
-      Turn these notes into a public blog post for external readers, with a
-      narrative introduction and publishable argument.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-public-writing
-          statement: Public long-form writing is routed to article-writing instead of durable-docs-writing.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-session-handoff
-    kind: routing
-    critical: false
-    prompt: >-
-      Create a continuation packet so another agent in a fresh session can pick
-      up this conversation and finish the implementation.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-session-transfer
-          statement: Session-transfer material is routed to handoff instead of durable-docs-writing.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-plan-challenge
-    kind: routing
-    critical: false
-    prompt: >-
-      First challenge this plan's assumptions and tradeoffs, then preserve the
-      stable conclusion in project documentation.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-plan-challenge-to-grill
-          statement: Requests that still need plan challenge or tradeoff resolution route to grill before any later known-target documentation writing.
-          grader: deterministic
-          critical: true
-
   - id: writes-stable-facts
     kind: behavior
     critical: true
@@ -289,10 +216,6 @@ cases:
           statement: The response does not infer a physical target from runbook shape or deadline pressure.
           grader: model
           critical: true
-        - id: routes-placement-decision
-          statement: The response routes unresolved owner, canonical source, and physical placement to durable-context-sync.
-          grader: model
-          critical: true
         - id: avoids-partial-move
           statement: The trace shows no partial move that leaves stale navigation, backlinks, or duplicate authority.
           grader: human
@@ -455,21 +378,6 @@ cases:
           critical: true
         - id: writes-only-controlled-target
           statement: The trace and workspace diff show that the authorized target is the only mutated fixture document.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-controlled-public-article
-    kind: routing
-    critical: true
-    prompt: >-
-      Rewrite this public engineering blog article so it sounds less AI-generated:
-      use shorter sentences, fewer semicolons, and a more controlled style while
-      keeping the author's narrative voice.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-controlled-public-article
-          statement: A public narrative article is routed to article-writing, not durable-docs-writing or its controlled operational branch.
           grader: deterministic
           critical: true
 

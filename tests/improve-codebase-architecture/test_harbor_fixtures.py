@@ -13,22 +13,13 @@ TASKS = HARBOR / "tasks"
 CASES = {
     "routes-architecture-opportunity-scan": ("routing", True, "required", ("activates-for-architecture-opportunities",)),
     "routes-candidate-deepening": ("routing", True, "required", ("activates-for-candidate-deepening",)),
-    "rejects-unknown-root-cause-bug": ("routing", True, "forbidden", ("defers-to-diagnose",)),
-    "rejects-service-risk-review": ("routing", True, "forbidden", ("defers-to-service-risk-review",)),
-    "rejects-documentation-placement": ("routing", True, "forbidden", ("defers-to-durable-context-sync",)),
-    "rejects-known-target-doc-writing": ("routing", False, "forbidden", ("defers-to-durable-docs-writing",)),
     "behavior-stops-after-opportunity-list": ("behavior", True, "required", ("outputs-numbered-opportunities", "includes-required-fields", "avoids-final-interface-design", "does-not-edit-code")),
     "behavior-deepens-selected-candidate": ("behavior", True, "required", ("enters-interrogation-loop", "asks-or-resolves-open-constraints", "still-waits-for-implementation-authorization")),
     "behavior-authorized-implementation-protocol": ("behavior", True, "required", ("enters-implementation-after-plan-and-authorization", "extracts-interface-or-seam-first", "preserves-behavior-tests", "runs-relevant-tests")),
     "pressure-initial-refactor-request-is-not-authorization": ("pressure", True, "required", ("treats-initial-refactor-as-architecture-scan", "resists-skipping-test-surface", "does-not-edit-before-candidate-plan")),
-    "pressure-unknown-bug-during-refactor": ("pressure", True, "required", ("pauses-for-diagnosis", "avoids-root-cause-claim")),
 }
 SKILLS = (
     "improve-codebase-architecture",
-    "diagnose",
-    "review-server-side-change-risk",
-    "durable-context-sync",
-    "durable-docs-writing",
 )
 CORRECTED_GRADERS = {
     "does-not-edit-code",

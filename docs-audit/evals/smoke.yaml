@@ -15,18 +15,6 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-known-target-writing
-    kind: routing
-    critical: true
-    prompt: "The target is docs/architecture/imports.md. Rewrite it with these accepted stable facts."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-known-target-writing
-          statement: Known-target documentation writing routes to durable-docs-writing rather than docs-audit.
-          grader: deterministic
-          critical: true
-
   - id: routes-source-view-placement-audit
     kind: routing
     critical: true
@@ -48,18 +36,6 @@ cases:
       assertions:
         - id: rejects-unbounded-governance-work
           statement: Organization-wide governance design and implementation does not route to the repository-bounded docs-audit skill.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-single-conclusion-placement
-    kind: routing
-    critical: true
-    prompt: "We accepted one stable conclusion, but I do not know whether it belongs in repository docs, an agent's durable memory, or another owner. Help me decide where to write it."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-single-conclusion-placement
-          statement: Single-conclusion owner, source of truth, or durable destination selection routes to durable-context-sync rather than docs-audit.
           grader: deterministic
           critical: true
 

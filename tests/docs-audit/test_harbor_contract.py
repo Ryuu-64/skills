@@ -267,7 +267,7 @@ class DispositionGraderTests(unittest.TestCase):
         log inspection, and success branch; the control-flow boundary is
         unclear. Step 4 deploys the recovered service but supplies no
         missing verification, stop, or rollback condition. Evidence is the quoted
-        procedure. In a separate repair batch, durable-docs-writing should name
+        procedure. In a separate repair batch, name
         the actor, expose the prerequisite, and link the authoritative controls.
         """
 

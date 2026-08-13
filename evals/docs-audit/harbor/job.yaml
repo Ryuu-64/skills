@@ -13,10 +13,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - docs-audit
-      - durable-docs-writing
-      - durable-context-sync
-      - grill
-      - review-server-side-change-risk
     kwargs:
       reasoning_effort: high
       version: 0.147.0

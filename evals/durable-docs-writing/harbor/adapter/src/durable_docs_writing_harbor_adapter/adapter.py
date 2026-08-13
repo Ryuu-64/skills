@@ -12,10 +12,6 @@ from .fixtures import apply_case_fixture
 
 REPO = Path(__file__).resolve().parents[6]
 TEMPLATE = Path(__file__).parent / "task-template/common"
-ADJACENT_SKILLS = (
-    "article-writing", "docs-audit", "durable-context-sync",
-    "grill", "handoff",
-)
 HARNESS_PREFIX = """You are running one isolated skill validation case.
 
 Use installed skills normally. Work only inside the current workspace and the
@@ -84,8 +80,6 @@ class DurableDocsWritingHarborAdapter:
         apply_case_fixture(case["id"], environment)
         skill_root = output / "environment/.agents/skills"
         shutil.copytree(REPO / "durable-docs-writing", skill_root / "durable-docs-writing", ignore=ignored)
-        for skill in ADJACENT_SKILLS:
-            shutil.copytree(REPO / skill, skill_root / skill, ignore=ignored)
         assertions = tuple(row["id"] for row in case["expected"]["assertions"])
         replacements = {
             "CASE_ID": case["id"],

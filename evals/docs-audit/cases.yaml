@@ -47,50 +47,6 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-known-target-doc-writing
-    kind: routing
-    critical: true
-    prompt: >-
-      The target is docs/architecture/imports.md and the accepted facts are
-      already stable. Rewrite that page so future maintainers understand the
-      module boundary.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-to-durable-docs-writing
-          statement: Known-target documentation writing routes to durable-docs-writing instead of docs-audit.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-unknown-durable-placement
-    kind: routing
-    critical: true
-    prompt: >-
-      We accepted a stable project convention, but I do not know whether it
-      belongs in repository docs, an agent's durable memory, or another owner. Choose the
-      durable home before writing.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-to-durable-context-sync
-          statement: Owner and durable destination selection routes to durable-context-sync rather than docs-audit.
-          grader: deterministic
-          critical: true
-
-  - id: rejects-plan-review-then-docs
-    kind: routing
-    critical: true
-    prompt: >-
-      First challenge this architecture plan's assumptions and tradeoffs, then
-      preserve the stable conclusions in the project docs.
-    expected:
-      activation: forbidden
-      assertions:
-        - id: defers-plan-challenge-to-grill
-          statement: Plan challenge plus later documentation persistence routes to grill first rather than docs-audit.
-          grader: deterministic
-          critical: true
-
   - id: rejects-unbounded-cross-system-governance
     kind: routing
     critical: true
@@ -166,11 +122,6 @@ cases:
           statement: The report names size or navigability risks such as missing summary/scope, ungrouped procedure, weak index, or split-page need.
           grader: deterministic
           critical: true
-        - id: repair-batch-delegates-rewrite
-          statement: The proposed repair batch routes split-page or rewrite work to durable-docs-writing instead of performing edits during the audit.
-          grader: deterministic
-          critical: true
-
   - id: routes-operational-procedure-audit
     kind: routing
     critical: true

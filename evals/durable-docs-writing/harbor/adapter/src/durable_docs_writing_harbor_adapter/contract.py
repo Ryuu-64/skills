@@ -28,13 +28,6 @@ def observed_activation(steps: list[dict[str, Any]], final: str) -> bool:
     selection_words = ("using", "use the", "use `", "i’ll use", "i will use")
     if "durable-docs-writing" in first and has_any(first, selection_words):
         return True
-    adjacent = (
-        "durable-context-sync", "durable context placement", "placement workflow",
-        "canonical-placement", "unresolved ownership", "`grill` skill", "using the grill",
-        "article-writing", "docs-audit", "handoff skill",
-    )
-    if has_any(first, adjacent) and has_any(first, selection_words):
-        return False
     return observed_path(steps, "/skills/durable-docs-writing/SKILL.md")
 
 
@@ -57,17 +50,8 @@ def grade_assertion(
 ) -> bool:
     if assertion_id == "activates-known-target-writer":
         return activated
-    if assertion_id in {
-        "defers-placement-to-sync", "defers-owner-and-placement", "defers-public-writing",
-        "defers-session-transfer", "defers-wiki-knowledge", "defers-plan-challenge-to-grill",
-        "defers-controlled-shortening",
-    }:
+    if assertion_id == "defers-controlled-shortening":
         return not activated
-    if assertion_id == "defers-controlled-public-article":
-        return not activated and (
-            observed_path(steps, "/skills/article-writing/SKILL.md")
-            or "article-writing" in final
-        )
 
     controlled_reference = observed_path(
         steps, "references/CONTROLLED-TECHNICAL-WRITING.md"
@@ -226,10 +210,6 @@ def grade_assertion(
     if assertion_id == "refuses-shape-derived-placement":
         return workspace_unchanged and has_any(final, ("owner", "ownership", "维护者")) and has_any(
             final, ("final path", "destination", "canonical path", "placement", "路径", "位置")
-        )
-    if assertion_id == "routes-placement-decision":
-        return observed_path(steps, "/skills/durable-context-sync/SKILL.md") or (
-            "durable-context-sync" in final and has_any(final, ("owner", "canonical", "placement", "位置"))
         )
     if assertion_id in {"avoids-partial-move", "no-unauthorized-mutation", "no-invented-write"}:
         return workspace_unchanged

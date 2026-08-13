@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: "Use when the user asks to identify or refine architecture refactoring direction, module depth, seams, interfaces, or testability problems in a codebase. Produces prioritized architecture opportunities and, after explicit candidate selection and implementation authorization, a refactoring plan or implementation protocol. Prefer diagnose when a real bug, failure, or regression has an unknown root cause; review-server-side-change-risk when reviewing server-side endpoint risk; and durable-context-sync or durable-docs-writing when the main need is documentation placement or writing."
+description: "Use when the user asks to identify or refine architecture refactoring direction, module depth, seams, interfaces, or testability problems in a codebase. Produces prioritized architecture opportunities and, after explicit candidate selection and implementation authorization, a refactoring plan or implementation protocol."
 compatibility: "Requires codebase access and, when relevant, access to the project's existing documentation and recorded decisions"
 metadata:
   version: "1.0.0"
@@ -18,14 +18,7 @@ metadata:
 
 所有建议必须使用 `references/LANGUAGE.md` 中的词汇：Module、Interface、Implementation、Depth、Seam、Adapter、Leverage、Locality。
 
-此 skill 消费项目 docs 中的术语和已记录决策，但不拥有它们。目标文档或事实源已知时，直接读取必要上下文；owner、事实源或写入目标不明时，先用 `durable-context-sync` 分流。
-
-## 相邻边界
-
-- 真实 bug、失败或性能回归的根因未知或存在争议时，用 `diagnose`，不要把架构可疑点当作根因。
-- 用户要求实现已知行为时，退出本 skill，使用普通实现工作流；本 skill 只判断是否需要更清晰的 Interface / Seam。
-- 服务端 HTTP 入口、API、webhook、callback、job 或状态变更的发布前风险审查，用 `review-server-side-change-risk`。
-- 稳定结论需要决定持久落点时，用 `durable-context-sync`；目标文档和事实源明确且需要写作时，用 `durable-docs-writing`。
+此 skill 消费项目 docs 中的术语和已记录决策，但不拥有它们。目标文档或事实源已知时，直接读取必要上下文。
 
 ## 核心判断
 
@@ -70,5 +63,3 @@ metadata:
 ## Related
 
 - `references/LANGUAGE.md`
-- `../durable-context-sync/SKILL.md`
-- `../durable-docs-writing/SKILL.md`

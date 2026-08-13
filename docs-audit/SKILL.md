@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, evidence gaps, or whether operational instructions let readers safely complete and verify a task. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches. Do not use for organization-wide cross-system governance design or implementation; prefer grill for that work. Prefer durable-context-sync when selecting the owner, source of truth, or durable destination for a single stable conclusion or fact; durable-docs-writing when a specific target document should be edited."
+description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, evidence gaps, or whether operational instructions let readers safely complete and verify a task. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches."
 metadata:
   version: "1.2.0"
   author: "Ryuu"
@@ -11,8 +11,6 @@ metadata:
 # Docs Audit
 
 Audit repository documentation as a read-only health review. Start by treating the user request as an audit request only, then produce evidence-ranked findings and repair batches. Do not rewrite docs as part of the audit pass. Requires repository read access; filesystem writes are only for an explicitly requested report artifact or a later separately authorized repair task.
-
-Do not activate for organization-wide governance design or implementation across repositories, portals, trackers, CI systems, and memories; route that request to `grill` before inspecting documentation.
 
 ## Hard Stop
 
@@ -66,13 +64,6 @@ The only allowed write during this skill is a report artifact when the user expl
   - `needs-owner`: requires a maintainer decision about canonical source, lifecycle, deletion, or audience.
 - Do not delete, merge, move, or rewrite docs during the audit unless the user explicitly starts a separate repair step.
 
-## Adjacent Skills
-
-- Use `durable-docs-writing` when the target document is known and the task is to write, revise, or block writing stable content.
-- Use `durable-context-sync` when the main problem is choosing the owner, source of truth, or durable destination for a conclusion.
-- Use `grill` when the user explicitly wants to challenge, review, or refine a plan before documentation persistence. After decisions are stable, use `durable-context-sync` for owner or destination selection, or `durable-docs-writing` for known-target writing.
-- Use `review-server-side-change-risk` for release-oriented server-side endpoint, webhook, job, or state-changing API risk review.
-
 ## Output
 
 Final reports must include:
@@ -90,8 +81,6 @@ Final reports must include:
 
 ## Related
 
-- `../durable-docs-writing/SKILL.md`
-- `../durable-context-sync/SKILL.md`
 - `references/audit-dimensions.md`
 - `references/authority-and-placement.md`
 - `references/operational-procedure-checks.md`

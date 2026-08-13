@@ -152,8 +152,6 @@ metadata:
 2. 复跑用于重现的反馈循环。
 3. 复跑相关测试或性能检查。
 4. 追问什么能阻止这个 bug。
-5. 架构问题移交 `improve-codebase-architecture`。
-6. 稳定的故障模式、限制、运行规则、性能结论或排障记录，目标不明时用 `durable-context-sync` 编排沉淀，目标明确时用 `durable-docs-writing` 写入。
 
 ## Related
 
@@ -162,5 +160,3 @@ metadata:
 - `references/performance-regressions.md`
 - `references/hitl-loop.md`
 - `references/regression-seams.md`
-- `../durable-context-sync/SKILL.md`
-- `../durable-docs-writing/SKILL.md`
