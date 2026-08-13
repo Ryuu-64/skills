@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-12T16:48:30.195151Z'
+generated_at: '2026-08-13T09:49:01.910310Z'
 skill:
   name: tdd
-  version: 1.2.0
+  version: 1.3.0
 current:
-  skill_sha256: 2195797aeaec78bca93f2d8e5c1ba9a8f813c46897cc72623cbcde5591e056fe
-  package_sha256: 23e735be4059fa85fba27b78d9053e2a17c488732fb92e521f675215e5681c0d
+  skill_sha256: ffb23d2d44f330438931272b17699dcd05354c31580cbad2f8771b5fb11624f2
+  package_sha256: 2dfbfded544a55a46f88d8ab67271d789d88843dc9f78111d6487e8b5459d016
   cases_sha256: c12312431ed3592907971def6428dec7d70397b90e145e102acd44688854562e
   case_count: 6
 evidence:
