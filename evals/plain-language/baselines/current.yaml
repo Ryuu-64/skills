@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-13T09:16:27.138515Z'
+generated_at: '2026-08-13T09:31:54.677725Z'
 skill:
   name: plain-language
-  version: 1.1.0
+  version: 1.2.0
 current:
-  skill_sha256: 359537eff445159fe946cc2072a41b9d9d7043ae4bceab118c1d96374f01a28e
-  package_sha256: 186675490ae0c6aa8a5aa51048e539a26c4af35fddcb3724822367fce4e0f37b
+  skill_sha256: 8604617f6b067d40d7d11b5679530a6fc3422f2e23cc94353f6f94e9830cbe57
+  package_sha256: 4aff3e79cca7501762f53840e2b8dfb2bd6159c98b3ebe8814bf80bb6ffee1cc
   cases_sha256: fd03f5d193e647ff534640ead38f84e75bfd7af915c4e6e8f84ad1ecb55c3283
   case_count: 24
 evidence:
