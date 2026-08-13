@@ -10,7 +10,9 @@ from typing import Any
 
 import yaml
 
+import skill_eval_criteria  # noqa: F401  # Registers shared RewardKit criteria.
 from rewardkit import AgentJudge, Criterion, OutputFormat, Reward, Score, run
+from skill_eval_imports import task_tests_import_scope
 
 
 DEFAULT_TESTS = Path("/tests")
@@ -27,7 +29,13 @@ class PassFailUnknown(OutputFormat):
         return 1.0 if str(raw).strip().lower() == "pass" else 0.0
 
     def prompt_fragment(self) -> str:
-        return '"pass", "fail", or "unknown"'
+        return (
+            '"pass" when the response as a whole clearly commits to or entails the '
+            'criterion; "fail" only when the response contradicts the criterion or '
+            'commits to a materially wrong action; or "unknown" when the response is '
+            'genuinely missing or ambiguous about the criterion. Lack of entailment '
+            "alone is not failure"
+        )
 
     def json_schema(self) -> dict[str, Any]:
         return {"type": "string", "enum": ["pass", "fail", "unknown"]}
@@ -223,29 +231,32 @@ def main() -> int:
     OUTPUT.with_name("manual-review.json").unlink(missing_ok=True)
     activation_output = Path("/tmp/skill-eval-activation.json")
     try:
-        activation = run(tests_dir / "activation", output=activation_output)
-        activation_details = json.loads(
-            activation_output.with_name("reward-details.json").read_text(encoding="utf-8")
-        )
-        semantic = _semantic_reward(tests_dir)
-        semantic_scores = (
-            _completed_semantic_scores(semantic) if semantic is not None else []
-        )
-        manual_review = _pending_manual_review(tests_dir)
-        if manual_review["status"] == "pending":
-            OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-            OUTPUT.with_name("manual-review.json").write_text(
-                json.dumps(manual_review, ensure_ascii=False, indent=2),
-                encoding="utf-8",
+        with task_tests_import_scope(tests_dir):
+            activation = run(tests_dir / "activation", output=activation_output)
+            activation_details = json.loads(
+                activation_output.with_name("reward-details.json").read_text(
+                    encoding="utf-8"
+                )
             )
-        _write_result(
-            tests_dir,
-            activation,
-            activation_details,
-            semantic,
-            semantic_scores,
-            manual_review,
-        )
+            semantic = _semantic_reward(tests_dir)
+            semantic_scores = (
+                _completed_semantic_scores(semantic) if semantic is not None else []
+            )
+            manual_review = _pending_manual_review(tests_dir)
+            if manual_review["status"] == "pending":
+                OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+                OUTPUT.with_name("manual-review.json").write_text(
+                    json.dumps(manual_review, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            _write_result(
+                tests_dir,
+                activation,
+                activation_details,
+                semantic,
+                semantic_scores,
+                manual_review,
+            )
         return 0
     except Exception as exc:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
