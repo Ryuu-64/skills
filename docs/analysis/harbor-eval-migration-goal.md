@@ -18,7 +18,10 @@ discarding unrelated work.
   - **split**: the artifact mixes both responsibilities and must be separated.
 - Record the classification and its evidence before deleting code.
 - Define a migration order only after the classification is complete.
-- Migrate one skill at a time to native Harbor tasks and RewardKit verification.
+- Migrate one skill at a time to Harbor tasks and RewardKit verification. A
+  suite may use directly maintained native tasks or an approved deterministic
+  dataset source that generates complete Harbor tasks; it must not maintain
+  both as editable authorities.
 - During the migration phase, prove behavior coverage by an exact static
   old-to-new case, prompt, assertion, grader, critical-flag, fixture, and
   repository-owned-test mapping before deleting that skill's old runner and
@@ -63,7 +66,8 @@ These are candidates for removal, not automatic deletions:
 4. Present the inventory and proposed skill order for user confirmation.
 5. For one confirmed skill only:
    - map every old case and assertion to its Harbor task and RewardKit check;
-   - implement the native Harbor form;
+   - implement the selected Harbor form and record whether its canonical case
+     source is static tasks or an approved generated dataset;
    - verify the static one-to-one mapping without running tests;
    - record any known or suspected runtime, verifier, fixture, or behavior
      problem in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md);
@@ -155,7 +159,9 @@ evidence, choices, and consequences, then wait for confirmation.
 ## Context and lifecycle
 
 - Repository: `C:\Workspace\MiscWorkspace\skills`
-- Branch: `feat/harbor-eval-integration`, based on `main` commit `cb4ffe5`.
+- Working branches must start from the latest verified `origin/main`; the
+  current branch and base commit belong in Git history rather than this durable
+  contract.
 - Runtime: `C:\Workspace\runtimes\python-3.14.6`.
 - Current migration progress and the repeatable per-skill procedure are maintained
   in [`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md).
