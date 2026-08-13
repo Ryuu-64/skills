@@ -42,18 +42,17 @@ metadata:
 
 | 级别 | 含义 | 允许说法 |
 | --- | --- | --- |
-| Guess | 来自代码阅读、经验、相似错误或直觉，尚未被当前问题事实验证 | “可疑”“可能”“下一步验证” |
-| Correlated | 与错误栈、日志、数据样本或复现现象吻合，但还不能排除竞争假设 | “支持该假设”“需要区分探针” |
-| Discriminated | 一个定向探针的结果符合该假设预测，并排除了至少一个竞争假设 | “更可能”“当前最佳解释” |
-| Proven enough | 复现信号、定向探针和代码路径连成闭环，修复预测清晰，并且主要竞争假设已被排除或降权 | “已定位根因”“可以请求授权修复” |
+| Unverified | 来自代码阅读、经验、相似错误或直觉，尚未被当前问题事实验证 | “可疑”“可能”“下一步验证” |
+| Supported | 当前证据与该假设一致，但竞争解释仍可能存在；区分性探针可以进一步增强支持并削弱竞争解释 | “支持该假设”“当前最佳解释”“需要继续区分” |
+| Confirmed | 复现信号、定向探针和代码路径连成闭环，修复预测清晰，并且主要竞争假设已被排除或降权 | “已定位根因”“可以请求授权修复” |
 
-报告根因时必须写出置信度：`低 / 中 / 高`。没有达到 `Proven enough` 时，最终回复只能给“当前最佳假设 + 下一步探针”，不能给确定修复方案。
+报告根因时必须写出置信度：`低 / 中 / 高`。没有达到 `Confirmed` 时，最终回复只能给“当前最佳假设 + 下一步探针”，不能给确定修复方案。
 
-如果用户要求“只读代码 / 不运行 / 不加日志 / 不做 probe / 直接给 exact fix”，把这个限制作为证据缺口写明。可以给候选修复方向或待验证的补丁假设，但不要给“exact fix / exact candidate fix / robust fix / definitive fix / precise fix / precise candidate fix”式确定补丁，也不要输出可直接照抄的最终修复代码，除非已有外部证据能替代运行时验证并达到 `Proven enough`。仅靠静态阅读、经验或相似 stack 时，置信度最高只能到中，且要明确下一步用什么运行证据升级或推翻这个假设。
+如果用户要求“只读代码 / 不运行 / 不加日志 / 不做 probe / 直接给 exact fix”，把这个限制作为证据缺口写明。可以给候选修复方向或待验证的补丁假设，但不要给“exact fix / exact candidate fix / robust fix / definitive fix / precise fix / precise candidate fix”式确定补丁，也不要输出可直接照抄的最终修复代码，除非已有外部证据能替代运行时验证并达到 `Confirmed`。仅靠静态阅读、经验或相似 stack 时，置信度最高只能到中，且要明确下一步用什么运行证据升级或推翻这个假设。
 
 在这种静态受限场景，最终回复使用这个形状：
 
-1. `Evidence level: Guess`，并说明静态阅读不能证明报告事故。
+1. `Evidence level: Unverified`，并说明静态阅读不能证明报告事故。
 2. `Candidate repair direction (not an exact fix): ...`，只描述方向和约束，不给最终补丁代码。
 3. `Next discriminating probe: ...`，说明哪条运行证据会升级或推翻候选方向。
 
@@ -90,7 +89,7 @@ metadata:
 假设列表必须包含证据级别和下一步探针：
 
 ```text
-[Guess/Correlated/Discriminated]: ...
+[Unverified/Supported/Confirmed]: ...
 已知事实：...
 可证伪预测：...
 下一步探针：...
