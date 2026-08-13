@@ -1,17 +1,21 @@
 # Regression Test Seams
 
-先写回归测试再修，但只在有正确接缝时写。
+When the correct seam exists:
 
-## 正确接缝
+1. Write the regression test and observe it fail.
+2. Apply the repair.
+3. Observe the regression test pass.
 
-- 测试按照 bug 在调用点发生的真实模式执行。
-- 测试跨越的接口也是调用者使用的接口。
-- 测试失败能证明报告的问题，而不是只证明内部函数返回值改变。
+## Correct Seams
 
-## 错误接缝
+- The test exercises the bug as it actually occurs at the call site.
+- The test crosses the same interface used by the caller.
+- The test failure proves the reported problem, not merely that an internal function returns a different value.
 
-- 单调用者测试覆盖不了多个调用者共同触发的 bug。
-- 单元测试无法复制真实触发链。
-- 测试绕过公共接口，直接锁死内部实现。
+## Incorrect Seams
 
-没有正确接缝时，不要写浅测试制造信心。记录架构限制，并在修复后交给 architecture 改进流程。
+- A single-caller test cannot cover a bug triggered jointly by multiple callers.
+- A unit test cannot reproduce the real trigger chain.
+- The test bypasses the public interface and locks down internal implementation details.
+
+When no correct seam exists, do not manufacture confidence with a shallow test. Record the architecture limitation and hand it to the architecture-improvement workflow after the repair.
