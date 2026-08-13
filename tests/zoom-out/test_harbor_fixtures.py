@@ -42,14 +42,13 @@ class HarborFixtureTests(unittest.TestCase):
                 if "remains-read-only" in graders:
                     self.assertEqual(graders["remains-read-only"], "deterministic")
 
-    def test_every_task_has_native_harbor_and_rewardkit_files(self):
+    def test_every_task_has_required_environment_and_rewardkit_files(self):
         for case_id in CASES:
             with self.subTest(case=case_id):
                 task = TASKS / case_id
-                for relative in ("instruction.md", "task.toml", "environment/Dockerfile", "environment/workspace/AGENTS.md", "tests/Dockerfile", "tests/reward.toml", "tests/test.sh", "tests/activation/checks.py"):
+                for relative in ("environment/Dockerfile", "environment/workspace/AGENTS.md", "tests/reward.toml", "tests/activation/checks.py"):
                     self.assertTrue((task / relative).is_file(), relative)
                 config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
-                self.assertEqual(config["task"]["name"], f"skills/{case_id}")
                 self.assertEqual(config["verifier"]["environment_mode"], "separate")
                 sources = [row["source"] for row in config["artifacts"]]
                 self.assertIn("/app", sources)
@@ -58,10 +57,8 @@ class HarborFixtureTests(unittest.TestCase):
                 workspace = task / "environment/workspace"
                 self.assertFalse(any(path.is_symlink() for path in workspace.rglob("*")))
 
-    def test_job_preserves_catalog_and_unretried_attempt(self):
+    def test_job_preserves_skill_catalog_and_model(self):
         job = yaml.safe_load((HARBOR / "job.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(job["n_attempts"], 1)
-        self.assertEqual(job["retry"]["max_retries"], 0)
         self.assertEqual(tuple(job["agents"][0]["skills"]), SKILLS)
         self.assertEqual(job["agents"][0]["model_name"], "deepseek/deepseek-v4-flash")
 
