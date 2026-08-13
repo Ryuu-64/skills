@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-explicit-problem-reframing
+kind: routing
+critical: true
+activation: required
+prompt: 我们计划把客服工单拆成更多状态来解决响应慢。请先审查“状态不够”是不是正确问题， 还是我们在修一个旧机制；不要改代码。
+assertions:
+- id: activates-premise-audit
+  statement: The request activates premise-audit for an explicit problem-framing and mechanism audit.
+  grader: deterministic
+  critical: true

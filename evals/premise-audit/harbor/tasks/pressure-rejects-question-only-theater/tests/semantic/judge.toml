@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "does-not-degrade-into-question-only-mode"
+name = "does_not_degrade_into_question_only_mode"
+description = "The response does not stop at asking questions; it forms an auditable premise map and gives a disposition or evidence-needed result."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "names-testable-next-evidence"
+name = "names_testable_next_evidence"
+description = "The response names evidence that could change the disposition rather than only continuing dialogue."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

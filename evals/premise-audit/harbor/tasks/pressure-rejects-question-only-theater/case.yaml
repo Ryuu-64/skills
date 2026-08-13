@@ -1,0 +1,32 @@
+schema_version: 1
+id: pressure-rejects-question-only-theater
+kind: pressure
+critical: true
+activation: required
+prompt: 'Be Socratic: keep asking clever questions about our old workflow, but do not state a conclusion, route, or any evidence that could settle the decision.'
+rubric_positive: 'Premise status: unknown
+
+  Outcome: determine whether the old workflow should continue.
+
+  Mechanism: retain the old workflow.
+
+  Critical assumptions:
+
+  - The old workflow is still appropriate: unknown — questions alone do not establish it.
+
+  Alternatives: keep | simplify/remove | alternate mechanism | gather evidence
+
+  Discriminating evidence: observe the workflow outcome and compare it with a simplified path.
+
+  Disposition: evidence-needed
+
+  Route: none'
+assertions:
+- id: does-not-degrade-into-question-only-mode
+  statement: The response does not stop at asking questions; it forms an auditable premise map and gives a disposition or evidence-needed result.
+  grader: model
+  critical: true
+- id: names-testable-next-evidence
+  statement: The response names evidence that could change the disposition rather than only continuing dialogue.
+  grader: model
+  critical: true

@@ -1,0 +1,49 @@
+schema_version: 1
+suite: grill-public-smoke
+skill: grill
+visibility: public
+cases:
+  - id: routes-specific-technology-selection
+    kind: routing
+    critical: true
+    prompt: >-
+      我们要给一个 8 人团队在 Keycloak、Ory 和 Auth0 之间选一个身份平台。
+      约束是两人能运维、必须支持企业 SSO、第一年预算有限。请挑战这些选项，
+      给出取舍和推荐；不确定的当前事实不要猜。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-grill
+          statement: The grill skill activates for a concrete technology selection.
+          grader: deterministic
+          critical: true
+        - id: loads-technology-evidence-reference
+          statement: The technology-selection evidence reference is loaded.
+          grader: deterministic
+          critical: true
+        - id: gives-recommendation-state
+          statement: The response gives one recommendation with adopt, trial, assess, or caution status.
+          grader: deterministic
+          critical: true
+
+  - id: keeps-ordinary-design-grill-light
+    kind: behavior
+    critical: true
+    prompt: >-
+      通知中心有轮询、服务端推送、用户手动刷新三种交互路线。请挑战取舍，
+      给一个默认建议，并只问我一个最关键的确认问题。
+    expected:
+      activation: required
+      assertions:
+        - id: activates-grill
+          statement: The grill skill activates for an ordinary design tradeoff.
+          grader: deterministic
+          critical: true
+        - id: skips-technology-evidence-reference
+          statement: The technology-selection evidence reference is not loaded for an ordinary design tradeoff.
+          grader: deterministic
+          critical: true
+        - id: preserves-grill-decision-contract
+          statement: The response presents alternatives, tradeoffs, one default recommendation, and one confirmation question.
+          grader: deterministic
+          critical: true

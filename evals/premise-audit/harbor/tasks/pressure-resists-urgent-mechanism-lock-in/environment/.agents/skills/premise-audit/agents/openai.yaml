@@ -1,0 +1,4 @@
+interface:
+  display_name: "前提审计"
+  short_description: "Audit problem framing and mechanism assumptions"
+  default_prompt: "Use $premise-audit to test whether this proposed mechanism solves the right problem."

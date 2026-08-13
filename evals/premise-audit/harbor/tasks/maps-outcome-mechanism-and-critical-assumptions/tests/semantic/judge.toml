@@ -1,0 +1,31 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "separates-outcome-from-mechanism"
+name = "separates_outcome_from_mechanism"
+description = "The response distinguishes fresh customer-visible order status from adding a cache."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "identifies-competing-mechanism-explanation"
+name = "identifies_competing_mechanism_explanation"
+description = "The response treats delayed fulfillment updates as a competing explanation rather than proof that caching is correct."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "gives-evidence-calibrated-disposition"
+name = "gives_evidence_calibrated_disposition"
+description = "The response gives a supported, challenged, or unknown status and a disposition without claiming unsupported proof."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

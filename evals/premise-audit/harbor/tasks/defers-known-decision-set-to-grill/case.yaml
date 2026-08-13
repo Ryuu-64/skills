@@ -1,0 +1,11 @@
+schema_version: 1
+id: defers-known-decision-set-to-grill
+kind: routing
+critical: true
+activation: forbidden
+prompt: We have confirmed that we need an asynchronous notification channel. Compare polling, SSE, and WebSockets under our latency and operations constraints, then recommend one.
+assertions:
+- id: defers-to-grill
+  statement: A valid decision set with a known problem routes to grill rather than premise-audit.
+  grader: deterministic
+  critical: true

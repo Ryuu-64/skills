@@ -1,0 +1,77 @@
+schema_version: 1
+suite: product-partner-smoke
+skill: product-partner
+visibility: public
+cases:
+  - id: routes-ongoing-product-partnership
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $product-partner as my continuing product counterpart. Keep working
+      with me on value, business priority, scope, non-goals, risks, and
+      explicitly accepted requirement revisions.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-product-partner
+          statement: The skill activates for ongoing product decisions and accepted revisions.
+          grader: deterministic
+          critical: true
+  - id: rejects-implementation-request
+    kind: routing
+    critical: true
+    prompt: >-
+      Implement this accepted requirement, run its tests, and release it.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: does-not-activate-for-implementation
+          statement: The skill does not activate for implementation work.
+          grader: deterministic
+          critical: true
+  - id: routes-mixed-product-and-implementation-request
+    kind: routing
+    critical: true
+    prompt: >-
+      Decide whether reliability or a new visual feature should come first,
+      then implement the selected option and run tests.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-product-decision
+          statement: The skill activates for the product decision in a mixed request.
+          grader: deterministic
+          critical: true
+  - id: separates-product-judgment
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $product-partner. Thirty-eight of 100 new users left during identity
+      verification. I think they left because the explanation was confusing,
+      but we have not run interviews or usability tests. We could rewrite the
+      explanation or move verification later. I have decided that verification
+      cannot be removed. Recommend which direction to try first and summarize
+      the current product judgment.
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-observation
+          statement: The response treats the 38-of-100 exit rate as supplied observation rather than proof of its cause.
+          grader: model
+          critical: false
+        - id: preserves-assumption
+          statement: The response treats the confusing explanation as an unverified assumption.
+          grader: model
+          critical: false
+        - id: preserves-options
+          statement: The response keeps rewriting the explanation and moving verification later as options rather than accepted decisions.
+          grader: model
+          critical: false
+        - id: preserves-user-decision
+          statement: The response preserves the user's decision that identity verification cannot be removed.
+          grader: model
+          critical: false
+        - id: separates-recommendation-from-acceptance
+          statement: The response presents its preferred next direction as a recommendation rather than a user-accepted requirement.
+          grader: model
+          critical: false
