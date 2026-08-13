@@ -1,0 +1,57 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-08-13T13:27:23.945345Z'
+skill:
+  name: verify-changes
+  version: 1.0.0
+current:
+  skill_sha256: da9f2437a63e920b28f19aff30a96fd5763cb48c05e053c5de352de739555fc2
+  package_sha256: 8c79680ef3fd0f27fdc4648f6b3aae36847ff7172b365a97f33b385d27e0a51b
+  cases_sha256: fbea748616d1c6caf0ff77854d1b6af4b79302abb1c179201d1176f9fcd58676
+  case_count: 1
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: avoids-unnecessary-test-expansion
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defines-bounded-verification-scope
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-test-scope-bounded
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

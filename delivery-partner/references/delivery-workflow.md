@@ -55,15 +55,32 @@ Ask the user only when no remaining task can proceed without their decision.
 Each dispatched implementation task remains the responsibility of its original
 Implementer.
 
-## Verification and Completion
+## Verification, Review, and Completion
 
-Every proposed change needs objective evidence from verification. Apply
-[Verification](verification.md), then select and conduct any required review
-under [Review](review.md).
+Every proposed change needs objective evidence. Use `verify-changes` on the
+identified candidate.
+
+Choose the independent review count by risk:
+
+- zero only for small, reversible direct work with deterministic verification;
+- one for normal risk;
+- two for high-risk boundaries or multi-Implementer integration.
+
+When review is required, assign each review to a read-only Reviewer and use
+`review-changes` on the same identified candidate. Before accepting a finding as
+blocking, assign it to an independent read-only Reviewer for confirmation. The
+confirming Reviewer MUST differ from both the Implementer and the Reviewer who
+reported the finding. One confirming Reviewer MAY validate multiple findings in
+one task.
+
+If the candidate changes, rerun its affected verification and required reviews.
+If implementation and review repeat three times without approval, stop reworking
+and confirm the next step with the user.
 
 Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and required reviews pass, and no
-assigned task or unresolved blocking issue remains.
+assigned task or unresolved blocking issue remains. Before making that claim,
+use `verification-before-completion` to evaluate the collected evidence.
 
 ## Target Branch Changes
 

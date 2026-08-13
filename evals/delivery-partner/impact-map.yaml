@@ -4,7 +4,6 @@ suites:
     sentinels:
       - creates-continuous-host-goal
       - current-conversation-writer
-      - candidate-change-invalidates-reviews
       - target-change-non-impacting-direct-merge
       - target-change-interacting-revalidates
       - target-change-conflict-returns-to-writer
@@ -45,12 +44,9 @@ suites:
       review:
         - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews
-        - candidate-change-invalidates-reviews
         - completion-needs-integrated-evidence
         - completed-item-keeps-continuous-goal-active
         - rejects-partial-final-integration
-      verification:
-        - avoids-unnecessary-test-expansion
       github_delivery:
         - github-completes-only-after-pr-final-and-issue-closed
         - github-does-not-create-issues
@@ -81,12 +77,7 @@ path_rules:
         - parallelism
         - models
         - review
-        - verification
         - target_changes
-  - pattern: delivery-partner/references/verification.md
-    suites:
-      main:
-        - verification
   - pattern: delivery-partner/references/codex-host-adapter.md
     suites:
       main:
