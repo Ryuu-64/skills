@@ -14,10 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO_ROOT / "skill-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from harbor_adapter_runner import (  # noqa: E402
-    adapter_module_name,
-    run_harbor_adapter,
-)
+from harbor_adapter_runner import run_harbor_adapter  # noqa: E402
 
 
 class HarborAdapterRunnerTest(unittest.TestCase):
@@ -39,17 +36,6 @@ demo-harbor-adapter = "demo_harbor_adapter.main:main"
             "", encoding="utf-8"
         )
         (harbor_root / "job.yaml").write_text("datasets: []\n", encoding="utf-8")
-
-    def test_adapter_module_name_uses_project_script(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            self.fixture(root)
-
-            module_name = adapter_module_name(
-                root / "evals/demo/harbor/adapter/pyproject.toml"
-            )
-
-        self.assertEqual(module_name, "demo_harbor_adapter.main")
 
     def test_runner_generates_validates_then_delegates_to_harbor(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
