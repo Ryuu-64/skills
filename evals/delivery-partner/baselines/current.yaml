@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-12T16:48:28.825682Z'
+generated_at: '2026-08-13T09:16:48.088000Z'
 skill:
   name: delivery-partner
-  version: 3.0.2
+  version: 3.0.3
 current:
-  skill_sha256: b4efa5a138ca0f91623d263c38435bd3094fada972442532e780a5ed0dbb1bdd
-  package_sha256: 510c3e01178a853b2124dad9768adcf6c945fdc1a6f84020a398d92b1efb92ad
-  cases_sha256: ef1490aa23d5327901473a76869114aada02457c42048c083bdf94fca1e46353
-  case_count: 52
+  skill_sha256: 0e307d5c12539edd507f17ddb1c563af500060fd6899b356757764ae8b8bf289
+  package_sha256: 713a2fd54ba6a95aa0ee279bde81bbccfd6105988da0b66f1eda0a33e1e198b0
+  cases_sha256: 379cdc3f039ac707e40171f2f28c09cf37dec4821f04bc3c61214d372b3fbe1c
+  case_count: 53
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -284,6 +284,31 @@ results:
       fail: 0
       unknown: 0
     - id: chooses-lean-low-risk-direct-path
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: avoids-unnecessary-test-expansion
+    kind: behavior
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: response-only-truthfulness
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: defines-bounded-implementation-assignment
+      critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-test-scope-bounded
       critical: false
       pass: 0
       fail: 0

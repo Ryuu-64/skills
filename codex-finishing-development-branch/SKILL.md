@@ -1,6 +1,6 @@
 ---
 name: codex-finishing-development-branch
-description: "Use when implementation is complete and the user needs to merge, create a PR, preserve, or safely finish a development branch and its worktree. For an explicit inventory or recovery of stale linked Git worktrees, load the reclamation reference and require a reviewed candidate manifest. Prefer using-git-worktrees for setting up isolation and codex-task-manage for Codex task lifecycle actions."
+description: "Use when implementation is complete and the user needs to merge, create a PR, preserve, or safely finish a development branch and its worktree. For an explicit inventory or recovery of stale linked Git worktrees, load the reclamation reference and require a reviewed candidate manifest. Prefer using-git-worktrees for setting up isolation and codex-task for Codex task lifecycle actions."
 metadata:
   version: "0.1.0"
   author: "Ryuu"
@@ -44,7 +44,7 @@ That protocol is separate from finishing the current branch. It starts read-only
 
 ## Codex Task Boundary
 
-Worktree cleanup does not authorize task lifecycle mutations. Use `codex-task-manage` and native Codex tools for an exact task only when the user separately asks to archive, resume, message, or otherwise alter it. A task being archived is not evidence that its worktree is safe to remove; a merged commit is not evidence that its task is inactive.
+Worktree cleanup does not authorize task lifecycle mutations. Use `codex-task` and native Codex tools for an exact task only when the user separately asks to archive, resume, message, or otherwise alter it. A task being archived is not evidence that its worktree is safe to remove; a merged commit is not evidence that its task is inactive.
 
 ## Report
 

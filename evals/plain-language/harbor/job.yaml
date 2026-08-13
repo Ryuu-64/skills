@@ -13,7 +13,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - plain-language
-      - caveman
       - article-writing
       - durable-docs-writing
       - docs-audit

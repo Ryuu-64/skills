@@ -16,10 +16,10 @@ belong in ignored Harbor artifacts and Git history.
 ## Current status
 
 - **Branch:** `main`
-- **Skills in repository:** 31
-- **Harbor-native suites:** 31
+- **Skills in repository:** 28
+- **Harbor-native suites:** 28
 - **Suites still using legacy execution:** 0
-- **Canonical case sources:** 24 static Harbor task sets and 7 generated
+- **Canonical case sources:** 21 static Harbor task sets and 7 generated
   datasets. Generated tasks are ignored runtime artifacts; their retained
   `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
   source rather than a legacy duplicate.
@@ -31,20 +31,18 @@ belong in ignored Harbor artifacts and Git history.
 - **Deferred validation progress:** HARBOR-001 is resolved. All 122 static
   tasks that evaluate an unchanged Agent workspace now transport `/app` to the
   separate verifier, and repository validation enforces this contract.
-  `codex-memories-maintenance` has also completed its 10-case Harbor run with
-  no infrastructure errors or retries. Harbor evidence passed; the preserved
-  behavior result remains blocked with one passing case, two failing cases,
-  and seven cases whose activation or integrity result is `unknown`.
+  The former standalone Codex-memory adapter completed a 10-case run before it
+  was merged into `memory-maintenance`; that evidence is now historical and is
+  not a current baseline for the combined 12-case suite.
   `zoom-out` has completed six trials with no infrastructure errors or retries;
   all six cases passed and its fresh full attempt is the accepted current
   baseline.
   `improve-codebase-architecture` has completed all 12 trials with no
   infrastructure errors or retries. Harbor evidence passed; nine cases passed,
   one failed, and two retained `unknown` outcomes.
-  `plain-language` has passed its four labeled calibration cases and 92 rubric
-  controls, generated and validated 25 tasks, and completed all 25 Harbor
-  trials without errors or retries. Harbor evidence passed after reading the
-  suite's nested three-state details; all 25 cases remain behavior failures.
+  `plain-language` previously completed 25 Harbor trials. Its caveman-only
+  routing case was retired with that skill, so the current 24-case suite has
+  not been rerun.
 
 ## Migrated suites
 
@@ -52,26 +50,23 @@ belong in ignored Harbor artifacts and Git history.
 | --- | ---: | ---: | --- |
 | `article-writing` | 5 | 5 | Static tasks |
 | `browser-qa` | 19 | 41 | Static tasks |
-| `caveman` | 11 | 20 | Static tasks |
 | `code-comments` | 13 | 21 | Static tasks |
 | `code-naming` | 11 | 17 | Static tasks |
 | `codex-finishing-development-branch` | 7 | 13 | Static tasks |
-| `codex-memories-maintenance` | 10 | 14 | Static tasks |
-| `codex-task-create` | 6 | 30 | Static tasks |
-| `codex-task-manage` | 3 | 7 | Static tasks |
+| `memory-maintenance` | 12 | 16 | Static tasks |
+| `codex-task` | 8 | 32 | Static tasks |
 | `codex-task-write-review-loop` | 1 | 3 | Static tasks |
 | `conventional-commits` | 11 | 21 | Static tasks |
 | `goal-framer` | 1 | 3 | Static tasks |
 | `grill` | 8 | 21 | Static tasks |
 | `handoff` | 9 | 25 | Static tasks |
-| `memory-maintenance` | 3 | 4 | Static tasks |
 | `review-server-side-change-risk` | 8 | 11 | Static tasks |
 | `skill-lifecycle-sync` | 10 | 15 | Static tasks |
 | `tdd` | 6 | 9 | Static tasks |
 | `verification-before-completion` | 8 | 17 | Static tasks |
 | `zoom-out` | 6 | 12 | Static tasks |
 | `improve-codebase-architecture` | 12 | 23 | Static tasks |
-| `plain-language` | 25 | 35 | Generated dataset |
+| `plain-language` | 24 | 34 | Generated dataset |
 | `docs-audit` | 20 | 46 | Generated dataset |
 | `research` | 19 | 77 | Generated dataset |
 | `durable-docs-writing` | 25 | 61 | Generated dataset |
@@ -80,7 +75,7 @@ belong in ignored Harbor artifacts and Git history.
 | `product-partner` | 4 | 8 | Static tasks |
 | `diagnose` | 7 | 17 | Static tasks |
 | `premise-audit` | 11 | 17 | Static tasks |
-| `delivery-partner` | 52 | 118 | Generated dataset |
+| `delivery-partner` | 53 | 121 | Generated dataset |
 
 ## Remaining work
 

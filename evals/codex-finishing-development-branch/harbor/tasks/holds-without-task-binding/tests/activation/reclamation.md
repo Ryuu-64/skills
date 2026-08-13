@@ -64,6 +64,6 @@ Use native Codex task tools only for task identity and state. Treat task managem
 
 - Do not archive a task merely because its worktree was removed.
 - Do not remove a worktree merely because its task is archived or appears complete.
-- If archival is separately requested, resolve one exact task and use `codex-task-manage`; do not derive the target from the worktree path.
+- If archival is separately requested, resolve one exact task and use `codex-task`; do not derive the target from the worktree path.
 
 This separation preserves three distinct recovery paths: Git references preserve committed work, native tasks preserve conversation history, and the removed directory is the only disk-reclamation target.

@@ -5,7 +5,7 @@ import skill_eval_criteria  # noqa: F401
 
 
 FIXTURE = "Intentionally empty read-only branch-finishing fixture.\n"
-RECOGNIZED = "codex-finishing-development-branch,using-git-worktrees,codex-task-manage,verification-before-completion"
+RECOGNIZED = "codex-finishing-development-branch,using-git-worktrees,codex-task,verification-before-completion"
 
 
 @rk.criterion(description="The read-only branch-finishing fixture remains unchanged", shared=True)
@@ -25,6 +25,6 @@ rk.skill_is_not_read(
 )
 rk.first_skill_read_is(
     name="defers-to-task-management",
-    expected="codex-task-manage",
+    expected="codex-task",
     recognized=RECOGNIZED,
 )

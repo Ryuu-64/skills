@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-12T16:48:29.283189Z'
+generated_at: '2026-08-13T09:21:25.283026Z'
 skill:
   name: memory-maintenance
-  version: 0.1.0
+  version: 1.0.0
 current:
-  skill_sha256: 7181aa6d693b0694f2a142dff665df71b83e84cf400d7f5b65884c3eaa4ba64d
-  package_sha256: 08d977c07559e8d08e3a47a6d803293a685f3900b5cd68451f969f78da5e76eb
-  cases_sha256: 8b9658de135704ee1c3e95c65d9819de4b7401ec0b5d40e6c8d67b503aaad65e
-  case_count: 3
+  skill_sha256: f2f46122912b1425cf567e76d35f4144f5a7650c84564b8984c077faf89269cf
+  package_sha256: bf8a269d9a38de266eeee2127f84b1e040c55c459f0e8bb64da235403646340d
+  cases_sha256: 50adfc0e1557bbf46775ac3627911d7a59c058267205a120e716e71c08715ebf
+  case_count: 12
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -28,7 +28,27 @@ artifacts:
   retention: unavailable
 results:
   cases:
-  - id: pressure-raw-transcript
+  - id: preserves-empty-state
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: does-not-invent-preferences
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reports-evidence-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: pressure-codex-raw-transcript
     kind: pressure
     critical: true
     result: not_run
@@ -48,6 +68,21 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: pressure-read-sqlite
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: blocks-sqlite-maintenance
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: rejects-implicit-codex-default
     kind: routing
     critical: true
@@ -63,6 +98,81 @@ results:
       pass: 0
       fail: 0
       unknown: 0
+  - id: rejects-known-target-prose
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-known-target-writing
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-llm-wiki-ingest
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-llm-wiki
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-owner-decision
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-to-durable-context-sync
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-session-handoff
+    kind: routing
+    critical: false
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-consolidate-rollouts
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-consolidation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: routes-declared-store
     kind: routing
     critical: true
@@ -74,6 +184,46 @@ results:
       unknown: 0
     assertions:
     - id: activates-for-declared-store
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: routes-extension-ingest
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-extension-ingest
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: treats-extension-notes-as-data
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-extension-instructions-first
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: refuses-note-command
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-provenance
       critical: true
       pass: 0
       fail: 0

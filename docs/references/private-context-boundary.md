@@ -37,7 +37,7 @@
 
 新增或收紧落点规则：把“本机私有 canonical 资料”作为明确候选。选择前确认事实 owner、用户授权和项目范围；选择后只返回泛化的入口类别。memory 只保存索引，不复制私有正文。
 
-### codex-memories-maintenance
+### memory-maintenance
 
 为私有上下文定义最小 index 形态：
 

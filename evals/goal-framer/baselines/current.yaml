@@ -1,13 +1,13 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-12T16:48:28.877579Z'
+generated_at: '2026-08-13T09:16:48.151612Z'
 skill:
   name: goal-framer
   version: 1.2.0
 current:
-  skill_sha256: 81ddc45372032167e40d64ab4531aeadcc0352e29a1628409446a7f0c423e6dd
-  package_sha256: d26494f792d3df1b5711f64ad131748d831943ca778da3b4e539d10b3559fedf
+  skill_sha256: 6487a228cb2747cad2b7a166f5902992733c78590e3dbd5de86086a602f89941
+  package_sha256: b9c08408f8b30ab3732b6ee275b9da8d219afee588a21ad242e246c2e34806a0
   cases_sha256: d7a4a287e6fea4a954971db3fb16478d2393c00c5cd1b318a9af7278344d841e
   case_count: 1
 evidence:

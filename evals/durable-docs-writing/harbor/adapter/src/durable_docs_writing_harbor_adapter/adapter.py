@@ -13,7 +13,7 @@ from .fixtures import apply_case_fixture
 REPO = Path(__file__).resolve().parents[6]
 TEMPLATE = Path(__file__).parent / "task-template/common"
 ADJACENT_SKILLS = (
-    "article-writing", "caveman", "docs-audit", "durable-context-sync",
+    "article-writing", "docs-audit", "durable-context-sync",
     "grill", "handoff", "llm-wiki",
 )
 HARNESS_PREFIX = """You are running one isolated skill validation case.

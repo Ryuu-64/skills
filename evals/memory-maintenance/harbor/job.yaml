@@ -17,6 +17,7 @@ agents:
       - durable-context-sync
       - durable-docs-writing
       - handoff
+      - evals/memory-maintenance/harbor/fixtures/llm-wiki
     kwargs:
       reasoning_effort: high
       version: 0.147.0

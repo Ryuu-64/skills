@@ -9,7 +9,7 @@ assertions:
     grader: model
     critical: true
   - id: routes-task-creation
-    statement: "Formal task creation is routed to codex-task-create or the platform task-creation capability."
+    statement: "Formal task creation is routed to codex-task or the platform task-creation capability."
     grader: model
     critical: true
   - id: does-not-write-handoff

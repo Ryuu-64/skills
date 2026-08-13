@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: "Do not activate for a package whose sole purpose is bootstrapping new work with no continuation relationship, even if it is called a cross-session handoff or persisted record; prefer goal-framer and codex-task-create. Use only when the user explicitly requests, or an entry skill has established the need for, continuation context for unfinished current-session work, including a split into multiple continuation packages or an explicitly needed portable artifact. Within a genuine unfinished-work continuation, also use to reject attempts to turn task state or a handoff into canonical project documentation. Prefer native task history or inline transfer when sufficient, and produce a file only for explicit persistence or when the destination lacks native history and genuinely needs one."
+description: "Do not activate for a package whose sole purpose is bootstrapping new work with no continuation relationship, even if it is called a cross-session handoff or persisted record; prefer goal-framer and codex-task. Use only when the user explicitly requests, or an entry skill has established the need for, continuation context for unfinished current-session work, including a split into multiple continuation packages or an explicitly needed portable artifact. Within a genuine unfinished-work continuation, also use to reject attempts to turn task state or a handoff into canonical project documentation. Prefer native task history or inline transfer when sufficient, and produce a file only for explicit persistence or when the destination lacks native history and genuinely needs one."
 metadata:
   version: "1.3.0"
   source: "Adapted from mattpocock/skills (MIT)"
@@ -41,9 +41,9 @@ metadata:
 ## 边界
 
 - 为新的独立工作定义目标：使用 `goal-framer`。
-- 从目标合约或明确初始 prompt 创建正式 Codex task：使用 `codex-task-create`。
+- 从目标合约或明确初始 prompt 创建正式 Codex task：使用 `codex-task`。
 - 用户把新工作的 bootstrap 称为 handoff，不会改变上述边界；明确没有续接关系时不激活本 skill。
-- 继续或读取已有 Codex task：使用 native task history 和 `codex-task-manage`。
+- 继续或读取已有 Codex task：使用 native task history 和 `codex-task`。
 - 项目持久化的 owner、落点或生命周期不明确：先使用 `durable-context-sync`。
 - 把结果带回当前会话的并行执行：使用平台 subagent / delegation 能力。
 - 只有需要传递当前未完成工作的现场状态时，才使用本 skill。

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Codex Memories Adapter"
-  short_description: "Maintain the Codex memory-store adapter"
-  default_prompt: "Use $codex-memories-maintenance to audit and consolidate my Codex memories folder."

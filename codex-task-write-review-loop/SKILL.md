@@ -18,13 +18,13 @@ needed.
 1. Require native Codex task read, message, and wait capabilities. If any
    required capability is unavailable, finish **Unavailable** without using
    local session files as a substitute.
-2. Resolve exactly one existing Reviewer task. Apply `codex-task-manage` target
+2. Resolve exactly one existing Reviewer task. Apply `codex-task` target
    resolution when the exact handle was not supplied; never message a guessed
    task. If no Reviewer resolves uniquely, finish **Blocked** and request the
    exact Reviewer.
 3. Do not create a Reviewer or external Writer. Invoking this Skill is not task
    creation authorization. If the user separately and explicitly requests a new
-   Reviewer task, let `codex-task-create` complete that action before starting
+   Reviewer task, let `codex-task` complete that action before starting
    this loop.
 4. Establish the goal, bounded write and review scope, base SHA, completion
    checks, and maximum fix rounds. Default to at most 2 fix rounds when the user
@@ -87,8 +87,8 @@ Loop-state ownership is coordination responsibility, not a third agent identity.
 
 - Do not use this Skill when the invoking task is a pure coordinator over an
   external Writer and Reviewer. That delegated-pair topology is unsupported.
-- Use `codex-task-create` only for an explicit task-creation request.
-- Use `codex-task-manage` for a one-off task lookup, status check, message, or
+- Use `codex-task` only for an explicit task-creation request.
+- Use `codex-task` for a one-off task lookup, status check, message, or
   lifecycle action.
 - Use the appropriate review skill when the main request is the review itself.
 - Use current-session subagents when delegated results should return here

@@ -99,7 +99,7 @@ metadata:
 - 当真正的问题是方案取舍或设计权衡时，使用 `grill`。
 - 当用户需要在 session 之间交接当前工作和上下文时，使用 `handoff`。
 - 当用户只要求为 subagent、delegation 或后续 agent 准备可执行目标时，使用本 skill 产出目标合约。
-- 当用户要创建新的用户可见 Codex task/chat 时，使用 `codex-task-create`；仅在 bootstrap 目标需要 framing 时先使用本 skill。
+- 当用户要创建新的用户可见 Codex task/chat 时，使用 `codex-task`；仅在 bootstrap 目标需要 framing 时先使用本 skill。
 - 当用户要查询、恢复、暂停或管理现有持久 Goal 状态时，退出本 skill，使用 Goal lifecycle workflow；本 skill 只根据已提供事实给出承载建议。
 - 当独立执行任务已经被批准且用户要求执行、委托、启动 subagent、修代码或跑测试时，不要先重写成目标合约；退出本 skill，使用平台的 subagent / delegation 能力或对应执行 workflow。
 - 当目标需要测试先行实现时，使用 `tdd`。

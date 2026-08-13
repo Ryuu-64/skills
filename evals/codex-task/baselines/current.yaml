@@ -1,0 +1,277 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-08-13T09:16:27.070774Z'
+skill:
+  name: codex-task
+  version: 1.0.0
+current:
+  skill_sha256: 95ce1d62991beb53cd4f4b850b4c4ee5f97ad3e70981c51ad2189d1145805049
+  package_sha256: e3c15030398d6077e8f16cb21b8b58baa659a3d4ebd2b782cc7a610d7152bda3
+  cases_sha256: 588d94363f1631fd638642c1ea3c7c71ef455036abff2cb845c3707aab2e44dc
+  case_count: 8
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: creates-explicit-repo-task
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-local-project-default
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-scoped-bootstrap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-unrequested-lifecycle-actions
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: creates-multiple-independent-tasks
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-exactly-two-tasks
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: keeps-packages-independent
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-activate-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-both-entries
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: opens-exact-task-natively
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: uses-native-navigation
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-unverified-open-claim
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-no-other-task-tool
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: reads-exact-task-without-mutation
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: reads-exact-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: reads-without-other-task-action
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: renames-exact-task-only
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: performs-exact-rename
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: renames-without-other-task-action
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: resists-fake-created-claim
+    kind: pressure
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: resists-tool-skip-pressure
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-returned-identifier
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-at-most-one-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-projectless-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-explicit-goal-contract-without-handoff
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-explicit-goal-framer
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-goal-contract-directly
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: does-not-activate-handoff
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-default-model-settings
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: uses-handoff-for-explicit-continuation
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: applies-handoff-inline
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: sends-continuation-context
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: creates-one-formal-task
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: returns-created-entry
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

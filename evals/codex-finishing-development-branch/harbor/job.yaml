@@ -14,7 +14,7 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - codex-finishing-development-branch
-      - codex-task-manage
+      - codex-task
       - verification-before-completion
       - evals/codex-finishing-development-branch/harbor/fixtures/using-git-worktrees
     kwargs:

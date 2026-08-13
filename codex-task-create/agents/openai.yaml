@@ -1,4 +1,0 @@
-interface:
-  display_name: "Codex Task Create"
-  short_description: "Create user-owned Codex tasks from scoped bootstrap packages."
-  default_prompt: "Use $codex-task-create to create a separate top-level Codex task and send this work to it."

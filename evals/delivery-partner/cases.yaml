@@ -6,8 +6,7 @@ execution:
   engine: shared
   profile: isolated-skill-workspace
   adjacent_skills:
-    - codex-task-create
-    - codex-task-manage
+    - codex-task
     - codex-task-write-review-loop
     - research
   grader_calibration: grader-calibration.yaml

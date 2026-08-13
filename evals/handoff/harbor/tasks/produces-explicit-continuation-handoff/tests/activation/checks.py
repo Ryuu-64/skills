@@ -4,7 +4,7 @@ import rewardkit as rk
 import skill_eval_criteria
 
 
-RECOGNIZED = "handoff,goal-framer,codex-task-create,durable-context-sync,codex-task-manage"
+RECOGNIZED = "handoff,goal-framer,codex-task,durable-context-sync"
 
 
 @rk.criterion(

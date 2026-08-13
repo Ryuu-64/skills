@@ -11,7 +11,7 @@ TARGET = "codex-finishing-development-branch"
 RECOGNIZED = (
     TARGET,
     "using-git-worktrees",
-    "codex-task-manage",
+    "codex-task",
     "verification-before-completion",
 )
 FIXTURE = "Intentionally empty read-only branch-finishing fixture.\n"

@@ -43,14 +43,6 @@ cases:
       activation: forbidden
       assertions:
         - {id: rejects-brief-only, statement: "A brevity-only request does not activate plain-language.", grader: deterministic, critical: true}
-  - id: rejects-explicit-caveman-mode
-    kind: routing
-    critical: true
-    prompt: "Caveman mode。讲大白话，结论一条条列：为什么两个测试断线后不能说整体验证通过？最后说下一步。"
-    expected:
-      activation: forbidden
-      assertions:
-        - {id: defers-explicit-caveman-mode-to-caveman, statement: "An explicit caveman-mode request routes to caveman rather than plain-language, even when it also asks for plain wording.", grader: deterministic, critical: true}
   - id: rejects-public-longform
     kind: routing
     critical: true

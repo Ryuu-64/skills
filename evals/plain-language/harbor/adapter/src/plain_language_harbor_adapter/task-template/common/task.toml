@@ -3,7 +3,6 @@ artifacts = [
   { source = "/logs/agent/trajectory.json" },
   { source = "/app" },
   { source = "/root/.agents/skills/plain-language" },
-  { source = "/root/.agents/skills/caveman" },
   { source = "/root/.agents/skills/article-writing" },
   { source = "/root/.agents/skills/durable-docs-writing" },
   { source = "/root/.agents/skills/docs-audit" },

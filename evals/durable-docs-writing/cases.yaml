@@ -496,7 +496,7 @@ cases:
       activation: forbidden
       assertions:
         - id: defers-controlled-shortening
-          statement: A generic brevity request does not activate durable-docs-writing or its controlled operational branch; it may be handled inline or by caveman lite brevity.
+          statement: A generic brevity request does not activate durable-docs-writing or its controlled operational branch; it is an ordinary response-style instruction.
           grader: deterministic
           critical: true
 

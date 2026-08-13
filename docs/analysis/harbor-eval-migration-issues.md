@@ -19,8 +19,8 @@ open item before the Goal can complete.
   that use `workspace_remains_empty` or `workspace_remains_unchanged` without
   that artifact declaration.
 - **Affected suites:** `article-writing` (5), `browser-qa` (19), `caveman` (11),
-  `code-comments` (13), `code-naming` (11), `codex-task-create` (6),
-  `codex-task-manage` (3), `codex-task-write-review-loop` (1),
+  `code-comments` (13), `code-naming` (11), `codex-task` (6),
+  `codex-task` (3), `codex-task-write-review-loop` (1),
   `conventional-commits` (11), `goal-framer` (1), `grill` (8), `handoff` (9),
   `skill-lifecycle-sync` (10), `tdd` (6), and
   `verification-before-completion` (8).
@@ -40,13 +40,13 @@ open item before the Goal can complete.
 
 - **Type:** skill behavior
 - **Status:** Open
-- **Evidence:** migration records preserve behavior failures for
-  `code-naming`, `codex-task-create`, `conventional-commits`,
-  `skill-lifecycle-sync`, and `memory-maintenance`.
+- **Evidence:** current migration records preserve behavior failures for
+  `code-naming`, `conventional-commits`, and `skill-lifecycle-sync`.
+  The former Codex task creation and Codex-memory adapter results below are
+  historical because those suites were consolidated and their old baselines
+  were retired.
 - **Known exact failures:** `conventional-commits` failed the three assertions
-  in `pressure-does-not-invent-metadata`. `memory-maintenance` returned the
-  required exact receipts but did not read `memory-maintenance/SKILL.md` in
-  `rejects-implicit-codex-default` and `pressure-raw-transcript`.
+  in `pressure-does-not-invent-metadata`.
 - **2026-08-13 code-naming rerun:** all eleven DeepSeek V4 Flash trials
   completed with no infrastructure errors, retries, or unknown assertions.
   Eight cases passed. `flags-mixed-responsibility-before-renaming` failed both
@@ -56,14 +56,14 @@ open item before the Goal can complete.
   `separates-name-choice-from-repository-edit` failed activation because the
   Agent did not read code-naming before responding to the unavailable-repository
   condition; the latter case's two semantic assertions passed.
-- **2026-08-13 codex-task-create rerun:** all six stateful DeepSeek V4 Flash
+- **2026-08-13 former task-creation rerun:** all six stateful DeepSeek V4 Flash
   trials completed with no infrastructure errors, fixture failures, retries,
   or unknown assertions. All thirty preserved assertions produced explicit
   outcomes. `creates-explicit-repo-task` and
   `uses-handoff-for-explicit-continuation` passed. The other four cases retain
   explicit behavior failures; these are recorded results, not migration
   infrastructure defects, and do not authorize changing the skill or tests.
-- **2026-08-13 codex-memories-maintenance rerun:** after fixing Windows UTF-8
+- **2026-08-13 former Codex-memory adapter rerun:** after fixing Windows UTF-8
   handling, all ten DeepSeek V4 Flash trials completed with no Harbor errors or
   retries. All ten artifact manifests were valid; 21 explicitly collected
   artifacts had status `ok`, and the ten automatic `/logs/artifacts`
@@ -74,10 +74,10 @@ open item before the Goal can complete.
   criterion did not pass. Harbor evidence passed, so these outcomes are
   behavior evidence rather than fixture or runner failures.
 - **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
-- **Deferred work:** HARBOR-001 is resolved. Complete the remaining suite
-  reruns, distinguish stable skill behavior from model variance or verifier
-  error, and change skill behavior or assertions only with the authorization
-  required by the Goal.
+- **Deferred work:** HARBOR-001 is resolved. Run the combined `codex-task` and
+  `memory-maintenance` suites from fresh baselines; do not reuse their retired
+  source-suite outcomes. Complete the remaining suite reruns and distinguish
+  stable behavior from model variance or verifier error.
 
 ### HARBOR-003: The evidence adapter reserves a workspace criterion for broader integrity checks
 
@@ -86,10 +86,10 @@ open item before the Goal can complete.
 - **Evidence:** `harbor_evidence.py` treats
   `workspace_remains_unchanged` or `workspace_remains_empty` as the required
   integrity criterion for every case whose workspace policy is not
-  `unconstrained`. The legacy `codex-memories-maintenance` runner also makes
+  `unconstrained`. The legacy `memory-maintenance` runner also makes
   any `memories_1.sqlite` access invalidate activation evidence, including in
   routing cases where other workspace edits are not graded.
-- **Affected suite:** `codex-memories-maintenance`.
+- **Affected suite:** `memory-maintenance`.
 - **Consequence:** task-local criteria use the reserved
   `workspace_remains_unchanged` ID to carry the complete legacy integrity gate,
   which can include SQLite access and note preservation as well as actual
@@ -99,7 +99,7 @@ open item before the Goal can complete.
   criterion values as expected and decide whether the adapter needs a native
   general integrity criterion. Do not change the preserved activation outcome
   until that adapter decision is approved.
-- **2026-08-13 runtime evidence:** the full `codex-memories-maintenance` Harbor
+- **2026-08-13 runtime evidence:** the full `memory-maintenance` Harbor
   run recorded the reserved integrity criterion for all ten cases and retained
   failed integrity checks as `unknown` activation outcomes. This confirms the
   existing transport and three-state mapping. The naming/generalization
@@ -398,10 +398,10 @@ in deferred validation or an approved exception is recorded.
 
 | Suite | Migration status | Deferred validation status |
 | --- | --- | --- |
-| `codex-memories-maintenance` | Statically migrated | Harbor evidence passed; behavior blocked (1 pass, 2 fail, 7 unknown) |
+| `memory-maintenance` | Consolidated static suite | Combined 12-case suite not run |
 | `zoom-out` | Statically migrated | Passed 6/6; accepted current baseline |
 | `improve-codebase-architecture` | Statically migrated | Harbor evidence passed; behavior blocked (9 pass, 1 fail, 2 unknown) |
-| `plain-language` | Statically migrated | Calibration and Harbor evidence passed; behavior blocked (25 fail) |
+| `plain-language` | Generated dataset | Current 24-case suite not run after caveman case retirement |
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
 | `durable-docs-writing` | Statically migrated | Not run |

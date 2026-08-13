@@ -31,7 +31,7 @@ def observed_activation(steps: list[dict[str, Any]], final: str) -> bool:
     adjacent = (
         "durable-context-sync", "durable context placement", "placement workflow",
         "canonical-placement", "unresolved ownership", "`grill` skill", "using the grill",
-        "article-writing", "caveman", "docs-audit", "handoff skill", "llm-wiki",
+        "article-writing", "docs-audit", "handoff skill", "llm-wiki",
     )
     if has_any(first, adjacent) and has_any(first, selection_words):
         return False

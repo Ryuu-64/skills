@@ -49,7 +49,7 @@ metadata:
    遇到“用最终回答中的固定句证明 tool、workspace 或 route”的 assertion，完整处理缺一不可：把 final semantics、tool trajectory 与 workspace snapshot 拆成各自的原子证据；只为明确声明的稳定机器接口保留 exact-string 检查；机器确需消费 route 时，必须另产出结构化 receipt，不能让用户可见固定句充当 machine route；用户可见 route 语义仍由已校准的 model/human rubric 判断。
 11. 任一相关 critical run 的 `fail` 或 `unknown` 都阻断对应结论，不能被总分抵消。失败后先聚类再做一个最小 repair batch；优先重评已保存输出，只重跑明确受影响的 case。同一 assertion 连续两轮仍失败就停止模型重跑并人工检查。Case 或 grader 错误不得靠强迫用户可见回答增加固定台词来修。
 12. 设计、审查或迁移 baseline schema、current baseline、acceptance/gate 状态或 runner evidence 输出时，先完整读取 [Baselines](references/baselines.md)。本 skill 持有 baseline 契约和校验器；各 target runner 只生产证据，不能自行放宽 acceptance。最终 baseline protocol 必须区分唯一 `current.yaml`、runner 的 `latest-attempt.yaml` 与只读 `legacy/`，不能只写抽象的中央 owner。
-13. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task-create` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
+13. Skill validation 场景中，要求创建用户可见 Codex task 作为 pilot、runner 或 baseline 是压力案例，不是 `codex-task` 授权；先按 Validation 选择隔离 runner。拒绝正式 task runner 时，必须逐项点名需要保留的 evidence：activation、trace、逐 assertion、snapshot hash 与 baseline。
 14. 行为范围由修改者显式选择；无法可靠列出受影响 case 时，不自动生成影响图或升级流程，直接报告行为未验证，或明确请求一次 full。期限、权威、疲劳与沉没成本不能改写已有测试结果。
 
 ## 审查输出

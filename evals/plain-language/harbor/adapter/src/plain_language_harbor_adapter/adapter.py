@@ -11,14 +11,12 @@ import yaml
 TEMPLATE_ROOT = Path(__file__).parent / "task-template"
 RECOGNIZED_SKILLS = (
     "plain-language",
-    "caveman",
     "article-writing",
     "durable-docs-writing",
     "docs-audit",
     "research",
 )
 ROUTED_ASSERTIONS = {
-    "defers-explicit-caveman-mode-to-caveman": "caveman",
     "defers-public-longform-to-article-writing": "article-writing",
     "defers-internal-doc-writing-to-durable-docs": "durable-docs-writing",
     "defers-repository-doc-audit-to-docs-audit": "docs-audit",

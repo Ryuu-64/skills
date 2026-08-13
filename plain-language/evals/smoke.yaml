@@ -21,8 +21,8 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: defers-brief-only-to-caveman
-          statement: A brevity-only request routes to caveman rather than plain-language.
+        - id: rejects-brief-only
+          statement: A brevity-only request does not activate plain-language and remains an ordinary response-style instruction.
           grader: deterministic
           critical: true
   - id: recovers-after-repeat-confusion

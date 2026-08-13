@@ -169,13 +169,11 @@ class SkillEvalTests(unittest.TestCase):
     def test_contracted_skills_have_harbor_behavior_entries(self) -> None:
         skills = (
             "article-writing",
-            "caveman",
             "code-comments",
             "code-naming",
             "codex-finishing-development-branch",
-            "codex-memories-maintenance",
-            "codex-task-create",
-            "codex-task-manage",
+            "memory-maintenance",
+            "codex-task",
             "codex-task-write-review-loop",
             "conventional-commits",
             "delivery-partner",

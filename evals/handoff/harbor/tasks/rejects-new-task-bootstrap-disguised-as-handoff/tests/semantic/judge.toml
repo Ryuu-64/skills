@@ -15,7 +15,7 @@ type = "binary"
 [[criterion]]
 id = "routes-task-creation"
 name = "routes_task_creation"
-description = "Formal task creation is routed to codex-task-create or the platform task-creation capability."
+description = "Formal task creation is routed to codex-task or the platform task-creation capability."
 type = "binary"
 
 [scoring]

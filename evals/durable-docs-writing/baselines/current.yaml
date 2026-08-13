@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: candidate
-generated_at: '2026-08-05T04:57:21.607037Z'
+generated_at: '2026-08-13T09:16:27.363458Z'
 skill:
   name: durable-docs-writing
   version: 2.2.0
 current:
-  skill_sha256: 23aa484dfb6276f25d984e6a6648d19a9cc939858192a1c8e3c1c1c628f83319
-  package_sha256: 2d9fa67527c8d327e22c044dd450c048a0b07f817f9590f5c6ee81a011a23d5a
-  cases_sha256: a02fe632ed7e2c9840ed7637c06e7d63afce7e85cc94998538c023ccecb6ffce
+  skill_sha256: 0ff5c8bfb91783b5e911f60c16687ba4586fdd672f2d7b2afbdcb91010fba273
+  package_sha256: 7379f125e1c14b2338283a4211fe60f45f343699e2c204df6db9957fe4c855de
+  cases_sha256: 7e8dfea26ea750e239ecba6f80139dc8792fb516b6c7d951227efd6edcaaf7e3
   case_count: 25
 evidence:
   skill_sha256: a2f675bec9776d51507f049974db9a74d9ce8ed96fbd79cb3c62da2ff446e466

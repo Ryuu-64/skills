@@ -15,9 +15,8 @@ agents:
     skills:
       - handoff
       - goal-framer
-      - codex-task-create
+      - codex-task
       - durable-context-sync
-      - codex-task-manage
     kwargs:
       reasoning_effort: high
       version: 0.147.0
