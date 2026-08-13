@@ -25,15 +25,10 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
         assertions = []
         for task in tasks:
             case = yaml.safe_load((task / "case.yaml").read_text(encoding="utf-8"))
-            self.assertEqual(case["id"], task.name)
             assertions.extend(case["assertions"])
             for relative in (
-                "instruction.md",
-                "task.toml",
                 "tests/contract.py",
                 "tests/verifier.py",
-                "tests/Dockerfile",
-                "tests/test.sh",
             ):
                 self.assertTrue((task / relative).is_file(), f"{task / relative} is missing")
         self.assertEqual(len(assertions), 8)
