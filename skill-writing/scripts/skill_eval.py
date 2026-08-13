@@ -43,6 +43,7 @@ from baseline_contract import (
 )
 from promote_baseline import promote_baseline
 from runtime_contract import require_python_runtime
+from validation_levels import validation_metadata
 
 
 SOURCE_REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -118,94 +119,6 @@ STALE_BASELINE_CODES = frozenset(
         "baseline.acceptance.case_set",
     }
 )
-
-VALIDATION_LEVELS = {
-    "deterministic-checked": 1,
-    "targeted-validated": 2,
-    "regression-checked": 3,
-    "full-validated": 4,
-}
-SCOPE_LEVELS = {
-    "deterministic": ("deterministic-checked", "deterministic-checked"),
-    "targeted": ("targeted-validated", "targeted-validated"),
-    "regression": ("regression-checked", "regression-checked"),
-    "full": ("full-validated", "full-validated"),
-}
-CONCLUSION_LABELS = {
-    "deterministic-checked": "基础检查通过",
-    "targeted-validated": "指定范围验证通过",
-    "regression-checked": "变更回归验证通过",
-    "full-validated": "全量正式验收通过",
-    "blocked": "阻断（尚未达到所需验收）",
-    "none": "不构成验收结论",
-}
-CHANGE_MINIMUM_LEVELS = {
-    "copy_edit": "deterministic-checked",
-    "deterministic_fixture": "deterministic-checked",
-    "target_rule": "regression-checked",
-    "routing": "regression-checked",
-    "core_protocol": "regression-checked",
-    "case_contract": "full-validated",
-    "target_runner": "full-validated",
-    "shared_runner": "full-validated",
-    "grader_or_calibration": "full-validated",
-    "validator_or_baseline_contract": "full-validated",
-    "model_config": "full-validated",
-    "skill_layout": "full-validated",
-    "release_or_current_acceptance": "full-validated",
-}
-
-
-def minimum_validation_level(change_types: Sequence[str]) -> str:
-    """Return the repository-policy floor; unknown change classes fail closed."""
-
-    if not change_types:
-        raise ValueError("at least one change type is required")
-    levels = []
-    for change_type in change_types:
-        try:
-            levels.append(CHANGE_MINIMUM_LEVELS[change_type])
-        except KeyError as exc:
-            raise ValueError(f"unknown change type: {change_type}") from exc
-    return max(levels, key=lambda level: VALIDATION_LEVELS[level])
-
-
-def validation_metadata(
-    scope: str,
-    *,
-    passed: bool,
-    required_level: str | None = None,
-    finalizable: bool = True,
-) -> dict[str, str | bool]:
-    """Keep scope, achieved evidence and repository-policy floor distinct."""
-
-    if scope not in SCOPE_LEVELS:
-        return {
-            "level": "none",
-            "attained_level": "none",
-            "conclusion": "none",
-            "label": CONCLUSION_LABELS["none"],
-            "passed": False,
-        }
-    attained, conclusion = SCOPE_LEVELS[scope]
-    required = required_level or attained
-    if required not in VALIDATION_LEVELS:
-        raise ValueError(f"unknown validation level: {required}")
-    effective = max((attained, required), key=lambda level: VALIDATION_LEVELS[level])
-    is_conclusive = (
-        passed
-        and finalizable
-        and VALIDATION_LEVELS[attained] >= VALIDATION_LEVELS[required]
-    )
-    resolved_conclusion = conclusion if is_conclusive else "blocked"
-    return {
-        "level": effective,
-        "attained_level": attained,
-        "conclusion": resolved_conclusion,
-        "label": CONCLUSION_LABELS[resolved_conclusion],
-        "passed": is_conclusive,
-    }
-
 
 def positive_number(value: str) -> float:
     try:

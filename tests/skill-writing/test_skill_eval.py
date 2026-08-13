@@ -29,7 +29,6 @@ from skill_eval import (  # noqa: E402
     discover_test_files,
     file_sha256_or_none,
     main,
-    minimum_validation_level,
     parse_args,
     positive_number,
     program_check_report,
@@ -38,7 +37,6 @@ from skill_eval import (  # noqa: E402
     regression_report,
     run_process,
     structure_check,
-    validation_metadata,
 )
 from baseline_contract import build_canonical_baseline, current_context, yaml_module  # noqa: E402
 from runner_support import command_identity, sha256_file, sha256_tree  # noqa: E402
@@ -1706,31 +1704,6 @@ cases:
         self.assertEqual(args.mode, "check-and-run")
         self.assertEqual(args.affected_case_id, ["affected"])
         self.assertEqual(args.adjacent_case_id, ["adjacent"])
-
-    def test_acceptance_level_uses_highest_required_risk_and_never_downgrades(self) -> None:
-        self.assertEqual(
-            minimum_validation_level(["copy_edit"]), "deterministic-checked"
-        )
-        self.assertEqual(
-            minimum_validation_level(["target_rule", "routing"]),
-            "regression-checked",
-        )
-        self.assertEqual(
-            minimum_validation_level(["target_rule", "shared_runner"]),
-            "full-validated",
-        )
-        escalated = validation_metadata(
-            "regression", passed=True, required_level="full-validated"
-        )
-        self.assertEqual(escalated["level"], "full-validated")
-        self.assertEqual(escalated["attained_level"], "regression-checked")
-        self.assertEqual(escalated["conclusion"], "blocked")
-        self.assertEqual(
-            validation_metadata("regression", passed=True)["label"],
-            "变更回归验证通过",
-        )
-        with self.assertRaisesRegex(ValueError, "unknown change type"):
-            minimum_validation_level(["guess-from-git-history"])
 
     def test_regression_receipt_uses_v3_and_empty_impact_requires_v4(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
