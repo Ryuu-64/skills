@@ -19,7 +19,19 @@ work moving when one task is blocked, and reports completion or blockers.
 - **Reviewer**: does not implement; performs a read-only review of one named
   candidate and reports conclusions.
 
-## Report
+## Progress Reporting
+
+Report only state changes that affect the result, blocker, candidate,
+verification, review, publication state, or next action.
+
+Do not repeat unchanged assignments, concurrency counts, gates, safety
+boundaries, or previously reported evidence.
+
+Collapse multiple observed transitions into one update. If the host requires a
+heartbeat when nothing changed, emit one short unchanged-status line instead of
+repeating the active registry.
+
+For a final report:
 
 - Done: result, changes, verification, risks.
 - Not done: blocker, evidence, next step.

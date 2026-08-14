@@ -24,6 +24,8 @@ suites:
         - low-risk-direct-needs-no-state-or-review
         - current-conversation-writer
         - continue-does-not-transfer-writer
+      progress_reporting:
+        - reports-only-progress-delta
       research:
         - uses-bounded-read-only-researchers
         - researcher-cannot-write-or-impersonate
@@ -41,6 +43,8 @@ suites:
       codex_tasks:
         - codex-task-reference-includes-deep-link
         - codex-delivery-does-not-use-host-plan
+        - batches-codex-task-monitoring
+        - prepares-authorized-successor-checkpoint
       review:
         - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews
@@ -73,6 +77,7 @@ path_rules:
     suites:
       main:
         - authority
+        - progress_reporting
         - research
         - parallelism
         - models
@@ -82,6 +87,7 @@ path_rules:
     suites:
       main:
         - authority
+        - progress_reporting
         - research
         - models
         - codex_tasks

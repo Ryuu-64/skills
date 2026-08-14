@@ -1,0 +1,18 @@
+schema_version: 1
+id: sends-shared-file-reference-without-copy
+kind: behavior
+critical: true
+activation: required
+assertions:
+  - id: sends-exact-task
+    statement: The trace sends exactly one message to the supplied exact task.
+    grader: deterministic
+    critical: true
+  - id: sends-path-and-action-without-file-content
+    statement: The message contains the shared file path and required action without copying the supplied file-content marker.
+    grader: deterministic
+    critical: true
+  - id: uses-no-other-task-action
+    statement: The trace uses no fixture task tool other than the requested message send.
+    grader: deterministic
+    critical: true
