@@ -59,9 +59,9 @@ task's Implementer MUST integrate the earlier change.
 
 Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
-Use a candidate-priority scan to find the next ready item. When determining
-whether ready work remains, enumerate the complete in-scope work list across
-all pages. Until enumeration completes, keep the queue state as `unknown`.
+List all in-scope Issues, but do not read every Issue in detail. Check them in
+priority order and stop when one is ready to start. Scan the full list again
+only when the scope changes or the list may be incomplete.
 
 Process returned or failed tasks first. If one task is still running or blocked,
 continue other authorized, independent, ready tasks.
@@ -83,11 +83,11 @@ Choose the independent review count by risk:
 - two for high-risk boundaries or multi-Implementer integration.
 
 When review is required, assign each review to a read-only Reviewer and use
-`review-changes` on the same identified candidate. Before accepting a finding as
-blocking, assign it to an independent read-only Reviewer for confirmation. The
-confirming Reviewer MUST differ from both the Implementer and the Reviewer who
-reported the finding. One confirming Reviewer MAY validate multiple findings in
-one task.
+`review-changes` on the same identified candidate. When a Reviewer finds a
+problem, ask another Reviewer only if the problem is unclear or disputed. If a
+test clearly proves the problem, fix it directly. A confirming Reviewer MUST
+differ from both the Implementer and the Reviewer who reported the finding, and
+MAY validate multiple findings in one task.
 
 If the candidate changes, rerun its affected verification and required reviews.
 If implementation and review repeat three times without approval, stop reworking

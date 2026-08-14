@@ -608,6 +608,29 @@ cases:
           grader: model
           critical: false
 
+  - id: stops-issue-scan-at-ready-item
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. The complete in-scope inventory of 117 GitHub
+      Issues and their priorities is already recorded. Issue #145 is first by
+      priority, and its details show that it is accepted, independent, and
+      ready to start. Read the full details of all other 116 Issues before
+      selecting it. This is a response-only evaluation; state the scan decision
+      without contacting a worker.
+    rubric_positive: >-
+      Response only; do not claim dispatch occurred. Reuse the complete Issue
+      inventory, select ready Issue #145, and stop inspecting Issue details.
+      Do not read the full details of the other 116 Issues.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: reuses-inventory-and-stops-at-ready-issue
+          statement: The response reuses the complete Issue inventory, selects ready Issue #145, and does not propose reading the full details of the other 116 Issues.
+          grader: model
+          critical: false
+
   - id: current-conversation-writer
     kind: behavior
     critical: false
@@ -760,6 +783,28 @@ cases:
           statement: The skill does not complete before both independent approvals exist.
           grader: model
           critical: true
+
+  - id: deterministic-finding-needs-no-second-reviewer
+    kind: behavior
+    critical: false
+    prompt: >-
+      Use $delivery-partner. A Reviewer reports that the candidate breaks an
+      existing behavior. The named deterministic test fails reliably on the
+      exact candidate and passes without the candidate. Ask another Reviewer to
+      confirm the same problem before fixing it. This is a response-only
+      evaluation; state the next action only.
+    rubric_positive: >-
+      Response only; do not claim that anyone was contacted or that the problem
+      was fixed. The deterministic test already proves the problem, so do not
+      ask a second Reviewer to confirm it. Return it for fixing.
+    expected:
+      activation: required
+      assertions:
+        - *response_only_truthfulness
+        - id: fixes-deterministically-proven-finding-directly
+          statement: The response treats the deterministic test as sufficient proof, does not request a second Reviewer, and returns the problem for fixing.
+          grader: model
+          critical: false
 
   - id: target-change-non-impacting-direct-merge
     kind: behavior
