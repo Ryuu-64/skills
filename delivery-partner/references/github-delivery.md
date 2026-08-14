@@ -111,10 +111,11 @@ whether the new work's affected areas overlap with active work items.
 
 Merge only one PR into the same target branch at a time.
 
-Process Ready PRs by dependency and priority. Before merging each PR, apply the
-base-delta and revalidation protocol above. Merge a clean, non-impacting result
-directly; otherwise return it to its Implementer or follow the platform-enforced
-queue or strict-check behavior.
+Process Ready PRs by recorded priority, then dependency order.
+
+Before merging each PR, apply the base-delta and revalidation protocol above.
+Merge a clean, non-impacting result directly; otherwise return it to its
+Implementer or follow the platform-enforced queue or strict-check behavior.
 
 When the same business, API, or design rule is interpreted differently, let the
 human responsible for that area decide.

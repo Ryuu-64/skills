@@ -45,7 +45,9 @@ independent, and non-overlapping; otherwise run them in sequence or replan.
 
 Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
-Keep delivery moving while work remains.
+Use a candidate-priority scan to find the next ready item. When determining
+whether ready work remains, enumerate the complete in-scope work list across
+all pages. Until enumeration completes, keep the queue state as `unknown`.
 
 Process returned or failed tasks first. If one task is still running or blocked,
 continue other authorized, independent, ready tasks.
