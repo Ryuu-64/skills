@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: "Use when the user asks to make an explanation understandable on first reading, explain for a non-expert or zero-background reader, explain conversationally or 用口语解释, audit whether prose is easy to understand, or re-explain after the user says they still do not understand. Reorganize meaning around the reader while preserving facts, uncertainty, risks, and exact technical literals. Do not activate for brevity or voice imitation alone; prefer article-writing for creating or restructuring a public long-form article."
+description: "Use when someone needs help understanding an explanation, term, or technical concept, or wants to know whether other readers will understand it. Help readers find what matters, understand it, and use it."
 metadata:
   version: "1.2.0"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
