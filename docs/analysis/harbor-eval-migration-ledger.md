@@ -7,7 +7,7 @@ Harbor migration. The migration scope, completion conditions, and stop rules
 remain authoritative in
 [`harbor-eval-migration-goal.md`](harbor-eval-migration-goal.md). The current
 static-task and generated-dataset source contract is authoritative in
-[`skill-writing/references/validation.md`](../../skill-writing/references/validation.md).
+[`docs/testing.md`](../testing.md).
 
 Update this ledger when the durable migration state changes. Do not copy
 individual trial logs, transient job IDs, costs, or commit SHAs here. Those
@@ -70,7 +70,7 @@ belong in ignored Harbor artifacts and Git history.
 | `research` | 19 | 77 | Generated dataset |
 | `durable-docs-writing` | 25 | 61 | Generated dataset |
 | `durable-context-placement` | 24 | 57 | Generated dataset |
-| `skill-writing` | 29 | 83 | Generated dataset |
+| `skill-writing` | 8 | 19 | Generated dataset |
 | `product-partner` | 4 | 8 | Static tasks |
 | `diagnose` | 7 | 17 | Static tasks |
 | `premise-audit` | 11 | 17 | Static tasks |

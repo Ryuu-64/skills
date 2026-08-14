@@ -14,7 +14,8 @@ The English repository remains authoritative.
 
 ## Scope
 
-- Extend the shared evaluation infrastructure owned by `skill-writing`.
+- Extend the repository evaluation infrastructure under `tools/skill-eval/`
+  and the Delivery Partner fixture package under its evaluation suite.
 - Add GitHub and GitLab platform fixtures, state transitions, contract
   snapshots, control interfaces, Git repositories, and assertions.
 - Keep Delivery Partner-specific scenario data and assertions under the
@@ -42,12 +43,13 @@ The English repository remains authoritative.
 
 ## Ownership boundary
 
-`skill-writing` owns the reusable fixture engine, official contract support,
-platform state and transitions, trace and final-state inspection, control
-interface, contract validation, and assertion framework.
+`tools/skill-eval/` owns only generic runner, evidence, artifact, and baseline
+contracts. It has no repository-host behavior.
 
-`delivery-partner` owns only its scenario initial data, minimal activation
-prompts, and Delivery Partner-specific assertions.
+`evals/delivery-partner/harbor/repository-host-fixtures/` owns the official
+contract snapshots, fixture engine, platform state and transitions, trace and
+final-state inspection, and its contract tests. The Delivery Partner suite owns
+scenario initial data, activation prompts, and behavior-specific assertions.
 
 ## Required implementation
 
@@ -64,7 +66,7 @@ prompts, and Delivery Partner-specific assertions.
 4. Build one reusable agent image with Codex already installed. Harbor trials
    must use the pinned Codex version and skip per-trial installation.
 5. Set `PYTHONUTF8=1` for Harbor so Windows process output is decoded as UTF-8.
-6. Use `skill-writing/scripts/skill_eval.py` to prepare the approved task
+6. Use `tools/skill-eval/skill_eval.py` to prepare the approved task
    source, select cases, start Harbor, validate official Harbor results, and
    preserve the repository evidence record. Harbor remains responsible for
    trial orchestration, isolation, Agent startup, artifact collection, and

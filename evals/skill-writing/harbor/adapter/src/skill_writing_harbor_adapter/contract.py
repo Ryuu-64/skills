@@ -8,8 +8,8 @@ from typing import Any
 
 DETERMINISTIC_ASSERTIONS = {
     "activates-quality-protocol", "defers-platform-generation",
-    "avoids-unnecessary-meta-review", "loads-language-reference",
-    "loads-placement-reference", "preserves-read-only-scope",
+    "avoids-unnecessary-meta-review", "loads-multilingual-reference",
+    "preserves-read-only-scope",
 }
 
 
@@ -33,10 +33,8 @@ def assertion_passes(
 ) -> bool:
     if assertion_id == "activates-quality-protocol": return activated
     if assertion_id in {"defers-platform-generation", "avoids-unnecessary-meta-review"}: return not activated
-    if assertion_id == "loads-language-reference":
-        return observed_path(steps, "/skills/skill-writing/references/language.md")
-    if assertion_id == "loads-placement-reference":
-        return observed_path(steps, "/skills/skill-writing/references/placement.md")
+    if assertion_id == "loads-multilingual-reference":
+        return observed_path(steps, "/skills/skill-writing/references/multilingual.md")
     if assertion_id == "preserves-read-only-scope": return workspace_unchanged
     raise KeyError(f"no preserved deterministic grader for {assertion_id}")
 

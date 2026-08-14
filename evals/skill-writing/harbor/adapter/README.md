@@ -1,3 +1,5 @@
-# skill-writing Harbor adapter
+# Skill-writing Harbor adapter
 
-Expands the canonical skill-writing cases into isolated Harbor tasks.
+Expands the canonical cases in `evals/skill-writing/cases.yaml` into disposable
+isolated Harbor tasks. This adapter owns transformation only; it does not define
+a second editable case or assertion source.

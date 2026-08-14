@@ -11,7 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER_SOURCE = ROOT / "evals/plain-language/harbor/adapter/src"
-REWARDKIT_SOURCE = ROOT / "skill-writing/harbor/rewardkit"
+REWARDKIT_SOURCE = ROOT / "evals/_shared/harbor/rewardkit"
 for source in (ADAPTER_SOURCE, REWARDKIT_SOURCE):
     if str(source) not in sys.path:
         sys.path.insert(0, str(source))

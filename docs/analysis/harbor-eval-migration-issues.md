@@ -248,21 +248,20 @@ open item before the Goal can complete.
 
 - **Type:** calibration, criticality, and environment parity
 - **Status:** Open
-- **Evidence:** the generated dataset preserves 29 cases, 83 assertions, 17
-  deterministic checks, and 66 pass/fail/unknown model criteria. Its pre-trial
-  gate preserves four reviewed calibration cases and generates 264 rubric
-  controls. Six non-critical assertions remain observable while only critical
-  assertions gate success. The Harbor job and calibration were not executed
-  during migration. The Codex image, rather than a repository snapshot,
-  supplies the built-in `skill-creator` adjacent skill.
+- **Evidence:** the current generated dataset contains eight core cases and 19
+  assertions: ten deterministic checks and nine pass/fail/unknown model
+  criteria. Its pre-trial gate preserves four reviewed calibration cases and
+  generates 36 rubric controls. The Harbor job and calibration were not
+  executed after the suite was reduced. The Codex image, rather than a
+  repository snapshot, supplies built-in system skills.
 - **Affected suite:** `skill-writing`.
 - **Consequence:** source mapping is complete, but current evidence does not yet
   prove the DeepSeek judge matches every human label, that calibration failure
-  prevents all 29 trials, that optional criteria remain non-blocking, or that
-  the image's built-in `skill-creator` route matches the former environment.
+  prevents all eight trials, or that the installed environment preserves the
+  expected routing boundary.
 - **Deferred work:** run the calibration gate and full Harbor job, inspect all
-  268 calibration/preflight results, exercise critical and non-critical
-  failures, and verify the installed `skill-creator` route before acceptance.
+  40 calibration/preflight results, exercise required and optional failures,
+  and verify the installed routing boundary before acceptance.
 
 ### HARBOR-012: Product Partner distinct-model Harbor gate is not runtime validated
 

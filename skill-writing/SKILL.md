@@ -1,26 +1,89 @@
 ---
 name: skill-writing
-description: "Use only when the requested outcome is a design or validation judgment about whether a proposed rule or artifact policy belongs in a reusable skill, or about a skill's responsibility, routing, instruction protocol, instruction-language choices, eval evidence, or canonical baseline contract. Produces a bounded, testable protocol and blocks unsupported claims. Implementing an already-approved specification and ordinary meaning-preserving copy edits are outside this responsibility."
-compatibility: "All bundled validation and evaluation scripts require exactly Python 3.14.6 with PyYAML; behavioral validation also requires an eval runner, CI adapter, or non-interactive isolated Agent run"
+description: "Use when deciding or reviewing a reusable skill's responsibility, activation boundary, core instructions, resource layout, or evaluation plan. Produces a concise, testable skill design or review. Do not use for scaffolding an approved design, ordinary copy edits, or repository evaluation operations."
 metadata:
-  version: "7.0.0"
+  version: "8.0.0"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
-  tags: "skill, authoring, meta, validation"
+  tags: "skill, authoring, design, review"
 ---
 
 # Skill Writing
 
-When designing or reviewing a reusable skill, cumulatively load only the references directly matched by the current task. Do not preload unrelated references. When multiple conditions apply, read every matching reference.
+Design or review the protocol of one reusable skill. Keep repository tooling,
+test orchestration, baselines, and platform fixtures outside the installable
+skill package.
 
-| Current task | Read in full |
-|---|---|
-| Placement of a new instruction or artifact policy | [Placement](references/placement.md) |
-| Responsibility, adjacent boundaries, description, or routing cases | [Routing](references/routing.md) |
-| An oversized main file, resource separation, or progressive disclosure | [Structure](references/structure.md) |
-| Constraint-heavy, meta, safety, or anti-pattern-dense design | [Anchoring](references/anchoring.md) |
-| Scripts, system commands, filesystem operations, or cross-platform claims | [Portability](references/portability.md) |
-| Frontmatter fields or the official specification | [Frontmatter](references/frontmatter.md) |
-| `name`, `description`, instruction body, or output language | [Language](references/language.md) |
-| Evals, assertions, graders, validation scope, or completion status | [Validation](references/validation.md) |
-| Baseline schema, acceptance, current / attempt / legacy | [Validation](references/validation.md) and [Baselines](references/baselines.md) |
+## Scope
+
+This skill owns judgments about:
+
+- whether a repeatable behavior belongs in a reusable skill;
+- the skill's single responsibility and adjacent boundaries;
+- activation through `name` and `description`;
+- the default instruction sequence and degree of freedom;
+- placement of task-facing references, scripts, and assets;
+- a proportional evaluation plan for the skill's behavior.
+
+It does not own package scaffolding, interface metadata generation, installation,
+implementation of an approved design, ordinary meaning-preserving copy edits,
+or operation of a repository's evaluation framework.
+
+## Design workflow
+
+1. Collect concrete examples: at least two realistic requests that should use
+   the skill and two similar requests that should not.
+2. Apply the fit check. A reusable skill is justified when the behavior recurs
+   across contexts, activates conditionally from task intent, and requires Agent
+   judgment or execution. Repository facts, current task state, platform-owned
+   metadata, and mechanically enforceable rules need a different owner.
+3. State one responsibility as an observable behavior change. Name the closest
+   adjacent boundary and where excluded requests go without copying that
+   neighbor's protocol.
+4. Write `description` from user intent: trigger first, then action or outcome,
+   then only the boundary needed to prevent likely confusion. Do not put the
+   workflow or a keyword inventory in frontmatter.
+5. Put the default action and decision order in `SKILL.md`. Put details in a
+   direct reference only when a clear task condition makes them necessary.
+   Keep references focused and one level deep.
+6. Add a script only when the skill directly needs a repeated, deterministic
+   operation. Document its runtime and failure behavior. Do not bundle shared
+   repository validators, eval runners, baselines, or unrelated fixtures.
+7. Match instruction freedom to the task: use exact steps for fragile
+   operations, bounded choices for configurable workflows, and principles for
+   judgment-heavy work.
+8. Design the smallest evaluation set that can disprove the responsibility,
+   routing, and core behavior claims. Read [Evaluation](references/evaluation.md)
+   when evaluation design or evidence is part of the request.
+9. Read [Multilingual Design](references/multilingual.md) only when selecting or
+   migrating the language of a skill's identifier, routing text, instructions,
+   or output policy.
+
+Follow the [Agent Skills specification](https://agentskills.io/specification)
+for portable frontmatter and bundle structure. Repository policy may add local
+constraints but must remain a separate source of truth.
+
+## Review workflow
+
+For an existing skill:
+
+1. Inspect its entry, directly linked resources, and representative evaluations.
+2. Separate current evidence from proposed improvements.
+3. Report duplicated rules, unclear ownership, unnecessary resources, and
+   behavior claims unsupported by tests.
+4. Preserve read-only scope unless the user explicitly authorizes changes.
+
+## Output
+
+Return a bounded design or review containing:
+
+- responsibility and non-responsibilities;
+- should-use and should-not-use examples;
+- proposed `description` when routing changes;
+- core workflow and conditional resource map;
+- proportional evaluation cases;
+- unresolved assumptions or evidence gaps.
+
+Do not call a skill validated merely because its files parse or its structure is
+valid. State exactly which behavior evidence exists and which behavior was not
+run.

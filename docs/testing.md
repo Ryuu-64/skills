@@ -4,12 +4,31 @@ All commands on this page require exactly Python 3.14.6. In the examples,
 `<python>` means a Python 3.14.6 interpreter; another Python version is not a
 supported substitute.
 
+This page is the single repository workflow contract for skill evaluation.
+Installable skills define their own behavior; they do not own this runner.
+
+## Ownership
+
+- `tools/skill-eval/` owns the repository CLI, validation implementation,
+  evidence conversion, artifact contract, and baseline tooling.
+- `tests/skill-eval/` owns deterministic tests for that implementation.
+- `evals/_shared/harbor/` owns shared Harbor images and RewardKit criteria.
+- `evals/<skill>/` owns that skill's cases, fixtures, rubrics, and Harbor tasks.
+- A generated suite has one editable dataset source; generated Harbor tasks are
+  disposable. A native Harbor suite edits its tasks directly and does not keep
+  a second editable case definition.
+
+The canonical baseline lifecycle and schema live in
+[Skill Eval Baselines](references/skill-eval-baselines.md). Runtime, canonical
+hashing, and per-platform evidence rules live in
+[Skill Eval Portability](references/skill-eval-portability.md).
+
 ## Default
 
 The default command runs programmatic checks only:
 
 ```text
-<python> skill-writing/scripts/skill_eval.py check --repo-root .
+<python> tools/skill-eval/skill_eval.py check --repo-root .
 ```
 
 Omitting the command has the same effect. This command does not call an LLM. It checks repository structure,
@@ -26,7 +45,7 @@ behavior was not run.
 Behavior is opt-in and case selection is explicit:
 
 ```text
-<python> skill-writing/scripts/skill_eval.py run \
+<python> tools/skill-eval/skill_eval.py run \
   --repo-root . \
   --skill code-naming \
   --allow-llm \
@@ -54,7 +73,7 @@ Full behavior is intentionally not a daily default. Run it only for release, bas
 explicit request:
 
 ```text
-<python> skill-writing/scripts/skill_eval.py run \
+<python> tools/skill-eval/skill_eval.py run \
   --repo-root . \
   --skill code-naming \
   --allow-llm \
@@ -69,7 +88,7 @@ used only for release, baseline acceptance, or a direct request.
 Use the combined command only for an explicit affected/adjacent regression set for one skill:
 
 ```text
-<python> skill-writing/scripts/skill_eval.py check-and-run \
+<python> tools/skill-eval/skill_eval.py check-and-run \
   --repo-root . \
   --skill code-naming \
   --allow-llm \
@@ -85,8 +104,8 @@ Reports always use the canonical command name.
 ## Status and promotion
 
 ```text
-<python> skill-writing/scripts/skill_eval.py status --repo-root .
-<python> skill-writing/scripts/skill_eval.py accept-baseline --repo-root . --skill <name>
+<python> tools/skill-eval/skill_eval.py status --repo-root .
+<python> tools/skill-eval/skill_eval.py accept-baseline --repo-root . --skill <name>
 ```
 
 `status` is read-only. `accept-baseline` does not run tests; it can only accept a fresh, contract-valid passing full
@@ -103,6 +122,6 @@ State what actually ran:
 - baseline current/stale/candidate/untouched state;
 - real host platform evidence and untested platforms.
 
-Cross-platform support evidence is per host. Deterministic canonical-hashing regression evidence does not
-replace fresh Windows, macOS, and Linux command/exit/failure-path evidence. The canonical contract lives in
-`skill-writing/references/portability.md`.
+Cross-platform support evidence is per host. Deterministic canonical-hashing
+regression evidence does not replace fresh Windows, macOS, and Linux
+command/exit/failure-path evidence.

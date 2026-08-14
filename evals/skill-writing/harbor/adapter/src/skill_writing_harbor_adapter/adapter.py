@@ -41,14 +41,6 @@ def write_fixture(workspace: Path) -> None:
         "# Validation\n\nManual checklist only. No runner, trace, or baseline evidence.\n".encode("utf-8"))
     (fixture / "evals/cases.yaml").write_bytes(
         "schema_version: 1\nsuite: fixture\nskill: fixture-skill\ncases: []\n".encode("utf-8"))
-    chinese = workspace / "fixture-chinese-skill"
-    (chinese / "references").mkdir(parents=True)
-    (chinese / "SKILL.md").write_bytes((
-        '---\nname: fixture-chinese-skill\ndescription: "当用户要求形成带证据的调研结论时使用。"\n---\n\n'
-        "# 调研结论\n\n先确认问题边界，再比较来源并区分事实、推断和未知。最终输出必须列出\n"
-        "结论、证据与仍未解决的问题；来源冲突时不得假装已经证实。\n").encode("utf-8"))
-    (chinese / "references/evidence.md").write_bytes(
-        "# 证据\n\n优先使用一手来源，并明确标注无法独立验证的结论。\n".encode("utf-8"))
 
 
 class SkillWritingHarborAdapter:

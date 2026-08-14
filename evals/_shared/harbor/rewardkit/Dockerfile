@@ -1,0 +1,16 @@
+FROM local/skills-harbor-codex:0.147.0 AS codex
+
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir harbor-rewardkit==0.1.7 "PyYAML>=6,<7"
+
+COPY --from=codex /usr/local/bin/node /usr/local/bin/node
+COPY --from=codex /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
+    && codex --version
+
+COPY evals/_shared/harbor/rewardkit/skill_eval_criteria.py /opt/skills-eval/skill_eval_criteria.py
+COPY evals/_shared/harbor/rewardkit/skill_eval_imports.py /opt/skills-eval/skill_eval_imports.py
+COPY evals/_shared/harbor/rewardkit/skill_eval_three_state.py /opt/skills-eval/skill_eval_three_state.py
+COPY evals/_shared/harbor/rewardkit/codex-config.toml /root/.codex/config.toml
+ENV PYTHONPATH=/opt/skills-eval

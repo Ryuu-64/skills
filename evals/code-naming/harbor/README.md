@@ -9,9 +9,9 @@ Build the pinned local images once:
 
 ```powershell
 docker build -t local/skills-harbor-codex:0.147.0 `
-  -f skill-writing/harbor/codex-agent/Dockerfile .
+  -f evals/_shared/harbor/codex-agent/Dockerfile .
 docker build -t local/skills-harbor-rewardkit:0.1.7 `
-  -f skill-writing/harbor/rewardkit/Dockerfile .
+  -f evals/_shared/harbor/rewardkit/Dockerfile .
 ```
 
 Then load the DeepSeek key into the process environment and use the repository
@@ -21,7 +21,7 @@ entry point. It starts Harbor and records the result as repository evidence:
 $env:PYTHONUTF8 = "1"
 $env:CODEX_FORCE_AUTH_JSON = "1"
 C:\Workspace\runtimes\python-3.14.6\python.exe `
-  skill-writing/scripts/skill_eval.py run `
+  tools/skill-eval/skill_eval.py run `
   --repo-root . `
   --skill code-naming `
   --allow-llm `

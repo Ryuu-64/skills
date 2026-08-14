@@ -1,0 +1,62 @@
+schema_version: 1
+required_metadata_keys:
+  - version
+  - source
+require_compatibility_for_scripts: true
+allowed_root_entries:
+  - SKILL.md
+  - references
+  - scripts
+  - assets
+  - agents
+  - evals
+skill_rules:
+  browser-qa:
+    required_files:
+      - references/session-security.md
+      - references/evidence-and-reporting.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/session-security.md
+      - references/evidence-and-reporting.md
+  source-code-comments:
+    required_files:
+      - references/machine-semantic-comments.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/machine-semantic-comments.md
+  code-naming:
+    required_files:
+      - evals/smoke.yaml
+  diagnose:
+    required_files:
+      - references/diagnosis-workflow.md
+      - references/feedback-loop-methods.md
+      - references/non-deterministic-reproduction.md
+      - references/performance-regression-measurement.md
+      - references/hitl-loop.md
+      - references/repair-and-completion.md
+      - references/regression-seams.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/diagnosis-workflow.md
+      - references/feedback-loop-methods.md
+      - references/non-deterministic-reproduction.md
+      - references/performance-regression-measurement.md
+      - references/hitl-loop.md
+      - references/repair-and-completion.md
+      - references/regression-seams.md
+  research:
+    required_files:
+      - references/source-evaluation.md
+      - references/coverage-planning.md
+      - references/claim-verification.md
+      - references/quality-evaluation.md
+      - references/output-contract.md
+      - evals/smoke.yaml
+    required_direct_references:
+      - references/source-evaluation.md
+      - references/coverage-planning.md
+      - references/claim-verification.md
+      - references/quality-evaluation.md
+      - references/output-contract.md
