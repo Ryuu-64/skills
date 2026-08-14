@@ -17,7 +17,7 @@ agents:
       - skill-writing
       - improve-codebase-architecture
       - review-server-side-change-risk
-      - durable-context-sync
+      - durable-context-placement
       - durable-docs-writing
     kwargs:
       reasoning_effort: high

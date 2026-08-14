@@ -2,7 +2,7 @@
 
 Drive diagnosis with a reproducible signal: feedback loop -> reproduce -> hypothesize -> probe -> root-cause report -> repair plan.
 
-When durable documentation context affects how the problem is understood, invoke `durable-context-sync` first to fill the relevant factual gaps. Skip a phase only with an explicit reason.
+When durable documentation context affects how the problem is understood, invoke `durable-context-placement` first to fill the relevant factual gaps. Skip a phase only with an explicit reason.
 
 ## Evidence and Confidence
 

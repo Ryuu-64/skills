@@ -50,9 +50,9 @@ belong in ignored Harbor artifacts and Git history.
 | --- | ---: | ---: | --- |
 | `article-writing` | 5 | 5 | Static tasks |
 | `browser-qa` | 19 | 41 | Static tasks |
-| `code-comments` | 13 | 21 | Static tasks |
+| `source-code-comments` | 13 | 21 | Static tasks |
 | `code-naming` | 11 | 17 | Static tasks |
-| `codex-finishing-development-branch` | 7 | 13 | Static tasks |
+| `finish-development-branch` | 7 | 13 | Static tasks |
 | `memory-maintenance` | 12 | 16 | Static tasks |
 | `codex-task` | 8 | 32 | Static tasks |
 | `codex-task-write-review-loop` | 1 | 3 | Static tasks |
@@ -69,7 +69,7 @@ belong in ignored Harbor artifacts and Git history.
 | `docs-audit` | 20 | 46 | Generated dataset |
 | `research` | 19 | 77 | Generated dataset |
 | `durable-docs-writing` | 25 | 61 | Generated dataset |
-| `durable-context-sync` | 24 | 57 | Generated dataset |
+| `durable-context-placement` | 24 | 57 | Generated dataset |
 | `skill-writing` | 29 | 83 | Generated dataset |
 | `product-partner` | 4 | 8 | Static tasks |
 | `diagnose` | 7 | 17 | Static tasks |

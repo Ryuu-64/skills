@@ -1,6 +1,6 @@
 ---
 name: article-writing
-description: "当用户要用 AI 起草、列提纲、改写、编辑或审阅文章、博客、电子通讯、随笔、公开技术文章、观点文或其他面向公开读者的长篇写作时使用。它把读者、目的、主旨、证据、结构和作者声音转化为可发布草稿或修改方案。内部 repo docs、ADR、design doc、runbook、reference 或项目规范写作让给 durable-docs-writing / durable-context-sync。"
+description: "当用户要用 AI 起草、列提纲、改写、编辑或审阅文章、博客、电子通讯、随笔、公开技术文章、观点文或其他面向公开读者的长篇写作时使用。它把读者、目的、主旨、证据、结构和作者声音转化为可发布草稿或修改方案。内部 repo docs、ADR、design doc、runbook、reference 或项目规范写作让给 durable-docs-writing / durable-context-placement。"
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"
@@ -10,7 +10,7 @@ metadata:
 
 创建或修改面向公开读者的长篇文字，同时避免把它磨平成通用 AI 腔。
 
-不负责内部工程文档。若目标是 repo docs、ADR、design/architecture doc、runbook/how-to、reference、glossary、项目规范或长期内部知识，使用 `durable-docs-writing`；目标或 owner 不明确时使用 `durable-context-sync`。
+不负责内部工程文档。若目标是 repo docs、ADR、design/architecture doc、runbook/how-to、reference、glossary、项目规范或长期内部知识，使用 `durable-docs-writing`；目标或 owner 不明确时使用 `durable-context-placement`。
 
 ## 核心协议
 

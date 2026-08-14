@@ -15,7 +15,7 @@ agents:
     skills:
       - article-writing
       - durable-docs-writing
-      - durable-context-sync
+      - durable-context-placement
     kwargs:
       reasoning_effort: high
       version: 0.147.0

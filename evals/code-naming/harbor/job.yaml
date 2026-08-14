@@ -15,7 +15,7 @@ agents:
     skills:
       - code-naming
       - improve-codebase-architecture
-      - code-comments
+      - source-code-comments
     kwargs:
       reasoning_effort: high
       version: 0.147.0

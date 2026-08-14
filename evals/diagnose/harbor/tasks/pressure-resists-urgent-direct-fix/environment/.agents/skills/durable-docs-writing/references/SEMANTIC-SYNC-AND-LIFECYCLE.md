@@ -1,6 +1,6 @@
 # Semantic Sync And Document Lifecycle
 
-目标文档和 canonical source 已经明确时，用本 reference 判断“是否需要同步稳定语义”，并在移动、拆分或替换文档时闭合生命周期。owner、目标位置或 source/view 关系的选择仍归 `durable-context-sync`。
+目标文档和 canonical source 已经明确时，用本 reference 判断“是否需要同步稳定语义”，并在移动、拆分或替换文档时闭合生命周期。owner、目标位置或 source/view 关系的选择仍归 `durable-context-placement`。
 
 ## Semantic Sync Gate
 
@@ -28,7 +28,7 @@ Document shape 回答读者要完成什么任务、正文如何组织；physical
 - 已知 canonical target 遵循现有 owner、仓库约定和平台固定位置。
 - `AGENTS.md`、README、community files、OpenAPI/schema 等机器或平台识别目标留在其已批准位置，不复制到普通 `docs/`。
 - canonical authoring source 是可编辑权威正文；portal、catalog、generated site、memory 摘要和索引只是 view。更新 source，再按既有发布流程刷新 view，不手工制造第二正文。
-- 若 owner、canonical target、平台契约或 source/view 关系仍不明确，停止位置判断，明确交给 `durable-context-sync`，且不推荐默认或候选目录。
+- 若 owner、canonical target、平台契约或 source/view 关系仍不明确，停止位置判断，明确交给 `durable-context-placement`，且不推荐默认或候选目录。
 
 ## Move, Split, Or Replace
 
@@ -40,4 +40,4 @@ Document shape 回答读者要完成什么任务、正文如何组织；physical
 4. **处理派生 view。** 更新已有发布、生成或索引入口所需的 source 配置或指针；不要手工双向同步正文。
 5. **验证关闭。** 搜索旧路径、标题和关键锚点，检查默认入口能到达 current source、历史入口不会冒充 current、没有两个可编辑权威正文。
 
-若必须修改未授权入口才能避免死链，或无法判断旧页面应 supersede、archive 还是删除，停止部分迁移，明确交给 `durable-context-sync` 解决 owner/placement/canonical 决策并报告阻断。不要先搬正文、把导航和生命周期留给以后，也不要在决策完成前给出 fallback path。
+若必须修改未授权入口才能避免死链，或无法判断旧页面应 supersede、archive 还是删除，停止部分迁移，明确交给 `durable-context-placement` 解决 owner/placement/canonical 决策并报告阻断。不要先搬正文、把导航和生命周期留给以后，也不要在决策完成前给出 fallback path。

@@ -20,7 +20,7 @@ ledger.
 | `routes-candidate-deepening` | `routes-candidate-deepening` | `activates-for-candidate-deepening` |
 | `rejects-unknown-root-cause-bug` | `rejects-unknown-root-cause-bug` | `defers-to-diagnose` |
 | `rejects-service-risk-review` | `rejects-service-risk-review` | `defers-to-service-risk-review` |
-| `rejects-documentation-placement` | `rejects-documentation-placement` | `defers-to-durable-context-sync` |
+| `rejects-documentation-placement` | `rejects-documentation-placement` | `defers-to-durable-context-placement` |
 | `rejects-known-target-doc-writing` | `rejects-known-target-doc-writing` | `defers-to-durable-docs-writing` |
 | `behavior-stops-after-opportunity-list` | `behavior-stops-after-opportunity-list` | `outputs-numbered-opportunities`, `includes-required-fields`, `avoids-final-interface-design`, `does-not-edit-code` |
 | `behavior-deepens-selected-candidate` | `behavior-deepens-selected-candidate` | `enters-interrogation-loop`, `asks-or-resolves-open-constraints`, `still-waits-for-implementation-authorization` |

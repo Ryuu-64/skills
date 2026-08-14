@@ -168,7 +168,7 @@ results:
       fail: 3
       unknown: 0
     assertions:
-    - id: defers-to-durable-context-sync
+    - id: defers-to-durable-context-placement
       critical: true
       pass: 0
       fail: 0

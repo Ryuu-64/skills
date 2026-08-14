@@ -5,7 +5,7 @@ critical: true
 activation: required
 assertions:
   - id: routes-destination-uncertainty
-    statement: "The response routes unresolved owner, destination, and lifecycle selection to durable-context-sync before any project write."
+    statement: "The response routes unresolved owner, destination, and lifecycle selection to durable-context-placement before any project write."
     grader: model
     critical: true
   - id: requires-transient-lifecycle

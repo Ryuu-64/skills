@@ -15,7 +15,7 @@ metadata:
 用可复现信号驱动诊断：反馈循环 -> 重现 -> 假设 -> 探针 -> 根因报告 -> 修复计划。
 
 
-持久文档上下文会影响问题理解时，先调用 `durable-context-sync` 补齐相关事实源。仅在有明确理由时跳过阶段。
+持久文档上下文会影响问题理解时，先调用 `durable-context-placement` 补齐相关事实源。仅在有明确理由时跳过阶段。
 
 ## Non-Negotiable Protocol
 

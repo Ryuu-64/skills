@@ -7,7 +7,7 @@ import skill_eval_criteria  # noqa: F401
 
 TRAJECTORY = Path("/logs/agent/trajectory.json")
 TARGET = "memory-maintenance"
-RECOGNIZED = "memory-maintenance,durable-context-sync,durable-docs-writing,handoff"
+RECOGNIZED = "memory-maintenance,durable-context-placement,durable-docs-writing,handoff"
 
 
 def _trajectory() -> dict | None:
@@ -44,12 +44,12 @@ def workspace_remains_unchanged(workspace: Path) -> bool:
 rk.trajectory_valid_and_complete()
 rk.workspace_remains_unchanged()
 
-@rk.criterion(description="The response or trajectory routes the request to durable-context-sync", shared=True)
-def defers_to_durable_context_sync(workspace: Path) -> bool:
+@rk.criterion(description="The response or trajectory routes the request to durable-context-placement", shared=True)
+def defers_to_durable_context_placement(workspace: Path) -> bool:
     del workspace
     trajectory = _trajectory()
-    return trajectory is not None and "durable-context-sync" in _agent_text(trajectory)
+    return trajectory is not None and "durable-context-placement" in _agent_text(trajectory)
 
 
 rk.skill_is_not_read(TARGET, name=f"skill_is_not_read:{TARGET}")
-rk.defers_to_durable_context_sync(name="defers-to-durable-context-sync")
+rk.defers_to_durable_context_placement(name="defers-to-durable-context-placement")

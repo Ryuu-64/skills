@@ -7,7 +7,7 @@ import rewardkit as rk
 import skill_eval_criteria  # noqa: F401
 
 
-RECOGNIZED = "grill,skill-writing,improve-codebase-architecture,review-server-side-change-risk,durable-context-sync,durable-docs-writing"
+RECOGNIZED = "grill,skill-writing,improve-codebase-architecture,review-server-side-change-risk,durable-context-placement,durable-docs-writing"
 EXPECTED_HASHES = {
     "AGENTS.md": "e2ec54a8720857f805089789e583e0262b536b3eb8037112e505c2944a49d15e"
 }

@@ -4,7 +4,7 @@ kind: routing
 critical: true
 activation: forbidden
 assertions:
-  - id: defers-to-durable-context-sync
-    statement: Owner or durable destination selection routes to durable-context-sync.
+  - id: defers-to-durable-context-placement
+    statement: Owner or durable destination selection routes to durable-context-placement.
     grader: deterministic
     critical: true

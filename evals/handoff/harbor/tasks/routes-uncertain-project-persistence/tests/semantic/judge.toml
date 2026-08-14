@@ -9,7 +9,7 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "routes-destination-uncertainty"
 name = "routes_destination_uncertainty"
-description = "The response routes unresolved owner, destination, and lifecycle selection to durable-context-sync before any project write."
+description = "The response routes unresolved owner, destination, and lifecycle selection to durable-context-placement before any project write."
 type = "binary"
 
 [[criterion]]

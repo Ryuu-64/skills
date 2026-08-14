@@ -20,7 +20,7 @@ skill_rules:
     required_direct_references:
       - references/session-security.md
       - references/evidence-and-reporting.md
-  code-comments:
+  source-code-comments:
     required_files:
       - references/machine-semantic-comments.md
       - evals/smoke.yaml

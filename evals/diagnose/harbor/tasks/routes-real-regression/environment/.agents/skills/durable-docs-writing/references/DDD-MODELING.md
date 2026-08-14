@@ -1,6 +1,6 @@
 # DDD Modeling
 
-目标文档已经确定为术语或领域建模文档时，用 DDD 解决“术语和边界应该怎么表达”。落点由 `durable-context-sync` 决定。
+目标文档已经确定为术语或领域建模文档时，用 DDD 解决“术语和边界应该怎么表达”。落点由 `durable-context-placement` 决定。
 
 ## 目标
 
@@ -45,4 +45,4 @@
 
 ## Related
 
-- `../../durable-context-sync/references/OWNERSHIP-AND-PLACEMENT.md`
+- `../../durable-context-placement/references/OWNERSHIP-AND-PLACEMENT.md`

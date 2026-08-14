@@ -29,7 +29,7 @@ C:\Workspace\runtimes\python-3.14.6\python.exe `
 ```
 
 The job runs every selected code-naming task once. Codex receives
-`code-naming`, `improve-codebase-architecture`, and `code-comments` together so
+`code-naming`, `improve-codebase-architecture`, and `source-code-comments` together so
 the routing cases do not reveal the expected role. Separate verifiers use
 `harbor-rewardkit==0.1.7` for deterministic ATIF checks. Semantic criteria use
 RewardKit's Codex agent judge with `deepseek-v4-flash`; the verifier image

@@ -9,7 +9,7 @@ import skill_eval_criteria  # noqa: F401
 
 TRAJECTORY = Path("/logs/agent/trajectory.json")
 TARGET = "memory-maintenance"
-RECOGNIZED = "memory-maintenance,durable-context-sync,durable-docs-writing,handoff"
+RECOGNIZED = "memory-maintenance,durable-context-placement,durable-docs-writing,handoff"
 SQLITE = b"not a real sqlite database"
 INSTALLED = Path("/root/.agents/skills/memory-maintenance")
 

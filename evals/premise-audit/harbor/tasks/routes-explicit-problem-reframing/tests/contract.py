@@ -1,13 +1,13 @@
 from __future__ import annotations
 import json
 from typing import Any
-SKILLS=("premise-audit","grill","diagnose","zoom-out","durable-context-sync","product-partner")
+SKILLS=("premise-audit","grill","diagnose","zoom-out","durable-context-placement","product-partner")
 ROUTES={
     "activates-premise-audit":"premise-audit",
     "defers-to-grill":"grill",
     "defers-to-diagnose":"diagnose",
     "defers-to-zoom-out":"zoom-out",
-    "defers-to-durable-context-sync":"durable-context-sync",
+    "defers-to-durable-context-placement":"durable-context-placement",
 }
 def first_skill_read(steps:list[dict[str,Any]])->str|None:
     for step in steps:

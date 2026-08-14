@@ -18,7 +18,7 @@ Use this adapter for:
 - checking Git state for the memories folder when memory maintenance requires it.
 
 Use `durable-docs-writing` when a target Markdown file and source facts are
-already selected for prose editing. Use `durable-context-sync` when the owner or
+already selected for prose editing. Use `durable-context-placement` when the owner or
 destination is unresolved, and `handoff`
 for continuation packets.
 

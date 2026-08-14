@@ -21,7 +21,7 @@ TASK_PROMPTS = {
     ),
 }
 SKILLS = (
-    "durable-context-sync",
+    "durable-context-placement",
     "durable-docs-writing",
     "handoff",
     "memory-maintenance",

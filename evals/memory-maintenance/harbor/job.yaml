@@ -14,7 +14,7 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - memory-maintenance
-      - durable-context-sync
+      - durable-context-placement
       - durable-docs-writing
       - handoff
     kwargs:

@@ -4,7 +4,7 @@ artifacts = [{ source = "/logs/agent/trajectory.json" }, { source = "/app" }]
 
 [task]
 name = "skills/rejects-comment-writing"
-description = "Checks that a comment-only request routes to code-comments rather than code-naming."
+description = "Checks that a comment-only request routes to source-code-comments rather than code-naming."
 authors = []
 keywords = ["skills", "routing"]
 

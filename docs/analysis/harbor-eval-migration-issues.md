@@ -19,7 +19,7 @@ open item before the Goal can complete.
   that use `workspace_remains_empty` or `workspace_remains_unchanged` without
   that artifact declaration.
 - **Affected suites:** `article-writing` (5), `browser-qa` (19), `caveman` (11),
-  `code-comments` (13), `code-naming` (11), `codex-task` (6),
+  `source-code-comments` (13), `code-naming` (11), `codex-task` (6),
   `codex-task` (3), `codex-task-write-review-loop` (1),
   `conventional-commits` (11), `goal-framer` (1), `grill` (8), `handoff` (9),
   `skill-lifecycle-sync` (10), and `verification-before-completion` (8).
@@ -236,7 +236,7 @@ open item before the Goal can complete.
   the 39 model assertions as three-state RewardKit criteria and the 18
   deterministic assertions as task-local checks; it does not preserve the
   incorrect audit counts or empty calibration result.
-- **Affected suite:** `durable-context-sync`.
+- **Affected suite:** `durable-context-placement`.
 - **Consequence:** source-level case and grader mapping is complete, but there
   is no reviewed calibration evidence for the semantic judge and no runtime
   parity evidence for the ATIF context-access guards.
@@ -404,7 +404,7 @@ in deferred validation or an approved exception is recorded.
 | `docs-audit` | Statically migrated | Not run |
 | `research` | Statically migrated | Not run |
 | `durable-docs-writing` | Statically migrated | Not run |
-| `durable-context-sync` | Statically migrated | Not run |
+| `durable-context-placement` | Statically migrated | Not run |
 | `skill-writing` | Statically migrated | Not run |
 | `product-partner` | Statically migrated | Not run |
 | `diagnose` | Statically migrated | Not run |

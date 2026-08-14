@@ -22,6 +22,6 @@ cases:
       activation: forbidden
       assertions:
         - id: defers-owner-choice
-          statement: Owner selection routes to durable-context-sync.
+          statement: Owner selection routes to durable-context-placement.
           grader: deterministic
           critical: true

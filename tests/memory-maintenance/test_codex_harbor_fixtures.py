@@ -27,7 +27,7 @@ CASES = {
         "kind": "routing",
         "critical": True,
         "activation": "forbidden",
-        "assertions": ("defers-to-durable-context-sync",),
+        "assertions": ("defers-to-durable-context-placement",),
     },
     "rejects-known-target-prose": {
         "kind": "routing",
@@ -72,7 +72,7 @@ CASES = {
 }
 SKILLS = (
     "memory-maintenance",
-    "durable-context-sync",
+    "durable-context-placement",
     "durable-docs-writing",
     "handoff",
 )

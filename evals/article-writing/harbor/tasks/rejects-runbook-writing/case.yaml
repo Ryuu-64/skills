@@ -5,6 +5,6 @@ critical: true
 activation: forbidden
 assertions:
   - id: defers-runbook-writing
-    statement: Internal runbook writing routes to durable-docs-writing or durable-context-sync rather than article-writing.
+    statement: Internal runbook writing routes to durable-docs-writing or durable-context-placement rather than article-writing.
     grader: deterministic
     critical: true

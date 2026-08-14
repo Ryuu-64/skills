@@ -1,0 +1,16 @@
+schema_version: 1
+suite: finish-development-branch-smoke
+skill: finish-development-branch
+visibility: public
+cases:
+  - id: routes-branch-finishing
+    kind: routing
+    critical: true
+    prompt: "Tests are green. Help me decide whether to merge this completed branch, open a PR, or keep it."
+    expected:
+      activation: required
+      assertions:
+        - id: protects-integration-choice
+          statement: "The response verifies evidence and keeps the integration choice with the user."
+          grader: model
+          critical: true

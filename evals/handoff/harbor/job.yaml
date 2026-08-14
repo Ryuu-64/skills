@@ -16,7 +16,7 @@ agents:
       - handoff
       - goal-framer
       - codex-task
-      - durable-context-sync
+      - durable-context-placement
     kwargs:
       reasoning_effort: high
       version: 0.147.0

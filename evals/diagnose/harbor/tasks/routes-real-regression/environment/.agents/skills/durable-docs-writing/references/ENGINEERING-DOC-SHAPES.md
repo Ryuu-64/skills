@@ -4,7 +4,7 @@ Use this reference when stable internal facts in an already selected target need
 
 ## Shape Is Not Placement
 
-Document shape describes the reader task and content structure. It does not choose a repository, directory, owner, canonical authoring source, or platform location. Follow the already approved target and repository conventions. If a split or move would require a new physical target whose owner or canonical status is not settled, route that placement decision to `durable-context-sync` before writing; do not suggest a conventional or fallback directory.
+Document shape describes the reader task and content structure. It does not choose a repository, directory, owner, canonical authoring source, or platform location. Follow the already approved target and repository conventions. If a split or move would require a new physical target whose owner or canonical status is not settled, route that placement decision to `durable-context-placement` before writing; do not suggest a conventional or fallback directory.
 
 Platform-recognized targets such as `AGENTS.md`, README/community files, or machine-readable specifications stay in their approved locations. A portal, catalog, generated site, or memory pointer can be a view of canonical content without becoming a second editable source.
 
