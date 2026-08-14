@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -74,7 +75,11 @@ demo-harbor-adapter = "demo_harbor_adapter.main:main"
         self.assertEqual(
             run.call_args_list[1].args[0],
             [
-                "/opt/harbor/bin/python",
+                str(
+                    Path("/opt/harbor/bin/harbor").with_name(
+                        "python.exe" if os.name == "nt" else "python"
+                    )
+                ),
                 str(root / "evals/demo/harbor/validate_generated_tasks.py"),
                 str(generated_tasks),
             ],
