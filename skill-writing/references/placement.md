@@ -1,53 +1,53 @@
 # Instruction and Artifact Placement
 
-本 reference 只回答进入 skill 设计前的归属问题：一条 instruction 或 artifact policy 是否应成为 reusable skill protocol。它不代替项目文档信息架构、仓库治理或平台规范。
+This reference answers only the ownership question that precedes skill design: whether an instruction or artifact policy belongs in a reusable skill protocol. It does not replace project-document information architecture, repository governance, or platform specifications.
 
-## 决策输入
+## Decision inputs
 
-先确认：
+Establish the following first:
 
-1. **Owner**：谁能批准、维护并淘汰这条规则或 artifact？
-2. **复用范围**：它跨项目稳定复用，还是只描述一个仓库、团队或当前任务？
-3. **生命周期**：它是长期不变量，还是 Goal、进度、授权、checkpoint 或单次证据？
-4. **执行方式**：它需要 Agent 在条件触发后判断和执行，还是可以由工具机械强制？
-5. **消费者**：是否有 host、平台或 schema 要求固定字段与位置？
+1. **Owner**: Who may approve, maintain, and retire this rule or artifact?
+2. **Reuse scope**: Is it stable across projects, or does it describe only one repository, team, or current task?
+3. **Lifecycle**: Is it a long-lived invariant, or a Goal, progress record, authorization, checkpoint, or one-time evidence?
+4. **Execution**: Does an Agent need to judge and act after a condition is met, or can tooling enforce it mechanically?
+5. **Consumer**: Does a host, platform, or schema require fixed fields and a fixed location?
 
-如果 owner 冲突或两个位置都想成为可编辑真相来源，停止编码该规则；先选一个 canonical owner。
+If owners conflict or two locations both seek to be editable sources of truth, stop encoding the rule and select one canonical owner first.
 
-## 最小归属
+## Minimum placement
 
-- **Skill**：跨项目可复用、按任务意图条件激活、需要 Agent 判断或执行的 task protocol。归属通过后才继续写唯一职责、routing、协议和 eval。
-- **`AGENTS.md` / project docs**：仓库特有且长期稳定的不变量、命令、禁止路径与条件导航。`AGENTS.md` 保留短入口；详细合同由项目 owner 的文档承载。
-- **Goal / ExecPlan / issue / task contract**：当前 Goal、进度、临时范围、单次授权、验证结果和 checkpoint 时机。这些状态会随执行变化，不进入长期 agent guidance。
-- **formatter / linter / CI / hook / platform protection**：可以确定性检查或强制的格式、静态规则与保护边界。Skill 可以要求运行该 gate，但 prose 不等于 enforcement。
-- **平台定义位置**：host 或工具消费的 metadata、schema、template 和 interface file。保留平台规定的 path/shape；skill 包的 interface metadata 生成与包装归 `skill-creator`，其他 artifact 归对应 creator 或平台工具。
-- **专门知识 owner**：跨项目 reference、研究、组织标准或完整文档位置矩阵若不构成可执行 task protocol，应由独立知识库、治理仓或文档 owner 维护，skill 只按需引用。
+- **Skill**: A cross-project task protocol that activates conditionally from task intent and requires Agent judgment or execution. Only after this placement is accepted should work continue on its single responsibility, routing, protocol, and evals.
+- **`AGENTS.md` / project docs**: Repository-specific, long-lived invariants, commands, forbidden paths, and conditional navigation. Keep `AGENTS.md` as a short entry; let documentation owned by the project carry the detailed contract.
+- **Goal / ExecPlan / issue / task contract**: The current Goal, progress, temporary scope, one-time authorization, verification result, and checkpoint timing. This state changes during execution and does not belong in long-lived agent guidance.
+- **Formatter / linter / CI / hook / platform protection**: Formatting, static rules, and protection boundaries that can be checked or enforced deterministically. A skill may require running the gate, but prose is not enforcement.
+- **Platform-defined location**: Metadata, schema, templates, and interface files consumed by a host or tool. Preserve the platform-required path and shape. Interface metadata generation and packaging for a skill package belongs to the applicable generator; other artifacts belong to their corresponding creator or platform tool.
+- **Specialized knowledge owner**: Cross-project references, research, organization standards, or a complete document-location matrix that does not form an executable task protocol should live in an independent knowledge base, governance repository, or documentation owner. A skill references it only when needed.
 
-同一规则只保留一个 canonical source。Skill 不复制 repository facts、当前 task state、工具配置或平台 metadata 作为第二真相来源。
+Keep one canonical source for each rule. A skill must not copy repository facts, current task state, tool configuration, or platform metadata into a second source of truth.
 
-## Producing skill 的 artifact 声明
+## Artifact declarations from producing skills
 
-当 skill 的正确行为实质依赖产物去向时，产出该 artifact 的 skill 可以声明最小 contract：
+When correct skill behavior materially depends on an artifact's destination, the skill that produces that artifact may declare a minimum contract:
 
-- artifact class；
-- owner 或接受者；
-- lifecycle / promotion event；
-- persistence default；
-- 具体 destination 由哪个 repository、task 或 platform policy 决定。
+- artifact class;
+- owner or recipient;
+- lifecycle or promotion event;
+- persistence default;
+- which repository, task, or platform policy decides the concrete destination.
 
-例如 review evidence 默认临时，accepted decision 默认持久，但“被生成”本身不能充当“已接受”。只声明影响本 skill 行为的字段；不要把完整文档 placement matrix、目录手册或所有平台规则复制进每个 producing skill。
+For example, review evidence is temporary by default and an accepted decision is durable by default, but being generated does not mean being accepted. Declare only fields that affect this skill's behavior. Do not copy a complete documentation-placement matrix, directory manual, or every platform rule into every producing skill.
 
-## 审查结果
+## Review result
 
-输出一个有边界的 placement judgment：
+Return a bounded placement judgment:
 
 ```text
-content: <被审查的 instruction 或 artifact policy>
+content: <instruction or artifact policy under review>
 owner: <canonical owner>
 destination: <Skill | repository guidance/docs | task system | tooling | platform location | knowledge owner>
-reason: <复用范围、生命周期、执行方式或消费者>
-next: <若属于 Skill，继续 responsibility/routing/protocol/eval；否则停止 skill 编码>
-unknown: <未解决的 owner 或平台冲突>
+reason: <reuse scope, lifecycle, execution mode, or consumer>
+next: <if Skill, continue responsibility/routing/protocol/eval; otherwise stop skill encoding>
+unknown: <unresolved owner or platform conflict>
 ```
 
-归属到其他系统不授权本 skill 编写或修改那个系统；它只结束当前 skill-placement 判断。
+Placing content in another system does not authorize this skill to write or modify that system. It only ends the current skill-placement judgment.

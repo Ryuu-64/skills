@@ -1,45 +1,43 @@
 # Structure
 
-主 `SKILL.md` 是可执行入口，不是背景手册。
+## Keep in the main file
 
-## 主文件保留
+- frontmatter used for activation and compatibility discovery;
+- direct task-condition-to-reference routes;
+- the rule that matching references load cumulatively.
 
-- 激活后的唯一职责和相邻边界；
-- 必须执行的核心协议与判断顺序；
-- 何时加载哪个 reference；
-- 完成 gate 和验证入口。
+## Move to references
 
-## 下沉到 references
+- responsibilities, adjacent boundaries, protocols, decision order, and completion gates;
+- long tables, detailed frameworks, and platform differences;
+- extensive examples, counterexamples, and rubrics;
+- knowledge needed only on a specific branch;
+- background that does not affect the default execution order.
 
-- 长表格、详细框架、平台差异；
-- 大量例子、反例、rubric；
-- 只在特定分支需要的知识；
-- 不影响默认执行顺序的背景。
+Every reference must be directly reachable from the main `SKILL.md` and have an explicit loading condition. Do not make one reference serve as another directory layer.
 
-每个 reference 必须从主 `SKILL.md` 直接可达，并写清加载条件。不要让 reference 再充当另一层目录。
-
-## 资源职责
+## Resource responsibilities
 
 ```text
 skill-name/
-├── SKILL.md              # 可执行入口
-├── references/           # 按需加载的细节
-├── scripts/              # 确定性、可重复执行的工具
-├── evals/                # 可公开且不泄露详细答案的 smoke cases
-├── assets/               # 输出使用，不加载为指导
-└── agents/               # 平台 interface metadata（由对应生成 skill 维护）
+├── SKILL.md              # executable entry
+├── references/           # details loaded on demand
+├── scripts/              # deterministic, repeatable tools
+├── evals/                # public smoke cases without detailed answers
+├── assets/               # used in output, not loaded as guidance
+└── agents/               # platform interface metadata maintained by the applicable generator
 ```
 
-隐藏案例、rubric 和 baseline 属于仓库测试资产，不放进可安装 skill 快照。
+Hidden cases, rubrics, and baselines are repository test assets and do not belong in an installable skill snapshot.
 
-## 拆分信号
+## Separation signals
 
-- 主文件超过约 100 行且大部分不是默认协议；
-- 读完知道很多理念，却不知道下一步；
-- 平台细节挤压核心协议；
-- reference 存在但主文件没有条件入口；
-- 同一规则在多个文件出现不同版本。
+- The main file contains instructions beyond disclosure routing.
+- After reading it, the next action is still unclear despite the amount of theory provided.
+- Platform detail crowds out the core protocol.
+- A reference exists but the main file provides no conditional route to it.
+- The same rule appears in multiple files in different forms.
 
-存在 bundled script、系统命令或文件系统写入时，主文件必须直接路由到 Portability reference，并让 `compatibility` 与实际支持范围一致；不要把平台契约只藏在脚本注释或某个平台的示例中。
+When a skill bundles scripts, runs system commands, or writes to the filesystem, the main file must route directly to Portability and `compatibility` must match the actual support boundary. Do not hide the platform contract only in script comments or platform-specific examples.
 
-官方 500 行是上限提示，不是把主文件写到 499 行的目标。
+The official 500-line figure is a ceiling signal, not a target of 499 lines.

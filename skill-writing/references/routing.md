@@ -1,45 +1,45 @@
 # Routing
 
-职责决定“该不该存在”，`description` 决定“会不会被加载”。先定边界，再写措辞。
+Responsibility determines whether a skill should exist. `description` determines whether it is loaded. Define the boundary before choosing wording.
 
-## 四个输入
+## Four inputs
 
-1. **唯一职责**：这个 skill 只改变哪类 Agent 行为？
-2. **正例**：用户会怎样提出应激活的请求？
-3. **负例**：哪些相似请求不应激活？应去哪个相邻 skill？
-4. **产出**：激活后提供什么判断、协议或结果？
+1. **Single responsibility**: What one class of Agent behavior does this skill change?
+2. **Positive cases**: How will users express requests that should activate it?
+3. **Negative cases**: Which similar requests should not activate it, and where should they route instead?
+4. **Outcome**: What judgment, protocol, or result does activation produce?
 
-答不出负例，说明边界未拆清。
+If the negative cases cannot be stated, the boundary is not yet separated clearly enough.
 
-## description 最低要求
+## Minimum description
 
 ```yaml
 description: "Use when <trigger>. <action or outcome>. Prefer <adjacent skill> when <necessary boundary>."
 ```
 
-- **trigger**：用户意图、任务状态或症状；不要只列主题词。
-- **action/outcome**：本 skill 加载后解决什么。
-- **boundary**：仅在相邻 skill 容易混淆时加入。
-- **workflow**：留在正文，不进入 description。
+- **Trigger**: User intent, task state, or symptom; not merely a list of topic words.
+- **Action/outcome**: What loading the skill resolves.
+- **Boundary**: Include only when an adjacent skill is easy to confuse with this one.
+- **Workflow**: Keep it in the body, not in `description`.
 
 ## Routing cases
 
-至少写：
+At minimum, write:
 
-- 2 个应激活的真实表达；
-- 2 个不应激活但词汇相近的表达；
-- 每个相邻 skill 各 1 个边界案例；
-- description 或职责变化后，把这些案例纳入 eval suite。
+- two realistic requests that should activate the skill;
+- two similar-looking requests that should not activate it;
+- one boundary case for each adjacent skill;
+- eval coverage for these cases after a description or responsibility change.
 
-只有命中正例不够。漏触与误触都算 routing 回归。
+Positive hits alone are insufficient. Both missed activation and accidental activation are routing regressions.
 
-## 常见分界
+## Common boundaries
 
-| 类型 | 负责 | 不负责 |
+| Type | Owns | Does not own |
 |---|---|---|
-| 设计/质量 skill | 职责、routing、协议、验证证据 | 初始化、生成平台文件 |
-| 脚手架/生成 skill | 目录、资源、metadata、模板 | 替用户决定质量边界 |
-| 编排 skill | 进入条件、子流程选择、最小顺序 | 复制执行 skill 的细则 |
-| 执行 skill | 单一协议或判断 | 承担总编排 |
+| Design/quality skill | Responsibility, routing, protocol, validation evidence | Initialization or platform-file generation |
+| Scaffolding/generator skill | Directories, resources, metadata, templates | Deciding quality boundaries for the user |
+| Coordination skill | Entry conditions, subprocess selection, minimum sequencing | Copying the detailed rules of execution skills |
+| Execution skill | One protocol or judgment | Overall coordination |
 
-同一条规则只保留一个真相来源。边界用职责表达，不用“目录里有没有某个文件”表达。
+Keep one source of truth for each rule. Express boundaries in terms of responsibility, not whether a directory contains a particular file.

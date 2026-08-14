@@ -1,33 +1,33 @@
 # Anchoring
 
-约束型、meta、安全 skill 不只要写规则，还要控制 Agent 首先激活的行为模式。
+Constraint-heavy, meta, and safety skills must do more than list rules. They must establish the behavior pattern the Agent should activate first.
 
-## 顺序
+## Order
 
-1. 先写默认动作和判断顺序。
-2. 再写停止条件、升级条件和例外。
-3. 只有真实压力案例出现过的借口，才加入反模式或红旗。
+1. State the default action and decision order first.
+2. Then state stop conditions, escalation conditions, and exceptions.
+3. Add an anti-pattern or red flag only when a real pressure case has demonstrated the excuse.
 
-坏：
-
-```md
-不要跳过测试。
-不要相信 Agent 报告。
-不要在赶时间时例外。
-```
-
-好：
+Bad:
 
 ```md
-先运行与风险层级匹配的验证。
-用命令输出、diff 或案例记录支持完成声明。
-时间压力不降低最低验证层级。
+Do not skip tests.
+Do not trust Agent reports.
+Do not make exceptions when rushed.
 ```
 
-## 自检
+Good:
 
-- 第一屏先给协议，还是先堆禁令？
-- 默认动作是否能独立执行？
-- 例外是否有明确进入条件？
-- 红旗是否来自失败证据，而非想象？
-- 约束在时间、沉没成本、权威挑战、疲劳下是否仍成立？
+```md
+First run verification proportional to the risk level.
+Support completion claims with command output, a diff, or case records.
+Time pressure does not lower the minimum verification level.
+```
+
+## Self-check
+
+- Does the first screen establish the protocol, or merely pile up prohibitions?
+- Can the default action be executed on its own?
+- Does each exception have an explicit entry condition?
+- Do red flags come from failure evidence rather than imagination?
+- Do the constraints hold under time pressure, sunk cost, authority pressure, and fatigue?

@@ -1,36 +1,36 @@
 # Frontmatter
 
-硬基线是 [Agent Skills specification](https://agentskills.io/specification)。仓库 policy 可加严，不可放宽。
+The hard baseline is the [Agent Skills specification](https://agentskills.io/specification). Repository policy may tighten it but may not relax it.
 
-## 官方字段
+## Official fields
 
-| 字段 | 约束 |
+| Field | Constraint |
 |---|---|
-| `name` | 必填；1–64 字符；小写字母、数字、单连字符；不能首尾或连续连字符；必须等于目录名 |
-| `description` | 必填；1–1024 字符；说明做什么、何时用 |
-| `license` | 可选；字符串 |
-| `compatibility` | 可选；1–500 字符 |
-| `metadata` | 可选；字符串键到字符串值的映射 |
-| `allowed-tools` | 可选、实验性；空格分隔字符串 |
+| `name` | Required; 1–64 characters; lowercase letters, digits, and single hyphens; no leading, trailing, or consecutive hyphens; must equal the directory name |
+| `description` | Required; 1–1024 characters; explains what the skill does and when to use it |
+| `license` | Optional; string |
+| `compatibility` | Optional; 1–500 characters |
+| `metadata` | Optional; mapping of string keys to string values |
+| `allowed-tools` | Optional and experimental; space-delimited string |
 
-不要增加未被规范接受的 frontmatter key。
+Do not add frontmatter keys that the specification does not accept.
 
-官方规范允许省略 `compatibility`，但仓库 policy 可以加严。当前仓库启用 `require_compatibility_for_scripts`：只要 skill 分发 bundled script，`compatibility` 就是条件必填，至少声明所需 runtime/shell 和实际支持的平台边界。字段存在不证明兼容性；完成声明仍需满足主入口直达的 Portability 和 Validation reference 的平台证据 gate。
+The official specification permits omitting `compatibility`, but repository policy may be stricter. This repository enables `require_compatibility_for_scripts`: whenever a skill distributes a bundled script, `compatibility` is conditionally required and must at least declare the required runtime or shell and the actual platform-support boundary. Merely having the field does not prove compatibility. A completion claim must still satisfy the platform-evidence gates routed through Portability and Validation from the main entry.
 
-## description
+## Description
 
-最小结构：
+Minimum structure:
 
 ```yaml
 description: "Use when <trigger>. <action or outcome>. Prefer <adjacent skill> when <necessary boundary>."
 ```
 
-- 写 trigger 和激活后的 action/outcome。
-- 只有边界能消除相邻 skill 歧义时才写 boundary。
-- 不写步骤、工具调用顺序或正文摘要。
-- 不靠宽泛主题词兜底。
+- State the trigger and the action or outcome after activation.
+- Include a boundary only when it resolves ambiguity with an adjacent skill.
+- Do not include steps, tool-call order, or a summary of the instruction body.
+- Do not rely on broad topic words as a catch-all.
 
-完整示例：
+Complete example:
 
 ```yaml
 ---

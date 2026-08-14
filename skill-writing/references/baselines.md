@@ -1,23 +1,18 @@
 # Canonical Baselines
 
-eval suite 的 runner 身份绑定到 Harbor job、task set 和 verifier。改变 Harbor
-task/verifier 或 cases 后，原有
-baseline 会按合同变 stale，必须通过迁移或正式运行流程重建，不能手工改 hash
-或晋升 acceptance。
+An eval suite's runner identity is bound to its Harbor job, task set, and verifier. After a Harbor task, verifier, or case set changes, the existing baseline becomes stale by contract. Rebuild it through migration or a formal run; never edit a hash manually or promote acceptance by hand.
 
-Baseline 是精确 skill/package/eval 快照的一份可审查验收摘要，不是案例定义，也不是原始 trace。
+A baseline is a reviewable acceptance summary for an exact skill/package/eval snapshot. It is neither the case definition nor the raw trace.
 
-Accepted baseline 是发布或明确验收产物，不是日常修改的默认测试目标。普通开发默认运行 `check`，
-需要行为证据时显式选择 case 并运行一次；不得为了维持 accepted 状态而在每次修改后自动跑 full。
+An accepted baseline is a release or explicit acceptance artifact, not the default test target for daily changes. Ordinary development defaults to `check`. When behavior evidence is needed, explicitly select each case and run it once. Do not automatically run full after every change merely to preserve accepted status.
 
-## Owner 与生产者
+## Owner and producers
 
-- `skill-writing` 持有 baseline schema、acceptance/gate 不变量、校验器和迁移协议。
-- Harbor 为已迁移 suite 生产 trial、trajectory、verifier 和 reward artifact，
-  `skill_eval.py` 只校验并转换这些官方结果，不能改变 schema 或放宽 gate。
-- target skill 只定义自己的职责和行为；不能自行宣布旧证据仍然 current。
+- `skill-writing` owns the baseline schema, acceptance and gate invariants, validator, and migration protocol.
+- Harbor produces trial, trajectory, verifier, and reward artifacts for migrated suites. `skill_eval.py` only validates and converts those official results; it cannot alter the schema or relax the gate.
+- A target skill defines only its own responsibility and behavior. It cannot declare old evidence current on its own.
 
-## 唯一当前记录
+## The single current record
 
 ```text
 evals/<skill>/baselines/
@@ -26,14 +21,14 @@ evals/<skill>/baselines/
 └── legacy/
 ```
 
-- `current.yaml` 是唯一 current 状态，可为 `accepted`、`candidate`、`superseded` 或 `none`。
-- `latest-attempt.yaml` 是统一 evidence adapter 输出。Targeted 或失败运行不得覆盖 current acceptance。
-- `legacy/` 保留迁移前的 YAML/Markdown 和 RED 证据；只读，不参与机器汇总。
-- Git history 保留旧 current。不要维护两个可编辑的 current 副本。
+- `current.yaml` is the only current-state record and may be `accepted`, `candidate`, `superseded`, or `none`.
+- `latest-attempt.yaml` is the output of the shared evidence adapter. A targeted or failed run must not overwrite current acceptance.
+- `legacy/` preserves pre-migration YAML/Markdown and RED evidence. It is read-only and excluded from machine summaries.
+- Git history retains old current records. Do not maintain two editable current copies.
 
 ## Canonical schema
 
-必需顶层字段：
+Required top-level fields:
 
 ```yaml
 schema_version: 1
@@ -86,42 +81,34 @@ limitations: []
 legacy_source: null
 ```
 
-字段和值必须由 `baseline_contract.py` 和 `validate_baselines.py` 校验；未知 key fail closed。历史格式由 `migrate_baselines.py` 只降级迁移，合格 attempt 只能由 `promote_baseline.py` 晋升。
+`baseline_contract.py` and `validate_baselines.py` must validate fields and values; unknown keys fail closed. `migrate_baselines.py` may only perform a downgrade-preserving migration of historical formats. Only `promote_baseline.py` may promote a qualified attempt.
 
-## Acceptance 不变量
+## Acceptance invariants
 
-`acceptance: accepted` 必须同时满足：
+`acceptance: accepted` requires all of the following:
 
-1. `baseline_kind: full`；
-2. `gate.status: pass` 且 blockers 为空；
-3. evidence 的 skill、package、cases SHA-256 全部等于 current；
-4. case 与 assertion ID 精确等于当前权威定义：已迁移 suite 的 Harbor task manifest，或尚未迁移 suite 的 `cases.yaml`；
-5. 每个 case 独立运行一次，所有 critical assertion 都 pass；
-6. normal case 的单次运行通过，且不低于 accepted baseline；
-7. artifact 有稳定 run id；location 不使用绝对 `/tmp`、盘符或用户目录。
-8. 使用 model grader 时分别记录 target/grader 配置；若协议要求 calibration，绑定其 fixture hash 和详细 artifact。
+1. `baseline_kind: full`;
+2. `gate.status: pass` with no blockers;
+3. evidence skill, package, and cases SHA-256 values all equal current;
+4. case and assertion IDs exactly equal the current authoritative definition: the Harbor task manifest for a migrated suite, or `cases.yaml` for a suite not yet migrated;
+5. every case ran independently once and every critical assertion passed;
+6. every normal case passed its single run and is not below the accepted baseline;
+7. the artifact has a stable run ID and its location does not use an absolute `/tmp`, drive-letter, or user-directory path;
+8. target and grader configurations are recorded separately when a model grader is used; when the protocol requires calibration, its fixture hash and detailed artifact are bound.
 
-这次运行必须来自一个 frozen full-run snapshot，绑定同一 skill/package/cases hash、
-target/grader 配置与调度 seed。baseline
-保留 `runs_per_case`、runner command、artifact run id 和 location，足以定位验收摘要。更细
-的 epoch 顺序、seed、单 run receipt、snapshot manifest、target/grader/calibration call
-ledger 和 retry evidence 属于 artifact contract；不要仅因调度细节就扩大 `current.yaml`
-schema。校验器需要该细节时读取或校验 artifact，而不是把它复制成第二份 current 状态。
+The run must come from one frozen full-run snapshot bound to the same skill/package/cases hash, target/grader configuration, and scheduling seed. The baseline retains `runs_per_case`, runner command, artifact run ID, and location, enough to locate the acceptance summary. Finer epoch order, seeds, single-run receipts, snapshot manifests, target/grader/calibration call ledgers, and retry evidence belong to the artifact contract. Do not expand `current.yaml` merely for scheduling details. When the validator needs those details, it reads or validates the artifact instead of copying them into a second current-state record.
 
-缺一项就降为 `candidate | superseded | none`，gate 为 `blocked | fail`。`unknown` 不能被总分抵消。
+If any invariant is missing, downgrade acceptance to `candidate | superseded | none` and set the gate to `blocked | fail`. A total score cannot offset `unknown`.
 
-`regression-checked` 不属于 canonical baseline 的 acceptance 形态。它的 targeted attempt、
-case results 和 frozen artifact 只证明调用方显式列出的影响范围；不得由 `promote` 写入
-`current.yaml`，也不能和历史 full evidence 拼成 accepted。current baseline 可以在 regression
-receipt 中作为 provenance 被引用，但不改变它的 hash、acceptance 或 gate。
+`regression-checked` is not a canonical baseline acceptance state. Its targeted attempt, case results, and frozen artifact prove only the impact scope explicitly selected by the caller. `promote` must not write it into `current.yaml`, and it cannot be combined with historical full evidence to construct accepted status. A regression receipt may cite the current baseline as provenance, but cannot change its hash, acceptance, or gate.
 
 ## Migration
 
-1. 原文件先移入 `legacy/`，不改内容。
-2. 迁移器读取 legacy evidence，并重新计算 current hash/case/assertion 集合。
-3. 只有 legacy 记录、Git ancestry 与 current 内容共同证明没有漂移时，才能生成 accepted current。
-4. 任何缺失 hash、缺 run、case 漂移或无法解析的 Markdown 都保留为 blocked；迁移不是重跑。
-5. 新行为运行写 `latest-attempt.yaml`。通过校验后才可更新 `current.yaml`。
+1. Move the original file into `legacy/` without changing its content.
+2. The migrator reads legacy evidence and recomputes the current hash and case/assertion sets.
+3. It may generate an accepted current record only when legacy records, Git ancestry, and current content together prove that no drift occurred.
+4. Missing hashes, missing runs, case drift, or unparseable Markdown remain blocked. Migration is not a rerun.
+5. A new behavior run writes `latest-attempt.yaml`. Update `current.yaml` only after validation succeeds.
 
 ```bash
 python3.14 skill-writing/scripts/migrate_baselines.py --repo-root . --all --move-legacy
@@ -129,4 +116,4 @@ python3.14 skill-writing/scripts/validate_baselines.py --repo-root . --all
 python3.14 skill-writing/scripts/promote_baseline.py --repo-root . --skill <skill-name>
 ```
 
-不要手工覆盖 stale failed baseline；修订 grader contract 后，用当前 runner/snapshot/cases 重新运行或重新判读保留 trace。
+Do not manually overwrite a stale failed baseline. After revising a grader contract, rerun or regrade the retained trace with the current runner, snapshot, and cases.

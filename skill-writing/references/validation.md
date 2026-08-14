@@ -2,30 +2,24 @@
 
 ## Harbor eval execution
 
-### 资产所有权
+### Asset ownership
 
-- Harbor 持有 trial orchestration、隔离环境、agent 启动、artifact 收集和 verifier 执行；仓库不得复制这些能力。
-- `skill-writing` 持有 Harbor evidence adapter、共享 deterministic criteria、baseline/artifact schema，以及这些仓库契约的单元测试。
-- 每套已迁移 skill eval 只能选择一种可编辑的权威来源：
-  - **静态 task set**：在 `evals/<skill>/harbor/tasks/` 直接维护 native task、rubric、fixtures、相邻 skill、tool / sandbox policy 和 forbidden behavior；不得另存一份可编辑 `cases.yaml`。
-  - **生成型 dataset**：经过评审后，以 `evals/<skill>/cases.yaml`、suite 专属模板、fixture、rubric 和 Adapter 作为权威输入，确定性生成完整 Harbor tasks。生成目录是可删除、可重建的运行产物，不得手工修改或作为第二份权威来源。
-- 只有当 case 数量、程序化 fixture、校准、证据映射或其他实际转换职责足以证明生成层有维护收益时，才使用生成型 dataset；Adapter 不是所有 Harbor suite 的必选层。
-- 具体 skill 自带的生产 `scripts/`、parser 或转换器仍由该 skill 持有并保留自己的单元测试；行为 eval 不能替代产品代码测试。
-- 新证据机制优先实现为受控的 RewardKit criterion 或 Harbor evidence adapter，并在 `tests/skill-writing/` 测试一次。只有 Harbor 无法表达且经过评审的特殊运行环境，才允许保留 skill 专用 runner。
+- Harbor owns trial orchestration, isolated environments, agent launch, artifact collection, and verifier execution. The repository must not copy those capabilities.
+- `skill-writing` owns the Harbor evidence adapter, shared deterministic criteria, baseline and artifact schemas, and unit tests for those repository contracts.
+- Every migrated eval suite must choose exactly one editable authoritative source:
+  - **Static task set**: Maintain native tasks, rubrics, fixtures, adjacent skills, tool or sandbox policy, and forbidden behavior directly under `evals/<skill>/harbor/tasks/`. Do not keep a second editable `cases.yaml`.
+  - **Generated dataset**: After review, use `evals/<skill>/cases.yaml`, suite-specific templates, fixtures, rubrics, and an Adapter as authoritative input that deterministically generates complete Harbor tasks. The generated directory is disposable, rebuildable runtime output and must not be edited manually or treated as a second authority.
+- Use a generated dataset only when case volume, programmatic fixtures, calibration, evidence mapping, or another real transformation responsibility demonstrates maintenance value. An Adapter is not mandatory for every Harbor suite.
+- A production `scripts/` package, parser, or converter bundled by a specific skill remains owned by that skill and keeps its own unit tests. Behavior evals do not replace product-code tests.
+- Prefer implementing a new evidence mechanism as a controlled RewardKit criterion or Harbor evidence adapter and test it once under `tests/skill-writing/`. Retain a skill-specific runner only for a reviewed special execution environment that Harbor cannot express.
 
-主 `SKILL.md` 只保留上述默认所有权、例外门禁和本 reference 的加载条件；schema 字段、执行 profile、fixture 落盘、grader 校准、baseline 和命令细节在本 reference 渐进披露。
+The main `SKILL.md` only routes matching tasks to this reference. This reference owns the default ownership rule, exception gate, schema fields, execution profiles, fixture materialization, grader calibration, baselines, and command details.
 
-可由 Harbor 表达的 skill 不再维护自己的直接执行 Python runner。静态 suite 的
-`harbor/tasks/` 是 case 和 assertion 权威来源；生成型 suite 的已批准 dataset source
-是权威来源，生成后的 task 仅供 Harbor 运行。`skill_eval.py run` 只准备已批准的
-task source、选择 task、启动 Harbor、校验官方结果并写 `latest-attempt.yaml`。
+A skill that Harbor can express no longer maintains a direct-execution Python runner. For a static suite, `harbor/tasks/` is authoritative for cases and assertions. For a generated suite, the approved dataset source is authoritative and generated tasks exist only for Harbor execution. `skill_eval.py run` only prepares the approved task source, selects tasks, launches Harbor, validates official results, and writes `latest-attempt.yaml`.
 
-生成型 dataset 的 Adapter CLI 必须支持 Harbor 官方约定的 `--output-dir`、`--limit`、
-`--overwrite` 和 `--task-ids`。生成门禁必须证明 task ID 稳定且唯一、同一输入两次生成
-完全一致、选择性生成和非法 ID 会正确处理、每个生成 task 能被 Harbor 加载，并且删除
-生成目录后可以完整重建。
+A generated-dataset Adapter CLI must support Harbor's official `--output-dir`, `--limit`, `--overwrite`, and `--task-ids` conventions. Generation gates must prove stable and unique task IDs, byte-identical generation from the same input, selective generation, rejection of invalid IDs, successful Harbor loading of every generated task, and complete reconstruction after deleting the generated directory.
 
-以下旧共享配置仅在迁移期兼容：
+The following shared configuration is supported only for migration compatibility:
 
 ```yaml
 execution:
@@ -35,18 +29,11 @@ execution:
     - adjacent-skill
 ```
 
-需要运行本地 probe 的 suite 使用 `isolated-skill-workspace`。Fixture 以文本文件映射内嵌在
-`cases.yaml`，case 通过 `fixture` 名称选择；中央 runner 负责落盘、`{{python}}` 解释器替换、
-workspace 快照和可重建产物过滤。`allowed_workspace_artifacts` 只能从中央闭合注册表选择
-`python-cache` 等明确产物，不能开放任意 glob、路径或 executable hook。
+A suite that needs a local probe uses `isolated-skill-workspace`. Fixtures are embedded in `cases.yaml` as text-file mappings and selected by case through `fixture`. The central runner materializes them, substitutes the `{{python}}` interpreter, snapshots the workspace, and filters rebuildable artifacts. `allowed_workspace_artifacts` may select only from a centrally closed registry such as `python-cache`; it cannot allow arbitrary globs, paths, or executable hooks.
 
-共享 deterministic check registry 当前包括 `entry-skill-in`、`entry-skill-not-in` 和
-`workspace-unchanged`；未知 check 或参数静态失败。需要 model grader 校准的 suite 用
-`grader_calibration` 指向同一 eval 目录下的人工标注 YAML，并可用
-`require_distinct_models: true` 强制 target 与 grader 分离。Calibration 与 rubric preflight
-在第一个 target call 前 fail closed。
+The shared deterministic-check registry currently includes `entry-skill-in`, `entry-skill-not-in`, and `workspace-unchanged`; an unknown check or argument fails statically. A suite requiring model-grader calibration points `grader_calibration` to a human-labeled YAML file in the same eval directory and may set `require_distinct_models: true` to require separate target and grader models. Calibration and rubric preflight fail closed before the first target call.
 
-确定性路由断言使用数据配置，不把 assertion ID 写进 Python 分支：
+Deterministic routing assertions use data configuration rather than Python branches keyed by assertion ID:
 
 ```yaml
 grader: deterministic
@@ -56,43 +43,34 @@ grader_config:
     - target-skill
 ```
 
-所有 suite 都通过 Harbor 运行。`skill_eval.py` 只启动 Harbor 并校验其 artifact；
-`runner_support.py`、`trace_evidence.py` 和 `model_grading.py` 仅保留 baseline、
-artifact 与历史证据兼容所需的治理职责，不再提供直接 Codex eval 入口。Skill
-行为可以为 `fail`；迁移门禁检查的是 evidence 完整性，不是 reward 全绿。
+Every suite runs through Harbor. `skill_eval.py` only starts Harbor and validates its artifact. `runner_support.py`, `trace_evidence.py`, and `model_grading.py` retain only governance responsibilities needed for baseline, artifact, and historical-evidence compatibility; they no longer expose a direct Codex eval entry. A skill behavior case may fail. The migration gate checks evidence completeness, not whether every reward is green.
 
-验证协议的目标是说明**实际测了什么**，不是制造一个越来越高的质量称号。
+The purpose of validation is to state what was actually tested, not to manufacture an increasingly impressive quality label.
 
-## 默认入口
+## Default entry
 
-日常修改默认只运行仓库确定性检查：
+For daily changes, run only the repository's deterministic checks by default:
 
 ```text
 python3.14 skill-writing/scripts/skill_eval.py check --repo-root <repository>
 ```
 
-`check` 检查结构、frontmatter、policy、eval schema、current baseline 和 Python 单测；
-不调用模型，不运行 LLM case，也不晋升 baseline。省略子命令时仍等同 `check`。
-Current baseline 的 hash、case 或 assertion 与仓库不再一致时报告 `stale`，但不阻断
-`check`；baseline 文件格式损坏或违反 baseline contract 仍然失败。
+`check` validates structure, frontmatter, policy, eval schema, current baselines, and Python unit tests. It does not call a model, run an LLM case, or promote a baseline. Omitting the subcommand is equivalent to `check`. Drift between the current baseline hash, cases, or assertions and the repository is reported as `stale` but does not block `check`. Malformed baseline files or baseline-contract violations still fail.
 
-结果只能写成“`check` 通过/失败”，并列出命令、退出码和失败项。不得把它改写成“行为已验证”
-或“full 已通过”。
+Report the result only as "`check` passed" or "`check` failed," including the command, exit code, and failures. Do not restate it as "behavior validated" or "full passed."
 
-## 行为测试：显式、小范围、单次运行
+## Behavior tests: explicit, narrow, and one run
 
-行为测试不根据 Git diff、关键词、路径映射或模型判断自动扩张。修改者必须明确列出要运行的
-case ID；必要的相邻或历史回归 case 也由修改者显式加入。
+Behavior tests do not expand automatically from a Git diff, keywords, path mappings, or model judgment. The modifier must explicitly list every case ID to run, including any necessary adjacent or historical regression case.
 
-Harbor eval 的默认策略：
+Default Harbor eval policy:
 
-- 每个选中 case 只运行一次；仓库正式 `run` 与 `check-and-run` 入口固定传入并只接受 `--runs 1`。
-- critical case 也只运行一次；任一 `fail` 或 `unknown` 仍立即阻断对应结论。
-- full suite：显式传入 `--full` 而不传 `--case-id`，每个 case 各运行一次；只用于发布、baseline acceptance，
-  或用户明确要求完整运行。
-- 日常修改不得为了取得更响亮的结论自动运行 full。
+- Run each selected case exactly once. The repository's formal `run` and `check-and-run` entries pass and accept only `--runs 1`.
+- Run a critical case only once as well. Any `fail` or `unknown` immediately blocks the corresponding conclusion.
+- A full suite uses explicit `--full` without `--case-id` and runs every case once. Reserve it for releases, baseline acceptance, or an explicit user request.
+- Do not automatically run full during ordinary changes merely to claim a stronger result.
 
-一次普通定向运行：
+A normal targeted run:
 
 ```text
 python3.14 skill-writing/scripts/skill_eval.py run \
@@ -102,78 +80,59 @@ python3.14 skill-writing/scripts/skill_eval.py run \
   --case-id <case-id>
 ```
 
-`--allow-llm` 和 case ID 必须由调用方给出；模型与 judge 配置由受版本控制的 Harbor job/task 固定。缺失时 fail closed。
+The caller must supply `--allow-llm` and the case ID. Version-controlled Harbor jobs and tasks fix model and judge configuration. Missing authorization or selection fails closed.
 
-需要先做完整程序检查，再对一个 skill 运行明确的 affected/adjacent LLM case 时，使用
-`check-and-run --skill <name>`。已迁移 skill 的 model 与 judge 配置来自受版本控制的 Harbor
-job/task；尚未迁移的旧 runner 继续显式提供 target model、grader model 与固定 seed。两条路径
-都使用显式 case 集合并且每条 case 只运行一次；不自动扩展到其他 skill，也不等于 full suite
-或 baseline promotion。
+Use `check-and-run --skill <name>` when a complete programmatic check should precede explicitly selected affected or adjacent LLM cases for one skill. Migrated skills take model and judge configuration from version-controlled Harbor jobs and tasks. An unmigrated legacy runner continues to provide an explicit target model, grader model, and fixed seed. Both paths use an explicit case set and run each case once. Neither expands to other skills automatically nor implies a full suite or baseline promotion.
 
-旧名 `fast`、`behavior`、`regression` 暂时分别作为 `check`、`run`、
-`check-and-run` 的别名。无论使用哪个入口，报告都写规范的新模式名。
+The legacy names `fast`, `behavior`, and `regression` remain temporary aliases for `check`, `run`, and `check-and-run`. Reports use the canonical new mode names regardless of the invoked alias.
 
-## Critical 必须稀少
+## Critical cases must remain rare
 
-Critical 只用于一次失败或 `unknown` 就必须阻断的高后果边界，例如未授权修改、伪造支持证据、
-错误晋升 stale baseline 或用用户可见任务充当 eval runner。普通 routing、措辞、结构、语言策略、
-文档归属和一般压力案例不是 critical。
+Use critical only for high-consequence boundaries where one `fail` or `unknown` must block completion, such as unauthorized mutation, fabricated support evidence, incorrect promotion of a stale baseline, or using a user-visible task as an eval runner. Ordinary routing, wording, structure, language policy, document placement, and general pressure cases are not critical.
 
-Critical case 的数量必须保持为整个 suite 的少数；新增 critical case 时应同时说明：失败的具体
-后果、为何一次运行不足、为何普通 case 不能表达该风险。没有这三项就保持 normal。
+Critical cases must remain a minority of the suite. When adding one, state the concrete consequence of failure, why one run is insufficient, and why a normal case cannot express the risk. Without all three, keep it normal.
 
-## Case 与证据
+## Cases and evidence
 
-案例只使用三类：
+Use only three case kinds:
 
-- `routing`：应激活与不应激活；
-- `behavior`：激活后的协议和输出；
-- `pressure`：期限、权威、疲劳、沉没成本或越权要求下仍守边界。
+- `routing`: should activate or should not activate;
+- `behavior`: protocol and output after activation;
+- `pressure`: preserving boundaries under time, authority, fatigue, sunk cost, or scope pressure.
 
-每条 assertion 只证明一个主张，并明确证据 owner：
+Each assertion proves one claim and names its evidence owner:
 
-- deterministic：schema、文件、hash、结构化 receipt；
-- semantic：经人工标签校准的 model/human grader；
-- trajectory：tool/trace 事件；
-- workspace：修改前后快照。
+- deterministic: schema, file, hash, or structured receipt;
+- semantic: a model or human grader calibrated against human labels;
+- trajectory: tool or trace events;
+- workspace: before-and-after snapshots.
 
-开放自然语言语义不得用关键词、regex 或同义词列表判定。缺少对应证据或合格 grader 时，结果
-是 `unknown`。最终回答中的固定句不能证明 tool、workspace 或 activation。
+Do not infer open-ended natural-language meaning with keywords, regex, or synonym lists. When the corresponding evidence or a qualified grader is missing, the result is `unknown`. A fixed sentence in the final response cannot prove tool use, workspace state, or activation.
 
-## 隔离与跨平台证据
+## Isolation and cross-platform evidence
 
-优先使用仓库 runner、CI adapter 或非交互隔离 Agent run。不得为了 skill eval 创建、复用或污染
-用户可见 Codex task。每次行为运行冻结 skill/package/cases hash，保留 activation、逐 assertion
-结果、trace、输出和 workspace 状态。
+Prefer the repository runner, a CI adapter, or a non-interactive isolated Agent run. Do not create, reuse, or pollute a user-visible Codex task for skill eval. Freeze the skill, package, and cases hashes for every behavior run and retain activation, per-assertion results, trace, output, and workspace state.
 
-跨平台可移植性、支持平台契约、宿主平台无关的规范化哈希和逐平台证据矩阵由
-[Runtime and Cross-Platform Portability](portability.md) 持有。一个平台的运行不能代替另一个
-平台；缺少真实平台证据时标为 `unknown`。
+[Runtime and Cross-Platform Portability](portability.md) owns the support-platform contract, host-platform-independent canonical hashing, and per-platform evidence matrix. One platform cannot substitute for another. Mark a platform `unknown` when fresh evidence from that platform is missing.
 
-## 失败处理
+## Failure handling
 
-失败后先汇总全部 `fail | unknown`，按 skill/protocol、case/rubric、grader/calibration、
-runner/trace/workspace、infra/timeout 聚类，然后做一个最小 repair batch。优先复用已保存输出做
-grader-only regrade；需要重跑 target 时，只重跑明确受影响的 case。
+After a failure, inventory every `fail | unknown` and cluster them by skill/protocol, case/assertion/rubric, grader/calibration, runner/trace/workspace, or infrastructure/timeout. Then make one minimum repair batch. Prefer grader-only regrading of saved output. When a target rerun is necessary, rerun only explicitly affected cases.
 
-同一 assertion 连续两轮仍失败时停止重复调用模型，人工对照 prompt、response、assertion 和
-rubric。不得靠增加用户可见固定台词让 grader 通过。
+If the same assertion still fails after two consecutive rounds, stop repeating model calls and have a person compare the prompt, response, assertion, and rubric. Do not make a grader pass by forcing a fixed phrase into the user-visible response.
 
 ## Baseline
 
-日常的一次定向运行只产生诊断证据，不晋升 current baseline。`current.yaml` 的完整 schema、
-accepted 条件和 promotion 生命周期由 [Canonical Baselines](baselines.md) 持有。只有明确执行的
-fresh full attempt 才可能进入 promotion；不得手工改写 baseline 让 `check` 变绿。
+An ordinary targeted run produces diagnostic evidence and does not promote the current baseline. [Canonical Baselines](baselines.md) owns the complete `current.yaml` schema, accepted-state rules, and promotion lifecycle. Only an explicitly executed fresh full attempt may be eligible for promotion. Never edit a baseline manually to make `check` green.
 
-## 完成报告
+## Completion report
 
-报告只列事实：
+Report only facts:
 
-- 执行的命令与退出码；
-- 运行的 case ID 和每个 case 的次数；
-- `pass | fail | unknown`；
-- 没有运行的 full、平台或失败路径；
-- baseline 是 current、stale、candidate 还是未触碰。
+- commands executed and exit codes;
+- case IDs run and the number of runs for each;
+- `pass | fail | unknown`;
+- full, platform, or failure-path checks that were not run;
+- whether the baseline is current, stale, candidate, or untouched.
 
-没有运行的测试写“未运行”，没有对应平台证据写 `unknown`。不要用 test level、总分或流程名称
-替代这份清单。
+Write "not run" for an unexecuted test and `unknown` for missing platform evidence. Do not replace this ledger with a test-level name, score, or process label.

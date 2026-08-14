@@ -21,7 +21,7 @@ class RuntimeContractTests(unittest.TestCase):
         self.assertIn("require exactly Python 3.14.6", skill)
         self.assertIn("[Portability](references/portability.md)", skill)
         self.assertIn("**Python 3.14.6**", portability)
-        self.assertIn("唯一受支持版本", portability)
+        self.assertIn("the only supported version", portability)
 
     def test_runtime_is_pinned_to_one_exact_python_release(self) -> None:
         self.assertEqual(runtime_contract.REQUIRED_PYTHON, (3, 14, 6))

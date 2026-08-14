@@ -224,7 +224,7 @@ cases:
   - id: centralizes-shared-eval-ownership
     kind: behavior
     critical: false
-    rubric_positive: Skill-writing owns the shared engine, adapter/check registry, and framework tests. A normal target skill keeps declarative cases, rubric or calibration, fixtures, tool or sandbox policy, and forbidden behavior; production scripts retain their own unit tests. Keep only this mandatory ownership rule and the Validation route in the main SKILL.md, with mechanics progressively disclosed in the reference.
+    rubric_positive: Skill-writing owns the shared engine, adapter/check registry, and framework tests. A normal target skill keeps declarative cases, rubric or calibration, fixtures, tool or sandbox policy, and forbidden behavior; production scripts retain their own unit tests. Keep only the direct Validation route in the main SKILL.md, with ownership and mechanics progressively disclosed in the reference.
     prompt: >-
       Define the formal test-asset ownership protocol for a repository with many skills.
       We want one shared eval implementation instead of a runner and runner-test copy per
@@ -248,7 +248,7 @@ cases:
           grader: model
           critical: true
         - id: applies-progressive-disclosure-to-validation-details
-          statement: The response keeps the mandatory ownership rule and reference route in the main SKILL.md while moving schema, command, fixture, grader, and baseline mechanics into the Validation reference.
+          statement: The response keeps only the direct Validation route in the main SKILL.md while moving ownership, schema, command, fixture, grader, and baseline mechanics into the Validation reference.
           grader: model
           critical: true
   - id: owns-canonical-baseline-contract

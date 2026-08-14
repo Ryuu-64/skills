@@ -1,79 +1,79 @@
 # Language
 
-语言选择是 skill 协议设计，不是“中文或英文谁更好”的单选题。分别决定标识符、路由文本、正文维护语言和输出语言，再用真实请求验证。
+Language selection is a skill-protocol design decision, not a binary choice between Chinese and English. Decide the identifier language, routing language, body maintenance language, and output language separately, then validate them with real requests.
 
-## 决策顺序
+## Decision order
 
-1. 先确认目标 host、Agent Skills 规范和仓库 policy 的硬约束。
-2. 统计真实的中文、英文和混合请求，不用想象中的国际化代替请求样本。
-3. 确认主要维护者、发布范围和目标文档的既有语言。
-4. 为正文选择一个主要维护语言；没有更强的 host、仓库或团队约束时默认英文，把其他语言用于必要的路由覆盖、示例和输出。
-5. 单独定义最终输出语言，不让正文语言暗中决定答复语言。
-6. 用 routing、behavior 和 pressure cases 验证选择；不能只靠生态案例数或静态 lint。
+1. Establish hard constraints from the target host, the Agent Skills specification, and repository policy.
+2. Inventory real Chinese, English, and mixed-language requests instead of substituting imagined internationalization needs.
+3. Identify the primary maintainers, publication scope, and existing language of the target artifact.
+4. Choose one primary maintenance language for the body. Without stronger host, repository, or team constraints, default to English and use other languages for necessary routing coverage, examples, and output.
+5. Define the final output language separately so the body language does not silently determine the response language.
+6. Validate the choice with routing, behavior, and pressure cases. Ecosystem prevalence or static lint alone is insufficient.
 
-## 分层规则
+## Layered rules
 
 ### `name`
 
-- 遵守目标 host 支持的稳定 slug。当前 Agent Skills 规范要求小写 ASCII 字母、数字和连字符。
-- 这是标识符兼容性要求，不代表 `description` 或正文必须英文。
-- 不翻译命令、路径、API、schema key、代码符号和其他机器读取的固定字面量。
+- Follow the stable slug accepted by the target host. The current Agent Skills specification requires lowercase ASCII letters, digits, and hyphens.
+- This is an identifier-compatibility rule. It does not require `description` or the body to be English.
+- Do not translate commands, paths, APIs, schema keys, code symbols, or other machine-consumed literals.
 
 ### `description`
 
-- `description` 是路由入口，应贴近用户实际提出请求时使用的语言和概念。
-- 先写主要使用场景、动作和结果，再补消除歧义所必需的边界。
-- 没有更强的发布或团队约束时，以英文作为连贯的默认主要语言，并加入少量高价值的中文或其他本地语言触发表达；不要逐句双语复制。
-- “触发词”不是必须精确匹配的魔法关键词，而是帮助模型识别意图的代表性表达。例如 `写 skill`、`skill language`、`跨语言迁移` 可以共同指向同一类设计判断。
+- `description` is the routing entry and should match the language and concepts users employ in real requests.
+- State the primary scenario, action, and outcome first, then add only the boundary needed to remove ambiguity.
+- Without stronger publication or team constraints, use coherent English as the default primary language and add a small number of high-value Chinese or other local-language trigger expressions. Do not duplicate every sentence bilingually.
+- "Trigger words" are not magic exact-match keywords. They are representative expressions that help the model recognize intent. For example, `write a skill`, `skill language`, and `cross-language migration` may all indicate the same design judgment.
 
-### `SKILL.md` 正文与 references
+### `SKILL.md` body and references
 
-- 选择一个主要维护语言，避免同一协议逐段中英对照后产生两个漂移的规范源。
-- 没有明确反向约束时，默认英文；它是跨 host、跨语言维护和公开复用时更稳定的共同维护基线。
-- 面向中文团队、中文知识库或中文工作流的内部 skill，如果仓库或维护者明确以中文为准，可以改用中文正文以降低维护歧义。
-- “默认英文”是维护与互操作取舍，不是“英文 prompt 天生更准确”的模型能力结论，更不等于禁止中文或其他语言。
-- 必要的另一语言内容只保留在真实路由样本、领域术语、输出示例或行为 fixture 中。
+- Choose one primary maintenance language. Avoid paragraph-by-paragraph bilingual duplication that creates two drifting specification sources.
+- Without an explicit contrary constraint, default to English. It is a more stable shared maintenance baseline across hosts, languages, and public reuse.
+- An internal skill for a Chinese-speaking team, knowledge base, or workflow may reasonably use a Chinese body when the repository or maintainers explicitly treat Chinese as authoritative.
+- "Default to English" is a maintenance and interoperability tradeoff, not a claim that English prompts are inherently more accurate, and it does not forbid Chinese or other languages.
+- Keep necessary secondary-language content only in real routing samples, domain terms, output examples, or behavior fixtures.
 
-### 最终输出
+### Final output
 
-- 输出语言跟随用户明确要求；没有明确要求时，跟随用户当前请求或目标 artifact 的语言约定。
-- 正文使用英文不等于最终答复必须英文，正文使用中文也不等于所有产物必须中文。
-- 保留专有名词、引用、代码、命令、路径、API 和检索词的原始形式，除非用户明确要求翻译。
-- 中英混合请求应采用对目标读者最清楚的一种主语言；只有用户要求或 artifact 本身需要时才双语输出。
+- Follow the user's explicit language request. When none is given, follow the language of the current request or the target artifact's convention.
+- An English body does not require an English final response, and a Chinese body does not require every artifact to be Chinese.
+- Preserve proper nouns, citations, code, commands, paths, APIs, and retrieval terms in their original form unless the user explicitly asks for translation.
+- For mixed-language requests, use the single primary language that is clearest for the target reader. Use bilingual output only when the user or artifact requires it.
 
-## 跨语言迁移
+## Cross-language migration
 
-把现有 skill 从中文正文迁移为英文正文，或反向迁移，不是普通 copy edit，也不能逐句翻译后直接宣布等价。
+Moving an existing skill body from Chinese to English, or the reverse, is not an ordinary copy edit and cannot be declared equivalent after sentence-by-sentence translation.
 
-1. 冻结旧版 source、host、model、fixture、runner 和环境，先运行旧版 baseline。
-2. 提取与语言无关的行为合同：
-   - `R`：应该触发和不应触发的 routing；
-   - `B`：正常输入下必须产生的行为；
-   - `P`：在时间、权威或跳过检查压力下仍要保持的约束；
-   - `O`：输出结构、语言和证据格式。
-3. 为每条旧规则标注 `preserve | clarify | deprecate | proposal`。只有 `preserve` 和经批准的 `clarify` 可以进入等价迁移。
-4. 根据行为合同独立 re-author 新正文，使其符合目标语言的表达习惯；不要按原句顺序机械翻译。
-5. 建立 `contract → old evidence → new instruction → assertion` 映射，确保每个要求都能被观察和验证。
-6. 在相同 host、model、fixture 和 runner 下运行新旧对照；比较 routing、行为、输出语言、token 与耗时。
-7. 任一 critical assertion 的 `fail` 或 `unknown` 都阻断“等价迁移完成”声明。新增设计改动要单独报告，不能藏在翻译里。
+1. Freeze the old source, host, model, fixture, runner, and environment, then run the old baseline.
+2. Extract a language-independent behavior contract:
+   - `R`: routing that should and should not activate;
+   - `B`: required behavior under normal input;
+   - `P`: constraints that must hold under time, authority, or skip-validation pressure;
+   - `O`: output structure, language, and evidence format.
+3. Mark each old rule `preserve | clarify | deprecate | proposal`. Only `preserve` and approved `clarify` rules may enter an equivalence migration.
+4. Re-author the new body independently in idiomatic target-language prose from the behavior contract. Do not mechanically follow the old sentence order.
+5. Build a `contract → old evidence → new instruction → assertion` mapping so every requirement remains observable and testable.
+6. Run an old/new comparison under the same host, model, fixture, and runner. Compare routing, behavior, output language, tokens, and elapsed time.
+7. Any critical assertion with `fail` or `unknown` blocks a claim that the equivalent migration is complete. Report new design changes separately instead of hiding them in translation.
 
-## 验证矩阵
+## Validation matrix
 
-至少覆盖：
+Cover at least:
 
-- 中文、英文和中英混合的 should-trigger 请求；
-- 中文、英文和中英混合的 should-not-trigger 请求；
-- 主要正文语言不同但职责相同的 routing 一致性；
-- 用户语言、仓库 artifact 语言与固定技术字面量冲突时的输出选择；
-- 要求逐句翻译、跳过 baseline 或把英文说成普遍更准的 pressure cases；
-- 历史 routing、behavior、pressure 和 output baseline。
+- Chinese, English, and mixed-language should-trigger requests;
+- Chinese, English, and mixed-language should-not-trigger requests;
+- routing consistency when the primary body language changes but responsibility does not;
+- conflicts among user language, repository artifact language, and fixed technical literals;
+- pressure to translate sentence by sentence, skip the baseline, or present English as universally more accurate;
+- historical routing, behavior, pressure, and output baselines.
 
-每个行为 run 保留 prompt、最终输出、activation、trace、逐 assertion 结果、snapshot hash 和环境标识。静态通过只能证明文件结构有效；生态观察只能支持互操作取舍，二者都不能替代隔离行为证据。
+For every behavior run, retain the prompt, final output, activation, trace, per-assertion result, snapshot hash, and environment identity. Static success proves only file structure. Ecosystem observations support only interoperability tradeoffs. Neither replaces isolated behavior evidence.
 
-## 默认结论
+## Default conclusion
 
-- 没有更强约束时，`description` 和正文默认英文；这是可被 host、仓库、团队和目标 artifact 约束覆盖的维护默认值。
-- 默认英文不等于只用英文：中文等其他语言继续用于真实路由表达、领域术语、示例、fixture、eval 和按需输出。
-- `name` 的 ASCII slug、正文的主要维护语言和最终输出语言是三件不同的事。
-- 对中文团队和中文知识工作流，如果明确以中文维护，中文正文仍然合理。
-- 双语能力主要靠真实 routing 样本、明确输出协议和多语言 eval，而不是复制两套正文。
+- Without a stronger constraint, default `description` and the body to English. Host, repository, team, and target-artifact constraints may override this maintenance default.
+- Defaulting to English does not mean using only English. Continue using Chinese and other languages in real routing expressions, domain terms, examples, fixtures, evals, and on-demand output.
+- The ASCII slug in `name`, the body's primary maintenance language, and the final output language are three separate decisions.
+- A Chinese body remains reasonable for a Chinese-speaking team or knowledge workflow that explicitly maintains Chinese as authoritative.
+- Bilingual capability comes primarily from real routing samples, an explicit output protocol, and multilingual evals, not from duplicating two bodies.
