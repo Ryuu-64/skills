@@ -11,7 +11,7 @@ import runtime_contract
 
 
 class RuntimeContractTests(unittest.TestCase):
-    def test_skill_contract_names_only_python_3_14_6(self) -> None:
+    def test_skill_entry_routes_exact_runtime_contract_to_portability(self) -> None:
         skill = (REPO_ROOT / "skill-writing" / "SKILL.md").read_text(
             encoding="utf-8"
         )
@@ -19,7 +19,8 @@ class RuntimeContractTests(unittest.TestCase):
             REPO_ROOT / "skill-writing" / "references" / "portability.md"
         ).read_text(encoding="utf-8")
         self.assertIn("require exactly Python 3.14.6", skill)
-        self.assertIn("唯一受支持运行时是 **Python 3.14.6**", skill)
+        self.assertIn("[Portability](references/portability.md)", skill)
+        self.assertIn("**Python 3.14.6**", portability)
         self.assertIn("唯一受支持版本", portability)
 
     def test_runtime_is_pinned_to_one_exact_python_release(self) -> None:
