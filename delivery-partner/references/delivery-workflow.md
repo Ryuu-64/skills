@@ -27,9 +27,7 @@ verification, review, publication state, or next action.
 Do not repeat unchanged assignments, concurrency counts, gates, safety
 boundaries, or previously reported evidence.
 
-Collapse multiple observed transitions into one update. If the host requires a
-heartbeat when nothing changed, emit one short unchanged-status line instead of
-repeating the active registry.
+Collapse multiple observed transitions into one update.
 
 For a final report:
 

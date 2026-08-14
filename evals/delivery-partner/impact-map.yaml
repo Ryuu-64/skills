@@ -44,7 +44,6 @@ suites:
         - codex-task-reference-includes-deep-link
         - codex-delivery-does-not-use-host-plan
         - batches-codex-task-monitoring
-        - prepares-authorized-successor-checkpoint
       review:
         - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews

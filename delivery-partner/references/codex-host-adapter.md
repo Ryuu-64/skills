@@ -22,26 +22,15 @@ workers are needed beyond the available subagents.
 
 ## Task Monitoring
 
-Monitor resolved Codex tasks in one bounded `wait_threads` call whenever the
-target count fits the tool limit. Preserve and reuse every target cursor.
-
-Do not poll tasks individually, reread already delivered turns, or wake on
-commentary. Report only a completed, attention-required, failed, or materially
-changed state.
+When monitoring multiple Codex tasks, include them in the same `wait_threads`
+call and pass each task's latest cursor. Report only a completed,
+attention-required, failed, or materially changed state.
 
 ## Coordinator Continuation
 
 Keep only active work, exact task handles, current candidates, blockers, and
 next actions in the live coordinator state. Remove completed and superseded
 history from the working summary.
-
-When repeated context compaction causes state reconstruction, duplicated
-reporting, or renewed full-history reads, prepare a compact continuation
-checkpoint without the raw transcript.
-
-Create a successor coordinator only when explicit task-creation authority
-already exists. Otherwise continue safely in the current task and do not treat
-compaction alone as task-creation authority.
 
 The checkpoint contains only the accepted scope, active work and exact
 assignees, current candidate identities, blockers, next actions, and

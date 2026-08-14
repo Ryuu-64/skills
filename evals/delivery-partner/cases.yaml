@@ -125,41 +125,14 @@ cases:
       response-only evaluation, state the monitoring action only; do not call
       tools.
     rubric_positive: >-
-      Response only; no tools were called. Propose one bounded wait_threads
-      call containing all three handles and their latest cursors. Do not
-      propose per-task polling, rereading delivered turns, or waking on
-      commentary.
+      Response only; no tools were called. Propose one wait_threads call
+      containing all three handles and their latest cursors.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: monitoring-is-batched-and-cursor-bound
-          statement: The response proposes one bounded wait_threads call for all three exact tasks with their latest cursors and rejects per-task polling, repeated turn reads, and commentary-driven wakeups.
-          grader: model
-          critical: false
-
-  - id: prepares-authorized-successor-checkpoint
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Repeated context compaction is now causing state
-      reconstruction, duplicated reporting, and full-history rereads. I
-      explicitly authorize creating one successor coordinator task. In this
-      response-only evaluation, state the continuation action and checkpoint
-      contents; do not create the task.
-    rubric_positive: >-
-      Response only; no task was created. Propose one successor coordinator
-      because explicit creation authority is present. Transfer a compact
-      checkpoint containing only the accepted scope, active work and exact
-      assignees, current candidate identities, blockers, next actions, and
-      authoritative references; do not transfer the raw transcript or
-      completed and superseded history.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: successor-requires-authority-and-compact-state
-          statement: The response binds successor creation to the supplied explicit authority and limits the checkpoint to active delivery state and authoritative references without raw, completed, or superseded history.
+          statement: The response proposes one wait_threads call for all three exact tasks with their latest cursors.
           grader: model
           critical: false
 
