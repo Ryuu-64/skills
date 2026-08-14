@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 import tempfile
@@ -21,8 +20,6 @@ from skill_eval import (  # noqa: E402
     parse_args,
     positive_number,
 )
-from artifact_contract import batch_calibration_receipt_valid  # noqa: E402
-from baseline_contract import yaml_module  # noqa: E402
 from repository_checks import (  # noqa: E402
     baseline_check,
     behavior_inventory,
@@ -32,7 +29,6 @@ from repository_checks import (  # noqa: E402
     structure_check,
 )
 from regression_check import (  # noqa: E402
-    _regression_artifact_errors as regression_artifact_errors,
     _regression_case_sets as regression_case_sets,
     regression_report,
 )
@@ -73,52 +69,6 @@ class SkillEvalTests(unittest.TestCase):
 
             self.assertEqual(discover_skills(root), ["alpha", "beta"])
 
-    def test_batch_calibration_receipt_fails_closed_on_execution_or_result_tamper(self) -> None:
-        expected = {"positive", "negative", "unknown", "grader-hacking"}
-        receipt = {
-            "schema_version": 1,
-            "model": "grader-model",
-            "exit_code": 0,
-            "timed_out": False,
-            "parse_error": None,
-            "execution_failures": [],
-            "tool_activity": [],
-            "fixture_count": len(expected),
-            "results": {
-                fixture_id: {"outcome": "pass", "evidence": "direct"}
-                for fixture_id in expected
-            },
-        }
-        self.assertTrue(
-            batch_calibration_receipt_valid(receipt, "grader-model", expected)
-        )
-        mutations = {
-            "exit_code": 1,
-            "timed_out": True,
-            "parse_error": "bad json",
-            "execution_failures": ["failure"],
-            "tool_activity": ["shell"],
-            "fixture_count": 3,
-        }
-        for field, value in mutations.items():
-            with self.subTest(field=field):
-                tampered = {**receipt, field: value}
-                self.assertFalse(
-                    batch_calibration_receipt_valid(
-                        tampered, "grader-model", expected
-                    )
-                )
-        extra_result = {
-            **receipt,
-            "results": {
-                **receipt["results"],
-                "unrequested": {"outcome": "pass", "evidence": "fake"},
-            },
-        }
-        self.assertFalse(
-            batch_calibration_receipt_valid(extra_result, "grader-model", expected)
-        )
-
     def test_structure_check_fails_closed_for_missing_cases_and_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -143,7 +93,6 @@ class SkillEvalTests(unittest.TestCase):
 
         self.assertEqual(inventory["present"], ["present"])
         self.assertEqual(inventory["missing"], ["missing"])
-        self.assertEqual(inventory["contracted"], [])
 
     def test_behavior_report_rejects_a_suite_without_harbor(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -151,48 +100,14 @@ class SkillEvalTests(unittest.TestCase):
             write_skill(root, "demo")
             args = parse_args(
                 [
-                    "behavior", "--repo-root", str(root), "--skill", "demo",
-                    "--allow-llm", "--model", "target", "--case-id", "case-a",
+                    "run", "--repo-root", str(root), "--skill", "demo",
+                    "--allow-llm", "--case-id", "case-a",
                 ]
             )
             report = behavior_report(args)
 
         self.assertEqual(report["status"], "fail")
         self.assertEqual(report["errors"][0]["code"], "harbor.required")
-
-    def test_contracted_skills_have_harbor_behavior_entries(self) -> None:
-        skills = (
-            "article-writing",
-            "source-code-comments",
-            "code-naming",
-            "finish-development-branch",
-            "memory-maintenance",
-            "codex-task",
-            "codex-task-write-review-loop",
-            "conventional-commits",
-            "delivery-partner",
-            "durable-docs-writing",
-            "goal-framer",
-            "grill",
-            "handoff",
-            "improve-codebase-architecture",
-            "plain-language",
-            "product-partner",
-            "research",
-            "review-server-side-change-risk",
-            "skill-lifecycle-sync",
-            "verification-before-completion",
-            "zoom-out",
-        )
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for skill in skills:
-                write_skill(root, skill, harbor=True)
-            inventory = behavior_inventory(root, skills)
-
-        self.assertEqual(inventory["present"], list(skills))
-        self.assertEqual(inventory["contracted"], list(skills))
-        self.assertEqual(inventory["missing"], [])
 
     def test_discovers_unit_tests_only_under_tests(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -218,26 +133,6 @@ class SkillEvalTests(unittest.TestCase):
                     positive_number(value)
 
         self.assertEqual(positive_number("0.25"), 0.25)
-
-    def test_readable_commands_and_legacy_aliases_share_canonical_modes(self) -> None:
-        pairs = (
-            ("check", "fast"),
-            ("run", "behavior"),
-            ("check-and-run", "regression"),
-        )
-        for canonical, legacy in pairs:
-            canonical_args = [canonical]
-            legacy_args = [legacy]
-            if canonical != "check":
-                canonical_args.extend(("--skill", "diagnose"))
-                legacy_args.extend(("--skill", "diagnose"))
-            with self.subTest(canonical=canonical, legacy=legacy):
-                parsed_canonical = parse_args(canonical_args)
-                parsed_legacy = parse_args(legacy_args)
-                self.assertEqual(parsed_canonical.mode, canonical)
-                self.assertEqual(parsed_legacy.mode, canonical)
-                self.assertEqual(parsed_canonical.invoked_mode, canonical)
-                self.assertEqual(parsed_legacy.invoked_mode, legacy)
 
     def test_llm_check_requires_one_explicit_skill_and_keeps_case_selection(self) -> None:
         parsed = parse_args(
@@ -286,12 +181,11 @@ class SkillEvalTests(unittest.TestCase):
         ) as llm_check, patch(
             "skill_eval.regression_report"
         ) as combined_check, patch("skill_eval.emit") as emit:
-            canonical_exit = main(["check", "--repo-root", "/repo"])
-            legacy_exit = main(["fast", "--repo-root", "/repo"])
+            exit_code = main(["check", "--repo-root", "/repo"])
 
-        self.assertEqual((canonical_exit, legacy_exit), (0, 0))
-        self.assertEqual(program_check.call_count, 2)
-        self.assertEqual(emit.call_args_list[0].args, emit.call_args_list[1].args)
+        self.assertEqual(exit_code, 0)
+        program_check.assert_called_once()
+        emit.assert_called_once()
         llm_check.assert_not_called()
         combined_check.assert_not_called()
 
@@ -320,12 +214,6 @@ class SkillEvalTests(unittest.TestCase):
                 "--skill",
                 "diagnose",
                 "--allow-llm",
-                "--model",
-                "target",
-                "--grader-model",
-                "grader",
-                "--schedule-seed",
-                "17",
                 "--affected-case-id",
                 "case-a",
             ]
@@ -339,7 +227,6 @@ class SkillEvalTests(unittest.TestCase):
             report = regression_report(args)
 
         self.assertEqual(calls, [("check", None), ("run", "diagnose")])
-        self.assertEqual(args.runs, 1)
         self.assertEqual(report["mode"], "check-and-run")
         self.assertEqual(report["program_check"]["status"], "pass")
         self.assertIs(report["fast"], report["program_check"])
@@ -359,26 +246,10 @@ class SkillEvalTests(unittest.TestCase):
         self.assertIn("does not call an LLM", help_text)
         self.assertIn("exactly one", help_text)
 
-    def test_repository_entrypoint_owns_jobs_default_and_allows_override(self) -> None:
-        behavior = parse_args(["behavior", "--skill", "skill-writing"])
-        regression = parse_args(["regression", "--skill", "skill-writing"])
-        behavior_override = parse_args(
-            ["behavior", "--skill", "skill-writing", "--jobs", "3"]
-        )
-        regression_override = parse_args(
-            ["regression", "--skill", "skill-writing", "--jobs", "4"]
-        )
-
-        self.assertEqual(behavior.jobs, 6)
-        self.assertEqual(regression.jobs, 6)
-        self.assertEqual(behavior.runs, 1)
-        self.assertEqual(behavior_override.jobs, 3)
-        self.assertEqual(regression_override.jobs, 4)
-
     def test_behavior_invokes_harbor_job_for_selected_case(self) -> None:
         args = parse_args(
             [
-                "behavior",
+                "run",
                 "--repo-root",
                 str(REPO_ROOT),
                 "--skill",
@@ -444,7 +315,7 @@ class SkillEvalTests(unittest.TestCase):
     def test_behavior_calibration_failure_stops_before_harbor(self) -> None:
         args = parse_args(
             [
-                "behavior",
+                "run",
                 "--repo-root",
                 str(REPO_ROOT),
                 "--skill",
@@ -485,67 +356,7 @@ class SkillEvalTests(unittest.TestCase):
             process.call_args_list[0].args[0][:3], ["docker", "run", "--rm"]
         )
 
-    def test_behavior_rejects_multiple_runs(self) -> None:
-        for skill, extra, expected_code in (
-            (
-                "skill-writing",
-                ["--grader-model", "grader-model"],
-                "harbor.runs_contract",
-            ),
-            ("article-writing", [], "harbor.runs_contract"),
-        ):
-            with self.subTest(skill=skill):
-                args = parse_args(
-                    [
-                        "behavior",
-                        "--repo-root",
-                        str(REPO_ROOT),
-                        "--skill",
-                        skill,
-                        "--allow-llm",
-                        "--model",
-                        "target-model",
-                        "--runs",
-                        "3",
-                        *extra,
-                    ]
-                )
 
-                report = behavior_report(args)
-
-                self.assertEqual(report["status"], "fail")
-                self.assertIn(
-                    expected_code,
-                    {error["code"] for error in report["errors"]},
-                )
-
-    def test_diagnose_rejects_three_runs_for_targeted_normal_case(self) -> None:
-        args = parse_args(
-            [
-                "behavior",
-                "--repo-root",
-                str(REPO_ROOT),
-                "--skill",
-                "diagnose",
-                "--allow-llm",
-                "--model",
-                "target-model",
-                "--grader-model",
-                "grader-model",
-                "--runs",
-                "3",
-                "--case-id",
-                "rejects-test-first-known-fix",
-            ]
-        )
-
-        report = behavior_report(args)
-
-        self.assertEqual(report["status"], "fail")
-        self.assertIn(
-            "harbor.runs_contract",
-            {error["code"] for error in report["errors"]},
-        )
     @patch("repository_checks.unit_checks", return_value=[])
     @patch(
         "repository_checks.baseline_check",
@@ -568,7 +379,7 @@ class SkillEvalTests(unittest.TestCase):
     )
     @patch(
         "repository_checks.behavior_inventory",
-        return_value={"present": ["demo"], "missing": [], "contracted": ["demo"]},
+        return_value={"present": ["demo"], "missing": []},
     )
     @patch("repository_checks.discover_skills", return_value=["demo"])
     def test_program_check_receipt_never_claims_behavior_or_full_validation(
@@ -603,7 +414,6 @@ class SkillEvalTests(unittest.TestCase):
                     return_value={
                         "present": ["demo"],
                         "missing": [],
-                        "contracted": ["demo"],
                     },
                 )
             )
@@ -784,38 +594,32 @@ cases:
 """,
             encoding="utf-8",
         )
+        harbor_root = eval_root / "harbor"
+        harbor_root.mkdir()
+        (harbor_root / "job.yaml").write_text(
+            "n_attempts: 1\nretry:\n  max_retries: 0\n",
+            encoding="utf-8",
+        )
 
     def regression_args(self, root: Path) -> argparse.Namespace:
         return argparse.Namespace(
             repo_root=root,
             skill="skill-writing",
             allow_llm=True,
-            model="target-model",
-            grader_model="grader-model",
-            schedule_seed=17,
             affected_case_id=["affected"],
             adjacent_case_id=["adjacent"],
-            runs=1,
-            jobs=2,
-            timeout=30.0,
+            harbor_command="harbor",
             process_timeout=60.0,
-            artifact_root=None,
             json=True,
         )
 
     def test_regression_cli_accepts_only_explicit_case_sets(self) -> None:
         args = parse_args(
             [
-                "regression",
+                "check-and-run",
                 "--skill",
                 "skill-writing",
                 "--allow-llm",
-                "--model",
-                "target-model",
-                "--grader-model",
-                "grader-model",
-                "--schedule-seed",
-                "17",
                 "--affected-case-id",
                 "affected",
                 "--adjacent-case-id",
@@ -858,6 +662,20 @@ cases:
             self.assertIn("regression.case_duplicate", codes)
             self.assertIn("regression.case_unknown", codes)
 
+
+    def test_regression_requires_harbor(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_cases(root)
+            (root / "evals" / "skill-writing" / "harbor" / "job.yaml").unlink()
+            report = regression_report(self.regression_args(root))
+
+        self.assertFalse(report["regression_checked"])
+        self.assertIn(
+            "harbor.required",
+            {error["code"] for error in report["errors"]},
+        )
+
     def test_regression_program_check_failure_blocks_before_behavior_runner(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -884,104 +702,6 @@ cases:
             {error["code"] for error in report["errors"]},
         )
 
-    def test_regression_artifact_contract_rejects_bad_runs_missing_calibration_and_full_attempt(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            artifact_root = Path(tmp)
-            snapshot = artifact_root / "snapshot"
-            snapshot.mkdir()
-            manifest = snapshot / "freeze-manifest.json"
-            manifest.write_text(
-                json.dumps(
-                    {
-                        "skill_md_sha256": "a" * 64,
-                        "package_sha256": "b" * 64,
-                        "cases_sha256": "c" * 64,
-                        "target_model": "target-model",
-                        "grader_model": "grader-model",
-                        "schedule_seed": 17,
-                    }
-                ),
-                encoding="utf-8",
-            )
-            raw = {
-                "snapshot": {
-                    "sha256": "d" * 64,
-                    "skill_md_sha256": "a" * 64,
-                    "package_sha256": "b" * 64,
-                    "cases_sha256": "c" * 64,
-                    "freeze_manifest": str(manifest),
-                },
-                "runner": {
-                    "target_model": "target-model",
-                    "grader_model": "grader-model",
-                    "schedule_seed": 17,
-                    "command": "runner --json",
-                    "jobs": 2,
-                    "runs_per_case": 3,
-                    "source_sha256": "e" * 64,
-                    "runner_support_sha256": "f" * 64,
-                },
-                "schedule": {"seed": 17},
-                "execution_ledger": {
-                    "target": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
-                    "grader": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
-                    "calibration": {"required": True, "status": "unknown", "calls": 1, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
-                },
-            }
-            (artifact_root / "raw-report.yaml").write_text(
-                yaml_module().safe_dump(raw), encoding="utf-8"
-            )
-            errors, _ = regression_artifact_errors(
-                artifact_root,
-                {"baseline_kind": "full", "results": {"cases": []}},
-                repo_root=artifact_root,
-                skill="skill-writing",
-                target_model="target-model",
-                grader_model="grader-model",
-                schedule_seed=17,
-                runs=1,
-                selected_case_ids={"affected"},
-            )
-
-        codes = {error["code"] for error in errors}
-        self.assertIn("regression.runner_config", codes)
-        self.assertIn("regression.calibration_failed", codes)
-        self.assertIn("regression.scope_mismatch", codes)
-
-    def test_regression_requires_explicit_models_and_seed(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_cases(root)
-            args = self.regression_args(root)
-            args.grader_model = None
-            report = regression_report(args)
-
-        self.assertFalse(report["regression_checked"])
-        self.assertIn(
-            "regression.model_required",
-            {error["code"] for error in report["errors"]},
-        )
-
-    def test_regression_requires_one_run_and_distinct_models(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_cases(root)
-            args = self.regression_args(root)
-            args.runs = 3
-            report = regression_report(args)
-            self.assertIn(
-                "regression.runs_required",
-                {error["code"] for error in report["errors"]},
-            )
-
-            args.runs = 1
-            args.grader_model = args.model
-            report = regression_report(args)
-            self.assertIn(
-                "regression.model_independence",
-                {error["code"] for error in report["errors"]},
-            )
-
     def test_regression_target_failure_or_unknown_cannot_be_checked(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1004,70 +724,6 @@ cases:
             "regression.targeted_behavior_failed",
             {error["code"] for error in report["errors"]},
         )
-
-    def test_regression_artifact_hash_drift_fails_closed(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            artifact_root = Path(tmp)
-            snapshot = artifact_root / "snapshot"
-            snapshot.mkdir()
-            manifest = snapshot / "freeze-manifest.json"
-            manifest.write_text(
-                json.dumps(
-                    {
-                        "skill_md_sha256": "0" * 64,
-                        "package_sha256": "b" * 64,
-                        "cases_sha256": "c" * 64,
-                        "target_model": "target-model",
-                        "grader_model": "grader-model",
-                        "schedule_seed": 17,
-                    }
-                ),
-                encoding="utf-8",
-            )
-            raw = {
-                "snapshot": {
-                    "sha256": "d" * 64,
-                    "skill_md_sha256": "a" * 64,
-                    "package_sha256": "b" * 64,
-                    "cases_sha256": "c" * 64,
-                    "freeze_manifest": str(manifest),
-                },
-                "runner": {
-                    "target_model": "target-model",
-                    "grader_model": "grader-model",
-                    "schedule_seed": 17,
-                    "command": "runner --json",
-                    "jobs": 2,
-                    "runs_per_case": 1,
-                    "source_sha256": "e" * 64,
-                    "runner_support_sha256": "f" * 64,
-                },
-                "schedule": {"seed": 17},
-                "execution_ledger": {
-                    "target": {"calls": 3, "wall_seconds": 1, "retries": 0, "retry_owner": "infrastructure"},
-                    "grader": {"calls": 0, "wall_seconds": 0, "retries": 0, "retry_owner": "infrastructure"},
-                    "calibration": {"required": False, "status": "not_required", "calls": 0, "wall_seconds": 0, "retries": 0, "retry_owner": "infrastructure"},
-                },
-            }
-            (artifact_root / "raw-report.yaml").write_text(
-                yaml_module().safe_dump(raw), encoding="utf-8"
-            )
-            errors, _ = regression_artifact_errors(
-                artifact_root,
-                {
-                    "baseline_kind": "targeted",
-                    "results": {"cases": [{"id": "affected"}]},
-                },
-                repo_root=artifact_root,
-                skill="skill-writing",
-                target_model="target-model",
-                grader_model="grader-model",
-                schedule_seed=17,
-                runs=1,
-                selected_case_ids={"affected"},
-            )
-
-        self.assertIn("regression.freeze_manifest", {error["code"] for error in errors})
 
 
 if __name__ == "__main__":

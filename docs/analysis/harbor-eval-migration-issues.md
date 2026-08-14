@@ -363,10 +363,12 @@ open item before the Goal can complete.
 
 - **Type:** shared execution cleanup and governance boundary
 - **Status:** Resolved on 2026-08-13
-- **Evidence:** all 31 skills have `harbor/job.yaml`; no per-skill `runner.py`
-  remains. The shared direct runner, its execution package, compatibility
-  facades, and runner-only tests were removed. `skill_eval.py` now rejects a
-  suite without Harbor instead of falling back to direct Codex execution.
+- **Evidence:** 27 of the repository's 29 skills have `harbor/job.yaml`; no
+  per-skill `runner.py` remains. `review-changes` and `verify-changes` have no
+  Harbor suite and are reported as missing rather than receiving a fallback.
+  The shared direct runner, its execution package, compatibility facades, and
+  runner-only tests were removed. `skill_eval.py` rejects behavior execution
+  without Harbor instead of falling back to direct Codex execution.
 - **Affected scope:** repository-wide skill evaluation.
 - **Resolution:** repository validation completed on `main` with 58 checks and
   zero failures. It reported stale behavior baselines separately and did not run
@@ -376,17 +378,19 @@ open item before the Goal can complete.
 ### HARBOR-017: Retained governance helpers still mix historical process support
 
 - **Type:** governance-helper boundary
-- **Status:** Open
-- **Evidence:** canonical `runner_support.py`, `trace_evidence.py`, and
-  `model_grading.py` retain baseline and artifact governance that must remain,
-  alongside historical process-oriented helpers. Deleting the files wholesale
-  would discard repository-owned governance responsibilities.
+- **Status:** Resolved on 2026-08-14
+- **Evidence:** static caller searches found no production caller for the
+  direct Codex artifact, trace, or model-grading stack. `artifact_contract.py`,
+  `trace_evidence.py`, `model_grading.py`, and their runner-only tests were
+  removed. The process-tree termination needed by Harbor remains privately
+  owned by `process_execution.py`. Harbor preflight validation now lives in
+  `harbor_contract.py`, separate from post-run result translation in
+  `harbor_evidence.py`.
 - **Affected scope:** repository-wide skill evaluation.
-- **Consequence:** Harbor-only execution is validated, but the retained helper
-  boundary remains broader than its current responsibility.
-- **Deferred work:** identify callers, split retained baseline and artifact
-  governance from obsolete direct-process helpers, and remove only the obsolete
-  code with focused tests.
+- **Resolution:** the CLI exposes only the canonical Harbor-only commands and
+  arguments, suite inventory comes from repository files instead of a second
+  hard-coded registry, and focused contract, evidence, process, CLI, and
+  regression tests cover the retained boundaries.
 
 ## Validation backlog
 

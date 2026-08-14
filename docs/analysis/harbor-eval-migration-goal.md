@@ -2,10 +2,11 @@
 
 ## Status
 
-The migration phase is complete: all 31 skill suites use Harbor and no legacy
-direct-execution runner remains. The Goal is still active because deferred
-validation, governance-helper cleanup, and the separately approved stateful
-Delivery Partner fixture work are incomplete.
+Harbor is the only behavior-execution path and no legacy direct-execution
+runner remains. Suite coverage is not complete: the canonical current-state
+ledger records the skills that have Harbor suites and the skills that do not.
+Deferred behavior validation and the separately approved stateful Delivery
+Partner fixture work remain outside this cleanup.
 
 ## Goal
 
@@ -93,14 +94,14 @@ performed. It is not a procedure for starting additional suite migrations.
 
 ## Two-phase execution policy
 
-- **Migration phase — complete:** migrate one skill at a time, preserve old logic, perform
+- **Execution-path migration — complete:** migrate one skill at a time, preserve old logic, perform
   static mapping checks, record problems, commit, and push the feature branch.
   Do not run Harbor jobs, unit tests, integration tests, repository test
   commands, or fix deferred runtime and behavior problems during this phase.
-- **Deferred validation phase — current:** begins only after all skill suites and shared
-  legacy callers have migrated. Run the full Harbor and repository validation
-  scope, resolve the issue ledger, and collect the completion evidence required
-  below.
+- **Deferred validation phase — current:** run explicitly authorized Harbor
+  suites, resolve the issue ledger, and collect the completion evidence required
+  below. Skills without a Harbor suite remain recorded gaps rather than using a
+  non-Harbor fallback.
 
 ## Non-goals
 

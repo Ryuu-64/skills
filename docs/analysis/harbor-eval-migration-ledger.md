@@ -15,18 +15,20 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Current status
 
-- **Branch:** `main`
-- **Skills in repository:** 28
-- **Harbor-native suites:** 28
+- **Skills in repository:** 29
+- **Harbor suites:** 27
+- **Skills without a behavior suite:** 2 (`review-changes` and
+  `verify-changes`)
 - **Suites still using legacy execution:** 0
-- **Canonical case sources:** 21 static Harbor task sets and 7 generated
+- **Canonical case sources:** 20 static Harbor task sets and 7 generated
   datasets. Generated tasks are ignored runtime artifacts; their retained
   `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
   source rather than a legacy duplicate.
-- **Migration phase:** Complete. Skill migration and direct legacy-runner
-  removal are complete.
-- **Current phase:** Deferred validation. Governance-helper splitting and the
-  approved stateful Delivery Partner fixture work also remain. Track this work
+- **Execution-path migration:** Complete. Harbor is the only behavior runner;
+  missing suites fail closed instead of falling back to direct execution.
+- **Current phase:** Deferred validation. Harbor coverage for `review-changes`
+  and `verify-changes`, plus the approved stateful Delivery Partner fixture
+  work, remain separate tasks. Track this work
   in [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
 - **Deferred validation progress:** HARBOR-001 is resolved. All 122 static
   tasks that evaluate an unchanged Agent workspace now transport `/app` to the
@@ -78,11 +80,13 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Remaining work
 
-There are no remaining legacy-execution suites. Deferred validation must run
-the migrated Harbor suites and retained repository tests with one attempt per
-case and zero retries. The separately approved GitHub/GitLab sidecar and
-real-Git scenarios are new fixture coverage, not migration work. The issue
-ledger records both categories.
+There are no remaining legacy-execution suites. `review-changes` and
+`verify-changes` have repository evaluation definitions but no Harbor behavior
+suite; the evaluator reports them as missing and does not substitute another
+runner. Deferred validation must run the 27 Harbor suites and retained
+repository tests with one attempt per case and zero retries. The separately
+approved GitHub/GitLab sidecar and real-Git scenarios are new fixture coverage,
+not migration work. The issue ledger records these categories.
 
 ## Proven implementation notes
 
@@ -121,8 +125,8 @@ as a fixture failure and do not change the skill during migration.
 
 ## Lifecycle
 
-The migration phase is complete, but the Goal remains active until deferred
-validation and the separately approved fixture work satisfy its completion
-conditions. Keep the final suite table as the migration record. If a later
+The Harbor execution-path migration is complete. Deferred validation, missing
+suite coverage, and separately approved fixture work have their own remaining
+completion conditions. Keep the suite table as the migration record. If a later
 migration replaces Harbor or changes the execution contract, create a new goal
 and mark this ledger superseded instead of silently reusing it.

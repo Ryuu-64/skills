@@ -91,7 +91,7 @@ class ProcessExecutionTests(unittest.TestCase):
 
         process = StubbornProcess()
         with patch("process_execution.subprocess.Popen", return_value=process), patch(
-            "process_execution.kill_process_tree"
+            "process_execution._kill_process_tree"
         ):
             result = run_process(["fake"], Path.cwd(), timeout=0.01)
 

@@ -24,23 +24,11 @@ from regression_check import regression_report
 from runtime_contract import require_python_runtime
 
 
-SOURCE_REPO_ROOT = Path(__file__).resolve().parents[2]
-EVAL_SUPPORT = SOURCE_REPO_ROOT / "evals"
-if str(EVAL_SUPPORT) not in sys.path:
-    sys.path.insert(0, str(EVAL_SUPPORT))
-
 RECEIPT_SCHEMA_VERSION = 1
-DEFAULT_JOBS = 6
-COMMAND_ALIASES = {
-    "fast": "check",
-    "behavior": "run",
-    "regression": "check-and-run",
-}
 COMMANDS = {
     "check",
     "run",
     "check-and-run",
-    *COMMAND_ALIASES,
     "status",
     "accept-baseline",
 }
@@ -51,16 +39,6 @@ def positive_number(value: str) -> float:
         raise argparse.ArgumentTypeError("must be a number") from exc
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("must be a finite number greater than zero")
-    return number
-
-
-def positive_integer(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError("must be an integer") from exc
-    if number < 1:
-        raise argparse.ArgumentTypeError("must be at least 1")
     return number
 
 
@@ -75,7 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     program_check = subparsers.add_parser(
         "check",
-        aliases=["fast"],
         help="run programmatic repository checks; does not call an LLM",
     )
     add_common_arguments(program_check)
@@ -91,7 +68,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     llm_check = subparsers.add_parser(
         "run",
-        aliases=["behavior"],
         help="run LLM checks for exactly one explicitly selected skill",
     )
     add_common_arguments(llm_check)
@@ -99,16 +75,6 @@ def build_parser() -> argparse.ArgumentParser:
     llm_check.add_argument("--allow-llm", action="store_true")
     llm_check.add_argument("--full", action="store_true")
     llm_check.add_argument("--harbor-command", default="harbor")
-    llm_check.add_argument("--model")
-    llm_check.add_argument("--grader-model")
-    llm_check.add_argument(
-        "--runs",
-        type=positive_integer,
-        default=1,
-        help="default 1; use 3 only for an explicit critical or full acceptance run",
-    )
-    llm_check.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
-    llm_check.add_argument("--timeout", type=positive_number, default=900.0)
     llm_check.add_argument(
         "--process-timeout",
         type=positive_number,
@@ -116,18 +82,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="hard timeout for the complete runner process",
     )
     llm_check.add_argument("--case-id", action="append", default=[])
-    llm_check.add_argument("--artifact-root", type=Path)
-    llm_check.add_argument("--schedule-seed", type=positive_integer)
-    llm_check.add_argument("--codex")
-    llm_check.add_argument("--codex-command")
-    llm_check.add_argument("--codex-npx-version")
-    llm_check.add_argument("--grader-codex")
-    llm_check.add_argument("--grader-codex-command")
-    llm_check.add_argument("--grader-codex-npx-version")
 
     program_and_llm_check = subparsers.add_parser(
         "check-and-run",
-        aliases=["regression"],
         help=(
             "run all programmatic checks, then LLM checks for exactly one "
             "explicitly selected skill"
@@ -137,22 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     program_and_llm_check.add_argument("--skill", required=True)
     program_and_llm_check.add_argument("--allow-llm", action="store_true")
     program_and_llm_check.add_argument("--harbor-command", default="harbor")
-    program_and_llm_check.add_argument("--model")
-    program_and_llm_check.add_argument("--grader-model")
-    program_and_llm_check.add_argument("--schedule-seed", type=positive_integer)
-    program_and_llm_check.add_argument("--runs", type=positive_integer, default=1)
-    program_and_llm_check.add_argument("--jobs", type=positive_integer, default=DEFAULT_JOBS)
-    program_and_llm_check.add_argument("--timeout", type=positive_number, default=900.0)
     program_and_llm_check.add_argument("--process-timeout", type=positive_number, default=7200.0)
     program_and_llm_check.add_argument("--affected-case-id", action="append", default=[])
     program_and_llm_check.add_argument("--adjacent-case-id", action="append", default=[])
-    program_and_llm_check.add_argument("--artifact-root", type=Path)
-    program_and_llm_check.add_argument("--codex")
-    program_and_llm_check.add_argument("--codex-command")
-    program_and_llm_check.add_argument("--codex-npx-version")
-    program_and_llm_check.add_argument("--grader-codex")
-    program_and_llm_check.add_argument("--grader-codex-command")
-    program_and_llm_check.add_argument("--grader-codex-npx-version")
 
     promote = subparsers.add_parser(
         "accept-baseline",
@@ -170,20 +114,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     elif values[0] != "--help" and values[0] not in COMMANDS:
         values.insert(0, "check")
     parser = build_parser()
-    invoked_mode = values[0] if values else "check"
-    canonical_mode = COMMAND_ALIASES.get(invoked_mode, invoked_mode)
+    mode = values[0] if values else "check"
     skill_option_count = sum(
         value == "--skill" or value.startswith("--skill=") for value in values
     )
-    if canonical_mode in {"run", "check-and-run"}:
+    if mode in {"run", "check-and-run"}:
         if skill_option_count == 0:
-            parser.error(f"{canonical_mode} requires --skill <name>")
+            parser.error(f"{mode} requires --skill <name>")
         if skill_option_count > 1:
-            parser.error(f"{canonical_mode} accepts exactly one --skill <name>")
-    args = parser.parse_args(values)
-    args.invoked_mode = invoked_mode
-    args.mode = COMMAND_ALIASES.get(args.mode, args.mode)
-    return args
+            parser.error(f"{mode} accepts exactly one --skill <name>")
+    return parser.parse_args(values)
 def read_baseline(path: Path) -> dict[str, Any]:
     value = yaml_module().safe_load(path.read_text(encoding="utf-8-sig"))
     if not isinstance(value, dict):
@@ -217,11 +157,7 @@ def skill_status(repo_root: Path, skill: str) -> dict[str, Any]:
     return {
         "skill": skill,
         "runner": {
-            "status": "contracted"
-            if runner.is_file() and skill in repository_checks.CONTRACTED_BEHAVIOR_RUNNERS
-            else "present"
-            if runner.is_file()
-            else "missing",
+            "status": "present" if runner.is_file() else "missing",
             "path": str(runner),
         },
         "behavior": {
@@ -336,7 +272,6 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
         print(
             "behavior runners: "
             f"{len(behavior['present'])} present, "
-            f"{len(behavior['contracted'])} contracted, "
             f"{len(behavior['missing'])} missing (not run)"
         )
         for check in report["checks"]:

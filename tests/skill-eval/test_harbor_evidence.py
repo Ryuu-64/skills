@@ -15,11 +15,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO_ROOT / "tools" / "skill-eval"
 sys.path.insert(0, str(SCRIPTS))
 
+from harbor_contract import (  # noqa: E402
+    validate_harbor_tasks,
+)
 from harbor_evidence import (  # noqa: E402
     harbor_calibration_command,
     harbor_command,
     read_harbor_version,
-    validate_harbor_tasks,
     write_harbor_attempt,
 )
 

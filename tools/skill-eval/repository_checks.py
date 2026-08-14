@@ -8,7 +8,7 @@ from typing import Any, Sequence
 
 import validate_baselines
 from baseline_contract import behavior_runner_path
-from harbor_evidence import uses_harbor, validate_harbor_tasks
+from harbor_contract import uses_harbor, validate_harbor_tasks
 from process_execution import run_process
 from receipt_context import candidate_sha, platform_receipt
 from skill_validation import common as validation_common
@@ -20,35 +20,6 @@ from validation_levels import validation_metadata
 RECEIPT_SCHEMA_VERSION = 1
 
 
-CONTRACTED_BEHAVIOR_RUNNERS = (
-    "article-writing",
-    "browser-qa",
-    "source-code-comments",
-    "code-naming",
-    "finish-development-branch",
-    "memory-maintenance",
-    "plain-language",
-    "codex-task",
-    "codex-task-write-review-loop",
-    "conventional-commits",
-    "delivery-partner",
-    "diagnose",
-    "docs-audit",
-    "durable-docs-writing",
-    "durable-context-placement",
-    "goal-framer",
-    "grill",
-    "handoff",
-    "improve-codebase-architecture",
-    "product-partner",
-    "premise-audit",
-    "research",
-    "review-server-side-change-risk",
-    "skill-lifecycle-sync",
-    "skill-writing",
-    "verification-before-completion",
-    "zoom-out",
-)
 STALE_BASELINE_CODES = frozenset(
     {
         "baseline.current.mismatch",
@@ -78,13 +49,11 @@ def discover_test_files(repo_root: Path) -> list[Path]:
 
 
 def behavior_inventory(repo_root: Path, skills: Sequence[str]) -> dict[str, list[str]]:
-    inventory = {"present": [], "missing": [], "contracted": []}
+    inventory = {"present": [], "missing": []}
     for skill in skills:
         runner = behavior_runner_path(repo_root, skill)
         if runner.is_file():
             inventory["present"].append(skill)
-            if skill in CONTRACTED_BEHAVIOR_RUNNERS:
-                inventory["contracted"].append(skill)
         else:
             inventory["missing"].append(skill)
     return inventory
@@ -212,7 +181,6 @@ def program_check_report(repo_root: Path, *, unit_timeout: float) -> dict[str, A
             "failures": len(failures),
             "warnings": warning_count,
             "behavior_runner_present": len(inventory["present"]),
-            "behavior_runner_contracted": len(inventory["contracted"]),
             "behavior_missing": len(inventory["missing"]),
         },
         "checks": checks,

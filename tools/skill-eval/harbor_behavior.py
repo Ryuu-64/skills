@@ -10,13 +10,15 @@ from pathlib import Path
 from typing import Any
 
 from baseline_contract import current_context
-from harbor_evidence import (
-    harbor_calibration_command,
+from harbor_contract import (
     harbor_calibration_spec,
-    harbor_command as build_harbor_command,
-    read_harbor_version,
     uses_harbor,
     validate_harbor_tasks,
+)
+from harbor_evidence import (
+    harbor_calibration_command,
+    harbor_command as build_harbor_command,
+    read_harbor_version,
     write_harbor_attempt,
 )
 from process_execution import run_process
@@ -32,7 +34,6 @@ def _behavior_failure(
     *,
     code: str,
     message: str,
-    model: str | None,
 ) -> dict[str, Any]:
     return {
         "schema_version": RECEIPT_SCHEMA_VERSION,
@@ -45,7 +46,7 @@ def _behavior_failure(
         "skill": skill,
         "candidate_sha": candidate_sha(repo_root.resolve()),
         "platform": platform_receipt(),
-        "model": model,
+        "model": None,
         "artifact": None,
         "baseline": {"status": "not_written", "acceptance": "none"},
         "behavior": {"status": "not_run"},
@@ -70,7 +71,6 @@ def behavior_report(args: argparse.Namespace) -> dict[str, Any]:
         args.skill,
         code="harbor.required",
         message="this repository runs skill behavior only through Harbor",
-        model=args.model,
     )
 
 
@@ -83,15 +83,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="harbor.authorization_required",
             message="run requires --allow-llm after confirming the selected Harbor cases and cost",
-            model=None,
-        )
-    if args.runs != 1:
-        return _behavior_failure(
-            repo_root,
-            skill,
-            code="harbor.runs_contract",
-            message="Harbor skill evals run every selected case exactly once",
-            model=None,
         )
     if bool(args.case_id) == bool(args.full):
         return _behavior_failure(
@@ -99,7 +90,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="harbor.scope_required",
             message="select one or more --case-id values, or pass --full; do not use both",
-            model=None,
         )
     task_errors = validate_harbor_tasks(repo_root, skill)
     if task_errors:
@@ -108,7 +98,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code=task_errors[0]["code"],
             message=task_errors[0]["message"],
-            model=None,
         )
         report["errors"] = task_errors
         report["evidence"] = {"status": "fail", "errors": task_errors}
@@ -121,7 +110,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="harbor.case_contract",
             message=str(exc),
-            model=None,
         )
     known = {case["id"] for case in context.cases}
     unknown = sorted(set(args.case_id) - known)
@@ -131,7 +119,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="harbor.case_unknown",
             message="unknown case IDs: " + ", ".join(unknown),
-            model=None,
         )
 
     try:
@@ -142,7 +129,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
             skill,
             code="harbor.version",
             message=str(exc),
-            model=None,
         )
 
     calibration = harbor_calibration_command(repo_root, skill)
@@ -160,7 +146,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
                 skill,
                 code="harbor.calibration_env",
                 message="missing calibration environment: " + ", ".join(missing_env),
-                model=None,
             )
         calibration_command, calibration_artifacts = calibration
         calibration_artifacts.mkdir(parents=True, exist_ok=True)
@@ -184,7 +169,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
                         calibration_process.get("stderr")
                         or "Harbor grader calibration did not pass"
                     ),
-                    model=None,
                 ),
                 "calibration_execution": calibration_process,
                 "evidence": {"status": "fail"},
@@ -218,7 +202,6 @@ def _harbor_behavior_report(args: argparse.Namespace) -> dict[str, Any]:
                 skill,
                 code=f"harbor.{process['status']}",
                 message=process.get("stderr") or "Harbor did not complete",
-                model=None,
             ),
             "tool_execution": process,
             "evidence": {"status": "fail"},

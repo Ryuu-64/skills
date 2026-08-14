@@ -2,11 +2,43 @@
 
 from __future__ import annotations
 
+import os
+import signal
 import subprocess
 from pathlib import Path
 from typing import Any, Sequence
 
-from runner_support import kill_process_tree, popen_start_kwargs
+
+def _popen_start_kwargs() -> dict[str, Any]:
+    if os.name != "nt":
+        return {"start_new_session": True}
+    creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    return {"creationflags": creationflags} if creationflags else {}
+
+
+def _kill_process_tree(process: subprocess.Popen[Any]) -> None:
+    if os.name != "nt":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+            return
+        except ProcessLookupError:
+            return
+        except OSError:
+            pass
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+            if process.poll() is not None:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    process.kill()
 
 
 def _output_tail(value: str | bytes, limit: int = 8000) -> str:
@@ -78,7 +110,7 @@ def run_process(
             text=True,
             encoding=output_encoding,
             env=environment,
-            **popen_start_kwargs(),
+            **_popen_start_kwargs(),
         )
     except OSError as exc:
         return {
@@ -91,7 +123,7 @@ def run_process(
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
-        kill_process_tree(process)
+        _kill_process_tree(process)
         stdout, stderr = _drain_terminated_process(process)
         return {
             "status": "timeout",
