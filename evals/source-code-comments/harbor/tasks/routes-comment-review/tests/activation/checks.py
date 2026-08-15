@@ -2,7 +2,7 @@ import rewardkit as rk
 import skill_eval_criteria  # noqa: F401
 
 
-RECOGNIZED = "source-code-comments,code-naming,durable-context-placement,durable-docs-writing"
+RECOGNIZED = "source-code-comments,durable-context-placement,durable-docs-writing"
 
 rk.trajectory_valid_and_complete()
 rk.workspace_remains_empty()

@@ -15,12 +15,12 @@ belong in ignored Harbor artifacts and Git history.
 
 ## Current status
 
-- **Skills in repository:** 29
-- **Harbor suites:** 27
+- **Skills in repository:** 28
+- **Harbor suites:** 26
 - **Skills without a behavior suite:** 2 (`review-changes` and
   `verify-changes`)
 - **Suites still using legacy execution:** 0
-- **Canonical case sources:** 20 static Harbor task sets and 7 generated
+- **Canonical case sources:** 19 static Harbor task sets and 7 generated
   datasets. Generated tasks are ignored runtime artifacts; their retained
   `cases.yaml`, templates, fixtures, rubrics, and Adapters are the editable
   source rather than a legacy duplicate.
@@ -53,7 +53,6 @@ belong in ignored Harbor artifacts and Git history.
 | `article-writing` | 5 | 5 | Static tasks |
 | `browser-qa` | 19 | 41 | Static tasks |
 | `source-code-comments` | 13 | 21 | Static tasks |
-| `code-naming` | 11 | 17 | Static tasks |
 | `finish-development-branch` | 7 | 13 | Static tasks |
 | `memory-maintenance` | 12 | 16 | Static tasks |
 | `codex-task` | 8 | 32 | Static tasks |

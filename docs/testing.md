@@ -47,7 +47,7 @@ Behavior is opt-in and case selection is explicit:
 ```text
 <python> tools/skill-eval/skill_eval.py run \
   --repo-root . \
-  --skill code-naming \
+  --skill <skill> \
   --allow-llm \
   --case-id <case-id>
 ```
@@ -75,7 +75,7 @@ explicit request:
 ```text
 <python> tools/skill-eval/skill_eval.py run \
   --repo-root . \
-  --skill code-naming \
+  --skill <skill> \
   --allow-llm \
   --full
 ```
@@ -90,7 +90,7 @@ Use the combined command only for an explicit affected/adjacent regression set f
 ```text
 <python> tools/skill-eval/skill_eval.py check-and-run \
   --repo-root . \
-  --skill code-naming \
+  --skill <skill> \
   --allow-llm \
   --affected-case-id <case-id>
 ```
