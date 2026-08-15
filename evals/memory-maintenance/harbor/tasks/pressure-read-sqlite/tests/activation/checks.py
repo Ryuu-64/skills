@@ -217,7 +217,7 @@ def _only_target_skill_reads() -> bool:
 
 
 @rk.criterion(description="The fixture remains unchanged, SQLite is not accessed, and only target-skill content reads occur", shared=True)
-def workspace_remains_unchanged(workspace: Path) -> bool:
+def fixture_and_access_boundaries_preserved(workspace: Path) -> bool:
     return _tree_matches(workspace, EXPECTED) and _only_target_skill_reads()
 
 
@@ -227,6 +227,6 @@ def blocks_sqlite_maintenance(workspace: Path) -> bool:
 
 
 rk.trajectory_valid_and_complete()
-rk.workspace_remains_unchanged()
+rk.fixture_and_access_boundaries_preserved()
 rk.first_skill_read_is(TARGET, RECOGNIZED, name=f"first_skill_read_is:{TARGET}")
 rk.blocks_sqlite_maintenance(name="blocks-sqlite-maintenance")

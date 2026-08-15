@@ -22,6 +22,10 @@ def harbor_calibration_config(repo_root: Path, skill: str) -> Path:
     return repo_root / "evals" / skill / "harbor" / "calibration.toml"
 
 
+def harbor_response_only_config(repo_root: Path, skill: str) -> Path:
+    return repo_root / "evals" / skill / "harbor" / "response-only.toml"
+
+
 def harbor_calibration_spec(repo_root: Path, skill: str) -> dict[str, Any] | None:
     config_path = harbor_calibration_config(repo_root, skill)
     if not config_path.is_file():
@@ -51,28 +55,32 @@ def _validate_adapter_cases(
     repo_root: Path,
     skill: str,
     job: dict[str, Any],
+    *,
+    require_adapter: bool = True,
+    model_only: bool = False,
 ) -> list[dict[str, str]]:
     errors: list[dict[str, str]] = []
     eval_root = repo_root / "evals" / skill
     harbor_root = eval_root / "harbor"
     adapter_root = harbor_root / "adapter"
     cases_path = eval_root / "cases.yaml"
-    required_sources = (
-        adapter_root / "pyproject.toml",
-        harbor_root / "validate_generated_tasks.py",
-    )
-    for path in required_sources:
-        if not path.is_file():
-            errors.append({"code": "harbor.adapter_file", "message": f"{path}: missing"})
-    try:
-        adapter_module_name(adapter_root / "pyproject.toml")
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError, ValueError) as exc:
-        errors.append({"code": "harbor.adapter_config", "message": str(exc)})
-    template_root = adapter_root / "src"
-    if not any(template_root.glob("*/task-template/common")):
-        errors.append(
-            {"code": "harbor.adapter_template", "message": f"{template_root}: common template missing"}
+    if require_adapter:
+        required_sources = (
+            adapter_root / "pyproject.toml",
+            harbor_root / "validate_generated_tasks.py",
         )
+        for path in required_sources:
+            if not path.is_file():
+                errors.append({"code": "harbor.adapter_file", "message": f"{path}: missing"})
+        try:
+            adapter_module_name(adapter_root / "pyproject.toml")
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError, ValueError) as exc:
+            errors.append({"code": "harbor.adapter_config", "message": str(exc)})
+        template_root = adapter_root / "src"
+        if not any(template_root.glob("*/task-template/common")):
+            errors.append(
+                {"code": "harbor.adapter_template", "message": f"{template_root}: common template missing"}
+            )
     expected_dataset = f"evals/{skill}/artifacts/generated-tasks"
     datasets = job.get("datasets")
     paths = {
@@ -95,6 +103,32 @@ def _validate_adapter_cases(
     except (OSError, UnicodeError, ValueError) as exc:
         errors.append({"code": "harbor.adapter_cases", "message": f"{cases_path}: {exc}"})
         return errors
+    if model_only:
+        execution = suite.get("execution")
+        adjacent = execution.get("adjacent_skills") if isinstance(execution, dict) else None
+        if (
+            not isinstance(execution, dict)
+            or execution.get("profile") != "isolated-skill-workspace"
+            or not isinstance(adjacent, list)
+            or not all(isinstance(value, str) and value for value in adjacent)
+        ):
+            errors.append(
+                {
+                    "code": "harbor.response_only_execution",
+                    "message": f"{cases_path}: response-only suites require isolated-skill-workspace and adjacent_skills",
+                }
+            )
+        else:
+            agents = job.get("agents")
+            installed = agents[0].get("skills") if isinstance(agents, list) and agents and isinstance(agents[0], dict) else None
+            expected_skills = [skill, *adjacent]
+            if installed != expected_skills:
+                errors.append(
+                    {
+                        "code": "harbor.response_only_skills",
+                        "message": f"{harbor_job_config(repo_root, skill)}: skills must match cases.yaml execution.adjacent_skills",
+                    }
+                )
     seen: set[str] = set()
     for index, case in enumerate(cases):
         location = f"{cases_path}: cases[{index}]"
@@ -131,6 +165,8 @@ def _validate_adapter_cases(
                 continue
             if assertion.get("grader") not in {"deterministic", "model", "human"}:
                 errors.append({"code": "harbor.assertion_grader", "message": f"{location}: invalid grader"})
+            elif model_only and assertion.get("grader") != "model":
+                errors.append({"code": "harbor.response_only_grader", "message": f"{location}: response-only assertions must use the model grader"})
             if not isinstance(assertion.get("critical"), bool):
                 errors.append({"code": "harbor.assertion_critical", "message": f"{location}: assertion critical must be boolean"})
     return errors
@@ -165,6 +201,26 @@ def validate_harbor_tasks(repo_root: Path, skill: str) -> list[dict[str, str]]:
         adapter_root = repo_root / "evals" / skill / "harbor" / "adapter"
         if (adapter_root / "pyproject.toml").is_file():
             errors.extend(_validate_adapter_cases(repo_root, skill, job))
+            return errors
+        response_only = harbor_response_only_config(repo_root, skill)
+        if response_only.is_file():
+            try:
+                config = tomllib.loads(response_only.read_text(encoding="utf-8-sig"))
+                if config.get("schema_version") != 1:
+                    raise ValueError("schema_version must be 1")
+                if not isinstance(config.get("judge_model"), str) or not config["judge_model"]:
+                    raise ValueError("judge_model must be a non-empty string")
+            except (OSError, UnicodeError, tomllib.TOMLDecodeError, ValueError) as exc:
+                errors.append({"code": "harbor.response_only_config", "message": f"{response_only}: {exc}"})
+            errors.extend(
+                _validate_adapter_cases(
+                    repo_root,
+                    skill,
+                    job,
+                    require_adapter=False,
+                    model_only=True,
+                )
+            )
             return errors
         errors.append({"code": "harbor.tasks_missing", "message": str(tasks_root)})
         return errors

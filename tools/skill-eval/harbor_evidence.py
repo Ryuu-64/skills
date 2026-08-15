@@ -86,7 +86,9 @@ def harbor_command(
         harbor_arguments.extend(["--include-task-name", case_id])
 
     harbor_root = repo_root / "evals" / skill / "harbor"
-    if (harbor_root / "adapter" / "pyproject.toml").is_file():
+    if (harbor_root / "adapter" / "pyproject.toml").is_file() or (
+        harbor_root / "response-only.toml"
+    ).is_file():
         runner = Path(__file__).with_name("harbor_adapter_runner.py")
         return [
             sys.executable,
@@ -308,7 +310,11 @@ def _combined_activation_values(details: dict[str, Any]) -> dict[str, float]:
         for key in values
         if key.startswith("first_skill_read_is:")
         or key.startswith("skill_is_not_read:")
-        or key in {"workspace_remains_empty", "workspace_remains_unchanged"}
+        or key in {
+            "workspace_remains_empty",
+            "workspace_remains_unchanged",
+            "fixture_and_access_boundaries_preserved",
+        }
     }
     contract_values = set(values) - {"trajectory_valid_and_complete"}
     return values if not explicit and contract_values else {}
@@ -338,9 +344,12 @@ def _workspace_value(
         return 1.0
     empty = criteria.get("workspace_remains_empty")
     unchanged = criteria.get("workspace_remains_unchanged")
+    boundary = criteria.get("fixture_and_access_boundaries_preserved")
     if empty is not None:
         return empty
-    return unchanged
+    if unchanged is not None:
+        return unchanged
+    return boundary
 
 
 def _required_criterion_ids(case: dict[str, Any]) -> set[str]:
@@ -569,10 +578,12 @@ def collect_harbor_evidence(
                     and not {
                         "workspace_remains_empty",
                         "workspace_remains_unchanged",
+                        "fixture_and_access_boundaries_preserved",
                     }.intersection(criterion_ids)
                 ):
                     missing.append(
-                        "workspace_remains_empty|workspace_remains_unchanged"
+                        "workspace_remains_empty|workspace_remains_unchanged|"
+                        "fixture_and_access_boundaries_preserved"
                     )
             if missing:
                 errors.append(

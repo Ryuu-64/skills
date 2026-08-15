@@ -77,7 +77,7 @@ class DurableContextSyncHarborAdapter:
         sections = [
             """[judge]
 judge = "codex"
-model = "deepseek-v4-flash"
+model = "deepseek-v4-pro"
 mode = "batched"
 timeout = 300
 atif-trajectory = "/logs/agent/trajectory.json"

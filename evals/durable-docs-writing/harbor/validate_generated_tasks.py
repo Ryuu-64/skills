@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -29,8 +30,8 @@ CASES = REPO / "evals/durable-docs-writing/cases.yaml"
 REQUIRED = (
     "case.yaml", "environment/Dockerfile",
     "tests/Dockerfile", "tests/reward.toml",
-    "tests/initial-state.json", "tests/deterministic/checks.py",
-    "tests/deterministic/contract.py", "tests/deterministic/verifier.py",
+    "tests/initial-state.json", "tests/activation/checks.py",
+    "tests/activation/contract.py", "tests/activation/verifier.py",
 )
 
 
@@ -71,25 +72,38 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         if not Task.is_valid_dir(task):
             raise ValueError(f"{task}: Harbor task is invalid")
         record = yaml.safe_load((task / "case.yaml").read_text(encoding="utf-8"))
-        expected_assertions = [
-            {**assertion, "grader": "deterministic"}
-            for assertion in case["expected"]["assertions"]
-        ]
+        expected_assertions = case["expected"]["assertions"]
         if record["assertions"] != expected_assertions:
-            raise ValueError(f"{task}: assertions differ from effective legacy verifier")
-        expected_metadata = {
-            assertion["id"]: assertion["grader"]
-            for assertion in case["expected"]["assertions"]
-        }
-        if record["legacy_grader_metadata"] != expected_metadata:
-            raise ValueError(f"{task}: original grader metadata not recorded")
+            raise ValueError(f"{task}: assertions differ from canonical cases")
         expected_prompt = HARNESS_PREFIX + case["prompt"] + "\n"
         if (task / "instruction.md").read_text(encoding="utf-8") != expected_prompt:
             raise ValueError(f"{task}: prompt differs from legacy runner")
-        checks = (task / "tests/deterministic/checks.py").read_text(encoding="utf-8")
-        ids = tuple(assertion["id"] for assertion in case["expected"]["assertions"])
-        if f"ASSERTION_IDS = {ids!r}" not in checks:
-            raise ValueError(f"{task}: assertion registration differs")
+        checks = (task / "tests/activation/checks.py").read_text(encoding="utf-8")
+        deterministic = tuple(
+            assertion["id"] for assertion in expected_assertions
+            if assertion["grader"] == "deterministic"
+        )
+        if f"DETERMINISTIC_ASSERTION_IDS = {deterministic!r}" not in checks:
+            raise ValueError(f"{task}: deterministic assertion registration differs")
+        model = [row for row in expected_assertions if row["grader"] == "model"]
+        judge_path = task / "tests/semantic/judge.toml"
+        if bool(model) != judge_path.is_file():
+            raise ValueError(f"{task}: semantic judge presence differs")
+        if model:
+            judge = tomllib.loads(judge_path.read_text(encoding="utf-8"))
+            actual = judge["criterion"]
+            if [(row["id"], row["description"], not row["optional"]) for row in actual] != [
+                (row["id"], row["statement"], row["critical"]) for row in model
+            ]:
+                raise ValueError(f"{task}: semantic criteria differ")
+        human = [row for row in expected_assertions if row["grader"] == "human"]
+        manual_path = task / "tests/manual-review.yaml"
+        if bool(human) != manual_path.is_file():
+            raise ValueError(f"{task}: manual-review presence differs")
+        if human:
+            manual = yaml.safe_load(manual_path.read_text(encoding="utf-8"))
+            if [row["id"] for row in manual["assertions"]] != [row["id"] for row in human]:
+                raise ValueError(f"{task}: manual-review assertions differ")
         initial = __import__("json").loads((task / "tests/initial-state.json").read_text(encoding="utf-8"))
         if initial != tree_manifest(task / "environment/workspace"):
             raise ValueError(f"{task}: initial fixture manifest differs")

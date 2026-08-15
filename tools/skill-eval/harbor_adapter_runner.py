@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and validate adapter-backed tasks, then run Harbor."""
+"""Generate and validate generated tasks, then run Harbor."""
 
 from __future__ import annotations
 
@@ -42,22 +42,34 @@ def run_harbor_adapter(
     generated_tasks = repo_root / "evals" / skill / "artifacts" / "generated-tasks"
     validator = harbor_root / "validate_generated_tasks.py"
     job_config = harbor_root / "job.yaml"
+    response_only = harbor_root / "response-only.toml"
 
-    module_name = adapter_module_name(adapter_root / "pyproject.toml")
     shutil.rmtree(generated_tasks, ignore_errors=True)
     environment = os.environ.copy()
-    environment["PYTHONPATH"] = str(adapter_root / "src")
-    generated = subprocess.run(
-        [
+    if response_only.is_file():
+        generator = Path(__file__).with_name("harbor_response_only.py")
+        generated_command = [
+            sys.executable,
+            str(generator),
+            "--repo-root",
+            str(repo_root),
+            "--skill",
+            skill,
+            "--output-dir",
+            str(generated_tasks),
+        ]
+    else:
+        module_name = adapter_module_name(adapter_root / "pyproject.toml")
+        environment["PYTHONPATH"] = str(adapter_root / "src")
+        generated_command = [
             sys.executable,
             "-m",
             module_name,
             "--output-dir",
             str(generated_tasks),
-        ],
-        cwd=repo_root,
-        env=environment,
-        check=False,
+        ]
+    generated = subprocess.run(
+        generated_command, cwd=repo_root, env=environment, check=False
     )
     if generated.returncode:
         return generated.returncode
@@ -66,11 +78,12 @@ def run_harbor_adapter(
     harbor_python = Path(harbor).with_name(
         "python.exe" if os.name == "nt" else "python"
     )
-    validated = subprocess.run(
-        [str(harbor_python), str(validator), str(generated_tasks)],
-        cwd=repo_root,
-        check=False,
-    )
+    if response_only.is_file():
+        validation_command = [*generated_command, "--validate"]
+        validation_command[0] = str(harbor_python)
+    else:
+        validation_command = [str(harbor_python), str(validator), str(generated_tasks)]
+    validated = subprocess.run(validation_command, cwd=repo_root, check=False)
     if validated.returncode:
         return validated.returncode
 

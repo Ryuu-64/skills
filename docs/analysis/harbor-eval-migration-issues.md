@@ -29,18 +29,6 @@ project's issue tracker. Do not copy completed implementation details here.
   classify each failure as stable Agent behavior, model variance, or verifier
   error before changing a skill or its assertions.
 
-### HARBOR-003: Decide the integrity criterion contract
-
-- **Affected suite:** `memory-maintenance`.
-- **Current evidence:** the evidence adapter uses the reserved
-  `workspace_remains_unchanged` criterion to transport a broader legacy
-  integrity result that can also include prohibited SQLite access and note
-  preservation. Harbor has successfully recorded the current three-state
-  result, but the criterion name does not describe every transported check.
-- **Completion gate:** either approve a general integrity criterion or retain
-  the current mapping with an explicit contract. Do not change activation
-  outcomes as part of the naming decision.
-
 ### HARBOR-007: Runtime-validate `docs-audit`
 
 - **Current evidence:** the generated dataset and Harbor job exist, but no
@@ -49,31 +37,30 @@ project's issue tracker. Do not copy completed implementation details here.
 - **Completion gate:** run the current suite and verify those boundaries before
   accepting a baseline.
 
-### HARBOR-008: Add reviewed human-result ingestion for `research`
+### HARBOR-008: Add reviewed human-result ingestion
 
-- **Current evidence:** the suite can emit pending human assertions, but it has
-  no reviewed input contract that binds a human decision to an exact trial and
-  assertion.
-- **Completion gate:** approve that input contract and verify that pending
-  critical human review prevents acceptance without overwriting automated
-  results.
+- **Affected suites:** every suite with `grader: human`, including `research`.
+- **Current evidence:** suites can emit pending human assertions, but the
+  repository has no reviewed input contract that binds a human decision to an
+  exact trial and assertion.
+- **Completion gate:** separately design and approve that contract before
+  implementing it; pending critical human review must continue to block
+  acceptance.
 
-### HARBOR-009: Replace uncalibrated keyword checks in `durable-docs-writing`
+### HARBOR-009: Runtime-validate `durable-docs-writing`
 
-- **Current evidence:** migration parity preserves legacy programmatic checks,
-  including open-language claims that were not calibrated against reviewed
-  labels.
-- **Completion gate:** separate atomic evidence owners, calibrate semantic
-  criteria where required, and prove parity before changing the verifier
-  contract.
+- **Current evidence:** the adapter now preserves each assertion's declared
+  deterministic, model, or human evidence owner. A shared calibration runner
+  has not been designed or connected.
+- **Completion gate:** design the shared calibration path, then generate and
+  verify parity before accepting a baseline.
 
 ### HARBOR-010: Calibrate `durable-context-placement`
 
-- **Current evidence:** the generated dataset contains model criteria, but the
-  former runner had no real calibration cases and reported an empty passing
-  calibration result.
-- **Completion gate:** add reviewed `pass`, `fail`, and `unknown` examples and
-  verify both model criteria and ATIF context-access guards.
+- **Current evidence:** the suite still lacks a reviewed calibration set and a
+  shared calibration runner.
+- **Completion gate:** design the shared calibration path, then verify model
+  criteria and ATIF context-access guards.
 
 ### HARBOR-011: Runtime-validate `skill-writing`
 
@@ -91,14 +78,12 @@ project's issue tracker. Do not copy completed implementation details here.
   isolated calibration-failure probe and verification that non-critical
   assertions remain non-blocking.
 
-### HARBOR-013: Reconcile and runtime-validate `diagnose`
+### HARBOR-013: Runtime-validate `diagnose`
 
-- **Current evidence:** `harbor/MIGRATION.md` claims seven static tasks, while
-  `harbor/tasks/` currently contains six task directories. No accepted runtime
+- **Current evidence:** authoritative static tasks exist. No accepted runtime
   result proves fixture execution, workspace mutation detection, calibration,
   or routing parity.
-- **Completion gate:** reconcile the task inventory without changing accepted
-  behavior, then run calibration and every resulting task.
+- **Completion gate:** run calibration and the current suite.
 
 ### HARBOR-014: Runtime-validate `premise-audit`
 
@@ -110,18 +95,12 @@ project's issue tracker. Do not copy completed implementation details here.
 
 ### HARBOR-015: Complete Delivery Partner runtime and stateful coverage
 
-- **Current evidence:** the current response-only baseline describes 53 cases
-  and remains blocked because no accepted behavior baseline exists. The
-  repository-host fixture already contains pinned official GitHub and GitLab
-  contract snapshots, platform-specific API state and transitions, readiness
-  and Issue-relation logic, runner-only evidence collection, and real Git
-  repositories. These facilities are not yet composed into the final stateful
-  Delivery Partner Harbor scenarios.
+- **Current evidence:** the response-only suite and repository-host fixture
+  components exist, but they are not yet composed into stateful Harbor tasks.
 - **Completion gate:**
   1. run calibration and the current response-only suite;
-  2. generate stateful GitHub and GitLab variants that provide both official
-     MCP servers without revealing the platform, PR/MR, Issue, dependency, or
-     processing order in the prompt;
+  2. add minimal stateful variants without revealing platform, PR/MR, Issue,
+     dependency, or processing order;
   3. verify autonomous discovery, Ready enforcement, merge side effects,
      latest-target revalidation, final state, forbidden behavior, case
      isolation, and fixture-failure reporting;
@@ -130,11 +109,10 @@ project's issue tracker. Do not copy completed implementation details here.
 ### HARBOR-018: Add Harbor suites for review and verification skills
 
 - **Affected suites:** `review-changes`, `verify-changes`.
-- **Current evidence:** both have repository evaluation definitions but no
-  `evals/<skill>/harbor/job.yaml`. The Harbor-only evaluator has no fallback
-  execution path.
-- **Completion gate:** create behavior-preserving Harbor suites and validate
-  them with the repository's one-attempt, zero-retry contract.
+- **Current evidence:** both use the shared response-only generator and retain
+  `cases.yaml` as the maintained case source. Runtime validation has not run.
+- **Completion gate:** generate, validate, and run both Harbor suites without
+  changing their accepted behavior.
 
 ## Validation backlog
 
@@ -153,8 +131,8 @@ pass, or after an approved exception is recorded.
 | `durable-context-placement` | Generated dataset | Not run |
 | `skill-writing` | Generated dataset | Not run |
 | `product-partner` | Static tasks | Not run |
-| `diagnose` | Static tasks; inventory mismatch open | Not run |
+| `diagnose` | Static tasks | Not run |
 | `premise-audit` | Static tasks | Not run |
-| `delivery-partner` | Generated response-only dataset; stateful scenarios pending | Not run |
+| `delivery-partner` | Generated response-only dataset; stateful tasks pending | Not run |
 | `review-changes` | Evaluation definition only | Harbor suite missing |
 | `verify-changes` | Evaluation definition only | Harbor suite missing |
