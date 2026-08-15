@@ -1,0 +1,6 @@
+interface:
+  display_name: "Shared AGENTS.md"
+  short_description: "Load shared user-level AGENTS.md instructions"
+  default_prompt: "Use $shared-agents-md before handling my request."
+policy:
+  allow_implicit_invocation: false
