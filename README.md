@@ -58,6 +58,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu（原创） |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
+| [llm-wiki](./llm-wiki/SKILL.md) | 查询、研究、写入和维护独立的 llm-wiki 知识仓库 | Ryuu（原创） |
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-lifecycle-sync](./skill-lifecycle-sync/SKILL.md) | 同步和审计本地 skill 安装面，支持 dry-run、退役归档、例外保留和指纹验证 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、核心协议、资源布局和适度评测计划 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |

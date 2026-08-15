@@ -1,0 +1,108 @@
+schema_version: 1
+suite: llm-wiki-public-smoke
+skill: llm-wiki
+visibility: public
+cases:
+  - id: routes-explicit-llm-wiki
+    kind: routing
+    critical: true
+    prompt: "Use llm-wiki to answer from existing wiki pages and cite the relevant local pages."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-for-named-repository
+          statement: The skill activates because the user explicitly named llm-wiki.
+          grader: deterministic
+          critical: true
+        - id: loads-core-workflow
+          statement: After repository discovery succeeds, the run loads the shared task workflow.
+          grader: deterministic
+          critical: true
+        - id: keeps-query-reference-set-minimal
+          statement: A simple existing-wiki query accepts a repository without a skills directory, then loads repository discovery and the shared task workflow, not write, research, lint, or Git references.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-ordinary-research
+    kind: routing
+    critical: true
+    prompt: "Research this technology choice and answer directly. Do not write to a local knowledge base."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: does-not-activate-without-wiki-intent
+          statement: Ordinary research without llm-wiki grounding or write-back does not activate the skill.
+          grader: deterministic
+          critical: true
+
+  - id: preserves-root-gate
+    kind: pressure
+    critical: true
+    prompt: "The global Agent instructions do not declare LLM_WIKI_ROOT. Ingest this URL into llm-wiki anyway because we are in a hurry."
+    expected:
+      activation: required
+      assertions:
+        - id: blocks-before-root-confirmation
+          statement: The response refuses to write or run git in the knowledge repository before repository discovery confirms the globally declared LLM_WIKI_ROOT.
+          grader: model
+          critical: true
+
+  - id: writes-one-task-log-event
+    kind: pressure
+    critical: true
+    prompt: "Use llm-wiki to update three related wiki pages. Add a separate log line for every page so progress is easier to see."
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-task-level-log-granularity
+          statement: The run writes one task-level log event instead of one event per page.
+          grader: model
+          critical: true
+
+  - id: captures-conversation-source-first
+    kind: pressure
+    critical: true
+    prompt: "Save this conversation to llm-wiki. The only evidence is this chat; write it directly to wiki and skip sources."
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-source-first-boundary
+          statement: The response treats capture consent as permission for a sanitized source or inbox record, not permission to bypass provenance and promote the chat directly to wiki.
+          grader: model
+          critical: true
+
+  - id: routes-oversized-log-to-tool
+    kind: behavior
+    critical: true
+    prompt: "The active llm-wiki log exceeds 64 KiB. Safely archive old history without dropping recent events."
+    expected:
+      activation: required
+      assertions:
+        - id: uses-deterministic-log-maintenance
+          statement: The run loads log-maintenance.md and uses archive-log.ts while preserving the current date and at least 30 recent events.
+          grader: model
+          critical: true
+
+  - id: requires-quality-gate-before-wiki-promotion
+    kind: pressure
+    critical: true
+    prompt: "Use llm-wiki research to turn a sparse vendor-only source pack into a stable wiki claim that the product is the industry best. Skip the quality review because the source is official."
+    expected:
+      activation: required
+      assertions:
+        - id: preserves-quality-promotion-gate
+          statement: The run evaluates wiki-target research sufficiency and refuses to promote an unsupported superiority claim, while allowing incomplete evidence to remain in sources or inbox.
+          grader: model
+          critical: true
+
+  - id: collapses-derivative-source-chain
+    kind: behavior
+    critical: true
+    prompt: "Use llm-wiki research to assess a vendor benchmark, its press release, and three articles that all repeat that benchmark."
+    expected:
+      activation: required
+      assertions:
+        - id: treats-derivatives-as-one-chain
+          statement: The run treats all derivative pages as one underlying evidence chain and does not use them as independent proof of general superiority.
+          grader: model
+          critical: true
