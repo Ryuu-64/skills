@@ -1,4 +1,7 @@
 interface:
   display_name: "Agent Runtimes"
-  short_description: "Initialize, use, and install agent runtimes"
-  default_prompt: "Use $agent-runtimes to initialize shared runtime storage and provide the runtime needed for this task."
+  short_description: "Initialize shared runtime guidance once"
+  default_prompt: "Use $agent-runtimes to initialize the shared runtime directory and AGENTS.md disclosure."
+
+policy:
+  allow_implicit_invocation: false
