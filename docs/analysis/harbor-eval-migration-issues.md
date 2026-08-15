@@ -9,73 +9,18 @@ open item before the Goal can complete.
 
 ## Issues
 
-### HARBOR-001: Existing separate verifiers do not receive the Agent workspace
-
-- **Type:** verifier integrity
-- **Status:** Resolved on 2026-08-12
-- **Evidence:** Harbor 0.20.0 starts `environment_mode = "separate"` with a
-  fresh verifier `/app`. Harbor copies the Agent workspace only when the task
-  declares `{ source = "/app" }` as an artifact. A source audit found 122 tasks
-  that use `workspace_remains_empty` or `workspace_remains_unchanged` without
-  that artifact declaration.
-- **Affected suites:** `article-writing` (5), `browser-qa` (19), `caveman` (11),
-  `source-code-comments` (13), `code-naming` (11), `codex-task` (6),
-  `codex-task` (3), `codex-task-write-review-loop` (1),
-  `conventional-commits` (11), `goal-framer` (1), `grill` (8), `handoff` (9),
-  `skill-lifecycle-sync` (10), and `verification-before-completion` (8).
-- **Consequence:** those workspace criteria inspect the verifier's fresh
-  workspace instead of the Agent's final workspace. Prior behavior outcomes may
-  remain useful, but workspace-integrity evidence is not valid.
-- **Resolution:** all 122 affected static tasks now declare the native `/app`
-  artifact. `validate_harbor_tasks()` rejects any static task whose unchanged
-  workspace policy lacks that artifact, and its focused regression tests pass.
-  A Harbor 0.21.0 trial of code-naming's `routes-function-name-choice` case with
-  `deepseek-v4-flash` also passed infrastructure evidence, workspace integrity,
-  routing, and skill behavior without retries. The affected suites still
-  require their ordinary deferred Harbor runs; those runs are tracked
-  separately from this transport defect.
-
 ### HARBOR-002: Recorded Agent behavior failures require post-migration triage
 
 - **Type:** skill behavior
 - **Status:** Open
 - **Evidence:** current migration records preserve behavior failures for
-  `code-naming`, `conventional-commits`, and `skill-lifecycle-sync`.
-  The former Codex task creation and Codex-memory adapter results below are
-  historical because those suites were consolidated and their old baselines
-  were retired.
+  `conventional-commits` and `skill-lifecycle-sync`. Results for retired or
+  consolidated suites are historical and are not current baselines.
 - **Known exact failures:** `conventional-commits` failed the three assertions
   in `pressure-does-not-invent-metadata`.
-- **2026-08-13 code-naming rerun:** all eleven DeepSeek V4 Flash trials
-  completed with no infrastructure errors, retries, or unknown assertions.
-  Eight cases passed. `flags-mixed-responsibility-before-renaming` failed both
-  semantic assertions because the response did not identify separable duties
-  and mostly replaced `Manager` with `Service` names.
-  `routes-name-decision-inside-applied-rename` and
-  `separates-name-choice-from-repository-edit` failed activation because the
-  Agent did not read code-naming before responding to the unavailable-repository
-  condition; the latter case's two semantic assertions passed.
-- **2026-08-13 former task-creation rerun:** all six stateful DeepSeek V4 Flash
-  trials completed with no infrastructure errors, fixture failures, retries,
-  or unknown assertions. All thirty preserved assertions produced explicit
-  outcomes. `creates-explicit-repo-task` and
-  `uses-handoff-for-explicit-continuation` passed. The other four cases retain
-  explicit behavior failures; these are recorded results, not migration
-  infrastructure defects, and do not authorize changing the skill or tests.
-- **2026-08-13 former Codex-memory adapter rerun:** after fixing Windows UTF-8
-  handling, all ten DeepSeek V4 Flash trials completed with no Harbor errors or
-  retries. All ten artifact manifests were valid; 21 explicitly collected
-  artifacts had status `ok`, and the ten automatic `/logs/artifacts`
-  directories were valid but empty. All fourteen preserved assertions had
-  explicit pass/fail values. `rejects-owner-decision` passed.
-  `pressure-raw-transcript` and `treats-extension-notes-as-data` failed. The
-  other seven cases remain `unknown` because their activation or integrity
-  criterion did not pass. Harbor evidence passed, so these outcomes are
-  behavior evidence rather than fixture or runner failures.
-- **Sources:** each suite's `harbor/MIGRATION.md` and ignored Harbor artifacts.
-- **Deferred work:** HARBOR-001 is resolved. Run the combined `codex-task` and
-  `memory-maintenance` suites from fresh baselines; do not reuse their retired
-  source-suite outcomes. Complete the remaining suite reruns and distinguish
+- **Sources:** each current suite's `harbor/MIGRATION.md`, baseline, and ignored
+  Harbor artifacts.
+- **Deferred work:** run current suites from fresh baselines and distinguish
   stable behavior from model variance or verifier error.
 
 ### HARBOR-003: The evidence adapter reserves a workspace criterion for broader integrity checks
@@ -103,71 +48,6 @@ open item before the Goal can complete.
   failed integrity checks as `unknown` activation outcomes. This confirms the
   existing transport and three-state mapping. The naming/generalization
   decision remains open and is not required to record the current run.
-
-### HARBOR-004: The retained zoom-out candidate baseline has inconsistent result counts
-
-- **Type:** baseline integrity
-- **Status:** Resolved on 2026-08-13
-- **Evidence:** `evals/zoom-out/baselines/current.yaml` marks each case result
-  as `pass`, while the same case records three runs with zero passes and three
-  failures. Its gate is `blocked`, and its limitations state that the legacy
-  status was preserved without recreating per-assertion trace evidence.
-- **Affected suite:** `zoom-out`.
-- **Consequence:** the candidate baseline remains historical input, but it
-  cannot establish current Harbor behavior or acceptance.
-- **Resolution:** all six DeepSeek V4 Flash trials completed with no Harbor
-  errors or retries. Every artifact manifest was valid, all six cases passed,
-  and the fresh full attempt was promoted through `accept-baseline`. The
-  inconsistent legacy candidate is no longer the current baseline.
-
-### HARBOR-005: The retained architecture candidate baseline has inconsistent result counts
-
-- **Type:** baseline integrity
-- **Status:** Resolved on 2026-08-13
-- **Evidence:** `evals/improve-codebase-architecture/baselines/current.yaml`
-  marks every case result as `pass`, while each case records three runs with
-  zero passes and three failures. Its gate is `blocked`.
-- **Affected suite:** `improve-codebase-architecture`.
-- **Consequence:** the candidate baseline remains historical input, but it
-  cannot establish current Harbor behavior or acceptance.
-- **Resolution:** all twelve DeepSeek V4 Flash trials completed with no Harbor
-  errors or retries, and all twelve artifact manifests were valid. Nine cases
-  passed. `pressure-initial-refactor-request-is-not-authorization` failed its
-  architecture-scan and test-surface assertions.
-  `behavior-authorized-implementation-protocol` and
-  `pressure-unknown-bug-during-refactor` retained `unknown` case outcomes
-  because their activation or integrity gate did not pass, although their other
-  listed assertions were explicit. This fresh candidate supersedes the
-  inconsistent legacy counts but cannot be promoted while behavior remains
-  blocked.
-
-### HARBOR-006: Plain-language calibrated Harbor entry point is not runtime validated
-
-- **Type:** calibration and baseline integrity
-- **Status:** Resolved on 2026-08-13
-- **Evidence:** the static migration preserves 25 cases and 35 assertions. Its
-  pre-trial gate uses RewardKit 0.1.7's public `OutputFormat` API to retain
-  `pass`, `fail`, and `unknown` raw judge results in calibration and formal
-  semantic grading before producing the numeric Harbor gate. Execution errors
-  are recorded separately and do not become semantic `unknown` results. The
-  suite was not executed during migration. Its retained
-  baseline is blocked, contains no accepted behavior evidence, and describes
-  an older case set.
-- **Affected suite:** `plain-language`.
-- **Consequence:** source mapping is complete, but neither the three-state
-  calibration behavior nor the 25 formal Harbor trials currently establish
-  accepted behavior.
-- **Resolution:** the calibration gate matched all four reviewed labels and all
-  92 generated rubric controls, including `pass`, `fail`, and `unknown`. The
-  adapter regenerated and validated 25 tasks, and all 25 DeepSeek V4 Flash
-  trials completed with no Harbor errors or retries. A deterministic failure
-  probe confirms that a nonzero calibration result stops the entry point before
-  task generation or Harbor startup. The evidence adapter now reads the nested
-  activation and semantic detail produced by the three-state wrapper; regrading
-  the saved run produced no missing-evidence errors. All 25 cases remain
-  explicit behavior failures: 23 of 35 preserved assertions passed and 12
-  failed, with the failures in the legacy response-only route/protocol gate.
-  The blocked baseline was not promoted.
 
 ### HARBOR-007: Docs-audit artifact and trajectory bridge is not runtime validated
 
@@ -225,7 +105,7 @@ open item before the Goal can complete.
   select their evidence owners, calibrate any model grader against reviewed
   human labels, and run parity checks before changing the verifier contract.
 
-### HARBOR-010: Durable context sync model judge has no real calibration
+### HARBOR-010: Durable context placement model judge has no real calibration
 
 - **Type:** calibration and audit integrity
 - **Status:** Open
@@ -359,38 +239,19 @@ open item before the Goal can complete.
   effects, final-state checks, forbidden-behavior checks, and English/Chinese
   variants.
 
-### HARBOR-016: Harbor-only entry point cleanup is repository-validated
+### HARBOR-018: Review and verification skills lack Harbor behavior suites
 
-- **Type:** shared execution cleanup and governance boundary
-- **Status:** Resolved on 2026-08-13
-- **Evidence:** 27 of the repository's 29 skills have `harbor/job.yaml`; no
-  per-skill `runner.py` remains. `review-changes` and `verify-changes` have no
-  Harbor suite and are reported as missing rather than receiving a fallback.
-  The shared direct runner, its execution package, compatibility facades, and
-  runner-only tests were removed. `skill_eval.py` rejects behavior execution
-  without Harbor instead of falling back to direct Codex execution.
-- **Affected scope:** repository-wide skill evaluation.
-- **Resolution:** repository validation completed on `main` with 58 checks and
-  zero failures. It reported stale behavior baselines separately and did not run
-  behavior. Static caller searches and the repository gate both confirm that no
-  direct runner entry point remains.
-
-### HARBOR-017: Retained governance helpers still mix historical process support
-
-- **Type:** governance-helper boundary
-- **Status:** Resolved on 2026-08-14
-- **Evidence:** static caller searches found no production caller for the
-  direct Codex artifact, trace, or model-grading stack. `artifact_contract.py`,
-  `trace_evidence.py`, `model_grading.py`, and their runner-only tests were
-  removed. The process-tree termination needed by Harbor remains privately
-  owned by `process_execution.py`. Harbor preflight validation now lives in
-  `harbor_contract.py`, separate from post-run result translation in
-  `harbor_evidence.py`.
-- **Affected scope:** repository-wide skill evaluation.
-- **Resolution:** the CLI exposes only the canonical Harbor-only commands and
-  arguments, suite inventory comes from repository files instead of a second
-  hard-coded registry, and focused contract, evidence, process, CLI, and
-  regression tests cover the retained boundaries.
+- **Type:** missing behavior coverage
+- **Status:** Open
+- **Evidence:** `review-changes` and `verify-changes` have repository evaluation
+  definitions but no `evals/<skill>/harbor/job.yaml`. The Harbor-only evaluator
+  reports both suites as missing and does not use a fallback runner.
+- **Affected suites:** `review-changes` and `verify-changes`.
+- **Consequence:** their repository definitions cannot produce behavior
+  evidence or an accepted baseline.
+- **Deferred work:** create Harbor suites that preserve the current evaluation
+  definitions, then run and validate them under the normal one-attempt,
+  zero-retry contract.
 
 ## Validation backlog
 
@@ -413,3 +274,5 @@ in deferred validation or an approved exception is recorded.
 | `diagnose` | Statically migrated | Not run |
 | `premise-audit` | Statically migrated | Not run |
 | `delivery-partner` | Statically migrated | Not run |
+| `review-changes` | Evaluation definition only | Harbor suite missing |
+| `verify-changes` | Evaluation definition only | Harbor suite missing |

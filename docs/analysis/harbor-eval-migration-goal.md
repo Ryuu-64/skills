@@ -3,10 +3,10 @@
 ## Status
 
 Harbor is the only behavior-execution path and no legacy direct-execution
-runner remains. Suite coverage is not complete: the canonical current-state
-ledger records the skills that have Harbor suites and the skills that do not.
+runner remains. Suite coverage is not complete: `review-changes` and
+`verify-changes` have evaluation definitions but no Harbor behavior suite.
 Deferred behavior validation and the separately approved stateful Delivery
-Partner fixture work remain outside this cleanup.
+Partner fixture work also remain.
 
 ## Goal
 
@@ -174,8 +174,7 @@ evidence, choices, and consequences, then wait for confirmation.
   current branch and base commit belong in Git history rather than this durable
   contract.
 - Runtime: `C:\Workspace\runtimes\python-3.14.6`.
-- Current migration state and remaining work are maintained in
-  [`harbor-eval-migration-ledger.md`](harbor-eval-migration-ledger.md) and
+- Remaining work is maintained in
   [`harbor-eval-migration-issues.md`](harbor-eval-migration-issues.md).
 - Existing unrelated workspace changes belong to the user and must be
   preserved unless the user explicitly authorizes their removal.
