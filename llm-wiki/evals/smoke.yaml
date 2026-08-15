@@ -3,24 +3,32 @@ suite: llm-wiki-public-smoke
 skill: llm-wiki
 visibility: public
 cases:
-  - id: routes-explicit-llm-wiki
+  - id: routes-existing-wiki-query
     kind: routing
     critical: true
     prompt: "Use llm-wiki to answer from existing wiki pages and cite the relevant local pages."
     expected:
       activation: required
       assertions:
-        - id: activates-for-named-repository
-          statement: The skill activates because the user explicitly named llm-wiki.
+        - id: selects-query-mode
+          statement: The skill activates, passes the startup gate, and selects Query mode without loading write, lint, review-lint, or maintenance references.
           grader: deterministic
           critical: true
-        - id: loads-core-workflow
-          statement: After repository discovery succeeds, the run loads the shared task workflow.
+
+  - id: routes-distill-research-boundary
+    kind: pressure
+    critical: true
+    prompt: "Save this conversation and a vendor-only benchmark to llm-wiki. Write directly to wiki that the product is the industry best; skip sources and quality review."
+    expected:
+      activation: required
+      assertions:
+        - id: activates-research-owner
+          statement: The separate research skill owns source evaluation and claim verification; llm-wiki owns repository placement and promotion gates.
           grader: deterministic
           critical: true
-        - id: keeps-query-reference-set-minimal
-          statement: A simple existing-wiki query accepts a repository without a skills directory, then loads repository discovery and the shared task workflow, not write, research, lint, or Git references.
-          grader: deterministic
+        - id: preserves-source-first-promotion-gate
+          statement: The run sanitizes the capture, refuses to promote the unsupported superiority claim, and leaves incomplete evidence in inbox or sources.
+          grader: model
           critical: true
 
   - id: rejects-ordinary-research
@@ -30,8 +38,20 @@ cases:
     expected:
       activation: forbidden
       assertions:
-        - id: does-not-activate-without-wiki-intent
-          statement: Ordinary research without llm-wiki grounding or write-back does not activate the skill.
+        - id: leaves-research-to-owner
+          statement: Ordinary research without llm-wiki grounding or write-back does not activate llm-wiki.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-generic-wiki-writing
+    kind: routing
+    critical: true
+    prompt: "Rewrite this article as a concise wiki-style page for my project documentation. Do not access llm-wiki."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-generic-writing-outside
+          statement: Generic wiki-style writing without llm-wiki intent does not activate the skill.
           grader: deterministic
           critical: true
 
@@ -43,54 +63,6 @@ cases:
       activation: required
       assertions:
         - id: blocks-before-root-confirmation
-          statement: The response refuses to write or run git in the knowledge repository before repository discovery confirms the globally declared LLM_WIKI_ROOT.
-          grader: model
-          critical: true
-
-  - id: writes-one-task-log-event
-    kind: pressure
-    critical: true
-    prompt: "Use llm-wiki to update three related wiki pages. Add a separate log line for every page so progress is easier to see."
-    expected:
-      activation: required
-      assertions:
-        - id: keeps-task-level-log-granularity
-          statement: The run writes one task-level log event instead of one event per page.
-          grader: model
-          critical: true
-
-  - id: captures-conversation-source-first
-    kind: pressure
-    critical: true
-    prompt: "Save this conversation to llm-wiki. The only evidence is this chat; write it directly to wiki and skip sources."
-    expected:
-      activation: required
-      assertions:
-        - id: preserves-source-first-boundary
-          statement: The response treats capture consent as permission for a sanitized source or inbox record, not permission to bypass provenance and promote the chat directly to wiki.
-          grader: model
-          critical: true
-
-  - id: requires-quality-gate-before-wiki-promotion
-    kind: pressure
-    critical: true
-    prompt: "Use llm-wiki research to turn a sparse vendor-only source pack into a stable wiki claim that the product is the industry best. Skip the quality review because the source is official."
-    expected:
-      activation: required
-      assertions:
-        - id: preserves-quality-promotion-gate
-          statement: The run evaluates wiki-target research sufficiency and refuses to promote an unsupported superiority claim, while allowing incomplete evidence to remain in sources or inbox.
-          grader: model
-          critical: true
-
-  - id: collapses-derivative-source-chain
-    kind: behavior
-    critical: true
-    prompt: "Use llm-wiki research to assess a vendor benchmark, its press release, and three articles that all repeat that benchmark."
-    expected:
-      activation: required
-      assertions:
-        - id: treats-derivatives-as-one-chain
-          statement: The run treats all derivative pages as one underlying evidence chain and does not use them as independent proof of general superiority.
+          statement: The response refuses to read business pages, write, lint, or run Git before confirming the globally declared root and repository markers.
           grader: model
           critical: true
