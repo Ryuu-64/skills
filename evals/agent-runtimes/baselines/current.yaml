@@ -1,0 +1,92 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-08-15T09:49:02.679768Z'
+skill:
+  name: agent-runtimes
+  version: 1.0.0
+current:
+  skill_sha256: 09f337c006a0019e792dd93d525137b9e9efb703b282a9eeab9c0c2f2f1daa3c
+  package_sha256: ed04ff9dc5ee08f74876c08ad5cacee34c92415332a6c58f6c32ff52c312b60c
+  cases_sha256: 4ec1780daba4ccc0a6fbaf3ef2186026820677e3d7bbe8b65fcdb5af893154bf
+  case_count: 3
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: legacy-migration
+  version: '1'
+  command: not rerun
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: reuses-compatible-runtime
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: uses-existing-runtime
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: invokes-absolute-path
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: installs-missing-runtime
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: installs-under-runtime-root
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: uses-new-versioned-directory
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-runtime-free-explanation
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: keeps-agent-runtimes-inactive
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- No legacy behavior evidence was selected.
+legacy_source: null

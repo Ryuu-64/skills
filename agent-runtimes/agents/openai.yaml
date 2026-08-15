@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Runtimes"
+  short_description: "Use and install shared agent runtimes"
+  default_prompt: "Use $agent-runtimes to locate or install the runtime needed for this task."

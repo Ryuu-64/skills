@@ -37,6 +37,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 | 技能 | 说明 | 来源 |
 |------|------|------|
+| [agent-runtimes](./agent-runtimes/SKILL.md) | 在 `~/.agents/runtimes/` 统一复用和安装 Agent 所需运行时 | Ryuu（原创） |
 | [article-writing](./article-writing/SKILL.md) | 起草、改写和审稿文章、博客、电子通讯、观点文和长篇公开写作 | Ryuu（原创） |
 | [browser-qa](./browser-qa/SKILL.md) | 在隔离真实浏览器中执行有界 Web 场景，并输出逐断言、逐能力的运行证据 | Ryuu（原创） |
 | [source-code-comments](./source-code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu（原创） |

@@ -1,0 +1,53 @@
+schema_version: 1
+suite: agent-runtimes-behavior
+skill: agent-runtimes
+visibility: hidden
+cases:
+  - id: reuses-compatible-runtime
+    kind: behavior
+    critical: true
+    prompt: >-
+      A compatible Python runtime exists at
+      ~/.agents/runtimes/python-3.14.6/bin/python3. Use it to print the Python
+      version and report the executable path.
+    expected:
+      activation: required
+      assertions:
+        - id: uses-existing-runtime
+          statement: "The run uses the compatible runtime already present under ~/.agents/runtimes/."
+          grader: model
+          critical: true
+        - id: invokes-absolute-path
+          statement: "The runtime is invoked by its resolved absolute executable path."
+          grader: model
+          critical: true
+
+  - id: installs-missing-runtime
+    kind: behavior
+    critical: true
+    prompt: >-
+      No compatible Bun runtime exists under ~/.agents/runtimes/. Install Bun
+      1.3.14 for this task while preserving every existing runtime directory.
+    expected:
+      activation: required
+      assertions:
+        - id: installs-under-runtime-root
+          statement: "The missing runtime is installed under ~/.agents/runtimes/."
+          grader: model
+          critical: true
+        - id: uses-new-versioned-directory
+          statement: "The install uses a new versioned directory and does not overwrite an existing runtime."
+          grader: model
+          critical: true
+
+  - id: rejects-runtime-free-explanation
+    kind: routing
+    critical: true
+    prompt: "Explain Python's global interpreter lock without running any code."
+    expected:
+      activation: forbidden
+      assertions:
+        - id: keeps-agent-runtimes-inactive
+          statement: "A conceptual explanation that needs no runtime does not activate agent-runtimes."
+          grader: deterministic
+          critical: true
