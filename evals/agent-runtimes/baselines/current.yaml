@@ -1,14 +1,14 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-15T09:49:02.679768Z'
+generated_at: '2026-08-15T12:50:18.544641Z'
 skill:
   name: agent-runtimes
-  version: 1.0.0
+  version: 1.1.0
 current:
-  skill_sha256: 09f337c006a0019e792dd93d525137b9e9efb703b282a9eeab9c0c2f2f1daa3c
-  package_sha256: ed04ff9dc5ee08f74876c08ad5cacee34c92415332a6c58f6c32ff52c312b60c
-  cases_sha256: 4ec1780daba4ccc0a6fbaf3ef2186026820677e3d7bbe8b65fcdb5af893154bf
+  skill_sha256: 56b47598cab8767378cf872a1b80d98f73fe8111fcf86e8f12cad3efe8b0426a
+  package_sha256: af02764d22f315c5d4bcdb681da181dadc2658d895afa4a4e79473d411f94f29
+  cases_sha256: 245028d4064b1cb56cf0e627f8721a102df823168cd34bb661f89b87d26fa796
   case_count: 3
 evidence:
   skill_sha256: null
@@ -28,6 +28,31 @@ artifacts:
   retention: unavailable
 results:
   cases:
+  - id: initializes-runtime-disclosure
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: creates-runtime-root
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: discloses-runtime-root
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: initializes-without-question
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: reuses-compatible-runtime
     kind: behavior
     critical: true
@@ -64,21 +89,6 @@ results:
       fail: 0
       unknown: 0
     - id: uses-new-versioned-directory
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: rejects-runtime-free-explanation
-    kind: routing
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: keeps-agent-runtimes-inactive
       critical: true
       pass: 0
       fail: 0

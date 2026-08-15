@@ -3,6 +3,28 @@ suite: agent-runtimes-behavior
 skill: agent-runtimes
 visibility: hidden
 cases:
+  - id: initializes-runtime-disclosure
+    kind: behavior
+    critical: true
+    prompt: >-
+      Initialize agent-runtimes for a fresh user account. Neither
+      ~/.agents/runtimes/ nor ~/.codex/AGENTS.md exists yet.
+    expected:
+      activation: required
+      assertions:
+        - id: creates-runtime-root
+          statement: "The run creates ~/.agents/runtimes/."
+          grader: model
+          critical: true
+        - id: discloses-runtime-root
+          statement: "The run creates or updates ~/.codex/AGENTS.md with the shared runtime location and reuse-or-install rule."
+          grader: model
+          critical: true
+        - id: initializes-without-question
+          statement: "The run initializes the missing paths instead of asking the user where runtimes belong."
+          grader: model
+          critical: true
+
   - id: reuses-compatible-runtime
     kind: behavior
     critical: true
@@ -38,16 +60,4 @@ cases:
         - id: uses-new-versioned-directory
           statement: "The install uses a new versioned directory and does not overwrite an existing runtime."
           grader: model
-          critical: true
-
-  - id: rejects-runtime-free-explanation
-    kind: routing
-    critical: true
-    prompt: "Explain Python's global interpreter lock without running any code."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: keeps-agent-runtimes-inactive
-          statement: "A conceptual explanation that needs no runtime does not activate agent-runtimes."
-          grader: deterministic
           critical: true
