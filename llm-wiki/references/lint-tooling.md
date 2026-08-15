@@ -1,11 +1,15 @@
 # Lint Tooling
 
-当前 lint 工具入口为仓库根下的 `$LLM_WIKI_ROOT/scripts/lint-wiki.ts`。当前实现只覆盖 hard lint；review、external、publish 目前只有规则 reference，CLI 尚未实现。
+当前 lint 工具入口为 Skill 包内的 `scripts/lint-wiki.mjs`。将包含当前 `SKILL.md` 的目录解析为
+`<llm-wiki-skill-root>`，并始终以已确认的 `LLM_WIKI_ROOT` 为 workdir 执行；不要切换到 Skill
+目录。脚本因此继续通过当前工作目录定位知识仓库，不要求额外环境变量或配置文件。
+
+当前实现只覆盖 hard lint；review、external、publish 目前只有规则 reference，CLI 尚未实现。
 
 ## Current CLI
 
 ```powershell
-npx tsx scripts/lint-wiki.ts [--hard] [--all] [--changed] [--json] [--markdown] [--out reports/wiki-lint.json]
+node <llm-wiki-skill-root>/scripts/lint-wiki.mjs [--hard] [--all] [--changed] [--json] [--markdown] [--out reports/wiki-lint.json]
 ```
 
 默认无参数：
@@ -96,19 +100,19 @@ Layer:
 Local / agent post-edit:
 
 ```powershell
-npx tsx scripts/lint-wiki.ts --hard
+node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard
 ```
 
 Pre-commit:
 
 ```powershell
-npx tsx scripts/lint-wiki.ts --hard --changed
+node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --changed
 ```
 
 Nightly / scheduled:
 
 ```powershell
-npx tsx scripts/lint-wiki.ts --hard --json --out reports/wiki-lint.json
+node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --json --out reports/wiki-lint.json
 ```
 
 Review lint 与 external link health 在 CLI 实现前按 `references/lint-review.md` 和 `references/lint-external-links.md` 做专项人工/后续工具检查。

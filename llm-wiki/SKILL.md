@@ -3,7 +3,7 @@ name: llm-wiki
 description: "Use when the user explicitly asks to query, research into, write, maintain, or edit llm-wiki, or when the task is inside a confirmed llm-wiki root. Confirms the root when repository access is required, then routes Query, Distill, and Maintain work through conditional references. Do not use for ordinary research, fact-checking, or writing without llm-wiki intent."
 metadata:
   owner: "llm-wiki"
-  version: "2.8.0"
+  version: "2.9.0"
   source: "Original"
 ---
 
@@ -27,7 +27,7 @@ workdir；写入或提交前先检查 `git status --short` 并隔离本次任务
 | --- | --- |
 | any activated llm-wiki task | MUST read [Task workflow](references/task-workflow.md) |
 | accessing an llm-wiki knowledge repository | MUST first read [Repository discovery](references/repository-discovery.md) |
-| ingesting, capturing, or materially editing knowledge | additionally read [Write checklist](references/curation-write-checklist.md) and [Redaction checklist](references/redaction-checklist.md); add [Log maintenance](references/log-maintenance.md) when writing or rotating logs, [Conversation capture](references/conversation-capture.md) for conversation capture or wiki promotion, and [Wiki writing style](references/wiki-writing-style.md) for new or restructured wiki content |
+| ingesting, capturing, or materially editing knowledge | additionally read [Write checklist](references/curation-write-checklist.md) and [Redaction checklist](references/redaction-checklist.md); add [Log maintenance](references/log-maintenance.md) when writing logs, [Conversation capture](references/conversation-capture.md) for conversation capture or wiki promotion, and [Wiki writing style](references/wiki-writing-style.md) for new or restructured wiki content |
 | checking or adding external facts | additionally read [When to search](references/fact-check-when-to-search.md) and [Source evaluation](references/fact-check-source-evaluation.md); add [Output contract](references/fact-check-output-contract.md) only when that report shape is needed |
 | researching practices, ecosystems, implementations, adoption, experience, or uncertain terminology | additionally read [Coverage planning](references/research-coverage-planning.md) before broad search |
 | judging sufficiency, promoting research to wiki, or handling disputed, high-risk, sparse, or homogeneous evidence | additionally read [Quality evaluation](references/research-quality-evaluation.md) |

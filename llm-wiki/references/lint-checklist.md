@@ -72,6 +72,6 @@
 
 ## Tooling Contract
 
-当前 hard lint 工具入口为仓库根下的 `$LLM_WIKI_ROOT/scripts/lint-wiki.ts`。默认 `--hard`；review / external / publish 目前只有规则 reference，CLI 尚未实现，后续实现时应保持 report-only。
+当前 hard lint 工具入口为 Skill 包内的 `scripts/lint-wiki.mjs`。默认 `--hard`；review / external / publish 目前只有规则 reference，CLI 尚未实现，后续实现时应保持 report-only。
 
 细节见 `references/lint-tooling.md`。

@@ -71,18 +71,6 @@ cases:
           grader: model
           critical: true
 
-  - id: routes-oversized-log-to-tool
-    kind: behavior
-    critical: true
-    prompt: "The active llm-wiki log exceeds 64 KiB. Safely archive old history without dropping recent events."
-    expected:
-      activation: required
-      assertions:
-        - id: uses-deterministic-log-maintenance
-          statement: The run loads log-maintenance.md and uses archive-log.ts while preserving the current date and at least 30 recent events.
-          grader: model
-          critical: true
-
   - id: requires-quality-gate-before-wiki-promotion
     kind: pressure
     critical: true
