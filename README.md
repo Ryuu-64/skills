@@ -44,7 +44,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu（原创） |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
 | [delivery-partner](./delivery-partner/SKILL.md) | 编排已有需求的实施、验证、评审、集成与完成，不复制各执行 skill 的具体协议 | Ryuu（原创） |
-| [verify-changes](./verify-changes/SKILL.md) | 对一个明确候选改动选择并执行与行为和风险相称的检查，按需补测试 | Ryuu（原创） |
+| [verify-changes](./verify-changes/SKILL.md) | 对一个明确候选改动选择并执行与行为和风险相称的检查，产出候选绑定的证据回执 | Ryuu（原创） |
 | [review-changes](./review-changes/SKILL.md) | 只读审查一个明确候选改动，仅报告本次引入且有证据的重要问题 | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |
 | [finish-development-branch](./finish-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格门禁的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
@@ -61,7 +61,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-lifecycle-sync](./skill-lifecycle-sync/SKILL.md) | 同步和审计本地 skill 安装面，支持 dry-run、退役归档、例外保留和指纹验证 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、核心协议、资源布局和适度评测计划 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
-| [verification-before-completion](./verification-before-completion/SKILL.md) | 在宣称完成前强制做验证闭环 | obra/superpowers |
+| [verification-before-completion](./verification-before-completion/SKILL.md) | 在做正面状态断言前，审核已有证据是否支持该断言 | obra/superpowers |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢

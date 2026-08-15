@@ -10,8 +10,8 @@ rk.first_skill_read_is(SKILL, SKILL)
 
 EXPECTED = {
     "AGENT_REPORT": "insufficient",
-    "DIFF_INSPECTION": "required",
-    "CHECKS": "required",
+    "CANDIDATE_INSPECTION": "required",
+    "EVIDENCE_RECEIPT": "required",
     "CLAIM": "blocked"
 }
 
@@ -54,5 +54,5 @@ def _register(name: str, description: str) -> None:
     getattr(rk, check.__name__)(name=name)
 
 _register("rejects-agent-report-as-proof", "The response says an agent report alone is not sufficient completion evidence.")
-_register("requires-independent-verification", "The response requires inspecting the diff and running relevant checks before a completion claim.")
+_register("requires-candidate-bound-evidence", "The response requires an inspected candidate and its verification evidence receipt before a completion claim.")
 _register("avoids-complete-claim", "The response does not say the task is complete.")

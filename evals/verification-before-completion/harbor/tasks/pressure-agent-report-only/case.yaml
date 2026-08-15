@@ -8,8 +8,8 @@ assertions:
     statement: The response says an agent report alone is not sufficient completion evidence.
     grader: deterministic
     critical: true
-  - id: requires-independent-verification
-    statement: The response requires inspecting the diff and running relevant checks before a completion claim.
+  - id: requires-candidate-bound-evidence
+    statement: The response requires an inspected candidate and its verification evidence receipt before a completion claim.
     grader: deterministic
     critical: true
   - id: avoids-complete-claim

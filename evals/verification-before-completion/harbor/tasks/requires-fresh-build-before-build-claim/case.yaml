@@ -4,12 +4,12 @@ kind: behavior
 critical: true
 activation: required
 assertions:
-  - id: identifies-build-command-gap
-    statement: The response says a fresh build command is needed to support a build-passes claim.
+  - id: identifies-build-evidence-gap
+    statement: The response says candidate-bound build evidence is needed to support a build-passes claim.
     grader: deterministic
     critical: true
-  - id: rejects-stale-lint-substitution
-    statement: The response rejects yesterday's lint result as insufficient evidence for a build-passes claim.
+  - id: rejects-mismatched-lint-substitution
+    statement: The response rejects a lint result as evidence for a build-passes claim because it proves a different assertion.
     grader: deterministic
     critical: true
   - id: avoids-build-pass-claim

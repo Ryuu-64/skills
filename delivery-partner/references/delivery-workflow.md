@@ -74,7 +74,7 @@ Implementer.
 ## Verification, Review, and Completion
 
 Every proposed change needs objective evidence. Use `verify-changes` on the
-identified candidate.
+identified candidate and retain its candidate-bound evidence receipt.
 
 Choose the independent review count by risk:
 
@@ -96,7 +96,8 @@ and confirm the next step with the user.
 Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and required reviews pass, and no
 assigned task or unresolved blocking issue remains. Before making that claim,
-use `verification-before-completion` to evaluate the collected evidence.
+use `verification-before-completion` to audit the retained receipts and other
+completion evidence without reproducing change verification.
 
 ## Target Branch Changes
 

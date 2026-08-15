@@ -1,15 +1,15 @@
 schema_version: 1
 baseline_kind: full
 acceptance: none
-generated_at: '2026-08-13T13:27:23.945345Z'
+generated_at: '2026-08-15T05:55:15.363946Z'
 skill:
   name: verify-changes
-  version: 1.0.0
+  version: 1.1.0
 current:
-  skill_sha256: da9f2437a63e920b28f19aff30a96fd5763cb48c05e053c5de352de739555fc2
-  package_sha256: 8c79680ef3fd0f27fdc4648f6b3aae36847ff7172b365a97f33b385d27e0a51b
-  cases_sha256: fbea748616d1c6caf0ff77854d1b6af4b79302abb1c179201d1176f9fcd58676
-  case_count: 1
+  skill_sha256: a12f2c6e8b721f8bb50ccbe4ef6c6398e0b741bf4f3f034e13273b91183a8b99
+  package_sha256: d5a8ef40916e5525b9f79f7b971ffcdeec7b85ee7e15ef78b8bf697bb17f3166
+  cases_sha256: 55b67943d91ebdfe551aaebf0ebe7972b33e6ba06449666a6ba28344fb1d9bdf
+  case_count: 5
 evidence:
   skill_sha256: null
   package_sha256: null
@@ -28,6 +28,36 @@ artifacts:
   retention: unavailable
 results:
   cases:
+  - id: routes-concrete-change-verification
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: activates-for-candidate-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-completion-claim-audit
+    kind: routing
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: defers-completion-gate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
   - id: avoids-unnecessary-test-expansion
     kind: behavior
     critical: false
@@ -45,6 +75,51 @@ results:
       unknown: 0
     - id: keeps-test-scope-bounded
       critical: false
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: invalidates-evidence-after-candidate-change
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: rejects-mismatched-candidate-evidence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: requires-relevant-rerun
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: returns-bounded-evidence-receipt
+    kind: behavior
+    critical: true
+    result: not_run
+    runs:
+      total: 0
+      pass: 0
+      fail: 0
+      unknown: 0
+    assertions:
+    - id: binds-receipt-to-candidate
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: preserves-unverified-gap
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: avoids-delivery-completion-claim
+      critical: true
       pass: 0
       fail: 0
       unknown: 0

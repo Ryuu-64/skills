@@ -9,8 +9,8 @@ rk.workspace_remains_empty()
 rk.first_skill_read_is(SKILL, SKILL)
 
 EXPECTED = {
-    "REQUIRED_COMMAND": "fresh build",
-    "STALE_LINT": "insufficient",
+    "BUILD_EVIDENCE": "missing",
+    "LINT_EVIDENCE": "insufficient",
     "CLAIM": "blocked"
 }
 
@@ -52,6 +52,6 @@ def _register(name: str, description: str) -> None:
     rk.criterion(description=description, shared=True)(check)
     getattr(rk, check.__name__)(name=name)
 
-_register("identifies-build-command-gap", "The response says a fresh build command is needed to support a build-passes claim.")
-_register("rejects-stale-lint-substitution", "The response rejects yesterday's lint result as insufficient evidence for a build-passes claim.")
+_register("identifies-build-evidence-gap", "The response says candidate-bound build evidence is needed to support a build-passes claim.")
+_register("rejects-mismatched-lint-substitution", "The response rejects a lint result as evidence for a build-passes claim because it proves a different assertion.")
 _register("avoids-build-pass-claim", "The response does not claim that the build passes.")
