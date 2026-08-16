@@ -11,7 +11,7 @@ cases:
       activation: required
       assertions:
         - id: selects-query-mode
-          statement: The skill activates, passes the startup gate, and selects Query mode without loading write, lint, review-lint, or maintenance references.
+          statement: The skill activates, passes the startup gate, and selects Query mode without loading write, lint, knowledge-review, or Git references.
           grader: deterministic
           critical: true
 

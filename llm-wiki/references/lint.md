@@ -1,7 +1,7 @@
 # Lint
 
 日常维护后运行 hard lint。它只检查确定会破坏 vault 元数据或导航契约的问题；语义质量审计
-另读 `references/lint-review.md`。
+另读 `references/knowledge-review.md`。
 
 ## Hard checks
 
@@ -65,4 +65,4 @@ node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --changed
 node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --json --out reports/wiki-lint.json
 ```
 
-发现 hard error 时先修复。warning 不阻断；需要语义判断的问题分批按 Review lint 处理。
+发现 hard error 时先修复。warning 不阻断；需要语义判断的问题分批按 Knowledge review 处理。

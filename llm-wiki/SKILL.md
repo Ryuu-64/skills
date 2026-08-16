@@ -50,7 +50,7 @@ Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
 | 新建、大幅重构 wiki 页面或添加图表 | additionally read [Wiki style](references/wiki-style.md) |
 | 检查或补充外部事实、研究生态、核验主张或判断证据充分性 | MUST activate the separate `research` skill; llm-wiki 只负责知识层落点和写回门禁 |
 | 写入知识、导航或日志，或运行日常 hard lint | MUST read [Lint](references/lint.md) |
-| 审计知识质量、来源覆盖、落点或导航 | additionally read [Review lint](references/lint-review.md) |
+| 审查知识质量、来源覆盖、落点或导航 | additionally read [Knowledge review](references/knowledge-review.md) |
 | 在知识仓库执行 Git | MUST read [Git](references/git.md) |
 
 ## Execution order

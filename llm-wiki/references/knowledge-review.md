@@ -1,6 +1,6 @@
-# Review Lint
+# Knowledge Review
 
-Review lint 输出需要人或 Agent 分批判断的候选清单，不阻断日常提交。一次处理一个主题簇，
+Knowledge review 输出需要人或 Agent 分批判断的候选清单，不阻断日常提交。一次处理一个主题簇，
 优先修复、合并或收窄，不因候选命中就自动删除内容。
 
 ## Missing source section
