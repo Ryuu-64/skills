@@ -3,7 +3,7 @@ name: llm-wiki
 description: "Use when the user explicitly asks to initialize, query, write, maintain, or edit llm-wiki, or when the task is inside a confirmed llm-wiki root. Owns initialization, repository discovery, knowledge-layer placement, curation, lint, and maintenance; use the separate research skill alongside it for external research or fact-checking. Do not use for ordinary research or writing without llm-wiki intent."
 metadata:
   owner: "llm-wiki"
-  version: "3.1.0"
+  version: "3.2.0"
   source: "Original"
 ---
 

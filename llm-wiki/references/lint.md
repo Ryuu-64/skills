@@ -7,9 +7,19 @@
 
 ### Frontmatter
 
-- `wiki/` 必填：`title`、`aliases`、`tags`、`status`、`created`、`updated`。
-- `sources/` 必填：`title`、`source_type`、`source_url`、`status`、`created`、`reviewed`、`tags`。
-- frontmatter 必须能结构化解析，日期字段必须能解析为 ISO date。
+除任意层级的保留文件 `index.md`、`log.md` 外，扫描仓库中的全部 Markdown。迁移期使用双轨规则：
+
+- 非空 `type` 表示页面已迁移；必须有非空字符串 `type`、`title`、`description`，并严格校验
+  已出现的 `tags`、`status`、`sources`、`generated`、`verified`。`type` 是开放描述性字符串，
+  不做枚举；`status` 只接受 `draft`、`stable`、`deprecated`，缺省视为 `stable`。
+- 缺少非空 `type` 表示 legacy；报告 `OKF_MIGRATION_PENDING` warning。旧 `wiki/`、`sources/`
+  页面仍按原必填字段校验，普通修改不强迫整页迁移。
+- `--changed` 把新增或重命名的非保留 Markdown 缺 `type` 升为 error；已跟踪 legacy 页的普通修改
+  仍只 warning。
+
+YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和映射，并拒绝任意层级的重复 key。使用
+`generated` 或 `verified` 时，事件必须含真实的 `by`、`at`；actor 只接受
+`human:<id>`、`process:<id>` 或 `<producer>/<version>`，时间必须为 ISO 8601 datetime。
 
 ### Note identity
 
@@ -36,16 +46,17 @@ URL 应优先落到 `sources/`；示例 URL 或配置片段应放入代码块或
 
 ## Run the CLI
 
-入口为 Skill 包内的 `scripts/lint-wiki.mjs`。始终以已确认的 `LLM_WIKI_ROOT` 为 workdir，
+入口为 Skill 包内的 `scripts/lint_wiki.py`，需要 Python 3 和 PyYAML 6.0.3。始终以已确认的 `LLM_WIKI_ROOT` 为 workdir，
 通过 Skill 根目录调用脚本：
 
 ```powershell
-node <llm-wiki-skill-root>/scripts/lint-wiki.mjs [--hard] [--all] [--changed] [--json] [--markdown] [--out reports/wiki-lint.json]
+py -3 <llm-wiki-skill-root>/scripts/lint_wiki.py [--hard] [--all] [--changed] [--json] [--markdown] [--out reports/wiki-lint.json]
 ```
 
 - 无参数等同 `--hard`，输出简短摘要。
 - `--all` 当前等同 hard lint。
-- `--changed` 当前仍读取全库并运行完整 hard lint，因为短 wikilink 依赖全库 identity。
+- `--changed` 仍读取全库并运行完整 hard lint，因为短 wikilink 依赖全库 identity；同时启用新增/重命名
+  页面迁移门禁。
 - `--json` 或 `--markdown` 选择输出格式；`--out` 写入报告文件。
 - 不支持 `--review`、`--publish`、`--external`、`--fix` 或 `--strict`。
 
