@@ -5,6 +5,6 @@ grader calibration are the editable behavior source. The adapter converts that
 source into ignored Harbor tasks and must not introduce independent prompts,
 assertions, or expected outcomes.
 
-Repository-wide runner, evidence, baseline, and shared RewardKit contracts are
-owned by `tools/skill-eval/`, `docs/testing.md`, and
-`evals/_shared/harbor/`; they are not skill-writing behavior.
+Reusable runner, evidence, baseline, and RewardKit contracts are owned by the
+`evaluate-skills` package. `docs/testing.md` only records this repository's
+adapter commands; none of these mechanics are skill-writing behavior.

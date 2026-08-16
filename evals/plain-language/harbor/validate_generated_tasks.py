@@ -19,7 +19,7 @@ from harbor.models.task.task import Task
 
 REPO = Path(__file__).resolve().parents[3]
 ADAPTER_SOURCE = REPO / "evals/plain-language/harbor/adapter/src"
-REWARDKIT_SOURCE = REPO / "evals/_shared/harbor/rewardkit"
+REWARDKIT_SOURCE = REPO / "evaluate-skills/assets/harbor/rewardkit"
 for source in (ADAPTER_SOURCE, REWARDKIT_SOURCE):
     if str(source) not in sys.path:
         sys.path.insert(0, str(source))

@@ -11,7 +11,7 @@ official DeepSeek API and remain distinct as required by the source suite.
 The available model IDs were verified against the official
 [`GET /models`](https://api-docs.deepseek.com/api/list-models) contract.
 
-The shared `skill_eval.py run` entry point requires three reviewed calibration
+The `evaluate-skills` `run` entry point requires three reviewed calibration
 fixtures and forty-four rubric controls to pass before formal trials start.
 Every assertion remains blocking, together with activation, trajectory
 integrity, and the read-only workspace.

@@ -2,7 +2,7 @@
 
 Load this reference only when designing, reviewing, or interpreting behavioral
 evaluation for a skill. Repository runner commands, baseline schemas, and
-Harbor operations belong to repository tooling documentation.
+Harbor operations belong to the selected evaluator's documentation.
 
 ## Start from claims
 
@@ -57,7 +57,9 @@ definition.
 
 Skill behavior cases belong with that skill's evaluation suite. Shared runners,
 artifact contracts, graders, platform fixtures, and baseline lifecycle tests
-belong to the repository evaluation framework, not to the installable skill.
+belong to a dedicated evaluator package, not to an ordinary target skill.
+Target-specific cases, rubrics, and accepted records remain outside the
+evaluator runtime.
 
 ## Reporting
 

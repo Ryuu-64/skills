@@ -11,7 +11,7 @@ official DeepSeek API and remain distinct as required by the source suite.
 The available model IDs were verified against the official
 [`GET /models`](https://api-docs.deepseek.com/api/list-models) contract.
 
-The shared `skill_eval.py run` entry point runs eight reviewed calibration
+The `evaluate-skills` `run` entry point runs eight reviewed calibration
 fixtures and twenty rubric controls before it starts Harbor. A failed or
 unavailable calibration prevents the formal trials from starting. All
 assertions remain recorded but non-blocking; activation, trajectory integrity,

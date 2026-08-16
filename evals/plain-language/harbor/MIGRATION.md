@@ -17,7 +17,7 @@ hand-expanded copies.
 
 ## Execution
 
-The repository `skill_eval.py` behavior command is the supported entry point.
+The `evaluate-skills` behavior command is the supported entry point.
 It performs these steps in order:
 
 1. calibrates the DeepSeek RewardKit judge against human labels and generated

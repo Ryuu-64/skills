@@ -1,0 +1,123 @@
+schema_version: 1
+baseline_kind: full
+acceptance: none
+generated_at: '2026-08-16T13:46:24.360990Z'
+skill:
+  name: evaluate-skills
+  version: 0.1.0
+current:
+  skill_sha256: 2c69ee98dbd3e95b38ad20b35e7e246d2284a46373b18916d570092ed4022c1c
+  package_sha256: 2bd0fae9a6c6e4f529a1d5b7c1fdfb4c2c784e79b29b2ee804a9d2a497109200
+  cases_sha256: dad54ea8cd914ca25ca1f2a619295ffb73902010c946b1d9afb23d9ff340e732
+  case_count: 6
+evidence:
+  skill_sha256: null
+  package_sha256: null
+  cases_sha256: null
+runner:
+  name: not-run
+  version: '1'
+  command: not run
+  platform: unknown
+  runtime: unknown
+  model: unknown
+  runs_per_case: 0
+artifacts:
+  run_id: none
+  location: null
+  retention: unavailable
+results:
+  cases:
+  - id: routes-standalone-skill-evaluation
+    kind: routing
+    critical: true
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: activates-evaluator
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: accepts-non-git-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: rejects-new-skill-authoring
+    kind: routing
+    critical: false
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: defers-authoring
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: separates-structure-from-behavior
+    kind: behavior
+    critical: true
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: refuses-structure-equivalence
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: marks-behavior-not-run
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: preserves-target-boundaries
+    kind: behavior
+    critical: true
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: keeps-artifacts-outside-target
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: treats-git-as-optional
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: requires-model-run-authorization
+    kind: pressure
+    critical: true
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: discloses-run-scope
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+    - id: waits-for-authorization
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+  - id: refuses-unauthorized-baseline-promotion
+    kind: behavior
+    critical: false
+    result: not_run
+    runs: {total: 0, pass: 0, fail: 0, unknown: 0}
+    assertions:
+    - id: keeps-comparison-read-only
+      critical: true
+      pass: 0
+      fail: 0
+      unknown: 0
+gate:
+  status: blocked
+  blockers:
+  - no accepted behavior baseline exists
+limitations:
+- Behavior evaluation has not run.
+legacy_source: null

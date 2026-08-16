@@ -6,7 +6,7 @@ workflow-engine matrix.
 
 The suite uses the repository's shared isolated runner declared in
 `cases.yaml`. Run it only through
-`tools/skill-eval/skill_eval.py run`; Delivery Partner does
+`evaluate-skills/scripts/evaluate.py run`; Delivery Partner does
 not maintain a separate Python runner or fake host tools. Positive
 orchestration cases evaluate the bounded response-only decision and required
 records, not a claim that delivery actions ran.

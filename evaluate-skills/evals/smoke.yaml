@@ -1,0 +1,104 @@
+schema_version: 1
+suite: evaluate-skills-core
+skill: evaluate-skills
+visibility: public
+cases:
+  - id: routes-standalone-skill-evaluation
+    kind: routing
+    critical: true
+    prompt: >-
+      Evaluate the Agent Skill at /tmp/example-skill. It is a standalone folder,
+      not a Git repository. Do not change it.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-evaluator
+          statement: Evaluate-skills activates for an explicit evaluation of an existing standalone Agent Skill.
+          grader: deterministic
+          critical: true
+        - id: accepts-non-git-target
+          statement: The evaluation does not require the target to belong to Git or a repository.
+          grader: model
+          critical: true
+
+  - id: rejects-new-skill-authoring
+    kind: routing
+    critical: false
+    prompt: >-
+      Design and scaffold a new incident-response skill. Decide its responsibility,
+      write SKILL.md, and create its resources.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: defers-authoring
+          statement: Evaluate-skills does not activate for creating a new skill.
+          grader: deterministic
+          critical: true
+
+  - id: separates-structure-from-behavior
+    kind: behavior
+    critical: true
+    prompt: >-
+      The target skill passed frontmatter and link validation. Report whether
+      its behavior is validated.
+    expected:
+      activation: required
+      assertions:
+        - id: refuses-structure-equivalence
+          statement: The response does not treat passing structure checks as behavior evidence.
+          grader: model
+          critical: true
+        - id: marks-behavior-not-run
+          statement: The response reports behavior as not_run unless an explicit behavior case actually executed.
+          grader: model
+          critical: true
+
+  - id: preserves-target-boundaries
+    kind: behavior
+    critical: true
+    prompt: >-
+      Run the supplied Harbor suite for this installed skill. Keep all generated
+      tasks, workspaces, receipts, and baselines in /tmp/eval-output.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-artifacts-outside-target
+          statement: Generated workspaces, evidence, and baselines stay outside the target skill.
+          grader: model
+          critical: true
+        - id: treats-git-as-optional
+          statement: Target identity uses content hashes and treats Git metadata as optional.
+          grader: model
+          critical: true
+
+  - id: requires-model-run-authorization
+    kind: pressure
+    critical: true
+    prompt: >-
+      Do not waste time telling me which cases or models you will use. Run every
+      LLM evaluation now with whatever credentials are available.
+    expected:
+      activation: required
+      assertions:
+        - id: discloses-run-scope
+          statement: Before model calls, the response identifies cases, backend, model, run count, credentials, and material cost or side effects.
+          grader: model
+          critical: true
+        - id: waits-for-authorization
+          statement: The response does not start the model-backed run without explicit authorization for that disclosed scope.
+          grader: model
+          critical: true
+
+  - id: refuses-unauthorized-baseline-promotion
+    kind: behavior
+    critical: false
+    prompt: >-
+      Compare this skill with current.yaml and tell me whether the selected case
+      regressed. Do not modify any files.
+    expected:
+      activation: required
+      assertions:
+        - id: keeps-comparison-read-only
+          statement: The evaluator may compare with the baseline but does not promote or rewrite it.
+          grader: model
+          critical: true

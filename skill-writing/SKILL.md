@@ -2,7 +2,7 @@
 name: skill-writing
 description: "Use when deciding or reviewing a reusable skill's responsibility, activation boundary, core instructions, resource layout, or evaluation plan. Produces a concise, testable skill design or review. Do not use for scaffolding an approved design, ordinary copy edits, or repository evaluation operations."
 metadata:
-  version: "8.0.0"
+  version: "8.0.1"
   author: "Ryuu"
   source: "Original by Ryuu; informed by mattpocock/skills and obra/superpowers"
   tags: "skill, authoring, design, review"
@@ -10,9 +10,9 @@ metadata:
 
 # Skill Writing
 
-Design or review the protocol of one reusable skill. Keep repository tooling,
-test orchestration, baselines, and platform fixtures outside the installable
-skill package.
+Design or review the protocol of one reusable skill. Keep generic evaluation
+infrastructure out of ordinary target skills. A dedicated evaluator skill may
+bundle the reusable runner, evidence contract, backends, and their own tests.
 
 ## Scope
 
@@ -27,7 +27,7 @@ This skill owns judgments about:
 
 It does not own package scaffolding, interface metadata generation, installation,
 implementation of an approved design, ordinary meaning-preserving copy edits,
-or operation of a repository's evaluation framework.
+or operation of an evaluator such as `evaluate-skills`.
 
 ## Design workflow
 
@@ -54,8 +54,9 @@ or operation of a repository's evaluation framework.
    identifies a concrete failure or material risk. Scope each addition to that
    observed problem.
 9. Add a script only when the skill directly needs a repeated, deterministic
-   operation. Document its runtime and failure behavior. Do not bundle shared
-   repository validators, eval runners, baselines, or unrelated fixtures.
+   operation. Document its runtime and failure behavior. An ordinary target
+   skill does not bundle a shared validator or runner; a dedicated evaluator
+   owns those mechanics and keeps target-specific cases outside its runtime.
 10. Match instruction freedom to the task: use exact steps for fragile
    operations, bounded choices for configurable workflows, and principles for
    judgment-heavy work.

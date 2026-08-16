@@ -10,6 +10,7 @@ allowed_root_entries:
   - assets
   - agents
   - evals
+  - tests
 skill_rules:
   browser-qa:
     required_files:

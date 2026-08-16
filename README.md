@@ -15,11 +15,11 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 跨平台统一入口：
 
 ```text
-<python> tools/skill-eval/skill_eval.py check --repo-root .
-<python> tools/skill-eval/skill_eval.py status --repo-root .
+<python> evaluate-skills/scripts/evaluate.py check --repo-root .
+<python> evaluate-skills/scripts/evaluate.py status --repo-root .
 ```
 
-`<python>` 表示 Python 3.14.6 解释器；其他 Python 版本不受支持。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。所有 receipt 分开报告 Harbor evidence、skill behavior 和 baseline。覆盖范围、结果含义和 fail-closed 规则见 [Repository Test Contract](./docs/testing.md)。
+`<python>` 表示 Python 3.11 或更高版本，并安装了 `evaluate-skills/scripts/requirements.txt` 中的依赖。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。覆盖范围、结果含义和 fail-closed 规则见 [Repository Evaluation Adapter](./docs/testing.md)。
 
 ## 共享 Skill 约定
 
@@ -63,6 +63,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu（原创） |
 | [skill-lifecycle-sync](./skill-lifecycle-sync/SKILL.md) | 同步和审计本地 skill 安装面，支持 dry-run、退役归档、例外保留和指纹验证 | Ryuu（原创） |
 | [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、核心协议、资源布局和适度评测计划 | Ryuu（原创，参考 mattpocock/skills 与 obra/superpowers） |
+| [evaluate-skills](./evaluate-skills/SKILL.md) | 对任意仓库、安装目录或独立文件夹中的 Agent Skill 做只读、证据绑定的结构与行为评估 | Ryuu（原创） |
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 在做正面状态断言前，审核已有证据是否支持该断言 | obra/superpowers |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
