@@ -46,16 +46,23 @@ or operation of a repository's evaluation framework.
 5. Put the default action and decision order in `SKILL.md`. Put details in a
    direct reference only when a clear task condition makes them necessary.
    Keep references focused and one level deep.
-6. Add a script only when the skill directly needs a repeated, deterministic
+6. Keep an instruction only when removing it would change activation, a
+   decision, a blocking condition, an output, or verifiable evidence.
+7. Exclude generic Agent discipline, adjacent-skill methods, historical
+   rationale, and hypothetical future behavior from operational instructions.
+8. Add defensive constraints incrementally when user feedback from actual use
+   identifies a concrete failure or material risk. Scope each addition to that
+   observed problem.
+9. Add a script only when the skill directly needs a repeated, deterministic
    operation. Document its runtime and failure behavior. Do not bundle shared
    repository validators, eval runners, baselines, or unrelated fixtures.
-7. Match instruction freedom to the task: use exact steps for fragile
+10. Match instruction freedom to the task: use exact steps for fragile
    operations, bounded choices for configurable workflows, and principles for
    judgment-heavy work.
-8. Design the smallest evaluation set that can disprove the responsibility,
+11. Design the smallest evaluation set that can disprove the responsibility,
    routing, and core behavior claims. Read [Evaluation](references/evaluation.md)
    when evaluation design or evidence is part of the request.
-9. Read [Multilingual Design](references/multilingual.md) only when selecting or
+12. Read [Multilingual Design](references/multilingual.md) only when selecting or
    migrating the language of a skill's identifier, routing text, instructions,
    or output policy.
 
