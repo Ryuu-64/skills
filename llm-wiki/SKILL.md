@@ -1,9 +1,9 @@
 ---
 name: llm-wiki
-description: "Use when the user explicitly asks to query, write, maintain, or edit llm-wiki, or when the task is inside a confirmed llm-wiki root. Owns repository discovery, knowledge-layer placement, curation, lint, and maintenance; use the separate research skill alongside it for external research or fact-checking. Do not use for ordinary research or writing without llm-wiki intent."
+description: "Use when the user explicitly asks to initialize, query, write, maintain, or edit llm-wiki, or when the task is inside a confirmed llm-wiki root. Owns initialization, repository discovery, knowledge-layer placement, curation, lint, and maintenance; use the separate research skill alongside it for external research or fact-checking. Do not use for ordinary research or writing without llm-wiki intent."
 metadata:
   owner: "llm-wiki"
-  version: "3.0.0"
+  version: "3.1.0"
   source: "Original"
 ---
 
@@ -13,15 +13,15 @@ metadata:
 
 ## Startup gate
 
-访问 llm-wiki 知识仓库前，从全局 Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
+Initialize 模式先建立全局入口，不受本门禁约束。其他模式访问 llm-wiki 知识仓库前，从全局
+Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
 
 1. 路径是绝对路径。
 2. 目录同时包含 `AGENTS.md`、`index.md`、`logs/`、`wiki/` 和 `sources/`。
 3. 后续读取、写入、lint 和 Git 命令都显式以该目录为 workdir。
 
-声明缺失或标记不完整时停止，要求用户修正全局 Agent 指令。确认前不得读取业务页面、
-写入知识仓库或在其中运行 Git。仅维护或安装 Skill 包本身时，直接使用承载其源码的 skills
-工程，不要求存在知识仓库。
+声明缺失或标记不完整时停止，要求用户初始化 llm-wiki 或修正全局 Agent 指令。确认前不得
+读取业务页面、写入知识仓库或在其中运行 Git。
 
 写入或提交前检查 `git status --short`，只处理本次任务文件。
 
@@ -31,9 +31,10 @@ metadata:
 
 | Mode | Use when | Completion boundary |
 | --- | --- | --- |
+| Initialize | 明确要求初始化 llm-wiki | 确认知识库根目录，安装全局入口和 research capture 披露 |
 | Query | 只查询已有知识，或明确只回答、不写库 | 从 `index.md` 定位 `wiki/`，必要时追溯 `sources/`；不写文件、日志或 Git |
 | Distill | 明确要求研究、核验、捕获、沉淀或写回 llm-wiki | 默认写 `sources/`；未结构化或待脱敏时写 `inbox/`；满足晋升门禁后才写 `wiki/` |
-| Maintain | lint、整理、移动、重命名、导航、来源治理、修 Skill、安装或 Git 同步 | 做最小范围维护并验证命中的规则 |
+| Maintain | lint、整理、移动、重命名、导航、来源治理或知识仓库 Git | 做最小范围维护并验证命中的规则 |
 
 研究或核验与写回同时出现时选择 Distill。研究是否充分只决定能否停止研究和材料能进入哪一
 层，不覆盖用户的写回意图。
@@ -44,12 +45,13 @@ metadata:
 
 | When | Read or activate |
 | --- | --- |
+| 初始化 llm-wiki | MUST read [Initialization](references/initialization.md) |
 | 捕获、接入或实质修改知识 | MUST read [Write](references/write.md) |
 | 新建、大幅重构 wiki 页面或添加图表 | additionally read [Wiki style](references/wiki-style.md) |
 | 检查或补充外部事实、研究生态、核验主张或判断证据充分性 | MUST activate the separate `research` skill; llm-wiki 只负责知识层落点和写回门禁 |
 | 写入知识、导航或日志，或运行日常 hard lint | MUST read [Lint](references/lint.md) |
 | 审计知识质量、来源覆盖、落点或导航 | additionally read [Review lint](references/lint-review.md) |
-| 修改或安装本 Skill，或在知识仓库执行 Git | MUST read [Maintenance](references/maintenance.md) |
+| 在知识仓库执行 Git | MUST read [Git](references/git.md) |
 
 ## Execution order
 
