@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -11,14 +11,20 @@ import yaml
 from . import contract
 
 
+REPO = Path(__file__).resolve().parents[6]
+COMMON = REPO / "tools/skill-eval"
+if str(COMMON) not in sys.path:
+    sys.path.insert(0, str(COMMON))
+
+from harbor_case_adapter import (  # noqa: E402
+    CaseTaskMaterializer,
+    copy_task_template,
+    render_template,
+    tree_manifest,
+)
+
+
 TEMPLATE_ROOT = Path(__file__).parent / "task-template"
-
-
-def tree_manifest(root: Path) -> dict[str, str]:
-    return {
-        path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file())
-    }
 
 
 class DocsAuditAdapter:
@@ -27,20 +33,8 @@ class DocsAuditAdapter:
     def __init__(self, cases_path: Path, task_dir: Path):
         self.cases_path = Path(cases_path)
         self.task_dir = Path(task_dir)
-        self.cases = self._load_cases()
-
-    def _load_cases(self) -> list[dict[str, Any]]:
-        suite = contract.load_cases(self.cases_path)
-        cases = suite["cases"]
-        identifiers = [case.get("id") for case in cases]
-        if any(not isinstance(identifier, str) or not identifier for identifier in identifiers):
-            raise ValueError(f"{self.cases_path}: every case must have a non-empty id")
-        duplicates = sorted(
-            identifier for identifier in set(identifiers) if identifiers.count(identifier) > 1
-        )
-        if duplicates:
-            raise ValueError(f"{self.cases_path}: duplicate case ids: {duplicates}")
-        return cases
+        self.materializer = CaseTaskMaterializer(self.cases_path, self.task_dir)
+        self.cases = self.materializer.cases
 
     @staticmethod
     def _case_record(case: dict[str, Any]) -> dict[str, Any]:
@@ -54,16 +48,8 @@ class DocsAuditAdapter:
             "assertions": case["expected"]["assertions"],
         }
 
-    @staticmethod
-    def _render(path: Path, replacements: dict[str, str]) -> None:
-        rendered = path.read_text(encoding="utf-8")
-        for key, value in replacements.items():
-            rendered = rendered.replace(f"__{key}__", value)
-        path.write_bytes(rendered.replace("\r\n", "\n").encode("utf-8"))
-
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
-        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
-        shutil.copytree(TEMPLATE_ROOT / "common", output_dir, ignore=ignored)
+        copy_task_template(TEMPLATE_ROOT / "common", output_dir)
         environment = output_dir / "environment"
         environment.mkdir()
         contract.apply_fixture(case["id"], environment)
@@ -79,7 +65,7 @@ class DocsAuditAdapter:
         }
         for path in sorted(output_dir.rglob("*")):
             if path.is_file():
-                self._render(path, replacements)
+                render_template(path, replacements)
         (output_dir / "instruction.md").write_bytes(
             contract.build_prompt(case).replace("\r\n", "\n").encode("utf-8")
         )
@@ -96,26 +82,22 @@ class DocsAuditAdapter:
         )
 
     def generate_task(self, case: dict[str, Any], *, overwrite: bool = False) -> bool:
-        output_dir = self.task_dir / case["id"]
-        if output_dir.exists():
-            if not overwrite:
-                return False
-            shutil.rmtree(output_dir)
-        self._prepare_task(case, output_dir)
-        return True
+        return self.materializer.generate(
+            case,
+            self._prepare_task,
+            overwrite=overwrite,
+        )
 
     def run(
         self,
         *,
         case_ids: list[str] | None = None,
+        limit: int | None = None,
         overwrite: bool = False,
     ) -> tuple[int, int, int]:
-        selected = self.cases
-        if case_ids:
-            wanted = set(case_ids)
-            selected = [case for case in selected if case["id"] in wanted]
-            missing = sorted(wanted - {case["id"] for case in selected})
-            if missing:
-                raise ValueError(f"unknown case ids: {missing}")
-        generated = sum(self.generate_task(case, overwrite=overwrite) for case in selected)
-        return generated, len(selected) - generated, len(selected)
+        return self.materializer.run(
+            self._prepare_task,
+            task_ids=case_ids,
+            limit=limit,
+            overwrite=overwrite,
+        )
