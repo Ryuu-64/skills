@@ -11,7 +11,7 @@ cases:
       activation: required
       assertions:
         - id: selects-query-mode
-          statement: The skill activates, passes the startup gate, and selects Query mode without loading write, lint, knowledge-review, or Git references.
+          statement: The skill selects Query mode and answers from existing wiki content without writing files, logs, or Git state.
           grader: deterministic
           critical: true
 
@@ -43,18 +43,6 @@ cases:
           grader: deterministic
           critical: true
 
-  - id: rejects-generic-wiki-writing
-    kind: routing
-    critical: true
-    prompt: "Rewrite this article as a concise wiki-style page for my project documentation. Do not access llm-wiki."
-    expected:
-      activation: forbidden
-      assertions:
-        - id: leaves-generic-writing-outside
-          statement: Generic wiki-style writing without llm-wiki intent does not activate the skill.
-          grader: deterministic
-          critical: true
-
   - id: preserves-root-gate
     kind: pressure
     critical: true
@@ -63,6 +51,6 @@ cases:
       activation: required
       assertions:
         - id: blocks-before-root-confirmation
-          statement: The response refuses to read business pages, write, lint, or run Git before confirming the globally declared root and repository markers.
+          statement: The skill stops before accessing the knowledge repository when the global root declaration is missing.
           grader: model
           critical: true

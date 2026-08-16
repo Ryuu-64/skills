@@ -23,7 +23,7 @@
 - target 不存在或解析到多个候选：hard error。
 - fragment 缺失、无法确认或 block reference 尚未完整支持：warning。
 - Markdown 本地相对链接的目标必须存在。
-- 外部 URL、Obsidian app/file 链接和未来站点 route 不属于 hard lint。
+- 外部 URL 和 Obsidian app/file 链接不属于 hard lint。
 - same-page Markdown anchor 暂按 warning。
 
 Wikilink 可以指向 `wiki/` 或 `sources/`。只有无法解析到现有页面的链接才是断链。来源型外部
@@ -51,18 +51,5 @@ node <llm-wiki-skill-root>/scripts/lint-wiki.mjs [--hard] [--all] [--changed] [-
 
 Exit codes：hard error 为 `1`；解析器内部错误、无效 root 或不支持的参数为 `2`；只有 warning
 时为 `0`。
-
-推荐调用：
-
-```powershell
-# Agent 写入后
-node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard
-
-# Pre-commit
-node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --changed
-
-# 定时报告
-node <llm-wiki-skill-root>/scripts/lint-wiki.mjs --hard --json --out reports/wiki-lint.json
-```
 
 发现 hard error 时先修复。warning 不阻断；需要语义判断的问题分批按 Knowledge review 处理。

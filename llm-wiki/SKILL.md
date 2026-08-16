@@ -23,8 +23,6 @@ Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
 声明缺失或标记不完整时停止，要求用户初始化 llm-wiki 或修正全局 Agent 指令。确认前不得
 读取业务页面、写入知识仓库或在其中运行 Git。
 
-写入或提交前检查 `git status --short`，只处理本次任务文件。
-
 ## Task mode
 
 按主导意图选择一种模式：
@@ -56,16 +54,3 @@ Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
 ## Execution order
 
 按“定位 → 必要的 research → 写入与脱敏 → lint → Git”执行。
-
-- Query 不产生捕获、日志或 Git 副作用。
-- Distill 写 `wiki/` 必须获得明确授权，并通过 [Write](references/write.md) 的来源、claim、
-  去重、综合与质量门禁。
-- 写入知识、导航或日志后运行 hard lint。
-- 只有用户明确授权时才提交、推送、同步或发布。
-- 报告实际写入层级、验证结果和缺口；不得声称未执行的步骤已经完成。
-
-## Protocol ownership
-
-本 Skill 只拥有 llm-wiki 的仓库访问、知识分层、写回、lint 和维护协议。外部研究方法由
-`research` skill 拥有。知识仓库的 `AGENTS.md` 只保留入口；`wiki/` 不保存本 Skill 的操作
-手册。历史背景、事故和评测记录留在 `sources/`、eval baseline 或 Git 历史中。
