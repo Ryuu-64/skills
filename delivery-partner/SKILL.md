@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Coordinates one accepted delivery scope through implementation, independent review, change verification, integration, and completion. Do not infer activation from accepted requirements, delivery goals, or requests merely about Delivery Partner. 中文：仅当用户明确调用 `$delivery-partner` 或明确要求使用 Delivery Partner 时激活；不得根据已确认需求、交付目标或相关话题猜测激活。"
 metadata:
-  version: "3.1.1"
+  version: "3.1.2"
   source: "Original by Ryuu"
 ---
 
@@ -14,10 +14,10 @@ reference.
 
 | When | Read |
 |---|---|
-| any delivery coordination | MUST read [Delivery workflow](references/delivery-workflow.md) |
+| any delivery coordination | MUST read [Delivery workflow](references/delivery-workflow.md) and [Work discovery](references/work-discovery.md) |
 | creating a new Delivery conversation | MUST additionally read [Model selection](references/model-selection.md) |
 | running on Codex | MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
-| delivery involving GitHub PRs or Issues | MUST additionally read [GitHub delivery](references/github-delivery.md) |
+| repository host is GitHub or delivery involving GitHub PRs or Issues | MUST additionally read [GitHub delivery](references/github-delivery.md) |
 
 ## Capability routing
 
