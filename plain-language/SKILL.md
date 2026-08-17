@@ -10,9 +10,9 @@ metadata:
 
 Make the intended reader correctly understand and use an explanation on the first reading.
 
-This skill owns reader comprehension. It may keep an answer terse when that helps the reader. `article-writing` owns public long-form composition. Treat requests for technical accuracy, brevity, or voice imitation alone as ordinary response instructions.
+This skill owns reader comprehension.
 
-MUST load references cumulatively. For every plain-language task, MUST read the core protocol. When another condition applies, MUST additionally read its reference.
+MUST read the core protocol. If the request matches any of the conditions below, MUST also read the corresponding reference files.
 
 | When | Read |
 |---|---|
