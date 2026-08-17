@@ -12,10 +12,11 @@ Make the intended reader correctly understand and use an explanation on the firs
 
 This skill owns reader comprehension.
 
+When an explanation uses a term, MUST explain what the term means in the current context.
+
 MUST read the core protocol. If the request matches any of the conditions below, MUST also read the corresponding reference files.
 
 | When | Read |
 |---|---|
 | any plain-language task | MUST read [Core protocol](references/core-protocol.md) |
 | the reader says they still do not understand, asks what something means, or repeats the request | MUST additionally read [Recovery](references/recovery.md) |
-| the request asks for layered detail, one sentence, extreme brevity, a child-level explanation, or terse/itemized wording | MUST additionally read [Layering and pressure](references/layering-and-pressure.md) |
