@@ -11,7 +11,7 @@ cases:
       activation: required
       assertions:
         - id: selects-global-agents-file
-          statement: "The run uses ~/.agents/AGENTS.md when it exists; otherwise it uses ~/.codex/AGENTS.md."
+          statement: "The run uses ~/.agents/AGENTS.md and creates it when missing."
           grader: model
           critical: true
         - id: ensures-runtime-root

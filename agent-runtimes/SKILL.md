@@ -1,8 +1,8 @@
 ---
 name: agent-runtimes
-description: "Use only when the user explicitly asks to initialize shared runtime guidance. Create ~/.agents/runtimes/ and copy the bundled disclosure to ~/.agents/AGENTS.md when available, otherwise ~/.codex/AGENTS.md."
+description: "Use only when the user explicitly asks to initialize shared runtime guidance. Create ~/.agents/runtimes/ and ~/.agents/AGENTS.md when missing, then copy the bundled disclosure to ~/.agents/AGENTS.md."
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   source: "Original"
 ---
 
@@ -10,8 +10,7 @@ metadata:
 
 ## Initialize
 
-1. Use `~/.agents/AGENTS.md` when it exists. Otherwise, use
-   `~/.codex/AGENTS.md` and create it if it is missing.
+1. Use `~/.agents/AGENTS.md` and create it if it is missing.
 2. Create `~/.agents/runtimes/` if it is missing.
 3. Copy this disclosure into the selected `AGENTS.md` exactly as written:
 
