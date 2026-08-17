@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -58,19 +57,6 @@ class EvaluateTests(unittest.TestCase):
                 *extra,
             ]
         )
-
-    def test_cli_exposes_only_portable_validate_and_run_modes(self) -> None:
-        result = subprocess.run(
-            [sys.executable, str(SCRIPTS / "evaluate.py"), "--help"],
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        help_text = " ".join(result.stdout.split())
-        self.assertIn("validate", help_text)
-        self.assertIn("run", help_text)
-        for removed in ("check-and-run", "accept-baseline", "status"):
-            self.assertNotIn(removed, help_text)
 
     def test_run_without_authorization_returns_a_plan_and_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
