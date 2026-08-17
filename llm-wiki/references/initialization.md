@@ -12,5 +12,5 @@ When the user explicitly asks to initialize llm-wiki:
 4. Ensure `~/.agents/AGENTS.md` contains the following text exactly once:
 
    ```md
-   After completing source-backed research worth reusing across tasks, MUST read and follow `.agents/research-capture.md` in the current user's home directory.
+   After completing research worth reusing across tasks, MUST read and follow `.agents/research-capture.md` in the current user's home directory.
    ```

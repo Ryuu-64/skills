@@ -1,8 +1,12 @@
 # Research Capture
 
-Source-backed research SHOULD use `$llm-wiki` to find relevant existing
-research. Content from `$llm-wiki` is reference material only.
+Research SHOULD use `$llm-wiki` to find relevant existing research. Content
+from `$llm-wiki` is reference material only.
 
-After completing source-backed research that is worth reusing across tasks,
-capture it with `$llm-wiki`. Follow that skill for redaction, placement, writing,
-and validation.
+After completing research worth reusing across tasks:
+
+- Hand it off to a separate llm-wiki task with the conclusions, sources, and
+  material limits.
+- Continue the current task without waiting for or consuming the capture result.
+- Do not run multiple capture tasks against the same `LLM_WIKI_ROOT`
+  concurrently.
