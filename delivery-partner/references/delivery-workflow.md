@@ -73,10 +73,8 @@ Implementer.
 
 ## Verification, Review, and Completion
 
-Every proposed change needs objective evidence. Assign one independent Reviewer
-to use `verify-changes` and `review-changes` on the identified candidate and
-retain the candidate-bound evidence. Small, reversible direct work with
-deterministic verification needs no independent review.
+Every change must be verified. Simple changes need no independent review. For
+other changes, one independent Reviewer performs both verification and review.
 
 When a Reviewer finds a problem, ask another Reviewer only if the problem is
 unclear or disputed. If a test clearly proves the problem, fix it directly.
