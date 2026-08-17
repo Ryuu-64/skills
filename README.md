@@ -24,11 +24,7 @@ Skill。结构检查不调用模型：
 `evals/evals.json`，先生成不写文件的执行计划；只有显式传入
 `--allow-agent-calls` 后才通过 Harbor 运行 with-skill 与 without/previous-skill
 对照。仓库专用 Harbor dataset 和 fixtures 保持在 `evals/`，不属于安装型
-evaluator。详见 [Testing](./docs/testing.md)。
-
-## 共享 Skill 约定
-
-- [共享 Skill 的私有上下文边界（设计提案）](./docs/references/private-context-boundary.md)：待评审的共享能力协议、本机私有资料与 memory 索引分工，以及相关 skill 的候选优化项和验证案例。
+evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
 ## 许可与来源
 
