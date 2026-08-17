@@ -86,7 +86,7 @@ unclear or disputed. If a test clearly proves the problem, fix it directly.
 
 If the candidate changes, return it to the same Reviewer for affected
 verification and review.
-If implementation and review repeat three times without approval, stop reworking
+If implementation and review repeat twice without approval, stop reworking
 and confirm the next step with the user.
 
 Mark delivery complete only when all required tasks are accepted, any required
