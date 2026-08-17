@@ -1,73 +1,65 @@
 # Evaluation Contract
 
-Use this contract to choose cases, evidence, and the strongest supported
-conclusion for one target skill.
+Use this reference to distinguish structure evidence from behavior evidence.
 
-## Inputs
+## Structure
 
-- `target`: exact directory containing `SKILL.md`;
-- `suite`: optional explicit case definition or native Harbor dataset;
-- `comparison`: optional no-skill or previous-skill baseline;
-- `policy`: optional caller-owned structural policy;
-- `artifacts`: output directory outside the target;
-- `backend`: deterministic checks or an explicitly authorized Agent backend.
+`validate` checks the normative Agent Skills `SKILL.md` frontmatter, directory
+name, and instruction body. If `evals/evals.json` exists, it also checks the
+official evaluation-guide fields:
 
-The target may be in a repository, an installed skill directory, or an ordinary
-standalone folder. Repository and Git metadata are optional context, not
-preconditions.
+- top level: `skill_name`, `evals`;
+- each case: `id`, `prompt`, `expected_output`;
+- optional: `files`, `assertions`.
 
-## CLI modes
-
-Structure-only validation accepts any skill directory and writes nothing:
+`assertions` may be absent before the first evaluation iteration. The Harbor
+adapter then grades `expected_output` as the initial criterion. Use
+`assertions`, not the incompatible `expectations` spelling, for the default
+Agent Skills guide format.
 
 ```text
-<python> scripts/evaluate.py validate --skill-path <skill> [--suite <cases.yaml>]
+<python> scripts/evaluate.py validate --skill-path <skill> [--evals-path <evals.json>]
 ```
 
-Portable behavior execution requires a target, an explicit Harbor suite, and
-an artifact directory outside the target:
+Missing evals mean behavior is `not_run`; they are not a structure failure.
+
+## Behavior
+
+Run the same selected cases in clean Harbor jobs:
+
+1. with the target Skill;
+2. without a Skill, or with `--comparison-skill-path` for a previous version.
+
+The first invocation without `--allow-agent-calls` is a dry plan and writes
+nothing. Execute only after reviewing it.
 
 ```text
 <python> scripts/evaluate.py run \
   --skill-path <skill> \
-  --suite-path <suite> \
-  --artifact-dir <output> \
-  --allow-llm \
-  --case-id <case-id>
+  --artifact-dir <outside-target> \
+  --agent <harbor-agent> \
+  --model <target-model> \
+  [--environment <harbor-provider>] \
+  --judge <rewardkit-judge> \
+  [--judge-model <judge-model>] \
+  [--verifier-env <API_KEY_VARIABLE>] \
+  [--case-id <id>] \
+  --allow-agent-calls
 ```
 
-`check`, `status`, `check-and-run`, and `accept-baseline` are repository-shaped
-workspace adapters retained for suites that use `evals/<skill>/`. They are not
-preconditions for evaluating a standalone target. `run` materializes that
-shape under the artifact directory when a portable target is supplied.
+Repeat `--verifier-env` for host environment variables the judge needs. Pass
+names only; export their values in the calling environment.
 
-## Claims and cases
+## Claims
 
-Select the smallest case set that can disprove the requested claims:
+- `pass`: every selected with-skill case has complete RewardKit evidence and a
+  required-pass reward of `1.0`.
+- `fail`: a selected assertion failed, an input changed, or the backend failed.
+- `unknown`: required Harbor or RewardKit evidence is missing or unreadable.
+- `not_run`: behavior was not authorized or no cases were executed.
 
-- routing: should-use and should-not-use requests;
-- behavior: observable change after the skill is available;
-- boundary: work the skill must leave to another owner;
-- pressure: a demonstrated high-consequence shortcut or conflicting demand.
+Comparison scores show whether the Skill adds value; they do not rewrite the
+with-skill result. Do not infer full-suite quality from selected cases.
 
-Prefer two representative positive requests, two adjacent negative requests,
-one core behavior request, and one boundary request. Add cases only for a
-distinct material claim or known failure.
-
-## Evidence
-
-Use deterministic evidence for files, schemas, snapshots, and explicit runtime
-records. Use trajectory evidence for skill reads and tool use. Use workspace
-evidence for mutations and preservation. Use a calibrated model or human grader
-only for meaning that structured evidence cannot decide.
-
-Missing required evidence produces `unknown`; a case that was not selected or
-executed produces `not_run`. A process exit code or valid frontmatter alone is
-not behavioral evidence.
-
-## Result boundary
-
-Bind results to the target and suite snapshots, backend, model, platform, case
-selection, run count, and artifact locations. State exactly what ran. Do not
-turn a targeted result into a full-suite conclusion or a passing structure
-check into a validated behavior claim.
+Canonical sources: [Agent Skills specification](https://agentskills.io/specification)
+and [evaluation guide](https://agentskills.io/skill-creation/evaluating-skills).

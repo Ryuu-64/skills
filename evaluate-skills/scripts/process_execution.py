@@ -43,9 +43,7 @@ def _kill_process_tree(process: subprocess.Popen[Any]) -> None:
 
 def _output_tail(value: str | bytes, limit: int = 8000) -> str:
     text = (
-        value.decode("utf-8", errors="replace")
-        if isinstance(value, bytes)
-        else value
+        value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value
     )
     return text if len(text) <= limit else text[-limit:]
 
@@ -96,7 +94,6 @@ def run_process(
     *,
     timeout: float,
     output_limit: int = 8000,
-    environment: dict[str, str] | None = None,
     output_encoding: str | None = None,
 ) -> dict[str, Any]:
     """Run one command with a hard timeout and normalized bounded output."""
@@ -109,7 +106,6 @@ def run_process(
             stderr=subprocess.PIPE,
             text=True,
             encoding=output_encoding,
-            env=environment,
             **_popen_start_kwargs(),
         )
     except OSError as exc:

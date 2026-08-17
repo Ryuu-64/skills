@@ -1,46 +1,66 @@
-#!/usr/bin/env python3
-"""Validate an Agent Skill, repository policy, and portable eval case schema."""
+"""Combine Agent Skills structure and official-guide eval validation."""
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
-from .common import IDENTIFIER_RE, issue, load_yaml, safe_relative_path
-from .eval_contract import add_eval_findings
 from . import document
-from . import policy as repository_policy
+from .common import issue
+from .eval_contract import add_eval_findings
+
+
 def validate(
     root: Path,
     yaml: Any,
-    policy: dict[str, Any] | None,
-    eval_files: list[Path],
+    evals_path: Path | None = None,
+    *,
+    check_evals: bool = True,
 ) -> dict[str, Any]:
+    root = root.resolve()
     errors: list[dict[str, str]] = []
     warnings: list[dict[str, str]] = []
+    suite: dict[str, Any] | None = None
     try:
-        frontmatter, body, skill_text = document.parse_skill(root, yaml)
+        frontmatter, body = document.parse_skill(root, yaml)
     except ValueError as exc:
         issue(errors, "frontmatter.invalid", str(exc))
+        frontmatter = {}
     else:
-        document.add_frontmatter_findings(root, frontmatter, body, errors)
-        document.add_integrity_findings(root, skill_text, errors, warnings)
-        if policy is not None:
-            repository_policy.add_findings(
-                root, skill_text, frontmatter, policy, errors, document.direct_references
-            )
-        discovered = list((root / "evals").glob("*.yaml"))
-        discovered += list((root / "evals").glob("*.yml"))
-        skill_name = frontmatter.get("name")
-        if not isinstance(skill_name, str):
-            skill_name = root.resolve().name
-        for eval_file in sorted(set(discovered + eval_files)):
-            add_eval_findings(eval_file, yaml, skill_name, errors)
+        document.add_findings(root, frontmatter, body, errors)
+
+    selected = (
+        evals_path.resolve()
+        if evals_path is not None
+        else root / "evals" / "evals.json"
+    )
+    eval_errors_before = len(errors)
+    if not check_evals:
+        suite_status = "not_run"
+    elif evals_path is not None and not selected.is_file():
+        issue(errors, "evals.missing", f"evaluation file does not exist: {selected}")
+        suite_status = "invalid"
+    elif selected.is_file():
+        name = frontmatter.get("name")
+        if isinstance(name, str):
+            suite = add_eval_findings(selected, root, name, errors)
+        suite_status = (
+            "valid"
+            if suite is not None and len(errors) == eval_errors_before
+            else "invalid"
+        )
+    else:
+        suite_status = "not_found"
+
     return {
         "status": "fail" if errors else "pass",
-        "target": str(root.resolve()),
+        "target": str(root),
         "errors": errors,
         "warnings": warnings,
         "summary": {"errors": len(errors), "warnings": len(warnings)},
+        "evals": {
+            "path": str(selected) if check_evals and selected.is_file() else None,
+            "status": suite_status,
+            "case_count": len(suite.get("evals", [])) if suite else 0,
+        },
     }

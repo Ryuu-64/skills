@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Evaluate an Agent Skill from any filesystem location."""
+"""Validate or evaluate one Agent Skill from any filesystem location."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import os
+import re
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -14,21 +18,16 @@ from runtime_contract import require_python_runtime
 
 require_python_runtime()
 
-import repository_checks
-from harbor_behavior import behavior_report
-from baseline_contract import (
-    behavior_runner_path,
-    current_context,
-    validate_baseline,
-    yaml_module,
+from evaluation_results import benchmark_report  # noqa: E402
+from harbor_backend import (  # noqa: E402
+    harbor_command,
+    materialize_dataset,
+    run_condition,
+    select_cases,
 )
-from promote_baseline import promote_baseline
-from receipt_context import candidate_sha, platform_receipt
-from regression_check import regression_report
-from target_checks import target_check_report
-
-
-RECEIPT_SCHEMA_VERSION = 1
+from receipt_context import evals_receipt, platform_receipt, target_receipt  # noqa: E402
+from skill_validation.eval_contract import load_evals  # noqa: E402
+from target_checks import target_check_report  # noqa: E402
 
 
 def positive_number(value: str) -> float:
@@ -41,242 +40,367 @@ def positive_number(value: str) -> float:
     return number
 
 
-def add_common_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--json", action="store_true")
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="mode", required=True)
 
     validate = subparsers.add_parser(
-        "validate",
-        help="run read-only structure checks for one skill at any path",
+        "validate", help="validate Agent Skills structure and optional official evals"
     )
     validate.add_argument("--skill-path", type=Path, required=True)
-    validate.add_argument("--policy", type=Path)
-    validate.add_argument("--suite", action="append", default=[], type=Path)
+    validate.add_argument("--evals-path", type=Path)
     validate.add_argument("--json", action="store_true")
 
-    program_check = subparsers.add_parser(
-        "check",
-        help="run programmatic repository checks; does not call an LLM",
+    run = subparsers.add_parser(
+        "run", help="compare a skill with no skill or a previous skill through Harbor"
     )
-    add_common_arguments(program_check)
-    program_check.add_argument(
-        "--unit-timeout",
-        type=positive_number,
-        default=300.0,
-        help="hard timeout in seconds for each deterministic test file",
+    run.add_argument("--skill-path", type=Path, required=True)
+    run.add_argument("--evals-path", type=Path)
+    run.add_argument("--comparison-skill-path", type=Path)
+    run.add_argument("--artifact-dir", type=Path, required=True)
+    run.add_argument("--case-id", action="append", default=[])
+    run.add_argument("--agent", required=True)
+    run.add_argument("--model", required=True)
+    run.add_argument("--environment", help="Harbor environment provider")
+    run.add_argument("--judge", required=True)
+    run.add_argument("--judge-model")
+    run.add_argument(
+        "--verifier-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="host environment variable name to pass to the RewardKit verifier",
     )
-
-    status = subparsers.add_parser("status", help="report runner and baseline state")
-    add_common_arguments(status)
-
-    llm_check = subparsers.add_parser(
-        "run",
-        help="run LLM checks for exactly one explicitly selected skill",
+    run.add_argument(
+        "--network-mode", choices=("public", "no-network"), default="public"
     )
-    add_common_arguments(llm_check)
-    llm_check.add_argument("--skill")
-    llm_check.add_argument("--skill-path", type=Path)
-    llm_check.add_argument("--suite-path", type=Path)
-    llm_check.add_argument("--artifact-dir", type=Path)
-    llm_check.add_argument(
-        "--adjacent-skill-path", action="append", default=[], type=Path
-    )
-    llm_check.add_argument("--allow-llm", action="store_true")
-    llm_check.add_argument("--full", action="store_true")
-    llm_check.add_argument("--harbor-command", default="harbor")
-    llm_check.add_argument(
-        "--process-timeout",
-        type=positive_number,
-        default=7200.0,
-        help="hard timeout for the complete runner process",
-    )
-    llm_check.add_argument("--case-id", action="append", default=[])
-
-    program_and_llm_check = subparsers.add_parser(
-        "check-and-run",
-        help=(
-            "run all programmatic checks, then LLM checks for exactly one "
-            "explicitly selected skill"
-        ),
-    )
-    add_common_arguments(program_and_llm_check)
-    program_and_llm_check.add_argument("--skill", required=True)
-    program_and_llm_check.add_argument("--allow-llm", action="store_true")
-    program_and_llm_check.add_argument("--harbor-command", default="harbor")
-    program_and_llm_check.add_argument("--process-timeout", type=positive_number, default=7200.0)
-    program_and_llm_check.add_argument("--affected-case-id", action="append", default=[])
-    program_and_llm_check.add_argument("--adjacent-case-id", action="append", default=[])
-
-    promote = subparsers.add_parser(
-        "accept-baseline",
-        help="promote one contract-valid accepted attempt",
-    )
-    add_common_arguments(promote)
-    promote.add_argument("--skill", required=True)
+    run.add_argument("--harbor-command", default="harbor")
+    run.add_argument("--process-timeout", type=positive_number, default=7200.0)
+    run.add_argument("--allow-agent-calls", action="store_true")
+    run.add_argument("--json", action="store_true")
     return parser
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    values = list(sys.argv[1:] if argv is None else argv)
-    parser = build_parser()
-    mode = values[0] if values else None
-    skill_option_count = sum(
-        value == "--skill" or value.startswith("--skill=") for value in values
-    )
-    args = parser.parse_args(values)
-    if mode == "run":
-        portable = args.skill_path is not None
-        repository = args.skill is not None
-        if portable == repository:
-            parser.error("run requires exactly one of --skill-path or --skill")
-        if portable and (args.suite_path is None or args.artifact_dir is None):
-            parser.error(
-                "portable run requires --suite-path and --artifact-dir"
-            )
-        if repository and skill_option_count != 1:
-            parser.error("run accepts exactly one --skill <name>")
-    elif mode == "check-and-run":
-        if skill_option_count != 1:
-            parser.error("check-and-run requires exactly one --skill <name>")
-    return args
+    return build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
 
 
-def read_baseline(path: Path) -> dict[str, Any]:
-    value = yaml_module().safe_load(path.read_text(encoding="utf-8-sig"))
-    if not isinstance(value, dict):
-        raise ValueError(f"baseline must be a mapping: {path}")
-    return value
-
-
-def baseline_behavior_status(baseline: dict[str, Any]) -> str:
-    cases = baseline.get("results", {}).get("cases", [])
-    results = [case.get("result") for case in cases if isinstance(case, dict)]
-    if baseline.get("acceptance") == "accepted" and baseline.get("gate", {}).get("status") == "pass":
-        return "pass"
-    if "fail" in results or baseline.get("gate", {}).get("status") == "fail":
-        return "fail"
-    if not results or all(result == "not_run" for result in results):
-        return "not_run"
-    return "unknown"
-
-
-def skill_status(repo_root: Path, skill: str) -> dict[str, Any]:
-    runner = behavior_runner_path(repo_root, skill)
-    current = repo_root / "evals" / skill / "baselines" / "current.yaml"
-    errors: list[dict[str, str]] = []
-    baseline: dict[str, Any] | None = None
-    try:
-        baseline = read_baseline(current)
-        context = current_context(repo_root, skill)
-        errors = validate_baseline(baseline, context=context)
-    except (OSError, ValueError, RuntimeError) as exc:
-        errors = [{"code": "baseline.unavailable", "message": str(exc)}]
+def _failure(mode: str, code: str, message: str) -> dict[str, Any]:
     return {
-        "skill": skill,
-        "runner": {
-            "status": "present" if runner.is_file() else "missing",
-            "path": str(runner),
-        },
-        "behavior": {
-            "status": baseline_behavior_status(baseline) if baseline else "unknown"
-        },
-        "baseline": {
-            "status": "valid" if not errors else "invalid",
-            "acceptance": baseline.get("acceptance", "invalid") if baseline else "invalid",
-            "gate": baseline.get("gate", {}).get("status", "unknown")
-            if baseline
-            else "unknown",
-            "errors": errors,
-        },
-    }
-
-
-def status_report(repo_root: Path) -> dict[str, Any]:
-    repo_root = repo_root.resolve()
-    statuses = [
-        skill_status(repo_root, skill)
-        for skill in repository_checks.discover_skills(repo_root)
-    ]
-    invalid = [item for item in statuses if item["baseline"]["status"] != "valid"]
-    return {
-        "schema_version": RECEIPT_SCHEMA_VERSION,
-        "status": "pass",
-        "mode": "status",
-        "tool_execution": {"status": "pass"},
-        "gate": {"status": "not_run"},
-        "scope": "repository",
-        "repo_root": str(repo_root),
-        "candidate_sha": candidate_sha(repo_root),
+        "schema_version": 1,
+        "status": "fail",
+        "mode": mode,
         "platform": platform_receipt(),
-        "model": None,
-        "artifact": None,
-        "baseline": {
-            "status": "valid" if not invalid else "invalid",
-            "invalid": len(invalid),
-        },
-        "skills": statuses,
+        "errors": [{"code": code, "message": message}],
         "behavior": {"status": "not_run"},
-        "validation_scope": "read_only_status",
-        "validation_level": "none",
-        "attained_validation_level": "none",
-        "validation_conclusion": "none",
-        "validation_label": "只读状态（不构成验收）",
-        "acceptance_status": "blocked",
-        "full_validation": False,
-        "next_action": "fix invalid current baseline records"
-        if invalid
-        else "run check for programmatic acceptance",
     }
-def promote_report(repo_root: Path, skill: str) -> dict[str, Any]:
-    repo_root = repo_root.resolve()
+
+
+def _outside_inputs(artifacts: Path, inputs: Sequence[Path]) -> None:
+    resolved = artifacts.resolve()
+    for item in inputs:
+        path = item.resolve()
+        if (
+            resolved == path
+            or resolved.is_relative_to(path)
+            or path.is_relative_to(resolved)
+        ):
+            raise ValueError(
+                f"artifact directory and evaluation input must not contain each other: {path}"
+            )
+
+
+def _preservation_errors(
+    target: Path,
+    target_before: dict[str, Any],
+    evals_path: Path,
+    evals_before: dict[str, str],
+    comparison: Path | None,
+    comparison_before: dict[str, Any] | None,
+) -> list[dict[str, str]]:
+    checks = [
+        ("target", lambda: target_receipt(target), target_before),
+        ("evals", lambda: evals_receipt(evals_path), evals_before),
+    ]
+    if comparison is not None:
+        checks.append(
+            ("comparison", lambda: target_receipt(comparison), comparison_before)
+        )
+    errors = []
+    for label, current, before in checks:
+        try:
+            changed = current() != before
+        except (OSError, RuntimeError, UnicodeError, ValueError) as exc:
+            errors.append({"code": f"{label}.unreadable", "message": str(exc)})
+        else:
+            if changed:
+                errors.append(
+                    {
+                        "code": f"{label}.modified",
+                        "message": f"{label} changed during evaluation",
+                    }
+                )
+    return errors
+
+
+def _run_plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    validation = target_check_report(args.skill_path, evals_path=args.evals_path)
+    if validation["status"] != "pass":
+        return validation, None
+    target = Path(validation["target"]["path"])
+    evals_path = (
+        args.evals_path.resolve()
+        if args.evals_path
+        else target / "evals" / "evals.json"
+    )
+    if not evals_path.is_file():
+        return _failure(
+            "run",
+            "evals.missing",
+            "behavior evaluation requires evals/evals.json or --evals-path",
+        ), None
     try:
-        baseline = promote_baseline(repo_root, skill)
-        status = "pass"
-        errors: list[dict[str, str]] = []
-        next_action = "run check and bind review to the final candidate SHA"
-    except (OSError, ValueError, RuntimeError) as exc:
-        baseline = None
-        status = "fail"
-        errors = [{"code": "promote.rejected", "message": str(exc)}]
-        next_action = "fix or replace the rejected latest attempt"
-    return {
-        "schema_version": RECEIPT_SCHEMA_VERSION,
-        "status": status,
-        "mode": "accept-baseline",
-        "tool_execution": {"status": status},
-        "gate": baseline.get("gate", {"status": "blocked"})
-        if baseline
-        else {"status": "blocked"},
-        "scope": baseline.get("baseline_kind", "unknown") if baseline else "unknown",
-        "repo_root": str(repo_root),
-        "skill": skill,
-        "candidate_sha": candidate_sha(repo_root),
+        suite = load_evals(evals_path)
+        selected = select_cases(suite, args.case_id)
+        comparison = None
+        inputs = [target, evals_path]
+        if args.comparison_skill_path:
+            comparison_validation = target_check_report(
+                args.comparison_skill_path, check_evals=False
+            )
+            if comparison_validation["status"] != "pass":
+                return _failure(
+                    "run",
+                    "comparison.invalid",
+                    "comparison skill does not satisfy Agent Skills structure",
+                ), None
+            comparison = Path(comparison_validation["target"]["path"])
+            inputs.append(comparison)
+        _outside_inputs(args.artifact_dir, inputs)
+        reserved = [
+            args.artifact_dir.resolve() / "dataset",
+            args.artifact_dir.resolve() / "benchmark.json",
+        ]
+        conflicts = [str(path) for path in reserved if path.exists()]
+        if conflicts:
+            raise ValueError(
+                "evaluation output already exists: " + ", ".join(conflicts)
+            )
+        comparison_label = "previous_skill" if comparison else "without_skill"
+        verifier_env = list(dict.fromkeys(args.verifier_env))
+        invalid_env = [
+            name
+            for name in verifier_env
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
+        ]
+        if invalid_env:
+            raise ValueError(
+                "invalid verifier environment names: " + ", ".join(invalid_env)
+            )
+        missing_env = [name for name in verifier_env if name not in os.environ]
+        if args.allow_agent_calls and missing_env:
+            return _failure(
+                "run",
+                "credentials.missing",
+                "missing verifier environment variables: " + ", ".join(missing_env),
+            ), None
+    except (OSError, RuntimeError, UnicodeError, ValueError) as exc:
+        return _failure("run", "run.input", str(exc)), None
+
+    dataset = args.artifact_dir.resolve() / "dataset"
+    jobs_dir = args.artifact_dir.resolve() / "harbor-jobs"
+    plan = {
+        "schema_version": 1,
+        "status": "pass",
+        "mode": "run",
+        "backend": "harbor",
+        "target": validation["target"],
+        "evals": evals_receipt(evals_path),
         "platform": platform_receipt(),
-        "model": baseline.get("runner", {}).get("model") if baseline else None,
-        "artifact": baseline.get("artifacts") if baseline else None,
-        "baseline": {
-            "status": "promoted" if baseline else "rejected",
-            "acceptance": baseline.get("acceptance", "invalid") if baseline else "invalid",
+        "selection": {
+            "case_ids": [case["id"] for case in selected],
+            "case_count": len(selected),
         },
-        "behavior": {
-            "status": "pass" if baseline else "unknown",
-            "note": "promotion reuses prior evidence and does not run behavior",
+        "agent": args.agent,
+        "model": args.model,
+        "environment": args.environment,
+        "judge": args.judge,
+        "judge_model": args.judge_model,
+        "network_mode": args.network_mode,
+        "credentials": {
+            "verifier_env": [
+                {"name": name, "available": name not in missing_env}
+                for name in verifier_env
+            ]
         },
-        "errors": errors,
-        "validation_scope": "promotion_only",
-        "validation_level": "none",
-        "attained_validation_level": "none",
-        "validation_conclusion": "none",
-        "validation_label": "仅晋升记录（不构成验收）",
-        "acceptance_status": "blocked",
-        "full_validation": False,
-        "next_action": next_action,
+        "comparison": {
+            "kind": comparison_label,
+            "skill_path": str(comparison) if comparison else None,
+        },
+        "artifact_dir": str(args.artifact_dir.resolve()),
+        "commands": [
+            harbor_command(
+                dataset,
+                jobs_dir,
+                job_name="evaluate-skills-with-skill-<run-id>",
+                agent=args.agent,
+                model=args.model,
+                skill=target,
+                environment=args.environment,
+                executable=args.harbor_command,
+            ),
+            harbor_command(
+                dataset,
+                jobs_dir,
+                job_name=f"evaluate-skills-{comparison_label}-<run-id>",
+                agent=args.agent,
+                model=args.model,
+                skill=comparison,
+                environment=args.environment,
+                executable=args.harbor_command,
+            ),
+        ],
+        "authorization": "granted" if args.allow_agent_calls else "required",
+        "behavior": {"status": "not_run"},
+        "errors": [],
     }
+    return plan, {
+        "suite": suite,
+        "target": target,
+        "evals": evals_path,
+        "comparison": comparison,
+    }
+
+
+def run_report(args: argparse.Namespace) -> dict[str, Any]:
+    plan, inputs = _run_plan(args)
+    if inputs is None or not args.allow_agent_calls:
+        return plan
+    target = inputs["target"]
+    evals_path = inputs["evals"]
+    comparison = inputs["comparison"]
+    target_before = target_receipt(target)
+    evals_before = evals_receipt(evals_path)
+    comparison_before = target_receipt(comparison) if comparison else None
+
+    def preservation_errors() -> list[dict[str, str]]:
+        return _preservation_errors(
+            target,
+            target_before,
+            evals_path,
+            evals_before,
+            comparison,
+            comparison_before,
+        )
+
+    def failed_run(
+        code: str,
+        message: str,
+        executions: Sequence[dict[str, Any]] = (),
+        *,
+        behavior: str = "not_run",
+    ) -> dict[str, Any]:
+        errors = [{"code": code, "message": message}, *preservation_errors()]
+        plan.update(
+            {
+                "status": "fail",
+                "authorization": "granted",
+                "executions": list(executions),
+                "behavior": {"status": behavior},
+                "errors": errors,
+            }
+        )
+        return plan
+
+    try:
+        dataset, manifest = materialize_dataset(
+            inputs["suite"],
+            target,
+            args.artifact_dir,
+            judge=args.judge,
+            judge_model=args.judge_model,
+            case_ids=args.case_id,
+            network_mode=args.network_mode,
+            verifier_env=list(dict.fromkeys(args.verifier_env)),
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        return failed_run("harbor.materialization", str(exc))
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_id = f"{stamp}-{uuid.uuid4().hex[:8]}"
+    jobs_dir = args.artifact_dir.resolve() / "harbor-jobs"
+    with_skill = run_condition(
+        dataset,
+        jobs_dir,
+        condition="with-skill",
+        agent=args.agent,
+        model=args.model,
+        skill=target,
+        environment=args.environment,
+        executable=args.harbor_command,
+        timeout=args.process_timeout,
+        run_id=run_id,
+    )
+    if with_skill["execution"]["status"] != "pass":
+        return failed_run(
+            "harbor.with_skill",
+            with_skill["execution"].get("stderr") or "Harbor failed",
+            [with_skill],
+        )
+
+    comparison_label = "previous-skill" if comparison else "without-skill"
+    compared = run_condition(
+        dataset,
+        jobs_dir,
+        condition=comparison_label,
+        agent=args.agent,
+        model=args.model,
+        skill=comparison,
+        environment=args.environment,
+        executable=args.harbor_command,
+        timeout=args.process_timeout,
+        run_id=run_id,
+    )
+    executions = [with_skill, compared]
+    if compared["execution"]["status"] != "pass":
+        return failed_run(
+            "harbor.comparison",
+            compared["execution"].get("stderr") or "Harbor failed",
+            executions,
+            behavior="unknown",
+        )
+
+    comparison_key = "previous_skill" if comparison else "without_skill"
+    benchmark = benchmark_report(
+        manifest,
+        Path(with_skill["job_dir"]),
+        Path(compared["job_dir"]),
+        comparison_label=comparison_key,
+    )
+    benchmark_path = args.artifact_dir.resolve() / "benchmark.json"
+    try:
+        with benchmark_path.open("x", encoding="utf-8") as handle:
+            json.dump(benchmark, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+    except OSError as exc:
+        return failed_run("artifact.write", str(exc), executions, behavior="unknown")
+
+    preserved = preservation_errors()
+
+    plan.update(
+        {
+            "status": "fail" if preserved or benchmark["status"] != "pass" else "pass",
+            "authorization": "granted",
+            "dataset": str(dataset),
+            "executions": executions,
+            "behavior": {
+                "status": benchmark["status"],
+                "benchmark": str(benchmark_path),
+            },
+            "errors": preserved,
+        }
+    )
+    return plan
 
 
 def emit(report: dict[str, Any], as_json: bool) -> None:
@@ -286,70 +410,22 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
     print(f"{report['status'].upper()}: {report['mode']}")
     if report["mode"] == "validate":
         print(f"target: {report['target']['path']}")
-        print("behavior: not run")
-        for finding in report.get("errors", []):
-            print(f"  [{finding['code']}] {finding['message']}")
-        for finding in report.get("warnings", []):
-            print(f"  [warning:{finding['code']}] {finding['message']}")
-    elif report["mode"] == "check":
-        summary = report["summary"]
-        print(
-            f"{summary['skills']} skills, {summary['checks']} checks, "
-            f"{summary['failures']} failures, {summary['warnings']} warnings"
-        )
-        behavior = report["behavior"]
-        print(
-            "behavior runners: "
-            f"{len(behavior['present'])} present, "
-            f"{len(behavior['missing'])} missing (not run)"
-        )
-        for check in report["checks"]:
-            if check["status"] != "pass":
-                print(f"{check['status'].upper()} {check['id']}")
-                for finding in check.get("errors", []):
-                    detail = finding.get("message", finding.get("target", ""))
-                    print(f"  [{finding['code']}] {detail}")
-    elif report["mode"] == "status":
-        print(
-            f"{len(report['skills'])} skills; "
-            f"{report['baseline']['invalid']} invalid current baselines"
-        )
+        print(f"evals: {report['evals']['status']}")
     else:
-        if report.get("skill"):
-            print(f"skill: {report['skill']}")
-        if "evidence" in report:
-            print(f"Harbor evidence: {report['evidence'].get('status', 'unknown')}")
-        if "behavior" in report:
-            print(f"skill behavior: {report['behavior'].get('status', 'unknown')}")
-        print(f"gate: {report['gate'].get('status', 'unknown')}")
-        print(f"full validation: {str(report['full_validation']).lower()}")
-        for finding in report.get("errors", []):
-            print(f"  [{finding['code']}] {finding['message']}")
-    print(f"next: {report['next_action']}")
+        print(f"cases: {report.get('selection', {}).get('case_count', 0)}")
+        print(f"authorization: {report.get('authorization', 'unknown')}")
+        print(f"behavior: {report.get('behavior', {}).get('status', 'unknown')}")
+    for finding in report.get("errors", []):
+        print(f"  [{finding['code']}] {finding['message']}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    require_python_runtime()
     args = parse_args(argv)
-    if args.mode == "validate":
-        report = target_check_report(
-            args.skill_path,
-            policy_path=args.policy,
-            suite_paths=args.suite,
-        )
-    elif args.mode == "check":
-        report = repository_checks.program_check_report(
-            args.repo_root,
-            unit_timeout=args.unit_timeout,
-        )
-    elif args.mode == "status":
-        report = status_report(args.repo_root)
-    elif args.mode == "run":
-        report = behavior_report(args)
-    elif args.mode == "check-and-run":
-        report = regression_report(args)
-    else:
-        report = promote_report(args.repo_root, args.skill)
+    report = (
+        target_check_report(args.skill_path, evals_path=args.evals_path)
+        if args.mode == "validate"
+        else run_report(args)
+    )
     emit(report, args.json)
     return 0 if report["status"] == "pass" else 1
 

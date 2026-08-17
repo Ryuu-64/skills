@@ -12,14 +12,19 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 测试
 
-跨平台统一入口：
+`evaluate-skills` 面向任意仓库、安装目录或独立文件夹中的单个 Agent
+Skill。结构检查不调用模型：
 
 ```text
-<python> evaluate-skills/scripts/evaluate.py check --repo-root .
-<python> evaluate-skills/scripts/evaluate.py status --repo-root .
+<python> evaluate-skills/scripts/evaluate.py validate --skill-path <skill目录>
 ```
 
-`<python>` 表示 Python 3.11 或更高版本，并安装了 `evaluate-skills/scripts/requirements.txt` 中的依赖。`check` 只运行不调用模型的确定性检查；`status` 只读盘点 Harbor evidence 与 baseline。行为测试必须显式使用 `run --skill <name> --allow-llm` 并选择 `--case-id` 或 `--full`；只有通过的完整 attempt 才能由 `accept-baseline --skill <name>` 接受。覆盖范围、结果含义和 fail-closed 规则见 [Repository Evaluation Adapter](./docs/testing.md)。
+`<python>` 表示 Python 3.11 或更高版本，并安装了
+`evaluate-skills/scripts/requirements.txt` 中的依赖。行为评估默认读取目标的
+`evals/evals.json`，先生成不写文件的执行计划；只有显式传入
+`--allow-agent-calls` 后才通过 Harbor 运行 with-skill 与 without/previous-skill
+对照。仓库专用 Harbor dataset 和 fixtures 保持在 `evals/`，不属于安装型
+evaluator。详见 [Testing](./docs/testing.md)。
 
 ## 共享 Skill 约定
 

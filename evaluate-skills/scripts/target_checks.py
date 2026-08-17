@@ -1,105 +1,90 @@
-"""Run read-only checks for one Agent Skill at an arbitrary filesystem path."""
+"""Read-only validation for one Agent Skill at any filesystem path."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
-from baseline_contract import sha256_tree
-from receipt_context import platform_receipt, suite_receipt, target_receipt
-from skill_validation import common as validation_common
-from skill_validation import policy as validation_policy
-from skill_validation import validator
+from file_hashing import sha256_tree
+from receipt_context import evals_receipt, platform_receipt, target_receipt
+from skill_validation import common, validator
+
+
+def failure(target: Path, code: str, message: str) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "status": "fail",
+        "mode": "validate",
+        "target": {"path": str(target.absolute())},
+        "platform": platform_receipt(),
+        "evals": {"status": "not_run", "path": None, "case_count": 0},
+        "errors": [{"code": code, "message": message}],
+        "warnings": [],
+        "behavior": {"status": "not_run"},
+    }
 
 
 def target_check_report(
     skill_path: Path,
     *,
-    policy_path: Path | None = None,
-    suite_paths: Sequence[Path] = (),
+    evals_path: Path | None = None,
+    check_evals: bool = True,
 ) -> dict[str, Any]:
-    target = skill_path.resolve()
+    try:
+        target = skill_path.resolve()
+    except (OSError, RuntimeError) as exc:
+        return failure(skill_path, "target.path", str(exc))
     if not target.is_dir() or not (target / "SKILL.md").is_file():
-        return {
-            "schema_version": 1,
-            "status": "fail",
-            "mode": "validate",
-            "target": {"path": str(target)},
-            "platform": platform_receipt(),
-            "errors": [
-                {
-                    "code": "target.skill_missing",
-                    "message": f"target must be a directory containing SKILL.md: {target}",
-                }
-            ],
-            "warnings": [],
-            "behavior": {"status": "not_run"},
-            "next_action": "provide the exact Agent Skill directory",
-        }
+        return failure(
+            target,
+            "target.skill_missing",
+            f"target must be a directory containing SKILL.md: {target}",
+        )
 
     try:
-        yaml = validation_common.yaml_module()
-        policy = (
-            validation_policy.load_policy(policy_path.resolve(), yaml)
-            if policy_path is not None
-            else None
+        selected = (
+            evals_path.resolve() if evals_path else target / "evals" / "evals.json"
         )
-        suites = [path.resolve() for path in suite_paths]
-        suite_before = [suite_receipt(path) for path in suites]
         before = sha256_tree(target)
+        evals_before = (
+            evals_receipt(selected) if check_evals and selected.is_file() else None
+        )
         validation = validator.validate(
-            target,
-            yaml,
-            policy,
-            suites,
+            target, common.yaml_module(), evals_path, check_evals=check_evals
         )
         after = sha256_tree(target)
-        suite_after = [suite_receipt(path) for path in suites]
-    except (OSError, RuntimeError, ValueError) as exc:
-        return {
-            "schema_version": 1,
-            "status": "fail",
-            "mode": "validate",
-            "target": {"path": str(target)},
-            "platform": platform_receipt(),
-            "errors": [{"code": "target.tool_error", "message": str(exc)}],
-            "warnings": [],
-            "behavior": {"status": "not_run"},
-            "next_action": "fix the reported tool or input error",
-        }
+        evals_after = (
+            evals_receipt(selected) if check_evals and selected.is_file() else None
+        )
+    except (OSError, RuntimeError, UnicodeError, ValueError) as exc:
+        return failure(target, "target.tool_error", str(exc))
 
     errors = list(validation["errors"])
     if before != after:
         errors.append(
             {
                 "code": "target.modified",
-                "message": "the target package changed during read-only validation",
+                "message": "the target changed during read-only validation",
             }
         )
-    if suite_before != suite_after:
+    if evals_before != evals_after:
         errors.append(
             {
-                "code": "suite.modified",
-                "message": "an evaluation suite changed during read-only validation",
+                "code": "evals.modified",
+                "message": "the evaluation file changed during read-only validation",
             }
         )
-    status = "fail" if errors else "pass"
     return {
         "schema_version": 1,
-        "status": status,
+        "status": "fail" if errors else "pass",
         "mode": "validate",
-        "target": target_receipt(target),
-        "suites": suite_after,
+        "target": target_receipt(target, tree_sha256=after),
         "platform": platform_receipt(),
+        "evals": validation["evals"],
         "errors": errors,
         "warnings": validation["warnings"],
         "behavior": {
             "status": "not_run",
             "note": "structure validation is not behavior evidence",
         },
-        "next_action": (
-            "review warnings and select an explicit behavior suite if needed"
-            if status == "pass"
-            else "fix the reported target validation errors"
-        ),
     }

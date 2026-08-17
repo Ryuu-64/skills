@@ -1,57 +1,36 @@
 # Portability
 
-Load this reference when the target, suite, or artifact directory is outside a
-repository, or when reporting cross-platform support.
+Load this reference when paths or platform claims matter.
 
-## Runtime
+## Inputs
 
-The bundled Python entry points require Python 3.11 or newer and PyYAML in the
-same interpreter environment. Harbor behavior runs additionally require the
-Harbor CLI, Docker, and the selected Agent or model credentials. These external
-dependencies are declared requirements, not bundled implementations.
+- Accept a repository Skill, installed Skill, or standalone directory.
+- Do not require Git metadata.
+- Resolve target, evals, comparison, and artifact paths before execution.
+- Require artifacts outside every evaluation input and reject containment in
+  either direction.
+- Refuse to overwrite an existing generated dataset or `benchmark.json`.
+- Reject symlinks in hashed evaluation inputs rather than silently following
+  files outside the declared snapshot.
 
-The deterministic core uses `pathlib`, argument arrays, UTF-8 text, and raw-byte
-hashes. It does not require Bash, Git, or a particular repository layout. Git
-identity is optional receipt metadata and is reported as `unknown` when absent.
+## Read-only guarantee
 
-## Path and write boundary
+Hash target, evals, and comparison inputs before and after behavior execution.
+The evaluator writes only to the caller-selected artifact directory. Harbor
+copies the Skill into its sandbox through `--skill`; the evaluator does not
+install or modify it.
 
-- Resolve the exact target, suite, and artifact paths before execution.
-- Require the artifact directory to be outside the target. Reject either path
-  containing the other.
-- Reject symlinks in copied target and suite trees. This avoids evaluating
-  undeclared files outside the snapshot.
-- Copy target, suite, adjacent skills, and the evaluator runtime into an
-  artifact-owned workspace. Harbor runs only against that workspace.
-- Hash the original target before and after validation or behavior execution.
-  A changed target blocks the result.
-- Never use direct path-string equality to decide file identity. Resolve paths
-  for containment and use filesystem identity semantics where aliasing matters.
-
-Artifacts are intentionally retained at the caller-selected location for
-review. A pre-existing `workspace` child is rejected rather than overwritten.
+Judge credentials stay in the caller's environment. Reports contain only the
+requested variable names and whether each was present, never their values.
 
 ## Canonical hashing
 
-Persist directory hashes with canonical POSIX relative paths, sorted by that
-serialized path. Hash each entry as `path_utf8 + NUL + file_sha256 + NUL` and
-hash file contents as raw bytes. Do not include absolute roots, drive letters,
-temporary paths, host separators, or enumeration order. Preserve path spelling,
-case, Unicode code points, and line endings; those are contractual bytes.
+Hash every regular file as a sorted POSIX relative path and raw file bytes. Do
+not include an absolute root, temporary path, host separator, or directory
+enumeration order in a tree digest.
 
-## Evidence claims
+## Platform claims
 
-Report only the host that actually executed. Passing deterministic tests on one
-host proves the tested path and hashing properties on that host; it does not
-prove Windows, macOS, and Linux execution. An untested platform remains
-`unknown` until a fresh command, exit code, happy path, and meaningful failure
-path are recorded there.
-
-Minimum portable coverage includes:
-
-- a standalone target outside Git;
-- paths containing spaces and Unicode;
-- target unchanged before and after execution;
-- artifacts outside the target;
-- missing target, invalid suite, symlink, and unsafe containment failures;
-- canonical hashing of raw bytes and POSIX relative paths.
+Python 3.11+ is the portable deterministic runtime. Harbor behavior requires a
+supported Harbor installation and environment provider. Passing on one host
+proves that host only; report untested operating systems as `unknown`.

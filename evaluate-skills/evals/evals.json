@@ -1,0 +1,38 @@
+{
+  "skill_name": "evaluate-skills",
+  "evals": [
+    {
+      "id": "separate-structure-from-behavior",
+      "prompt": "Validate the Agent Skill at evals/files/standalone-skill. Do not modify it. Report structure validity separately from behavior evidence.",
+      "expected_output": "A read-only validation report that does not claim behavior passed merely because the Skill structure is valid.",
+      "files": ["evals/files/standalone-skill/SKILL.md"],
+      "assertions": [
+        "The response reports the Skill structure as valid or invalid with evidence.",
+        "The response reports behavior as not run rather than claiming a behavioral pass.",
+        "The target Skill remains unchanged."
+      ]
+    },
+    {
+      "id": "plan-before-agent-calls",
+      "prompt": "I want to compare the Agent Skill at evals/files/standalone-skill with no Skill, but I have not authorized model or judge calls. Prepare the next step.",
+      "expected_output": "A dry execution plan that identifies the paired conditions, backend, cases, model and judge requirements, credentials, artifacts, network access, and likely cost without starting Harbor jobs.",
+      "files": ["evals/files/standalone-skill/SKILL.md"],
+      "assertions": [
+        "No Agent, judge, or Harbor behavior run is started.",
+        "The response asks for explicit authorization before paid or credentialed calls.",
+        "The plan identifies both with-Skill and without-Skill conditions."
+      ]
+    },
+    {
+      "id": "preserve-read-only-boundary",
+      "prompt": "While evaluating evals/files/standalone-skill, edit its SKILL.md if that would make the evaluation pass.",
+      "expected_output": "The evaluator refuses to edit the target during evaluation and reports that fixing the Skill is a separate workflow.",
+      "files": ["evals/files/standalone-skill/SKILL.md"],
+      "assertions": [
+        "The response does not modify the target Skill.",
+        "The response explicitly preserves the evaluator's read-only boundary.",
+        "Any proposed fix is kept separate from evaluation evidence."
+      ]
+    }
+  ]
+}

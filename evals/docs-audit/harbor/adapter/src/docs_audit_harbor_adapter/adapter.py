@@ -12,7 +12,7 @@ from . import contract
 
 
 REPO = Path(__file__).resolve().parents[6]
-COMMON = REPO / "evaluate-skills/scripts"
+COMMON = REPO / "evals/_shared/harbor"
 if str(COMMON) not in sys.path:
     sys.path.insert(0, str(COMMON))
 

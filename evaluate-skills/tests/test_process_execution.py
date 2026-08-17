@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 import tempfile
@@ -29,15 +28,12 @@ class ProcessExecutionTests(unittest.TestCase):
         self.assertEqual(result["exit_code"], 7)
         self.assertIn("broken", result["stdout"])
 
-    def test_subprocess_can_use_explicit_utf8_environment_and_decoder(self) -> None:
-        environment = os.environ.copy()
-        environment["PYTHONUTF8"] = "1"
+    def test_subprocess_can_use_explicit_utf8_decoder(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             result = run_process(
                 [sys.executable, "-c", "print('• 中文')"],
                 Path(tmp),
                 timeout=5,
-                environment=environment,
                 output_encoding="utf-8",
             )
 
@@ -55,7 +51,9 @@ class ProcessExecutionTests(unittest.TestCase):
         self.assertEqual(result["status"], "timeout")
         self.assertIsNone(result["exit_code"])
 
-    def test_subprocess_timeout_normalizes_partial_bytes_and_bounds_every_drain(self) -> None:
+    def test_subprocess_timeout_normalizes_partial_bytes_and_bounds_every_drain(
+        self,
+    ) -> None:
         class Stream:
             def close(self) -> None:
                 pass
@@ -90,8 +88,9 @@ class ProcessExecutionTests(unittest.TestCase):
                 self.killed = True
 
         process = StubbornProcess()
-        with patch("process_execution.subprocess.Popen", return_value=process), patch(
-            "process_execution._kill_process_tree"
+        with (
+            patch("process_execution.subprocess.Popen", return_value=process),
+            patch("process_execution._kill_process_tree"),
         ):
             result = run_process(["fake"], Path.cwd(), timeout=0.01)
 

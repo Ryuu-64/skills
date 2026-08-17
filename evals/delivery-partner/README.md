@@ -4,12 +4,11 @@
 Delivery Partner protocol. It intentionally does not preserve the previous
 workflow-engine matrix.
 
-The suite uses the repository's shared isolated runner declared in
-`cases.yaml`. Run it only through
-`evaluate-skills/scripts/evaluate.py run`; Delivery Partner does
-not maintain a separate Python runner or fake host tools. Positive
-orchestration cases evaluate the bounded response-only decision and required
-records, not a claim that delivery actions ran.
+This is a repository-owned legacy Harbor suite, not the portable
+`evaluate-skills` input format. Its adapter materializes `cases.yaml` into
+Harbor tasks using the repository helper under `evals/_shared/harbor/`.
+Positive orchestration cases evaluate the bounded response-only decision and
+required records, not a claim that delivery actions ran.
 
 The current candidate has not been run through this LLM behavior runner.
 `baselines/current.yaml` therefore remains `acceptance: none`. Static contract
