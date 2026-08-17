@@ -66,7 +66,12 @@ may be incomplete.
 Process returned or failed tasks first. If one task is still running or blocked,
 continue other authorized, independent, ready tasks.
 
-Ask the user only when no remaining task can proceed without their decision.
+If all current work is waiting for people or tasks to respond, Delivery Partner
+should wait for five minutes. It should not repeatedly check progress during
+that time. When the wait ends, check once and continue any work that is ready.
+If nothing has changed, start another bounded wait. Keep delivery active while
+waiting. Ask the user only when the next step specifically requires their
+decision or authorization.
 
 Each dispatched implementation task remains the responsibility of its original
 Implementer.
