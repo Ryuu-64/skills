@@ -1,8 +1,8 @@
+.claude/
+.codex/
 .idea/
 .DS_Store
 .venv/
-.claude/settings.local.json
-.codex/
 __pycache__/
 *.py[cod]
 evals/*/artifacts/
