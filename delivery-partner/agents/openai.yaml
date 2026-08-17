@@ -1,6 +1,2 @@
-interface:
-  display_name: "Delivery Partner"
-  short_description: "Deliver accepted work with risk-based coordination."
-  default_prompt: "Use $delivery-partner to coordinate this accepted delivery scope and compose independent verification, review, and completion-gate skills when required."
 policy:
   allow_implicit_invocation: false

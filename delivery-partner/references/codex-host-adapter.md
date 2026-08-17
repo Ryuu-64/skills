@@ -3,8 +3,8 @@
 ## Continuous Delivery Goal
 
 After Delivery Partner is explicitly activated, the coordinator conversation
-calls `get_goal`. It reuses the active Delivery Goal or, if none exists, creates
-one for the accepted delivery target.
+calls `get_goal`. It reuses the active continuous Delivery Goal or, if none
+exists, creates one for ongoing coordination of discovered repository work.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
@@ -32,8 +32,8 @@ Keep only active work, exact task handles, current candidates, blockers, and
 next actions in the live coordinator state. Remove completed and superseded
 history from the working summary.
 
-The checkpoint contains only the accepted scope, active work and exact
-assignees, current candidate identities, blockers, next actions, and
+The checkpoint contains only active work and exact assignees, recorded work-item
+authority, current candidate identities, blockers, next actions, and
 authoritative references.
 
 ## User-Facing Task Links

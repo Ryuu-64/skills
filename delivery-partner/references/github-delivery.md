@@ -5,9 +5,7 @@ Issues.
 
 ## Completion
 
-When the accepted delivery target requires a merged PR or a closed Issue,
-local verification alone does not complete delivery. Verify the required PR
-and Issue states before reporting completion.
+Verify the required PR and Issue states before reporting completion.
 
 ## PR Lifecycle
 
@@ -69,13 +67,12 @@ When the base delta may affect the candidate, or its effect is unknown:
 - return the candidate to its original Implementer for integration with the
   latest target branch;
 - rerun verification proportional to the affected surface;
-- repeat only the reviews invalidated by a change in the candidate or its
-  compatibility;
+- return invalidated review to the original Reviewer;
 - rerun the full suite only when a project gate requires it, the affected
   surface is broad, or the impact cannot be bounded.
 
-If the pull request head or reviewer-relevant diff changes, rerun the affected
-verification and required review.
+If the pull request head or reviewer-relevant diff changes, return it to the
+original Reviewer for affected verification and review.
 
 ### Published pull requests
 

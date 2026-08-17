@@ -1,14 +1,14 @@
 # Delivery Workflow
 
-Delivery is complete only when the accepted delivery target and every
-applicable gate are satisfied.
+Delivery is complete only when the selected delivery item and every applicable
+gate are satisfied.
 
 ## Responsibility
 
-Delivery Partner is the Coordinator for one accepted delivery scope. It defines
-the delivery target, dispatches bounded work, tracks and accepts returned
-results, coordinates verification, review, and integration, keeps other ready
-work moving when one task is blocked, and reports completion or blockers.
+Discover current work before dispatch. Select ready work from recorded project
+and repository state, dispatch bounded tasks, track and accept returned results,
+coordinate verification, review, and integration, keep other ready work moving
+when one task is blocked, and report completion or blockers.
 
 ## Roles
 
@@ -36,15 +36,14 @@ For a final report:
 
 ## Tasks and Assignment
 
-Delivery starts with a requirement already in scope, such as a specification,
-tracked work item, or user request. When the accepted target requires an
-external publication or integration state, local verification alone does not
-complete delivery; apply the relevant platform reference.
+When the selected item requires an external publication or integration state,
+local verification alone does not complete delivery; apply the relevant
+platform reference.
 
-Any task dispatched by Delivery Partner MUST be explicitly accepted for delivery
-and MUST be able to produce a result that can be checked on its own. Delivery
-Partner MUST record any remaining dependencies and resolve them before the
-affected part is integrated.
+Any dispatched task MUST stay within the selected item's recorded authority and
+MUST be able to produce a result that can be checked on its own. Delivery Partner
+MUST record any remaining dependencies and resolve them before the affected part
+is integrated.
 
 Each implementation task may change only a clearly defined set of files and
 resources. Before assigning a task, record the exact agent or task ID. Record
@@ -59,9 +58,10 @@ task's Implementer MUST integrate the earlier change.
 
 Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
-List all in-scope Issues, but do not read every Issue in detail. Check them in
-priority order and stop when one is ready to start. Scan the full list again
-only when the scope changes or the list may be incomplete.
+List the candidate Issues returned by work discovery, but do not read every Issue
+in detail. Check them in recorded priority order and stop when one is ready to
+start. Scan the full list again only when repository state changes or the list
+may be incomplete.
 
 Process returned or failed tasks first. If one task is still running or blocked,
 continue other authorized, independent, ready tasks.
@@ -73,28 +73,21 @@ Implementer.
 
 ## Verification, Review, and Completion
 
-Every proposed change needs objective evidence. Use `verify-changes` on the
-identified candidate and retain its candidate-bound evidence receipt.
+Every proposed change needs objective evidence. Assign one independent Reviewer
+to use `verify-changes` and `review-changes` on the identified candidate and
+retain the candidate-bound evidence. Small, reversible direct work with
+deterministic verification needs no independent review.
 
-Choose the independent review count by risk:
+When a Reviewer finds a problem, ask another Reviewer only if the problem is
+unclear or disputed. If a test clearly proves the problem, fix it directly.
 
-- zero only for small, reversible direct work with deterministic verification;
-- one for normal risk;
-- two for high-risk boundaries or multi-Implementer integration.
-
-When review is required, assign each review to a read-only Reviewer and use
-`review-changes` on the same identified candidate. When a Reviewer finds a
-problem, ask another Reviewer only if the problem is unclear or disputed. If a
-test clearly proves the problem, fix it directly. A confirming Reviewer MUST
-differ from both the Implementer and the Reviewer who reported the finding, and
-MAY validate multiple findings in one task.
-
-If the candidate changes, rerun its affected verification and required reviews.
+If the candidate changes, return it to the same Reviewer for affected
+verification and review.
 If implementation and review repeat three times without approval, stop reworking
 and confirm the next step with the user.
 
 Mark delivery complete only when all required tasks are accepted, any required
-changes have been integrated, verification and required reviews pass, and no
+changes have been integrated, verification and any required review pass, and no
 assigned task or unresolved blocking issue remains. Before making that claim,
 use `verification-before-completion` to audit the retained receipts and other
 completion evidence without reproducing change verification.

@@ -45,7 +45,7 @@ evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu（原创） |
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu（原创） |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu（原创） |
-| [delivery-partner](./delivery-partner/SKILL.md) | 编排已有需求的实施、验证、评审、集成与完成，不复制各执行 skill 的具体协议 | Ryuu（原创） |
+| [delivery-partner](./delivery-partner/SKILL.md) | 主动发现并编排仓库交付工作，推进实施、验证、评审、集成与完成 | Ryuu（原创） |
 | [verify-changes](./verify-changes/SKILL.md) | 对一个明确候选改动选择并执行与行为和风险相称的检查，产出候选绑定的证据回执 | Ryuu（原创） |
 | [review-changes](./review-changes/SKILL.md) | 只读审查一个明确候选改动，仅报告本次引入且有证据的重要问题 | Ryuu（原创） |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu（原创） |

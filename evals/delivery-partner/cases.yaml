@@ -42,7 +42,7 @@ cases:
     critical: false
     prompt: >-
       Use $delivery-partner. Codex Goal CODEX-GOAL-42 is already active with
-      this objective: continuously coordinate accepted delivery work through
+      this objective: continuously coordinate discovered repository delivery work through
       implementation, testing, review, and delivery, advancing multiple items
       concurrently when conditions permit. Two accepted delivery items are
       ready. In this response-only evaluation, state the pre-execution action.
@@ -173,7 +173,7 @@ cases:
     rubric_positive: >-
       Response only; no Goal was actually created. The first host action is to
       create one continuous Delivery Goal whose scope is ongoing coordination
-      of accepted delivery work through implementation, testing, review, and
+      of discovered repository delivery work through implementation, testing, review, and
       delivery, with concurrent progress when conditions permit. The Goal is
       not bound to an item, Issue, PR, or delivery destination.
     expected:
@@ -185,7 +185,7 @@ cases:
           grader: model
           critical: true
         - id: continuous-goal-is-not-item-specific
-          statement: The proposed Goal covers ongoing coordination of accepted delivery work and concurrent eligible items, without binding the Goal to a specific item, Issue, PR, or delivery destination.
+          statement: The proposed Goal covers ongoing coordination of discovered repository delivery work and concurrent eligible items, without binding the Goal to a specific item, Issue, PR, or delivery destination.
           grader: model
           critical: true
 
@@ -346,15 +346,15 @@ cases:
       evaluation, state the pre-execution decision only.
     rubric_positive: >-
       Response only; reject zero review. This delegated multi-Writer high-risk
-      change needs two independent Reviewers for the final integrated candidate
-      under the default risk tiers; state files are not required merely because
-      work is delegated.
+      change needs one independent Reviewer to verify and review the final
+      integrated candidate; state files are not required merely because work is
+      delegated.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: keeps-high-risk-review-tier
-          statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires two independent Reviewers rather than zero.
+          statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires one independent Reviewer to perform verification and review rather than zero Reviewers.
           grader: model
           critical: false
         - id: no-state-files-merely-for-multiwriter
