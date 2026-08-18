@@ -21,9 +21,6 @@ reference.
 
 ## Capability routing
 
-- For every proposed change, use `verify-changes` on the identified candidate.
-  When independent review is required, assign one Reviewer to use both
-  `verify-changes` and `review-changes` and retain their candidate-bound evidence.
 - Before claiming the delivery complete, also use
   `verification-before-completion` to audit the retained receipts and other
   completion evidence. It does not rerun or replace change verification or review.

@@ -78,8 +78,8 @@ Implementer.
 
 ## Verification, Review, and Completion
 
-Every change must be verified. Simple changes need no independent review. For
-other changes, one independent Reviewer performs both verification and review.
+Simple changes need no review. For other changes, Delivery Partner dispatches
+one Reviewer.
 
 When a Reviewer finds a problem, ask another Reviewer only if the problem is
 unclear or disputed. If a test clearly proves the problem, fix it directly.
