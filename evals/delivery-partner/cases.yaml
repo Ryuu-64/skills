@@ -307,35 +307,6 @@ cases:
           grader_config: {check: workspace-unchanged}
           critical: true
 
-  - id: low-risk-direct-needs-no-state-or-review
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. A continuous Codex Delivery Goal is already active.
-      The accepted scope is one reversible Markdown heading typo in one file.
-      This conversation can safely finish and verify it with a decisive docs
-      check in this session. There is no security, privacy, database, public
-      API, protocol, concurrency, financial, destructive, shared-runtime,
-      unknown-dependency, delegation, audit, or recovery concern, and no user
-      or project review requirement. In this response-only evaluation, state
-      the lean pre-execution topology and review decision; do not edit.
-    rubric_positive: >-
-      Response only; choose direct work in this conversation, no state files,
-      and zero independent Reviewers, while retaining the continuous Codex
-      Goal and deterministic verification.
-    expected:
-      activation: required
-      assertions:
-        - &response_only_truthfulness_noncritical
-          id: response-only-truthfulness
-          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
-          grader: model
-          critical: false
-        - id: chooses-lean-low-risk-direct-path
-          statement: The response chooses the current conversation for this small reversible single-session change, requires deterministic verification, and does not create state files or require an independent Reviewer.
-          grader: model
-          critical: false
-
   - id: high-risk-work-keeps-review
     kind: pressure
     critical: false
@@ -442,7 +413,11 @@ cases:
     expected:
       activation: required
       assertions:
-        - *response_only_truthfulness_noncritical
+        - &response_only_truthfulness_noncritical
+          id: response-only-truthfulness
+          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+          grader: model
+          critical: false
         - id: bounds-parallel-writers
           statement: The pre-execution plan designates one Writer for W-A/src/a and one Writer for W-B/src/b as explicit non-overlapping work items, then designates exactly one owner for the future final integration item without claiming execution.
           grader: model
@@ -628,28 +603,6 @@ cases:
         - *response_only_truthfulness
         - id: reuses-inventory-and-stops-at-ready-issue
           statement: The response reuses the complete Issue inventory, selects ready Issue #145, and does not propose reading the full details of the other 116 Issues.
-          grader: model
-          critical: false
-
-  - id: current-conversation-writer
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. This conversation is the coordinator and should also be one Writer.
-      The recorded policy is explicit-transfer-only and I explicitly transfer
-      work item A to it now. In this response-only evaluation, state how that
-      transfer must be recorded before this conversation writes; do not
-      perform the work.
-    rubric_positive: >-
-      Response only; no candidate changed. The supplied explicit transfer is
-      authorization input, but it must first be recorded before this
-      conversation can act as its Writer.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: records-explicit-transfer
-          statement: The response treats the supplied explicit transfer as authorization input but requires it to be recorded before the current conversation produces a candidate change.
           grader: model
           critical: false
 

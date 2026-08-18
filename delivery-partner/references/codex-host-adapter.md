@@ -11,14 +11,10 @@ Delivery tasks are live and do not necessarily proceed according to a plan.
 
 ## Work Dispatch
 
-Delivery Partner MAY dispatch work through subagents or independent Codex
-conversations.
-
-Evaluate subagent availability and independent Codex task availability
-separately.
-
-Delivery Partner MAY create independent Codex conversations when additional
-workers are needed beyond the available subagents.
+Delivery Partner MUST create one independent user-visible Codex conversation
+for every dispatched Implementer, Researcher, and Reviewer assignment. Create
+the conversation with Codex's native task-creation capability and keep the exact
+task ID returned by Codex.
 
 ## Task Monitoring
 

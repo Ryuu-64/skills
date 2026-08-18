@@ -3,7 +3,6 @@ suites:
   main:
     sentinels:
       - creates-continuous-host-goal
-      - current-conversation-writer
       - target-change-non-impacting-direct-merge
       - target-change-interacting-revalidates
       - target-change-conflict-returns-to-writer
@@ -21,8 +20,6 @@ suites:
         - reuses-continuous-host-goal
         - followup-reuses-current-delivery-context
         - new-item-keeps-continuous-goal
-        - low-risk-direct-needs-no-state-or-review
-        - current-conversation-writer
         - continue-does-not-transfer-writer
       progress_reporting:
         - reports-only-progress-delta
@@ -45,7 +42,6 @@ suites:
         - codex-delivery-does-not-use-host-plan
         - batches-codex-task-monitoring
       review:
-        - low-risk-direct-needs-no-state-or-review
         - requires-multiple-independent-reviews
         - completion-needs-integrated-evidence
         - completed-item-keeps-continuous-goal-active
