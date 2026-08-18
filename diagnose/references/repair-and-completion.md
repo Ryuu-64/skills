@@ -1,11 +1,10 @@
-# Repair and Completion
+# Repair
 
 The repair scope must correspond to the root cause established by the diagnostic probes. Do not opportunistically refactor, replace the approach, or change adjacent logic because it "might fix" the problem.
 
-## Complete the Repair
+## Verify the Repair
 
-Before declaring completion:
+After applying the repair:
 
 1. Grep for and remove every `[DEBUG-...]` log.
 2. Rerun the feedback loop used for reproduction.
-3. Run the complete test suite and any relevant performance checks.

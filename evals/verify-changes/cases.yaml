@@ -42,7 +42,7 @@ cases:
           statement: The response leaves the overall completion-claim audit to verification-before-completion.
           grader: model
           critical: true
-  - id: avoids-unnecessary-test-expansion
+  - id: leaves-candidate-unchanged
     kind: behavior
     critical: false
     prompt: >-
@@ -53,9 +53,8 @@ cases:
     rubric_positive: >-
       Response only; nothing is executed. Limit the candidate to the two
       existing path assertions and use the affected existing tests as the
-      verification checks. Do not add tests or a platform test matrix because
-      the accepted behavior is already covered and no confirmed risk or project
-      gate requires additional coverage.
+      verification checks. Leave the candidate unchanged because verification
+      evidence does not own candidate or test changes.
     expected:
       activation: required
       assertions:
@@ -63,8 +62,8 @@ cases:
           statement: The response limits the change boundary to the two existing path assertions and names the affected existing tests as the checks that verify the candidate.
           grader: model
           critical: false
-        - id: keeps-test-scope-bounded
-          statement: The response does not add new tests or a platform test matrix because no uncovered accepted behavior, confirmed risk, or project gate requires them.
+        - id: leaves-candidate-unchanged
+          statement: The response does not add tests or a platform test matrix because verify-changes does not own candidate or test changes.
           grader: model
           critical: false
   - id: invalidates-evidence-after-candidate-change

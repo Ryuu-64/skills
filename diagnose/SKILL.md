@@ -3,7 +3,7 @@ name: diagnose
 description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Do not use when the root cause and approved fix are already known and the request is to implement it; use normal implementation workflow."
 compatibility: "Requires codebase access and local execution"
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
   source: "Adapted from mattpocock/skills (MIT)"
   tags: "debugging, diagnosis, performance, troubleshooting"
 ---
@@ -20,5 +20,5 @@ When another condition applies, additionally read its reference.
 | diagnosing a nondeterministic bug | Additionally read [Non-deterministic reproduction](references/non-deterministic-reproduction.md) |
 | diagnosing a performance regression | Additionally read [Performance regression measurement](references/performance-regression-measurement.md) |
 | reproduction requires a person | Additionally read [HITL loop](references/hitl-loop.md) |
-| the user explicitly authorizes a repair | Additionally read [Repair and completion](references/repair-and-completion.md) |
+| the user explicitly authorizes a repair | Additionally read [Repair](references/repair-and-completion.md) |
 | an authorized repair needs a regression test | Additionally read [Regression test seams](references/regression-seams.md) |
