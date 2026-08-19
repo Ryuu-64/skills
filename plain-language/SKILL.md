@@ -19,4 +19,4 @@ MUST read the core protocol. If the request matches any of the conditions below,
 | When | Read |
 |---|---|
 | any plain-language task | MUST read [Core protocol](references/core-protocol.md) |
-| the reader says they still do not understand, asks what something means, or repeats the request | MUST additionally read [Recovery](references/recovery.md) |
+| the reader says they still do not understand, asks what something means, or repeats the request | MUST additionally read [Re-explain when the reader still doesn't understand](references/recovery.md) |

@@ -1,4 +1,4 @@
-# Recovery
+# Re-explain when the reader still doesn't understand
 
 MUST treat “I still don't understand”, “what does that mean?”, or a repeated request for plain language as evidence that the previous explanation failed.
 
