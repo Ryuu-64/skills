@@ -1,8 +1,8 @@
 ---
 name: goal-framer
-description: "Use when the user asks to turn a vague intent, subagent task, or Codex Goal into an executable, verifiable objective, or asks whether Codex Goal is appropriate. Owns carrier selection and goal framing only; approved execution, design tradeoffs, and Goal lifecycle management are out of scope."
+description: "Use when the user asks to turn a vague intent, subagent task, or Codex Goal into an executable, verifiable objective, or asks whether Codex Goal is appropriate."
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
   source: "Original by Ryuu"
   tags: "goal, planning, delegation, validation"
 ---
@@ -26,11 +26,9 @@ Completion and verification:
 Stop conditions:
 ```
 
-- `Objective`: one observable outcome.
-- `Constraints`: combine scope, non-goals, context, and authorization boundaries provided by the user.
-- `Completion and verification`: pair success criteria with the commands, tests, or artifacts that prove them.
-- `Stop conditions`: include only for work spanning turns, external dependencies, or task-specific risks.
+- `Objective` MUST describe one observable outcome.
+- `Constraints` MUST capture the limits the user gave.
+- `Completion and verification` MUST state how success will be verified.
+- `Stop conditions` MUST state when work should stop before completion.
 
-Omit fields that do not apply. Do not invent permissions, budgets, environments, or implementation choices. Ask one blocking question only when missing information would materially change the objective.
-
-When the user explicitly authorizes creation of a Codex Goal, pass the final self-contained contract verbatim as `create_goal.objective`; do not replace it with a summary or a reference to earlier chat. Otherwise return only the objective text.
+If the user asks you to create a Codex Goal, `create_goal.objective` MUST contain the full goal text.
