@@ -1,36 +1,36 @@
 ---
 name: goal-framer
-description: "当用户要求把模糊意图、subagent 任务或 Codex Goal 改写成可执行、可验收的目标，或询问是否该使用 Codex Goal 时使用。只做承载判断和目标 framing；已批准的执行、方案取舍和 Goal 生命周期管理不属于本 skill。"
+description: "Use when the user asks to turn a vague intent, subagent task, or Codex Goal into an executable, verifiable objective, or asks whether Codex Goal is appropriate. Owns carrier selection and goal framing only; approved execution, design tradeoffs, and Goal lifecycle management are out of scope."
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
   source: "Original by Ryuu"
   tags: "goal, planning, delegation, validation"
 ---
 
 # Goal Framer
 
-把未定型意图压缩成一个可执行、可验收、可停止的目标。
+Compress an underspecified intent into an executable, verifiable objective with a clear stopping point.
 
-## 判断
+## Selection
 
-- 用户只问是否使用 Codex Goal 时，仅当工作需要跨回合持续推进且有可验证的停止条件时才建议使用；否则建议普通执行或只产出目标合约。用一句结论和理由回答。
+- When the user only asks whether to use Codex Goal, recommend it only if the work must continue across turns and has a verifiable stopping condition. Otherwise recommend direct execution or an objective contract. Answer with one conclusion and a brief reason.
 
-## 目标合约
+## Objective contract
 
-只保留适用字段：
+Include only applicable fields:
 
 ```text
-目标：
-约束：
-完成与验证：
-停止条件：
+Objective:
+Constraints:
+Completion and verification:
+Stop conditions:
 ```
 
-- `目标`：一个可观察结果。
-- `约束`：合并范围、非目标、上下文和用户已给出的权限边界。
-- `完成与验证`：把成功条件与证明它的命令、测试或产物写在一起。
-- `停止条件`：仅在跨回合、外部依赖或任务特有风险存在时使用。
+- `Objective`: one observable outcome.
+- `Constraints`: combine scope, non-goals, context, and authorization boundaries provided by the user.
+- `Completion and verification`: pair success criteria with the commands, tests, or artifacts that prove them.
+- `Stop conditions`: include only for work spanning turns, external dependencies, or task-specific risks.
 
-省略不适用的字段。不要补写用户未提供的权限、预算、环境或实现方案；缺失信息会实质改变目标时，只问一个阻塞问题。
+Omit fields that do not apply. Do not invent permissions, budgets, environments, or implementation choices. Ask one blocking question only when missing information would materially change the objective.
 
-用户明确授权创建 Codex Goal 时，把最终自包含合约原样作为 `create_goal.objective`；不得用摘要或“见上文”替代。否则只返回目标文本。
+When the user explicitly authorizes creation of a Codex Goal, pass the final self-contained contract verbatim as `create_goal.objective`; do not replace it with a summary or a reference to earlier chat. Otherwise return only the objective text.
