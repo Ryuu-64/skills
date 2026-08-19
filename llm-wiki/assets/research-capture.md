@@ -1,6 +1,6 @@
 # Research Capture
 
-Research SHOULD use `$llm-wiki` to find relevant existing research. Content
+Research MUST use `$llm-wiki` to find relevant existing research. Content
 from `$llm-wiki` is reference material only.
 
 After completing research worth reusing across tasks:
