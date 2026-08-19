@@ -1,8 +1,8 @@
 ---
 name: goal-framer
-description: "Use when the user asks to turn a vague intent, subagent task, or Codex Goal into an executable, verifiable objective, or asks whether Codex Goal is appropriate."
+description: "Use when the user asks to turn a vague intent, delegated task, or platform goal into an executable, verifiable objective, or asks whether a platform's goal feature fits the work."
 metadata:
-  version: "2.0.2"
+  version: "2.1.0"
   source: "Original by Ryuu"
   tags: "goal, planning, delegation, validation"
 ---
@@ -11,9 +11,9 @@ metadata:
 
 Compress an underspecified intent into an executable, verifiable objective with a clear stopping point.
 
-## Selection
+## Platform goals
 
-- When the user only asks whether to use Codex Goal, recommend it only if the work must continue across turns and has a verifiable stopping condition. Otherwise recommend direct execution or an objective contract. Answer with one conclusion and a brief reason.
+When a request involves Codex Goal, you MUST read [Codex Goal](references/codex-goal.md).
 
 ## Objective contract
 
@@ -30,5 +30,3 @@ Stop conditions:
 - `Constraints` MUST capture the limits the user gave.
 - `Completion and verification` MUST state how success will be verified.
 - `Stop conditions` MUST state when work should stop before completion.
-
-If the user asks you to create a Codex Goal, `create_goal.objective` MUST contain the full goal text.
