@@ -17,14 +17,13 @@ metadata:
 
 LLM_WIKI_ROOT: <知识库的完整路径>
 
-其他模式访问 llm-wiki 知识仓库前，从全局 Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
+使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`，并确认：
 
 1. 路径是绝对路径。
 2. 目录同时包含 `AGENTS.md`、`index.md`、`logs/`、`wiki/` 和 `sources/`。
 3. 后续读取、写入、lint 和 Git 命令都显式以该目录为 workdir。
 
-声明缺失或标记不完整时停止，要求用户初始化 llm-wiki 或修正全局 Agent 指令。确认前不得
-读取业务页面、写入知识仓库或在其中运行 Git。
+声明缺失或标记不完整时停止，要求用户初始化 llm-wiki 或修正全局 Agent 指令。
 
 ## Task mode
 
