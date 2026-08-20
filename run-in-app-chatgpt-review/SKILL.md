@@ -65,13 +65,18 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
 - Poll at reasonable intervals and keep the user updated during long reviews; do not leave more than 60 seconds without a concise progress update.
 - Wait for the answer to finish before interpreting it. Do not treat an interim plan, tool activity, or “I will review” message as the result.
 
-When inspecting a ChatGPT conversation, read backward from the current content through the relevant conversation until you understand the user's task, what ChatGPT has already completed, and the current progress.
+When inspecting a ChatGPT conversation:
 
-Read the conversation one message at a time to reduce timeouts caused by full-page extraction. Treat a visible “Stop responding” button as evidence that the response is still being generated; report the current progress first, then interpret the final result after generation finishes.
+1. Reuse the current ChatGPT tab without reopening or reloading it.
+2. Locate conversation messages by author-role metadata, using `[data-message-author-role]` when the page exposes it.
+3. Before reading full messages, build a lightweight index containing each message's position, author role, text length, and short preview.
+4. Filter and index messages inside the page, and return only the small structured result instead of the full page DOM.
+5. Read indexed messages one at a time from newest to oldest until you understand the user's task, what ChatGPT has already completed, and the current progress.
+6. When one message is too long, read that message in bounded character slices rather than extracting it all at once.
 
-When text extraction times out, returns empty, or produces incomplete content, use the corresponding message's Copy button and read the complete content from the clipboard.
+Treat a visible “Stop responding” button as evidence that the response is still being generated; report the current progress first, then interpret the final result after generation finishes.
 
-Reconnect to the same ChatGPT conversation when the browser is explicitly disconnected; continue with the current tab while the connection remains usable. If both text extraction paths fail, tell the user that the in-app browser cannot read the conversation.
+Reconnect to the same ChatGPT conversation when the browser is explicitly disconnected; continue with the current tab while the connection remains usable. If the message text remains unreadable, tell the user that the in-app browser cannot read the conversation.
 
 ### 6. Verify findings before editing
 
