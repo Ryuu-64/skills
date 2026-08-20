@@ -13,8 +13,11 @@ metadata:
 
 ## Startup gate
 
-Initialize 模式先建立全局入口，不受本门禁约束。其他模式访问 llm-wiki 知识仓库前，从全局
-Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
+初始化 llm-wiki 时，把知识库的完整路径写入 `~/.agents/AGENTS.md`，格式为：
+
+LLM_WIKI_ROOT: <知识库的完整路径>
+
+其他模式访问 llm-wiki 知识仓库前，从全局 Agent 指令读取 `LLM_WIKI_ROOT`，并确认：
 
 1. 路径是绝对路径。
 2. 目录同时包含 `AGENTS.md`、`index.md`、`logs/`、`wiki/` 和 `sources/`。
