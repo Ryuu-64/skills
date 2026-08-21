@@ -65,7 +65,7 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
 - Poll at reasonable intervals and keep the user updated during long reviews; do not leave more than 60 seconds without a concise progress update.
 - Wait for the answer to finish before interpreting it. Do not treat an interim plan, tool activity, or “I will review” message as the result.
 
-ChatGPT fast path
+#### ChatGPT fast path
 
 1. Reuse the existing tab; do not refresh.
 2. Return the following in a single page query:
@@ -74,11 +74,11 @@ ChatGPT fast path
    - Latest user/assistant
    - Stop responding status
 3. Do not call count, isVisible, textContent, or a full DOM snapshot.
-4. Construct the input box locator using role + accessible name.
-5. After the user confirms the exact text, sequentially fill and press Enter within a single outer call.
-6. In the next page query, verify both the send result and the response state.
+4. Construct one ChatGPT composer locator by intersecting role + the observed accessible name with `[contenteditable="true"]`.
+5. After the user confirms the exact text, use `pressSequentially`, then wait in one bounded read-only page query until the current draft exactly matches. Press Enter only after the match.
+6. In the next single page query, verify that a new latest user message exactly matches, the draft is empty, and return the latest assistant message and Stop responding status.
 7. While the response is still being generated, poll only the latest message and Stop status.
-8. After any timeout, read the latest message first; never blindly resend.
+8. After any timeout, read the current draft and latest user message first; do not switch input methods or resend blindly in the same attempt.
 9. Only when a message is long, read it in chunks of 2,500–4,000 characters.
 
 When inspecting a ChatGPT conversation:
