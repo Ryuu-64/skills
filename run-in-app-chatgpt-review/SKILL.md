@@ -65,16 +65,26 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
 - Poll at reasonable intervals and keep the user updated during long reviews; do not leave more than 60 seconds without a concise progress update.
 - Wait for the answer to finish before interpreting it. Do not treat an interim plan, tool activity, or “I will review” message as the result.
 
+ChatGPT fast path
+
+1. Reuse the existing tab; do not refresh.
+2. Return the following in a single page query:
+   - Lightweight message index
+   - Input box present/visible/draftLength
+   - Latest user/assistant
+   - Stop responding status
+3. Do not call count, isVisible, textContent, or a full DOM snapshot.
+4. Construct the input box locator using role + accessible name.
+5. After the user confirms the exact text, sequentially fill and press Enter within a single outer call.
+6. In the next page query, verify both the send result and the response state.
+7. While the response is still being generated, poll only the latest message and Stop status.
+8. After any timeout, read the latest message first; never blindly resend.
+9. Only when a message is long, read it in chunks of 2,500–4,000 characters.
+
 When inspecting a ChatGPT conversation:
 
-1. Reuse the current ChatGPT tab without reopening or reloading it.
-2. Locate conversation messages by author-role metadata, using `[data-message-author-role]` when the page exposes it.
-3. Before reading full messages, build a lightweight index containing each message's position, author role, text length, and short preview.
-4. Filter and index messages inside the page, and return only the small structured result instead of the full page DOM.
-5. Read indexed messages one at a time from newest to oldest until you understand the user's task, what ChatGPT has already completed, and the current progress.
-6. When one message is too long, read that message in bounded character slices rather than extracting it all at once.
-
-Treat a visible “Stop responding” button as evidence that the response is still being generated; report the current progress first, then interpret the final result after generation finishes.
+1. Locate conversation messages by author-role metadata, using `[data-message-author-role]` when the page exposes it.
+2. Read indexed messages one at a time from newest to oldest until you understand the user's task, what ChatGPT has already completed, and the current progress.
 
 Reconnect to the same ChatGPT conversation when the browser is explicitly disconnected; continue with the current tab while the connection remains usable. If the message text remains unreadable, tell the user that the in-app browser cannot read the conversation.
 
