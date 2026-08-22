@@ -75,15 +75,14 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
    - Stop responding status
 3. Do not call count, isVisible, textContent, or a full DOM snapshot.
 4. Construct one ChatGPT composer locator by intersecting role + the observed accessible name with `[contenteditable="true"]`.
-5. Run exactly one phase per browser execution: read state, fill the draft, verify the draft, press Enter, or verify the sent state. A single read-only query may return all required state fields.
-6. After the user confirms the exact text, call `fill(exactText)` once on the composer in its own browser execution. Pass the complete message in that single call. Never use `pressSequentially`, `type`, character-by-character keyboard input, chunked input, or repeated append calls. Do not verify the draft or press Enter in that execution.
-7. In a separate bounded read-only query, wait until the current draft exactly matches. Stop if it does not match.
-8. Press Enter in its own browser execution only after the draft matches exactly.
-9. In a separate read-only query, verify that the latest user message exactly matches and the draft is empty. Return the latest assistant message and Stop responding status.
-10. While the response is being generated, poll only the latest message and Stop status.
-11. After any timeout, stop the current sequence. Make exactly one new read-only recovery query, with a 45–60 second outer timeout, to read the current draft and latest user message. Do not type, click, switch input methods, or resend.
-12. If the recovery query also times out, stop browser control and ask the user to send manually or continue in a fresh signed-in ChatGPT tab. Do not refresh, reload, or retry the same tab.
-13. Only when a message is long, read it in chunks of 2,500–4,000 characters.
+5. Run exactly one phase per browser execution: read state, fill the draft, press Enter, or verify the sent state. A single read-only query may return all required state fields.
+6. After the user confirms the exact text, call `fill(exactText)` once on the composer in its own browser execution. Pass the complete message in that single call. Never use `pressSequentially`, `type`, character-by-character keyboard input, chunked input, or repeated append calls. Do not inspect or compare the draft after `fill`; ChatGPT may normalize link display.
+7. After `fill` succeeds, press Enter in its own browser execution.
+8. In a separate read-only query, verify that the latest user-message index advanced and the draft is empty. Do not compare the rendered message text with the submitted plain string. Return the latest assistant message and Stop responding status.
+9. While the response is being generated, poll only the latest message and Stop status.
+10. After any timeout, stop the current sequence. Make exactly one new read-only recovery query, with a 45–60 second outer timeout, to read the current draft and latest user-message index. Do not type, click, switch input methods, or resend.
+11. If the recovery query also times out, stop browser control and ask the user to send manually or continue in a fresh signed-in ChatGPT tab. Do not refresh, reload, or retry the same tab.
+12. Only when a message is long, read it in chunks of 2,500–4,000 characters.
 
 When inspecting a ChatGPT conversation:
 

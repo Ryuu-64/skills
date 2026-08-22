@@ -54,7 +54,7 @@ Pause and report:
 ## Browser interaction notes
 
 - Reuse the existing signed-in in-app ChatGPT tab when possible.
-- Before every send or click, use the ChatGPT fast path's single lightweight state query. Do not take a full DOM snapshot unless the control cannot otherwise be identified.
+- Before filling the composer or clicking a labeled review action, use the ChatGPT fast path's single lightweight state query. Do not take a full DOM snapshot unless the control cannot otherwise be identified.
 - Target the chat textbox and labeled review actions by role/name.
 - Treat model-generated action buttons as part of the review only when their label clearly matches the submitted audit.
 - Wait for generation to finish; an active stop button or activity dialog usually means the answer is incomplete.
