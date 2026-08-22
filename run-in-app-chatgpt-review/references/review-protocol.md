@@ -48,13 +48,13 @@ Pause and report:
 
 - login or repository-access requirement that needs user action;
 - a request to expose secrets or private auth material;
-- an external service failure that prevents review after reasonable retry;
+- an external service failure that prevents review after the single bounded recovery query defined in `SKILL.md`;
 - a finding whose resolution would materially change an explicit user product decision and cannot be settled from authoritative local context.
 
 ## Browser interaction notes
 
 - Reuse the existing signed-in in-app ChatGPT tab when possible.
-- Inspect semantic DOM state before every send or click.
+- Before every send or click, use the ChatGPT fast path's single lightweight state query. Do not take a full DOM snapshot unless the control cannot otherwise be identified.
 - Target the chat textbox and labeled review actions by role/name.
 - Treat model-generated action buttons as part of the review only when their label clearly matches the submitted audit.
 - Wait for generation to finish; an active stop button or activity dialog usually means the answer is incomplete.

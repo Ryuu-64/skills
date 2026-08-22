@@ -59,7 +59,7 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
 
 ### 5. Operate the in-app browser
 
-- Prefer semantic snapshots and role/name locators over coordinates.
+- On ChatGPT, use the fast-path lightweight page query and role/name locators. Use a semantic snapshot only when the lightweight query cannot identify the control.
 - Confirm the target conversation and message text before sending.
 - If ChatGPT presents a clearly labeled review/deep-analysis action for the submitted request, activate it and continue waiting.
 - Poll at reasonable intervals and keep the user updated during long reviews; do not leave more than 60 seconds without a concise progress update.
@@ -68,25 +68,29 @@ Read [review-protocol.md](references/review-protocol.md) when composing the firs
 #### ChatGPT fast path
 
 1. Reuse the existing tab; do not refresh.
-2. Return the following in a single page query:
+2. Run the first lightweight read-only page query in its own browser execution. Give the outer execution 45–60 seconds and the inner page query 20–30 seconds. Return:
    - Lightweight message index
    - Input box present/visible/draftLength
    - Latest user/assistant
    - Stop responding status
 3. Do not call count, isVisible, textContent, or a full DOM snapshot.
 4. Construct one ChatGPT composer locator by intersecting role + the observed accessible name with `[contenteditable="true"]`.
-5. After the user confirms the exact text, use `pressSequentially`, then wait in one bounded read-only page query until the current draft exactly matches. Press Enter only after the match.
-6. In the next single page query, verify that a new latest user message exactly matches, the draft is empty, and return the latest assistant message and Stop responding status.
-7. While the response is still being generated, poll only the latest message and Stop status.
-8. After any timeout, read the current draft and latest user message first; do not switch input methods or resend blindly in the same attempt.
-9. Only when a message is long, read it in chunks of 2,500–4,000 characters.
+5. Run exactly one phase per browser execution: read state, type the draft, verify the draft, press Enter, or verify the sent state. A single read-only query may return all required state fields.
+6. After the user confirms the exact text, run `pressSequentially` in its own browser execution. Do not verify the draft or press Enter in that execution.
+7. In a separate bounded read-only query, wait until the current draft exactly matches. Stop if it does not match.
+8. Press Enter in its own browser execution only after the draft matches exactly.
+9. In a separate read-only query, verify that the latest user message exactly matches and the draft is empty. Return the latest assistant message and Stop responding status.
+10. While the response is being generated, poll only the latest message and Stop status.
+11. After any timeout, stop the current sequence. Make exactly one new read-only recovery query, with a 45–60 second outer timeout, to read the current draft and latest user message. Do not type, click, switch input methods, or resend.
+12. If the recovery query also times out, stop browser control and ask the user to send manually or continue in a fresh signed-in ChatGPT tab. Do not refresh, reload, or retry the same tab.
+13. Only when a message is long, read it in chunks of 2,500–4,000 characters.
 
 When inspecting a ChatGPT conversation:
 
 1. Locate conversation messages by author-role metadata, using `[data-message-author-role]` when the page exposes it.
 2. Read indexed messages one at a time from newest to oldest until you understand the user's task, what ChatGPT has already completed, and the current progress.
 
-Reconnect to the same ChatGPT conversation when the browser is explicitly disconnected; continue with the current tab while the connection remains usable. If the message text remains unreadable, tell the user that the in-app browser cannot read the conversation.
+Reconnect only when the browser explicitly reports disconnection. A timeout follows the single recovery-query rule above and does not justify a reconnection loop. If the message remains unreadable, stop and tell the user.
 
 ### 6. Verify findings before editing
 
