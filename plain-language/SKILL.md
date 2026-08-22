@@ -12,8 +12,6 @@ Make the intended reader correctly understand and use an explanation on the firs
 
 This skill owns reader comprehension.
 
-When an explanation uses a term, MUST explain what the term means in the current context.
-
 MUST read the core protocol. If the request matches any of the conditions below, MUST also read the corresponding reference files.
 
 | When | Read |
