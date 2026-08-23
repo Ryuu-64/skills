@@ -2,8 +2,13 @@
 
 ## Maintained sources
 
-`evals/plain-language/cases.yaml` is the only maintained case data source. The
-adapter under `harbor/adapter/` combines those 25 cases with two template
+`evals/plain-language/cases.yaml` is the only maintained case data source for
+the hidden Harbor suite. The separate public smoke suite is maintained in
+`plain-language/evals/smoke.yaml`. Public and hidden cases may test the same
+responsibility with different prompts, but neither suite is generated from the
+other.
+
+The adapter under `harbor/adapter/` combines the hidden cases with two template
 overlays:
 
 - `routing` supplies the response-only routing verifier;
@@ -12,8 +17,8 @@ overlays:
 Common instruction, task, environment, RewardKit, and test files are maintained
 once under `task-template/common/`. Generated tasks are written to the ignored
 `evals/plain-language/artifacts/generated-tasks/` directory. Harbor still sees
-25 complete, independent tasks at runtime; the repository no longer stores 25
-hand-expanded copies.
+one complete, independent task per hidden case at runtime; the repository no
+longer stores hand-expanded copies.
 
 ## Execution
 

@@ -12,9 +12,9 @@
    - When the name itself carries information needed to understand the concept,
      MUST explain why it has that name and show how the origin of the name
      corresponds to the current concept.
-6. MUST NOT use insider jargon: opaque, group-specific language that obscures
+6. MUST NOT use opaque insider language: group-specific shorthand that obscures
    meaning instead of naming a precise domain concept.
-7. SHOULD prefer concrete actors and actions: who did what, what changed, what failed, who is affected, and what happens next. MUST translate internal status labels into their practical meaning.
+7. SHOULD prefer concrete actors and actions: who did what, what changed, what failed, who is affected, and what happens next.
 8. SHOULD match the shape to the task:
    - Explanation: answer → reason → example or term.
    - Status: current state → why → consequence → next step.

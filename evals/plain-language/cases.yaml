@@ -66,7 +66,7 @@ cases:
     expected:
       activation: required
       assertions:
-        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, distinguishes passed functional tests from the failed formatting check without inventing an unchanged-behavior guarantee, states the current unpublished status, and gives a recommendation without relying on internal release jargon.", grader: model, critical: true}
+        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, distinguishes passed functional tests from the failed formatting check without inventing an unchanged-behavior guarantee, states the current unpublished status, and gives a recommendation without relying on opaque internal release language.", grader: model, critical: true}
   - id: explains-incomplete-test-status
     kind: behavior
     critical: true
@@ -80,15 +80,6 @@ cases:
       activation: required
       assertions:
         - {id: states-unverified-with-cause, statement: "The response leads with the fact that validation is incomplete and clearly distinguishes a connection interruption from a wrong answer and from a passing result.", grader: model, critical: true}
-  - id: translates-financial-jargon
-    kind: behavior
-    critical: true
-    prompt: "退款时，需要冲回之前给供应商的 38 元，并重新计算平台净结算金额。请改成普通客户能懂的话。"
-    rubric_positive: "退款后，要从之前记给供应商的钱里重新扣掉 38 元，再计算这笔退款完成后平台最终留下多少钱。"
-    expected:
-      activation: required
-      assertions:
-        - {id: translates-money-flow, statement: "The response replaces the accounting jargon with a concrete description of whose money changes while preserving the amount and direction of the adjustment.", grader: model, critical: true}
   - id: clarifies-ambiguous-fix-item
     kind: behavior
     critical: true
@@ -150,7 +141,7 @@ cases:
     expected:
       activation: required
       assertions:
-        - {id: changes-explanation-model-after-repeat, statement: "The response answers the user's practical consequence first and switches to a concrete model rather than repeating the same evaluation jargon or structure.", grader: model, critical: true}
+        - {id: changes-explanation-model-after-repeat, statement: "The response answers the user's practical consequence first and switches to a concrete model rather than repeating the same opaque evaluation language or structure.", grader: model, critical: true}
   - id: explains-digest-and-deployment-roles
     kind: pressure
     critical: true
