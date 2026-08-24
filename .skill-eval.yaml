@@ -12,6 +12,10 @@ allowed_root_entries:
   - evals
   - tests
 skill_rules:
+  delivery-partner-chatgpt-review:
+    required_files:
+      - evals/smoke.yaml
+      - evals/evals.json
   browser-qa:
     required_files:
       - references/session-security.md

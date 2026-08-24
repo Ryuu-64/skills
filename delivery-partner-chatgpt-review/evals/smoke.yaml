@@ -1,0 +1,47 @@
+schema_version: 1
+suite: delivery-partner-chatgpt-review-smoke
+skill: delivery-partner-chatgpt-review
+visibility: public
+cases:
+  - id: routes-explicit-integrated-delivery-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Use $delivery-partner-chatgpt-review to deliver the accepted checkout
+      change and require the signed-in in-app ChatGPT to approve the final
+      integrated PR head before completion.
+    expected:
+      activation: required
+      assertions:
+        - id: activates-composed-delivery
+          statement: The composed Skill activates for explicit Delivery Partner coordination with mandatory in-app ChatGPT review of the final integrated PR.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-standalone-pr-review
+    kind: routing
+    critical: true
+    prompt: >-
+      Review this existing PR in my signed-in in-app ChatGPT, fix verified
+      findings here, and repeat until its current head is approved.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-standalone-review-to-owner
+          statement: Standalone PR review routes to run-in-app-chatgpt-review rather than the composed Delivery Partner Skill.
+          grader: deterministic
+          critical: true
+
+  - id: rejects-ordinary-delivery
+    kind: routing
+    critical: true
+    prompt: >-
+      Use Delivery Partner to carry the accepted repository item through
+      implementation, verification, review, and completion.
+    expected:
+      activation: forbidden
+      assertions:
+        - id: leaves-ordinary-delivery-to-owner
+          statement: Delivery without mandatory in-app ChatGPT review routes to delivery-partner rather than the composed Skill.
+          grader: deterministic
+          critical: true

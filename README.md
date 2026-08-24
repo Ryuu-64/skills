@@ -45,6 +45,7 @@ evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu |
 | [delivery-partner](./delivery-partner/SKILL.md) | 主动发现并编排仓库交付工作，推进实施、验证、评审、集成与完成 | Ryuu |
+| [delivery-partner-chatgpt-review](./delivery-partner-chatgpt-review/SKILL.md) | 在 Delivery Partner 交付流程上追加 in-app ChatGPT 对最终集成 PR 的强制审查门禁 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu |
 | [durable-context-placement](./durable-context-placement/SKILL.md) | 在 repo docs 与 Codex memories 之间定位持久上下文、判断 owner 和落点，并编排授权写回 | Ryuu |
