@@ -68,7 +68,7 @@ When the base delta may affect the candidate, or its effect is unknown:
   latest target branch;
 - rerun verification proportional to the affected surface;
 - return invalidated review to the original Reviewer;
-- rerun the full suite only when a project gate requires it, the affected
+- rerun the full suite only when a project rule requires it, the affected
   surface is broad, or the impact cannot be bounded.
 
 If the pull request head or reviewer-relevant diff changes, return it to the

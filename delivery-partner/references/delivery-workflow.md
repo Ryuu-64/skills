@@ -1,7 +1,7 @@
 # Delivery Workflow
 
-Delivery is complete only when the selected delivery item and every applicable
-gate are satisfied.
+Delivery is complete only when the selected delivery item meets every applicable
+completion requirement.
 
 ## Responsibility
 
@@ -24,7 +24,7 @@ when one task is blocked, and report completion or blockers.
 Report only state changes that affect the result, blocker, candidate,
 verification, review, publication state, or next action.
 
-Do not repeat unchanged assignments, concurrency counts, gates, safety
+Do not repeat unchanged assignments, concurrency counts, required checks, safety
 boundaries, or previously reported evidence.
 
 Collapse multiple observed transitions into one update.

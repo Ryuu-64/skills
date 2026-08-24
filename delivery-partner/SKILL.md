@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Discovers and coordinates repository delivery work through implementation, independent review, change verification, integration, and completion."
 metadata:
-  version: "3.3.0"
+  version: "3.3.1"
   source: "Original by Ryuu"
 ---
 
@@ -25,4 +25,5 @@ reference.
   `verification-before-completion` to audit the retained receipts and other
   completion evidence. It does not rerun or replace change verification or review.
 - If a required capability is unavailable, do not reproduce its protocol here or
-  claim its gate passed. Report the missing dependency and keep delivery incomplete.
+  claim the work is complete. Report the missing dependency and keep delivery
+  incomplete.
