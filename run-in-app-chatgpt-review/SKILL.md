@@ -12,21 +12,21 @@ Finish the requested change, obtain an independent ChatGPT review of its PR, ver
 1. Follow the repository instructions and task-relevant skills to implement and verify the requested change.
 2. Commit and push the reviewable state. Immediately before each review request, record the PR URL and current remote head.
 3. Read `browser:control-in-app-browser`, reuse the signed-in ChatGPT tab, and keep the existing conversation when it is relevant.
-4. Read the page once to obtain the latest user-message index, composer draft length, latest assistant message, and response status. If the composer already contains a draft, stop and ask the user before replacing it.
+4. Read the page once to obtain the latest user-message index, composer draft length, latest assistant message, and response status. If the composer already contains a draft, stop and ask the user before replacing it; otherwise continue without asking for confirmation.
 5. For the first review, use exactly:
 
    ```text
    请审查这个 PR：<PR URL>
    ```
 
-6. After the user confirms the exact message:
+6. Send the exact message immediately:
    - locate the composer by role/name and `[contenteditable="true"]`;
    - call `fill(exactMessage)` once with the complete message;
    - press Enter in the next browser execution without rereading or comparing the draft;
    - read the page once and confirm that the latest user-message index advanced and the composer is empty.
 7. Wait for ChatGPT's completed answer. Treat a running response, promise to review, or interim plan as incomplete.
 8. Verify every finding against the recorded head. Fix real defects, rerun affected checks, commit, and push the new head. Reject stale or unsupported findings with evidence.
-9. After fixes, use exactly:
+9. After fixes, send exactly without asking for confirmation:
 
    ```text
    已修复，请重新审查这个 PR：<PR URL>
