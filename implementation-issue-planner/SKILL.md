@@ -10,12 +10,17 @@ If one issue cannot meet the changed-line limit, create a parent issue and sub-i
 
 ## Issue
 
-Each implementation issue or sub-issue must clearly state the implementation work,
-acceptance criteria, and estimated changed lines.
 This information must let Codex start implementation without clarification of
 essential requirements.
 
-- Record only the total estimated changed lines.
+Each implementation issue or sub-issue must clearly state the implementation work,
+acceptance criteria, and estimated changed lines.
+
+- Apart from the required changed-line estimate, write only what must change and how
+  completion is verified. Omit planning process notes and issue-tracker metadata.
+- Use accurate, established terminology when technical terms are necessary. Do not
+  use obscure jargon, coined terms, or unnecessary technical terms.
+- Record the total estimated changed lines as one integer.
 - Include code, tests, comments, configuration, and documentation in the estimate.
 - Add or update only the tests needed to verify the acceptance criteria and the
   behavior affected by the change. Do not add duplicate or unrelated tests.
@@ -27,9 +32,8 @@ essential requirements.
 
 - Each sub-issue must be independently implementable and verifiable.
 - Sub-issues must not contain duplicate work.
-- Use the issue tracker's native parent/sub-issue relationship to represent the
-  hierarchy. Do not duplicate the sub-issue list in the parent issue body as a
-  Markdown task list.
+- Use the issue tracker's native parent/sub-issue relationship as the only record of
+  the hierarchy. Do not repeat this relationship in any issue body.
 
 ## Creation
 
