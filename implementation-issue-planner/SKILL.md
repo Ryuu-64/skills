@@ -27,6 +27,9 @@ essential requirements.
 
 - Each sub-issue must be independently implementable and verifiable.
 - Sub-issues must not contain duplicate work.
+- Use the issue tracker's native parent/sub-issue relationship to represent the
+  hierarchy. Do not duplicate the sub-issue list in the parent issue body as a
+  Markdown task list.
 
 ## Creation
 
