@@ -12,6 +12,7 @@ Finish the requested change, obtain an independent ChatGPT review of its PR, ver
 1. Follow the repository instructions and task-relevant skills to implement and verify the requested change.
 2. Commit and push the reviewable state. Immediately before each review request, record the PR URL and current remote head.
 3. Read `browser:control-in-app-browser`, reuse the signed-in ChatGPT tab, and keep the existing conversation when it is relevant.
+   After connecting to ChatGPT, set the reasoning effort to `xhigh` and verify it before the first review request. Recheck only if the tab or model changes. If unavailable, stop.
 4. Before sending, inspect the ChatGPT page once. If the composer contains unsent text, stop and ask before replacing it; otherwise send immediately. Record enough state to confirm afterward that the message was sent exactly once.
 5. For the first review, use exactly:
 
