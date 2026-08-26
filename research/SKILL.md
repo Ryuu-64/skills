@@ -11,6 +11,10 @@ metadata:
 Research unfamiliar topics and questions with traceable sources. When the
 evidence is not enough, state the limit instead of overstating the conclusion.
 
+By default, every research request MUST search the web. MUST open source pages
+and verify that their content supports the key claims in the response. If web
+access is unavailable or fails, state that limitation.
+
 Read the applicable references cumulatively.
 
 | When | Read |
