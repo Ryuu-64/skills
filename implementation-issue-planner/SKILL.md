@@ -17,6 +17,8 @@ essential requirements.
 
 - Record only the total estimated changed lines.
 - Include code, tests, comments, configuration, and documentation in the estimate.
+- Add or update only the tests needed to verify the acceptance criteria and the
+  behavior affected by the change. Do not add duplicate or unrelated tests.
 - The estimate must be fewer than 1,000 lines.
 - Split any issue estimated at 1,000 lines or more.
 - Do not record a changed-line estimate in the parent issue.
