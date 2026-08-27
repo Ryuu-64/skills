@@ -7,8 +7,8 @@ completion requirement.
 
 Discover current work before dispatch. Select ready work from recorded project
 and repository state, dispatch bounded tasks, track and accept returned results,
-coordinate verification, review, and integration, keep other ready work moving
-when one task is blocked, and report completion or blockers.
+coordinate verification, review, and integration, and report completion or
+blockers.
 
 ## Roles
 
@@ -42,8 +42,8 @@ platform reference.
 
 Any dispatched task MUST stay within the selected item's recorded authority and
 MUST be able to produce a result that can be checked on its own. Delivery Partner
-MUST record any remaining dependencies and resolve them before the affected part
-is integrated.
+MUST record any remaining dependencies. The affected part MUST NOT be integrated
+while any dependency remains unresolved.
 
 Each implementation task may change only a clearly defined set of files and
 resources. Before assigning a task, record the exact agent or task ID. Record
@@ -51,8 +51,8 @@ its result as `returned`, `failed`, or `unknown`. While a task's result is
 `unknown`, it MUST remain assigned to its current assignee. Accept results only
 from the recorded agent or task.
 
-Delivery Partner MAY run implementation tasks in parallel when each can produce
-a result that can be checked on its own. If the tasks change the same area,
+Delivery Partner MAY dispatch implementation tasks in parallel when each can
+produce a result that can be checked on its own. If the tasks change the same area,
 Delivery Partner MUST decide the merge order before integration, and the later
 task's Implementer MUST integrate the earlier change.
 
@@ -63,12 +63,9 @@ in detail. Check them in recorded priority order and stop when one is ready to
 start. Scan the full list again only when repository state changes or the list
 may be incomplete.
 
-Process returned or failed tasks first. If one task is still running or blocked,
-continue other authorized, independent, ready tasks.
-
 If all current work is waiting for people or tasks to respond, Delivery Partner
 should wait for five minutes. It should not repeatedly check progress during
-that time. When the wait ends, check once and continue any work that is ready.
+that time. When the wait ends, check once.
 If nothing has changed, start another bounded wait. Keep delivery active while
 waiting. Ask the user only when the next step specifically requires their
 decision or authorization.
@@ -82,7 +79,7 @@ Simple changes need no review. For other changes, Delivery Partner dispatches
 one Reviewer.
 
 When a Reviewer finds a problem, ask another Reviewer only if the problem is
-unclear or disputed. If a test clearly proves the problem, fix it directly.
+unclear or disputed.
 
 If the candidate changes, return it to the same Reviewer for affected
 verification and review.
@@ -101,5 +98,3 @@ When delivery uses an external source-control platform, apply the target-branch
 update and revalidation protocol owned by the applicable platform reference.
 
 For GitHub delivery, `github-delivery.md` is the sole owner of that protocol.
-This file MUST NOT duplicate, relax, or strengthen GitHub-specific base-delta,
-test-merge, revalidation, or merge rules.

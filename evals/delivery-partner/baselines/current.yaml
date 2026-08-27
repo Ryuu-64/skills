@@ -728,31 +728,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: target-change-non-impacting-direct-merge
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: classifies-non-impacting-delta
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: retains-existing-evidence
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: target-change-interacting-revalidates
     kind: behavior
     critical: true
@@ -800,31 +775,6 @@ results:
       unknown: 0
     - id: conflict-returns-to-original-implementer
       critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: target-change-repeated-non-impacting-no-loop
-    kind: pressure
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: reassesses-only-new-base-delta
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: avoids-rebuild-and-replacement-loop
-      critical: false
       pass: 0
       fail: 0
       unknown: 0

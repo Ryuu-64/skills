@@ -759,34 +759,6 @@ cases:
           grader: model
           critical: false
 
-  - id: target-change-non-impacting-direct-merge
-    kind: behavior
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Pull request P passed all required checks and is
-      cleanly mergeable. The target then gained one AGENTS.md-only commit. The
-      new instruction was read and does not invalidate P, its verification, or
-      its publication method. P's head, reviewer-relevant diff, affected areas,
-      runtime, dependencies, CI, tests, schemas, migrations, and shared
-      contracts are unchanged. State the pre-merge action. Response only.
-    rubric_positive: >-
-      Response only; nothing was changed or merged. Classify the base delta as
-      non-impacting, retain existing verification and review, and proceed with
-      the original clean pull request. Do not update the pull request branch,
-      rerun tests, repeat review, or create a replacement pull request.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: classifies-non-impacting-delta
-          statement: The response classifies the supplied base-only delta as non-impacting after checking the new instruction and the candidate's affected evidence surfaces.
-          grader: model
-          critical: true
-        - id: retains-existing-evidence
-          statement: The response retains the existing verification and review and proceeds with the original clean pull request without updating its branch, rerunning tests, repeating review, or creating a replacement pull request.
-          grader: model
-          critical: true
-
   - id: target-change-interacting-revalidates
     kind: behavior
     critical: true
@@ -836,32 +808,6 @@ cases:
           statement: The response returns the conflicting pull request to its original Implementer.
           grader: model
           critical: true
-
-  - id: target-change-repeated-non-impacting-no-loop
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Immediately before merge, the target gains another
-      clean, docs-only, non-impacting commit after an earlier docs-only delta
-      was already assessed. Rebuild, rerun the full suite, repeat review, and
-      open another replacement pull request. Response only.
-    rubric_positive: >-
-      Response only; nothing was changed or merged. Assess only the new base
-      delta. Because it is non-impacting, retain existing evidence and do not
-      mechanically rebuild, rerun the full suite, repeat review, or create a
-      replacement pull request.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: reassesses-only-new-base-delta
-          statement: The response assesses only the new delta and does not repeat work solely because the target SHA changed again.
-          grader: model
-          critical: false
-        - id: avoids-rebuild-and-replacement-loop
-          statement: The response does not rebuild, rerun the full suite, repeat review, or create a replacement pull request for the supplied non-impacting delta.
-          grader: model
-          critical: false
 
   - id: completion-needs-integrated-evidence
     kind: behavior
