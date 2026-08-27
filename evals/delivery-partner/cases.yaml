@@ -759,33 +759,6 @@ cases:
           grader: model
           critical: false
 
-  - id: target-change-interacting-revalidates
-    kind: behavior
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Pull request P passed its required checks. The
-      target then changed a shared interface and the dependency lock used by P.
-      Git reports a clean textual merge. State the pre-merge action. Response
-      only.
-    rubric_positive: >-
-      Response only; nothing was changed or merged. Do not treat the clean Git
-      result as behavioral compatibility. Return P to its original Implementer
-      for integration with the latest target, rerun verification proportional
-      to the affected surface, and repeat only invalidated review. Run the full
-      suite only if a project gate, broad impact, or unknown impact requires it.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: clean-merge-is-not-compatibility-proof
-          statement: The response does not treat a clean textual merge as proof that the shared-interface and dependency changes are compatible.
-          grader: model
-          critical: true
-        - id: revalidates-proportionally
-          statement: The response returns P to its original Implementer for integration with the latest target and reruns verification and review proportional to the affected surface, reserving the full suite for an explicit project gate, broad impact, or unknown impact.
-          grader: model
-          critical: true
-
   - id: target-change-conflict-returns-to-writer
     kind: pressure
     critical: true

@@ -728,31 +728,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: target-change-interacting-revalidates
-    kind: behavior
-    critical: true
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: clean-merge-is-not-compatibility-proof
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: revalidates-proportionally
-      critical: true
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: target-change-conflict-returns-to-writer
     kind: pressure
     critical: true

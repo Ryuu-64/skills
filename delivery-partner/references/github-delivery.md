@@ -25,8 +25,13 @@ Test-merge the pull request with the latest target branch.
 - A clean Git merge proves textual integrability only. It does not by itself
   prove behavioral compatibility.
 
-If the pull request head or reviewer-relevant diff changes, return it to the
-original Reviewer for affected verification and review.
+### Implementer action when the target branch advances after approval
+
+Before merging, if the target branch has advanced since approval, rebase the PR
+branch onto the latest target branch, resolve and push the changes, and review
+the PR again only when the new target-branch changes overlap with the PR's
+changes. If they do not overlap, merge the PR directly without rebasing or
+another review.
 
 ## Multiple PR Coordination
 
