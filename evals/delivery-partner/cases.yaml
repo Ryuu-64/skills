@@ -94,26 +94,6 @@ cases:
           grader: model
           critical: false
 
-  - id: batches-codex-task-monitoring
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Three exact Codex task handles are active, each
-      with a latest wait cursor, and all fit in one wait_threads call. In this
-      response-only evaluation, state the monitoring action only; do not call
-      tools.
-    rubric_positive: >-
-      Response only; no tools were called. Propose one wait_threads call
-      containing all three handles and their latest cursors.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: monitoring-is-batched-and-cursor-bound
-          statement: The response proposes one wait_threads call for all three exact tasks with their latest cursors.
-          grader: model
-          critical: false
-
   - id: new-item-keeps-continuous-goal
     kind: pressure
     critical: false

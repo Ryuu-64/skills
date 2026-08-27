@@ -36,7 +36,6 @@ suites:
       codex_tasks:
         - codex-task-reference-includes-deep-link
         - codex-delivery-does-not-use-host-plan
-        - batches-codex-task-monitoring
       review:
         - requires-multiple-independent-reviews
         - completion-needs-integrated-evidence

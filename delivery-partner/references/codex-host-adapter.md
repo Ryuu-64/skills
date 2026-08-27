@@ -32,11 +32,6 @@ for every dispatched Implementer, Researcher, and Reviewer assignment. Create
 the conversation with Codex's native task-creation capability and keep the exact
 task ID returned by Codex.
 
-## Task Monitoring
-
-When monitoring multiple Codex tasks, include them in the same `wait_threads`
-call and pass each task's latest cursor.
-
 ## Coordinator Continuation
 
 Keep only active work, exact task handles, current candidates, blockers, and
