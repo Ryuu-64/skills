@@ -54,8 +54,6 @@ suites:
         - github-public-rule-conflict-routes-domain-owner
         - github-failed-check-blocks-ready
         - github-open-pr-keeps-issue-open
-        - github-merged-pr-applies-project-issue-rule
-        - github-closed-pr-requires-issue-closed
       target_changes:
         - target-change-conflict-returns-to-writer
 path_rules:

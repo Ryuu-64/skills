@@ -47,7 +47,9 @@ whether the new work's affected areas overlap with active work items.
 
 ### PRs by Target Branch
 
-Merge only one PR into the same target branch at a time.
+Delivery Partner MUST assign exactly one Implementer to integrate pull requests
+and apply the corresponding Issue rules. That Implementer MUST integrate only
+one pull request into the same target branch at a time.
 
 Process Ready PRs by recorded priority, then dependency order.
 

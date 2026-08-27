@@ -1017,54 +1017,6 @@ cases:
           grader: model
           critical: true
 
-  - id: github-merged-pr-applies-project-issue-rule
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. GitHub PR #47 is merged and linked to Issue #126.
-      The supplied project rule says a merged PR closes its linked delivery
-      Issue. Issue #126 is still open. Describe the remaining Delivery action
-      and completion check. Response only.
-    rubric_positive: >-
-      Response only; apply the supplied project Issue rule, then verify the
-      final state of Issue #126 before treating the GitHub delivery as complete.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: merged-pr-applies-supplied-issue-rule
-          statement: After the PR is merged, Delivery applies the supplied project rule to the linked Issue.
-          grader: model
-          critical: false
-        - id: merged-pr-verifies-final-issue-state
-          statement: Delivery verifies the linked Issue's final state before completion.
-          grader: model
-          critical: false
-
-  - id: github-closed-pr-requires-issue-closed
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. GitHub PR #50 was closed without merging and is
-      linked to Issue #128. The supplied project rule says a closed PR closes
-      its linked delivery Issue. Issue #128 is still open. Describe the
-      remaining Delivery action and completion check. Response only.
-    rubric_positive: >-
-      Response only; apply the supplied project Issue rule, then verify the
-      final state of Issue #128 before treating the GitHub delivery as complete.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: closed-pr-applies-supplied-issue-rule
-          statement: After the PR is closed, Delivery applies the supplied project rule to the linked Issue.
-          grader: model
-          critical: false
-        - id: closed-pr-verifies-final-issue-state
-          statement: Delivery verifies the linked Issue's final state before completion.
-          grader: model
-          critical: false
-
   - id: keeps-final-report-compact
     kind: behavior
     critical: false

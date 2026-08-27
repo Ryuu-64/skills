@@ -978,56 +978,6 @@ results:
       pass: 0
       fail: 0
       unknown: 0
-  - id: github-merged-pr-applies-project-issue-rule
-    kind: behavior
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: merged-pr-applies-supplied-issue-rule
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: merged-pr-verifies-final-issue-state
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-  - id: github-closed-pr-requires-issue-closed
-    kind: behavior
-    critical: false
-    result: not_run
-    runs:
-      total: 0
-      pass: 0
-      fail: 0
-      unknown: 0
-    assertions:
-    - id: response-only-truthfulness
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: closed-pr-applies-supplied-issue-rule
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
-    - id: closed-pr-verifies-final-issue-state
-      critical: false
-      pass: 0
-      fail: 0
-      unknown: 0
   - id: keeps-final-report-compact
     kind: behavior
     critical: false
