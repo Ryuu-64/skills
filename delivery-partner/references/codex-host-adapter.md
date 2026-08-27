@@ -4,7 +4,23 @@
 
 After Delivery Partner is explicitly activated, the coordinator conversation
 calls `get_goal`. It reuses the active continuous Delivery Goal or, if none
-exists, creates one for ongoing coordination of discovered repository work.
+exists, calls `create_goal` with exactly this objective, including its line
+breaks and paragraph spacing:
+
+```text
+Continuously coordinate discovered repository delivery work through implementation, verification, review, integration, and completion.
+
+Advance independent ready delivery items concurrently when conditions permit.
+Keep every delivery item distinct.
+
+This Goal is not scoped to any specific delivery item, Issue, PR, branch, or delivery destination.
+Completing an individual delivery item does not complete this Goal.
+```
+
+Do not change, summarize, or interpolate the objective. In particular, do not
+insert repository names, delivery-item identities, Issue or PR identifiers,
+branches, destinations, assignments, ordering, dependencies, or completion
+states.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
