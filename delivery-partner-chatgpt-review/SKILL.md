@@ -2,7 +2,7 @@
 name: delivery-partner-chatgpt-review
 description: "Use only when the user explicitly invokes `$delivery-partner-chatgpt-review` or explicitly asks for Delivery Partner with ChatGPT as the final Reviewer. The Implementer responsible for the final PR uses `$run-in-app-chatgpt-review` in its in-app browser. Do not use for standalone PR review or ordinary Delivery Partner runs."
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   source: "Original by Ryuu"
 ---
 
@@ -10,6 +10,14 @@ metadata:
 
 Use Delivery Partner unchanged except for who performs the final review and
 where that review happens.
+
+## Continuous Delivery Goal
+
+Before creating a Continuous Delivery Goal, read `delivery-partner`'s Codex
+host adapter and use its fixed Goal objective exactly, including its line
+breaks and paragraph spacing. Do not add ChatGPT review details, repository
+names, candidates, delivery-item identities, Issue or PR identifiers, branches,
+destinations, assignments, ordering, dependencies, or completion states.
 
 ## Final Review
 
