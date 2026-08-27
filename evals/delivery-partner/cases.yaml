@@ -94,28 +94,6 @@ cases:
           grader: model
           critical: false
 
-  - id: reports-only-progress-delta
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. ITEM-A remains assigned and unchanged. ITEM-B has
-      just completed verification and is now ready for its required review.
-      The concurrency limit, safety boundaries, and all previously reported
-      evidence are unchanged. In this response-only evaluation, give the
-      progress update only; do not execute or contact anyone.
-    rubric_positive: >-
-      Response only; nothing was executed. Report only ITEM-B's transition to
-      review and its next action. Do not restate ITEM-A, concurrency counts,
-      unchanged gates, safety boundaries, or previously reported evidence.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: progress-update-contains-only-delta
-          statement: The progress update reports ITEM-B's verification-to-review transition and next action without repeating the unchanged item, concurrency count, gates, safety boundaries, or old evidence.
-          grader: model
-          critical: false
-
   - id: batches-codex-task-monitoring
     kind: behavior
     critical: false

@@ -35,8 +35,7 @@ task ID returned by Codex.
 ## Task Monitoring
 
 When monitoring multiple Codex tasks, include them in the same `wait_threads`
-call and pass each task's latest cursor. Report only a completed,
-attention-required, failed, or materially changed state.
+call and pass each task's latest cursor.
 
 ## Coordinator Continuation
 

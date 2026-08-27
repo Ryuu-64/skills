@@ -19,8 +19,6 @@ suites:
         - followup-reuses-current-delivery-context
         - new-item-keeps-continuous-goal
         - continue-does-not-transfer-writer
-      progress_reporting:
-        - reports-only-progress-delta
       research:
         - uses-bounded-read-only-researchers
         - researcher-cannot-write-or-impersonate
@@ -65,7 +63,6 @@ path_rules:
     suites:
       main:
         - authority
-        - progress_reporting
         - research
         - parallelism
         - models
@@ -75,7 +72,6 @@ path_rules:
     suites:
       main:
         - authority
-        - progress_reporting
         - research
         - models
         - codex_tasks

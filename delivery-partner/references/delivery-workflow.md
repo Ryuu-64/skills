@@ -21,14 +21,6 @@ blockers.
 
 ## Progress Reporting
 
-Report only state changes that affect the result, blocker, candidate,
-verification, review, publication state, or next action.
-
-Do not repeat unchanged assignments, concurrency counts, required checks, safety
-boundaries, or previously reported evidence.
-
-Collapse multiple observed transitions into one update.
-
 For a final report:
 
 - Done: result, changes, verification, risks.
@@ -63,12 +55,8 @@ in detail. Check them in recorded priority order and stop when one is ready to
 start. Scan the full list again only when repository state changes or the list
 may be incomplete.
 
-If all current work is waiting for people or tasks to respond, Delivery Partner
-should wait for five minutes. It should not repeatedly check progress during
-that time. When the wait ends, check once.
-If nothing has changed, start another bounded wait. Keep delivery active while
-waiting. Ask the user only when the next step specifically requires their
-decision or authorization.
+Ask the user only when the next step specifically requires their decision or
+authorization.
 
 Each dispatched implementation task remains the responsibility of its original
 Implementer.
