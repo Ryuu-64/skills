@@ -29,7 +29,6 @@ SHOULD select sources according to what the research needs to establish:
 - Discovery sources MAY be used to locate evidence, but snippets, aggregators, AI summaries, rankings, and unattributed lists MUST NOT be treated as independent evidence.
 - Commercial interests, advocacy positions, and undisclosed methodology MUST be considered when they materially affect interpretation.
 - An older source with an explicit version and inspectable method SHOULD be preferred over a newer source with unclear provenance when it better matches the claim. Its date MUST remain clear when recency affects interpretation.
-- Source diversity MUST NOT be required by itself. A narrow authoritative source may be sufficient unless the claim requires independent evidence or counterevidence.
 
 ## Conflict Handling
 

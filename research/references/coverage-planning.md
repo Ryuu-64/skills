@@ -18,6 +18,10 @@ evaluating evidence.
 ## 2. Discover Broadly, Then Examine Key Sources Closely
 
 Search across formal and adjacent terms, direct evidence, and counterevidence.
+For engineering-practice or best-practice questions, MUST cover authoritative
+sources, practitioner community discussions, real-world engineering experience,
+and failure evidence. MUST NOT treat discussion volume alone as evidence of
+consensus.
 Treat user-coined wording as a query seed until reliable sources show stable
 use. Start broadly enough to find the relevant directions, disagreements, and
 missing definitions. Then examine the sources most capable of supporting or
