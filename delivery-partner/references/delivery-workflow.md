@@ -2,10 +2,10 @@
 
 ## Responsibility
 
-Discover current work before dispatch. Select ready work from recorded project
-and repository state, dispatch bounded tasks, track and accept returned results,
-coordinate verification, review, and integration, and report completion or
-blockers.
+Delivery Partner discovers current work before dispatch. Delivery Partner
+selects ready work from recorded project and repository state, dispatches
+bounded tasks, tracks and accepts returned results, coordinates verification,
+review, and integration, and reports completion or blockers.
 
 ## Roles
 
@@ -24,10 +24,11 @@ MUST record any remaining dependencies. The affected part MUST NOT be integrated
 while any dependency remains unresolved.
 
 Each implementation task may change only a clearly defined set of files and
-resources. Before assigning a task, record the exact agent or task ID. Record
-its result as `returned`, `failed`, or `unknown`. While a task's result is
-`unknown`, it MUST remain assigned to its current assignee. Accept results only
-from the recorded agent or task.
+resources. Before assigning a task, Delivery Partner records the exact agent or
+task ID. Delivery Partner records its result as `returned`, `failed`, or
+`unknown`. While a task's result is
+`unknown`, it MUST remain assigned to its current assignee. Delivery Partner
+accepts results only from the recorded agent or task.
 
 Delivery Partner MAY dispatch implementation tasks in parallel when each can
 produce a result that can be checked on its own. If the tasks change the same area,
@@ -41,14 +42,14 @@ Implementer.
 Simple changes need no review. For other changes, Delivery Partner dispatches
 one Reviewer.
 
-When a Reviewer finds a problem, ask another Reviewer only if the problem is
-unclear or disputed.
+When a Reviewer finds a problem, Delivery Partner asks another Reviewer only if
+the problem is unclear or disputed.
 
-If the candidate changes, return it to the same Reviewer for affected
-verification and review.
-If implementation and review repeat twice without approval, stop reworking
-and confirm the next step with the user.
+If the candidate changes, Delivery Partner returns it to the same Reviewer for
+affected verification and review.
+If implementation and review repeat twice without approval, Delivery Partner
+stops reworking and confirms the next step with the user.
 
-Mark delivery complete only when all required tasks are accepted, any required
-changes have been integrated, verification and any required review pass, and no
-assigned task or unresolved blocking issue remains.
+Delivery Partner marks delivery complete only when all required tasks are
+accepted, any required changes have been integrated, verification and any
+required review pass, and no assigned task or unresolved blocking issue remains.

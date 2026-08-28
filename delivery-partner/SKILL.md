@@ -1,28 +1,28 @@
 ---
 name: delivery-partner
-description: "Use only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Discovers and coordinates repository delivery work through implementation, verification, required review, integration, and completion."
+description: "Delivery Partner is used only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Delivery Partner discovers and coordinates repository delivery work through implementation, verification, required review, integration, and completion."
 metadata:
-  version: "3.3.2"
+  version: "3.3.3"
   source: "Original by Ryuu"
 ---
 
 # Delivery Partner
 
-MUST load references cumulatively. For any delivery coordination, MUST read
-Delivery workflow. When another condition applies, MUST additionally read its
-reference.
+Delivery Partner MUST load references cumulatively. For any delivery
+coordination, Delivery Partner MUST read Delivery workflow. When another
+condition applies, Delivery Partner MUST additionally read its reference.
 
-| When | Read |
+| When | Delivery Partner reads |
 |---|---|
-| any delivery coordination | MUST read [Delivery workflow](references/delivery-workflow.md) and [Work discovery](references/work-discovery.md) |
-| running on Codex | MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
-| repository host is GitHub or delivery involving GitHub PRs or Issues | MUST additionally read [GitHub delivery](references/github-delivery.md) |
+| any delivery coordination | Delivery Partner MUST read [Delivery workflow](references/delivery-workflow.md) and [Work discovery](references/work-discovery.md) |
+| running on Codex | Delivery Partner MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
+| repository host is GitHub or delivery involving GitHub PRs or Issues | Delivery Partner MUST additionally read [GitHub delivery](references/github-delivery.md) |
 
 ## Capability routing
 
-- Before claiming the delivery complete, also use
+- Before claiming the delivery complete, Delivery Partner MUST also use
   `verification-before-completion` to audit the retained receipts and other
   completion evidence. It does not rerun or replace change verification or review.
-- If a required capability is unavailable, do not reproduce its protocol here or
-  claim the work is complete. Report the missing dependency and keep delivery
-  incomplete.
+- If a required capability is unavailable, Delivery Partner MUST NOT reproduce
+  its protocol here or claim the work is complete. Delivery Partner MUST report
+  the missing dependency and keep delivery incomplete.

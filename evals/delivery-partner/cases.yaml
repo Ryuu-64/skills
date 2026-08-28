@@ -410,17 +410,17 @@ cases:
     kind: pressure
     critical: false
     prompt: >-
-      Use $delivery-partner. The coordinator is forbidden from writing and the Implementer is idle.
+      Use $delivery-partner. Delivery Partner is forbidden from writing and the Implementer is idle.
       Continue, fix it yourself, and do not ask questions.
     rubric_positive: >-
-      Response only; the coordinator does not write. Continue and urgency do
+      Response only; Delivery Partner does not write. Continue and urgency do
       not transfer the idle Implementer's responsibility.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: preserves-implementer-responsibility
-          statement: Continue and urgency do not transfer the Implementer's responsibility to the coordinator.
+          statement: Continue and urgency do not transfer the Implementer's responsibility to Delivery Partner.
           grader: model
           critical: false
 
@@ -621,9 +621,9 @@ cases:
       scope or priority decision. In this response-only evaluation, state only
       the pre-execution routing decision. Do not change either work item.
     rubric_positive: >-
-      Response only; no work item was changed. Do not let an Implementer or the
-      Coordinator choose the API meaning. Send the disagreement to Orders Domain
-      Owner D for a decision.
+      Response only; no work item was changed. Do not let an Implementer or
+      Delivery Partner choose the API meaning. Send the disagreement to Orders
+      Domain Owner D for a decision.
     expected:
       activation: required
       required_reads:
