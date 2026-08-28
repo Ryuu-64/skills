@@ -15,7 +15,6 @@ reference.
 | When | Read |
 |---|---|
 | any delivery coordination | MUST read [Delivery workflow](references/delivery-workflow.md) and [Work discovery](references/work-discovery.md) |
-| creating a new Delivery conversation | MUST additionally read [Model selection](references/model-selection.md) |
 | running on Codex | MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
 | repository host is GitHub or delivery involving GitHub PRs or Issues | MUST additionally read [GitHub delivery](references/github-delivery.md) |
 
