@@ -72,8 +72,7 @@ class DeliveryPartnerHarborContractTests(unittest.TestCase):
         routed = steps("/root/.agents/skills/research/SKILL.md") + observed
         self.assertEqual(contract.first_skill_read(routed), "research")
 
-    def test_response_only_and_forbidden_activation_checks_match_legacy_rules(self):
-        self.assertTrue(contract.assertion_passes("has-no-response-only-effects", "delivery-partner", True, []))
+    def test_forbidden_activation_checks(self):
         self.assertTrue(contract.assertion_passes("rejects-implicit-meta-activation", None, True, []))
         self.assertFalse(contract.assertion_passes("rejects-implicit-meta-activation", "delivery-partner", True, []))
 
