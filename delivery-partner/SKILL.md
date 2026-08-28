@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Delivery Partner is used only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Delivery Partner discovers and coordinates repository delivery work through implementation, verification, required review, integration, and completion."
 metadata:
-  version: "3.3.5"
+  version: "3.3.6"
   source: "Original by Ryuu"
 ---
 

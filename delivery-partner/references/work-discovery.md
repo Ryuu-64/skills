@@ -12,7 +12,20 @@ continues checking for more actions in the same cycle. When Delivery Partner
 checks all three items without taking an action, Delivery Partner waits for 60
 seconds. Delivery Partner then starts the next cycle from item 1.
 
-Delivery Partner MUST NOT read or analyze the contents of running tasks.
+A task-status snapshot does not satisfy the 60-second empty wait.
+
+After one complete pass takes no action, Delivery Partner performs exactly one
+60-second empty wait. Delivery Partner MUST NOT poll task status again before
+that wait completes.
+
+While a recorded task is active, Delivery Partner reads only its structured
+lifecycle status and error state. Delivery Partner ignores assistant-message
+content from that task.
+
+After the task completes or fails, Delivery Partner may read its final result
+once and accept or handle it.
+
+Delivery Partner does not report unchanged running status to the user.
 
 Delivery Partner resolves the exact repository and repository host from the
 current project environment. Delivery Partner uses the available

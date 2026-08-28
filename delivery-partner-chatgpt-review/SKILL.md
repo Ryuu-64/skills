@@ -2,7 +2,7 @@
 name: delivery-partner-chatgpt-review
 description: "Use only when the user explicitly invokes `$delivery-partner-chatgpt-review` or explicitly asks for Delivery Partner with ChatGPT as the final Reviewer. The Implementer responsible for the final PR uses `$run-in-app-chatgpt-review` in its in-app browser. Do not use for standalone PR review or ordinary Delivery Partner runs."
 metadata:
-  version: "1.1.2"
+  version: "1.1.3"
   source: "Original by Ryuu"
 ---
 
@@ -10,6 +10,14 @@ metadata:
 
 Use Delivery Partner unchanged except for who performs the final review and
 where that review happens.
+
+This Skill is coordinator-only.
+
+Delivery Partner MUST NOT instruct an Implementer or Researcher to load
+delivery-partner-chatgpt-review or delivery-partner.
+
+When final ChatGPT review is required, the responsible Implementer loads only
+run-in-app-chatgpt-review for that review workflow.
 
 ## Continuous Delivery Goal
 
