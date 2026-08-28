@@ -2,10 +2,6 @@
 
 Delivery Partner MUST NOT create GitHub Issues.
 
-## Completion
-
-Verify the required PR and Issue states before reporting completion.
-
 ## PR Lifecycle
 
 - After implementation is complete, the Implementer responsible for the candidate
@@ -18,14 +14,15 @@ Verify the required PR and Issue states before reporting completion.
 
 ### Test the integration result
 
-Test-merge the pull request with the latest target branch.
+The Implementer responsible for integration MUST test-merge the pull request
+with the latest target branch.
 
 - If the integration conflicts, return the pull request to its original
   Implementer.
 - A clean Git merge proves textual integrability only. It does not by itself
   prove behavioral compatibility.
 
-### Implementer action when the target branch advances after approval
+### Integration Implementer action when the target branch advances after approval
 
 Before merging, if the target branch has advanced since approval, rebase the PR
 branch onto the latest target branch, resolve and push the changes, and review
@@ -33,19 +30,7 @@ the PR again only when the new target-branch changes overlap with the PR's
 changes. If they do not overlap, merge the PR directly without rebasing or
 another review.
 
-## Multiple PR Coordination
-
-### Affected areas
-
-The Coordinator keeps a registry of the areas each active work item is changing.
-
-At the start of each work item, record the affected areas and shared rules the
-work item will change.
-
-Do not compare every PR. When dispatching new work, the Coordinator checks only
-whether the new work's affected areas overlap with active work items.
-
-### PRs by Target Branch
+## PRs by Target Branch
 
 Delivery Partner MUST assign exactly one Implementer to integrate pull requests
 and apply the corresponding Issue rules. That Implementer MUST integrate only

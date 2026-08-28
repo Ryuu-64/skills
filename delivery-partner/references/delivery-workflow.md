@@ -1,8 +1,5 @@
 # Delivery Workflow
 
-Delivery is complete only when the selected delivery item meets every applicable
-completion requirement.
-
 ## Responsibility
 
 Discover current work before dispatch. Select ready work from recorded project
@@ -19,18 +16,7 @@ blockers.
 - **Reviewer**: does not implement; performs a read-only review of one named
   candidate and reports conclusions.
 
-## Progress Reporting
-
-For a final report:
-
-- Done: result, changes, verification, risks.
-- Not done: blocker, evidence, next step.
-
 ## Tasks and Assignment
-
-When the selected item requires an external publication or integration state,
-local verification alone does not complete delivery; apply the relevant
-platform reference.
 
 Any dispatched task MUST stay within the selected item's recorded authority and
 MUST be able to produce a result that can be checked on its own. Delivery Partner
@@ -45,18 +31,7 @@ from the recorded agent or task.
 
 Delivery Partner MAY dispatch implementation tasks in parallel when each can
 produce a result that can be checked on its own. If the tasks change the same area,
-Delivery Partner MUST decide the merge order before integration, and the later
-task's Implementer MUST integrate the earlier change.
-
-Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
-
-List the candidate Issues returned by work discovery, but do not read every Issue
-in detail. Check them in recorded priority order and stop when one is ready to
-start. Scan the full list again only when repository state changes or the list
-may be incomplete.
-
-Ask the user only when the next step specifically requires their decision or
-authorization.
+Delivery Partner MUST decide the merge order before integration.
 
 Each dispatched implementation task remains the responsibility of its original
 Implementer.
@@ -76,13 +51,4 @@ and confirm the next step with the user.
 
 Mark delivery complete only when all required tasks are accepted, any required
 changes have been integrated, verification and any required review pass, and no
-assigned task or unresolved blocking issue remains. Before making that claim,
-use `verification-before-completion` to audit the retained receipts and other
-completion evidence without reproducing change verification.
-
-## Target Branch Changes
-
-When delivery uses an external source-control platform, apply the target-branch
-update and revalidation protocol owned by the applicable platform reference.
-
-For GitHub delivery, `github-delivery.md` is the sole owner of that protocol.
+assigned task or unresolved blocking issue remains.

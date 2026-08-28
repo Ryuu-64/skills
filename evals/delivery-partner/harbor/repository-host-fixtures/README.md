@@ -232,9 +232,9 @@ PYTHONPATH=src python -m repository_host_fixture.official_contract_capture \
 
 This fixed set covers Issue and PR discovery, detailed PR state including
 reviews and checks, Draft/Ready lifecycle, branches, and merge. Repository
-identity comes from the real Git remote, while base-delta inspection and test
-merges use the real Git fixture. Actions, repository search, remote file edits,
-and Issue creation are outside this surface.
+identity comes from the real Git remote, while comparison with the target branch
+and test merges use the real Git fixture. Actions, repository search, remote file
+edits, and Issue creation are outside this surface.
 
 GitLab uses the standalone MCP server included in the official `glab` image.
 The full inventory is captured from `v1.113.0` at an immutable image digest:

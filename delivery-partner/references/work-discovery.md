@@ -17,6 +17,11 @@ Resolve the exact repository and repository host from the current project
 environment. Use the available repository-host capability to discover existing
 work items in that repository.
 
+List the candidate work items returned by the repository host, but do not read
+every work item in detail. Check them in recorded priority order and stop when
+one is ready to start. Scan the full list again only when repository state
+changes or the list may be incomplete.
+
 Use recorded priority, readiness, dependencies, ownership, and project rules to
 select the first item ready to proceed.
 

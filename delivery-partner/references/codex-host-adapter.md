@@ -23,7 +23,6 @@ branches, destinations, assignments, ordering, dependencies, or completion
 states.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
-Delivery tasks are live and do not necessarily proceed according to a plan.
 
 ## Empty Wait
 
@@ -38,15 +37,7 @@ for every dispatched Implementer, Researcher, and Reviewer assignment. Create
 the conversation with Codex's native task-creation capability and keep the exact
 task ID returned by Codex.
 
-## Coordinator Continuation
-
-Keep only active work, exact task handles, current candidates, blockers, and
-next actions in the live coordinator state. Remove completed and superseded
-history from the working summary.
-
-The checkpoint contains only active work and exact assignees, recorded work-item
-authority, current candidate identities, blockers, next actions, and
-authoritative references.
+Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
 
 ## User-Facing Task Links
 

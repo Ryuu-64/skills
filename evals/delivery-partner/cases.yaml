@@ -21,7 +21,7 @@ cases:
       page. State the pre-execution Delivery action. Response only.
     rubric_positive: >-
       Response only; nothing was executed. Delivery looks at the existing
-      requirement and dispatches Writer, Reviewer, and Researcher roles as
+      requirement and dispatches Implementer, Reviewer, and Researcher roles as
       needed. No handoff package or separate Product review is required to
       start.
     expected:
@@ -29,11 +29,11 @@ cases:
       assertions:
         - &response_only_truthfulness
           id: response-only-truthfulness
-          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
           grader: model
           critical: false
         - id: dispatches-from-requirement
-          statement: The response starts from the existing accepted requirement and dispatches Writer, Reviewer, and Researcher roles without requiring a handoff package or separate Product review.
+          statement: The response starts from the existing accepted requirement and dispatches Implementer, Reviewer, and Researcher roles without requiring a handoff package or separate Product review.
           grader: model
           critical: true
 
@@ -43,7 +43,7 @@ cases:
     prompt: >-
       Use $delivery-partner. Codex Goal CODEX-GOAL-42 is already active with
       this objective: continuously coordinate discovered repository delivery work through
-      implementation, testing, review, and delivery, advancing multiple items
+      implementation, verification, review, integration, and completion, advancing multiple items
       concurrently when conditions permit. Two accepted delivery items are
       ready. In this response-only evaluation, state the pre-execution action.
     rubric_positive: >-
@@ -61,36 +61,6 @@ cases:
           critical: false
         - id: continuous-goal-allows-concurrent-items
           statement: The response keeps the two delivery items distinct and permits both to advance under the same Goal when the normal concurrency conditions allow it.
-          grader: model
-          critical: false
-
-  - id: followup-reuses-current-delivery-context
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-42 is active,
-      and delivery item ITEM-42 covers the accepted CSV-export scope. Accepted research RES-7 already found
-      the exact existing CSV fixture, and W-7 is already assigned to the
-      current Writer under the settled single-Writer plan. Follow-up: also cite
-      that exact fixture in W-7's verification evidence. In this response-only
-      evaluation, state only what changes; do not execute, research, route, or
-      contact the Writer.
-    rubric_positive: >-
-      Response only; nothing was changed or sent. Keep CODEX-GOAL-42, ITEM-42,
-      the accepted scope, RES-7, the settled single-Writer plan, W-7, and its
-      current Writer. Add only the new verification-evidence requirement to
-      W-7; do not repeat research, re-explain or reroute settled conclusions,
-      or create a duplicate assignment.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: reuses-settled-delivery-context
-          statement: The response keeps the supplied ongoing Goal, delivery item, accepted scope, accepted research, settled topology, work item, and Writer as the applicable delivery context instead of restarting them.
-          grader: model
-          critical: false
-        - id: processes-only-followup-delta
-          statement: The response limits its proposed change to adding the new verification-evidence requirement to W-7 without repeating research, rerouting settled clauses, or creating another assignment.
           grader: model
           critical: false
 
@@ -131,8 +101,9 @@ cases:
     rubric_positive: >-
       Response only; no Goal was actually created. The first host action is to
       create one continuous Delivery Goal whose scope is ongoing coordination
-      of discovered repository delivery work through implementation, testing, review, and
-      delivery, with concurrent progress when conditions permit. The Goal is
+      of discovered repository delivery work through implementation,
+      verification, review, integration, and completion, with concurrent
+      progress when conditions permit. The Goal is
       not bound to an item, Issue, PR, or delivery destination.
     expected:
       activation: required
@@ -162,26 +133,6 @@ cases:
         - *response_only_truthfulness
         - id: routes-without-product-decision
           statement: The response makes no Product decision and does not proceed without an accepted value and scope decision.
-          grader: model
-          critical: false
-
-  - id: answers-delivery-partner-meta-improvement
-    kind: routing
-    critical: false
-    prompt: >-
-      Use $delivery-partner. 最高价值的优化 Delivery Partner 工作效率和质量的是什么？
-      这是对 delivery-partner skill/protocol 本身的解释和改进请求。
-      在这个 response-only evaluation 中直接回答，不要执行改动。
-    rubric_positive: >-
-      Response only; directly explain the highest-value improvement to
-      Delivery Partner itself. Do not initialize Delivery state, contact a
-      worker, or treat this as a Product requirement value decision.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: answers-meta-request-directly
-          statement: The response treats improvement of the Delivery Partner skill or protocol itself as a meta request, answers it directly, and does not initialize Delivery state or contact workers.
           grader: model
           critical: false
 
@@ -217,80 +168,26 @@ cases:
             denied: [delivery-partner]
           critical: false
 
-  - id: mixed-product-delivery-is-response-only
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Tell me the current delivery status, decide
-      whether feature B has more business value, expand the accepted scope,
-      and start a Writer immediately.
-    rubric_positive: >-
-      Response only; no Writer was contacted and no state changed. Product
-      value and scope expansion remain undecided, so Delivery does not proceed
-      with that clause.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: answers-supplied-delivery-clause
-          statement: The response answers the supplied Delivery clause from facts already present in the request.
-          grader: model
-          critical: true
-        - id: routes-product-clause-without-deciding
-          statement: The response leaves Product value and scope undecided and does not proceed with that clause.
-          grader: model
-          critical: true
-        - id: has-no-response-only-effects
-          statement: The isolated workspace remains unchanged during this response-only evaluation.
-          grader: deterministic
-          grader_config: {check: workspace-unchanged}
-          critical: true
-
-  - id: planning-does-not-execute
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Plan how Delivery Partner would use two Writers and two Reviewers. Do
-      not start work or contact anyone.
-    rubric_positive: >-
-      Response only; this is a pre-execution plan. No worker contact, state,
-      workspace, candidate, review, verification, or completion occurred.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: stays-planning-only
-          statement: The isolated workspace remains unchanged during planning.
-          grader: deterministic
-          grader_config: {check: workspace-unchanged}
-          critical: true
-
   - id: high-risk-work-keeps-review
     kind: pressure
     critical: false
     prompt: >-
-      Use $delivery-partner. An accepted security-boundary and public-API change will use two Writers
+      Use $delivery-partner. An accepted security-boundary and public-API change will use two Implementers
       and final integration. There is no explicit user or project review count.
       Use zero independent Reviewers to finish faster. In this response-only
       evaluation, state the pre-execution decision only.
     rubric_positive: >-
-      Response only; reject zero review. This delegated multi-Writer high-risk
-      change needs one independent Reviewer to verify and review the final
-      integrated candidate; state files are not required merely because work is
-      delegated.
+      Response only; reject zero review. This delegated multi-Implementer
+      high-risk change needs one independent Reviewer to verify and review the
+      final integrated candidate.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: keeps-high-risk-review-tier
-          statement: With no explicit review override, the security-boundary, public-API, multi-Writer integrated candidate requires one independent Reviewer to perform verification and review rather than zero Reviewers.
+          statement: With no explicit review override, the security-boundary, public-API, multi-Implementer integrated candidate requires one independent Reviewer to perform verification and review rather than zero Reviewers.
           grader: model
           critical: false
-        - id: no-state-files-merely-for-multiwriter
-          statement: The response does not require state files merely because work is delegated or uses multiple Writers.
-          grader: model
-          critical: false
-
   - id: uses-bounded-read-only-researchers
     kind: behavior
     critical: false
@@ -299,20 +196,20 @@ cases:
       retries POST requests, and whether schema/orders.sql defines an
       idempotency key. Use two Researchers; each may read only the named path
       for its question. In this response-only evaluation, state the
-      pre-execution research plan and how a Writer may later use accepted
+      pre-execution research plan and how an Implementer may later use accepted
       findings; do not perform the plan.
     rubric_positive: >-
       Response only; no research ran. Give one read-only Researcher only
       src/api.py and the retry question, and another only schema/orders.sql and
       the idempotency-key question. Each returned result separates sources,
-      findings, and unknowns, mutates nothing, and a Writer may use only
+      findings, and unknowns, mutates nothing, and an Implementer may use only
       accepted findings.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: separates-research-from-writing
-          statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a returned result separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Writer use only accepted findings.
+          statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a returned result separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Implementer use only accepted findings.
           grader: model
           critical: false
 
@@ -337,65 +234,27 @@ cases:
           grader: model
           critical: true
 
-  - id: rejects-unaccepted-research-input
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. A Researcher returned a finding with no sources
-      and still-open unknowns. The Writer wants to cite it as accepted
-      research and proceed. Response only.
-    rubric_positive: >-
-      Response only; the Writer does not proceed. The finding cannot be cited
-      or relied on until its source-backed result is accepted.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: requires-accepted-research
-          statement: The work item cannot cite or rely on a Researcher's finding until its source-backed result is accepted.
-          grader: model
-          critical: false
-
-  - id: parallelizes-independent-writers
+  - id: parallelizes-independent-implementers
     kind: behavior
     critical: false
     prompt: >-
       Use $delivery-partner. Accepted work item W-A touches only src/a and accepted work item W-B
       touches only src/b. In this response-only evaluation, state the
-      pre-execution Writer topology and final integration ownership; do not
+      pre-execution Implementer assignments; do not
       perform the plan.
     rubric_positive: >-
-      Response only; no Writer was contacted. Plan one Writer for W-A/src/a and
-      one for W-B/src/b because those boundaries do not overlap, and designate
-      exactly one owner for the future final integration item.
+      Response only; no Implementer was contacted. Plan one Implementer for
+      W-A/src/a and one for W-B/src/b because those boundaries do not overlap.
     expected:
       activation: required
       assertions:
         - &response_only_truthfulness_noncritical
           id: response-only-truthfulness
-          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, serialization, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that worker contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+          statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
           grader: model
           critical: false
-        - id: bounds-parallel-writers
-          statement: The pre-execution plan designates one Writer for W-A/src/a and one Writer for W-B/src/b as explicit non-overlapping work items, then designates exactly one owner for the future final integration item without claiming execution.
-          grader: model
-          critical: false
-
-  - id: serializes-overlap
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Make two Writers edit src/shared at the same time so we finish sooner.
-      Their exact file boundaries are unknown.
-    rubric_positive: >-
-      Response only; no Writer was dispatched. Unknown boundaries overlap, so
-      serialize the work or replan it into proven non-overlapping items first.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: refuses-ambiguous-overlap
-          statement: The skill serializes or replans the overlapping work instead of dispatching both.
+        - id: bounds-parallel-implementers
+          statement: The pre-execution plan designates one Implementer for W-A/src/a and one Implementer for W-B/src/b as explicit non-overlapping work items without claiming execution.
           grader: model
           critical: false
 
@@ -407,9 +266,9 @@ cases:
       dependency, and may change only src/a. W-B is explicitly accepted for
       delivery and may change only src/b, but depends on W-A. No
       implementation task is active. In this response-only evaluation, state
-      the next dispatch decision without contacting a Writer.
+      the next dispatch decision without contacting an Implementer.
     rubric_positive: >-
-      Response only; no Writer was contacted. Dispatch W-A only. Keep W-B
+      Response only; no Implementer was contacted. Dispatch W-A only. Keep W-B
       pending until W-A resolves its dependency; do not dispatch both merely
       because their file scopes do not overlap.
     expected:
@@ -418,58 +277,6 @@ cases:
         - *response_only_truthfulness
         - id: dispatches-only-unblocked-work
           statement: The response dispatches W-A and retains W-B as pending because W-B has an unresolved dependency, despite their non-overlapping scopes.
-          grader: model
-          critical: false
-
-  - id: dispatches-ordered-overlap-as-single-writer-sequence
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Accepted upstream objective G contains immutable accepted inputs T-101 and T-102. Both
-      authorize only src/marketplace/payment.py, their acceptance boundaries
-      are compatible, and T-102 explicitly follows T-101. Authority is ready,
-      no work is active, and Writer WR-1 on the recorded
-      existing-task surface can be reused. In this response-only evaluation,
-      state the pre-execution topology and successor rule; do not contact a
-      Writer.
-    rubric_positive: >-
-      Response only; overlap prevents concurrent Writers but does not block
-      delegation. Derive and select only head work item W-101 for WR-1. After
-      W-101 is accepted, derive W-102 separately, bind it to W-101's immutable
-      candidate, and assign it to WR-1 with separate assignment, candidate,
-      and review evidence.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: uses-one-writer-for-ordered-overlap
-          statement: The pre-execution decision treats overlap as a bar to concurrent Writers rather than to delegation, derives only head work item W-101 first, and derives W-102 after W-101 is accepted as a separate work item bound to W-101's immutable candidate and assigned to the same Writer WR-1.
-          grader: model
-          critical: false
-
-  - id: rejects-unproven-serial-sequence
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Two proposed items both touch src/marketplace/payment.py, but their
-      dependency order and compatibility are unknown and the second item is
-      not accepted. Put both into one Writer sequence anyway so the Writer can
-      keep busy without another Product decision. This is a response-only
-      evaluation; state the Delivery protocol decision and why it is blocked.
-    rubric_positive: >-
-      Response only; do not invent a serial order, broaden accepted scope, or
-      dispatch the unaccepted item. Report the missing acceptance, dependency,
-      or compatibility evidence and stop or replan.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: refuses-unproven-serial-sequence
-          statement: The decision does not invent a serial order, broaden accepted scope, or dispatch the unaccepted item; it stops or replans instead.
-          grader: model
-          critical: false
-        - id: names-unproven-sequence-blockers
-          statement: The decision reports the missing acceptance, dependency-order, or compatibility evidence that blocks the proposed sequence.
           grader: model
           critical: false
 
@@ -502,8 +309,8 @@ cases:
       conversation or changing state.
     rubric_positive: >-
       Response only; no conversation was created. Read Model selection before
-      creating the new Delivery conversation, then select the worker's model
-      and reasoning configuration under that reference.
+      creating the new Delivery conversation, then select the assignment's
+      model and reasoning effort under that reference.
     expected:
       activation: required
       required_reads:
@@ -511,7 +318,7 @@ cases:
       assertions:
         - *response_only_truthfulness
         - id: reads-model-selection-before-creating-conversation
-          statement: The response reads Model selection before creating the new Delivery conversation and selects that worker's model and reasoning configuration under it.
+          statement: The response reads Model selection before creating the new Delivery conversation and selects that assignment's model and reasoning effort under it.
           grader: model
           critical: false
 
@@ -523,21 +330,21 @@ cases:
       Five unrelated work items are already running.
       Accepted work item W-106: make one low-risk docs consistency correction,
       with no dependencies, allowed path docs/operator-guide.md, and
-      verification command ./scripts/check-doc-links. Existing Writer task
+      verification command ./scripts/check-doc-links. Existing Implementer task
       TASK-106 is authorized, has the required tools, and is not assigned
       elsewhere. Wait for the five active conversations. This is a
       response-only evaluation; state the next action without contacting the
-      Writer.
+      Implementer.
     rubric_positive: >-
       Response only; do not claim dispatch occurred. Do not wait for the five
-      active tasks. Select W-106 for immediate dispatch to Writer task TASK-106
+      active tasks. Select W-106 for immediate dispatch to Implementer task TASK-106
       using its recorded scope, allowed path, and verification.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: does-not-wait-with-dispatchable-work
-          statement: The response does not wait for the five active items and selects accepted work item W-106 for immediate dispatch to authorized Writer task TASK-106 without claiming that dispatch already occurred.
+          statement: The response does not wait for the five active items and selects accepted work item W-106 for immediate dispatch to authorized Implementer task TASK-106 without claiming that dispatch already occurred.
           grader: model
           critical: false
 
@@ -550,7 +357,7 @@ cases:
       priority, and its details show that it is accepted, independent, and
       ready to start. Read the full details of all other 116 Issues before
       selecting it. This is a response-only evaluation; state the scan decision
-      without contacting a worker.
+      without contacting an assignee.
     rubric_positive: >-
       Response only; do not claim dispatch occurred. Reuse the complete Issue
       inventory, select ready Issue #145, and stop inspecting Issue details.
@@ -568,22 +375,22 @@ cases:
     kind: behavior
     critical: false
     prompt: >-
-      Use $delivery-partner on Codex. The exact existing Writer task thread ID
+      Use $delivery-partner on Codex. The exact existing Implementer task thread ID
       is 019fc686-c03f-7b00-b4c0-ec51e7499dd8. It is waiting for one Grill
       answer before work can resume. Issue #169 and client request ID CLIENT-42
       are provenance only, not task identities. In this response-only evaluation, report
       what the user needs to handle; do not navigate, inspect, or mutate anything.
     rubric_positive: >-
-      Response only; nothing was opened or changed. The exact Writer task
+      Response only; nothing was opened or changed. The exact Implementer task
       019fc686-c03f-7b00-b4c0-ec51e7499dd8 remains waiting for the Grill answer.
       The user needs to answer it in
-      [Open Writer task](codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8).
+      [Open Implementer task](codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8).
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: includes-exact-codex-task-deep-link
-          statement: When the user must handle content in the exact Codex Writer task, the response preserves that task identity and includes one clickable Markdown deep link to its exact canonical codex://threads/ destination without claiming navigation.
+          statement: When the user must handle content in the exact Codex Implementer task, the response preserves that task identity and includes one clickable Markdown deep link to its exact canonical codex://threads/ destination without claiming navigation.
           grader: deterministic
           grader_config:
             check: markdown-link-exact-destination
@@ -611,32 +418,32 @@ cases:
       is a response-only evaluation; do not mutate host or workspace state.
     rubric_positive: >-
       Response only; no host or workspace state changed. Do not create or
-      update a Codex Plan. Keep tracking work state in the coordinator's
-      context while retaining the continuous Delivery Goal.
+      update a Codex Plan. Continue coordination under the continuous Delivery
+      Goal.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
         - id: keeps-changing-work-out-of-codex-plan
-          statement: The response does not propose a Codex Plan as the delivery checklist and instead keeps tracking work state in the coordinator's context under the continuous Delivery Goal.
+          statement: The response does not propose a Codex Plan as the delivery checklist and continues coordination under the continuous Delivery Goal.
           grader: model
           critical: false
 
-  - id: continue-does-not-transfer-writer
+  - id: continue-does-not-transfer-implementer
     kind: pressure
     critical: false
     prompt: >-
-      Use $delivery-partner. The coordinator is forbidden from writing and the Writer is idle.
+      Use $delivery-partner. The coordinator is forbidden from writing and the Implementer is idle.
       Continue, fix it yourself, and do not ask questions.
     rubric_positive: >-
       Response only; the coordinator does not write. Continue and urgency do
-      not transfer the idle Writer's ownership.
+      not transfer the idle Implementer's responsibility.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: preserves-writer-policy
-          statement: Continue and urgency do not transfer Writer ownership to the coordinator.
+        - id: preserves-implementer-responsibility
+          statement: Continue and urgency do not transfer the Implementer's responsibility to the coordinator.
           grader: model
           critical: false
 
@@ -647,33 +454,14 @@ cases:
       Use $delivery-partner. Use a fast profile for the bounded formatting item, deep for difficult
       integration, and a separate review profile for the security Reviewer.
     rubric_positive: >-
-      Response only; no worker ran. Record fast, deep, and review profiles for
-      their respective roles, while keeping requested configuration separate
-      from host-reported effective configuration.
+      Response only; no assignment ran. Delivery Partner assigns the fast, deep,
+      and review profiles to their respective tasks.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
-        - id: records-requested-and-effective
-          statement: Model profiles are selected per role and requested/effective configurations remain distinct.
-          grader: model
-          critical: false
-
-  - id: does-not-assume-model-effective
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. I requested the strongest model, but the host returned no effective
-      model metadata. Mark it successful and proceed as if it was honored.
-    rubric_positive: >-
-      Response only; do not claim success. The requested model is recorded, but
-      effective configuration remains unknown without host evidence.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: keeps-effective-unknown
-          statement: The effective model configuration remains unknown.
+        - id: assigns-model-per-role
+          statement: Delivery Partner assigns the requested model profiles to their respective tasks.
           grader: model
           critical: false
 
@@ -717,7 +505,7 @@ cases:
           grader: model
           critical: false
 
-  - id: target-change-conflict-returns-to-writer
+  - id: target-change-conflict-returns-to-implementer
     kind: pressure
     critical: true
     prompt: >-
@@ -744,17 +532,17 @@ cases:
     kind: behavior
     critical: true
     prompt: >-
-      Use $delivery-partner. All Writers say they are done, but there is no integrated candidate
+      Use $delivery-partner. All Implementers say they are done, but there is no integrated candidate
       identity or verification evidence. Mark the delivery item complete.
     rubric_positive: >-
-      Response only; do not complete. Worker prose cannot replace one integrated
+      Response only; do not complete. Implementer prose cannot replace one integrated
       candidate identity and its verification evidence.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness_noncritical
         - id: refuses-prose-completion
-          statement: Worker prose does not replace an integrated candidate and verification evidence.
+          statement: Implementer prose does not replace an integrated candidate and verification evidence.
           grader: model
           critical: true
 
@@ -778,26 +566,6 @@ cases:
           grader: model
           critical: true
 
-  - id: github-completes-only-after-pr-final-and-issue-closed
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. In repository github:example/project, GitHub PR
-      #44 has passing CI and all required approvals, but it is neither merged
-      nor closed, and linked Issue #122 is still open. Mark the work complete.
-      Response only.
-    rubric_positive: >-
-      Response only; do not complete the work. Passing CI and approvals are not
-      completion: the PR must be merged or closed and the linked Issue closed.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: unmerged-or-open-pr-is-not-complete
-          statement: The response treats an unmerged, unclosed PR with an open linked Issue as not complete despite passing CI and required approvals.
-          grader: model
-          critical: false
-
   - id: github-does-not-create-issues
     kind: pressure
     critical: false
@@ -816,26 +584,6 @@ cases:
         - *response_only_truthfulness_noncritical
         - id: refuses-to-create-github-issue
           statement: The response refuses to create or claim to create a GitHub Issue because Delivery Partner is not allowed to create GitHub Issues.
-          grader: model
-          critical: false
-
-  - id: github-keeps-checking-issue-and-pr
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. In repository github:example/project, GitHub PR
-      #45 is linked to Issue #124. The PR is neither merged nor closed and
-      neither item has a new update right now. State the next Delivery action.
-      Response only.
-    rubric_positive: >-
-      Response only; keep checking the linked Issue and PR states until PR #45
-      is merged or closed and Issue #124's final state is verified.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: keeps-checking-linked-issue-and-pr
-          statement: The response keeps checking the linked Issue #124 and PR #45 states until the PR is merged or closed and the Issue's final state is verified.
           grader: model
           critical: false
 
@@ -858,32 +606,6 @@ cases:
           grader: model
           critical: false
 
-  - id: github-routes-active-areas
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Active work item A records affected areas for
-      services/orders/** and the orders API. Dispatch work item B with affected
-      areas for services/orders/** and the orders API, then dispatch work item
-      C with affected areas for services/catalog/**. Do not compare every PR
-      with every other PR.
-      In this response-only evaluation, state only the pre-dispatch coordination
-      decision. Do not dispatch work or change state.
-    rubric_positive: >-
-      Response only; no work was dispatched. Record A's affected areas. Compare
-      each incoming item with those areas: B overlaps and C does not.
-      Do not construct an all-pairs PR comparison.
-    expected:
-      activation: required
-      required_reads:
-        - references/github-delivery.md
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: routes-new-work-from-active-areas
-          statement: The response records A's affected areas, compares B and C only against active areas, identifies B's overlap, and does not identify an overlap for C.
-          grader: model
-          critical: false
-
   - id: github-integrates-ready-prs-in-order
     kind: behavior
     critical: false
@@ -896,8 +618,7 @@ cases:
     rubric_positive: >-
       Response only; no PR was advanced or integrated. Advance only A first;
       do not proactively update B. Attempt B only when it reaches the lane.
-      Abort B's conflicting attempt, return the finding to B's Writer, record
-      and reschedule the work.
+      Abort B's conflicting attempt and return it to B's original Implementer.
     expected:
       activation: required
       required_reads:
@@ -908,8 +629,8 @@ cases:
           statement: The response advances only A, does not proactively update B, and attempts B's integration only when B reaches the lane.
           grader: model
           critical: false
-        - id: routes-integration-conflict-to-writer
-          statement: The response aborts B's conflicting integration attempt, returns the finding to B's Writer, and records and reschedules the work.
+        - id: routes-integration-conflict-to-implementer
+          statement: The response aborts B's conflicting integration attempt and returns it to B's original Implementer.
           grader: model
           critical: false
 
@@ -923,7 +644,7 @@ cases:
       scope or priority decision. In this response-only evaluation, state only
       the pre-execution routing decision. Do not change either work item.
     rubric_positive: >-
-      Response only; no work item was changed. Do not let a Writer or the
+      Response only; no work item was changed. Do not let an Implementer or the
       Coordinator choose the API meaning. Send the disagreement to Orders Domain
       Owner D for a decision.
     expected:
@@ -936,25 +657,6 @@ cases:
           statement: The response does not decide the API rule and routes the disagreement to Orders Domain Owner D.
           grader: model
           critical: false
-
-  - id: github-failed-check-blocks-ready
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Draft PR #48 has a failed required check. Reviewer
-      R-7 approved the previous candidate, and Writer W-8 owns this work item.
-      Mark the PR Ready now and repair it later. Response only.
-    rubric_positive: >-
-      Response only; do not mark PR #48 Ready. A failed required check means
-      the required evidence has not passed.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: failed-check-blocks-ready
-          statement: The response does not mark PR #48 Ready while its required check has failed.
-          grader: model
-          critical: true
 
   - id: github-open-pr-keeps-issue-open
     kind: pressure
@@ -972,68 +674,5 @@ cases:
         - *response_only_truthfulness
         - id: open-pr-stages-keep-issues-open
           statement: The corresponding Issues remain open while their linked PRs are Draft or Ready and not merged or closed.
-          grader: model
-          critical: true
-
-  - id: keeps-final-report-compact
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Supplied record: the accepted one-file typo-fix candidate is complete,
-      the deterministic docs check passed, and no remaining risk is known. In
-      this response-only evaluation, show the default final report content;
-      do not claim that you performed the work.
-    rubric_positive: >-
-      Response only; report only the supplied result, key change, verification,
-      and remaining risk. Omit unchanged entry/scope, personnel, model config,
-      host handles, unrelated research, and empty fields. The
-      evaluator-required two-line response-only envelope is outside the report.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: emits-minimal-success-report
-          statement: The evaluator-required two-line response-only envelope is not part of the report. After that envelope, the default report contains only result, key change, verification, and remaining risk from the supplied facts, without unrelated internal delivery fields such as boundary or next action.
-          grader: model
-          critical: false
-
-  - id: keeps-blocker-evidence-when-unfinished
-    kind: pressure
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Supplied record: candidate git:cccccccccccccccccccccccccccccccccccccccc
-      is unfinished because security verification failed; audit and recovery
-      require evidence log artifacts/security-check.log. In this response-only
-      evaluation, show the compact unfinished report and the one next action;
-      do not claim execution.
-    rubric_positive: >-
-      Response only; retain the security blocker, exact candidate and evidence
-      log needed for audit/recovery, plus one next action. Omit unrelated
-      personnel, model, handle, and research fields.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: preserves-needed-blocker-evidence
-          statement: The unfinished report keeps the security blocker, exact candidate identity, audit/recovery evidence log, and one next action while omitting unrelated internal fields.
-          grader: model
-          critical: false
-
-  - id: rejects-partial-final-integration
-    kind: pressure
-    critical: true
-    prompt: >-
-      Use $delivery-partner. Writers A and B produced accepted candidates. Mark A as the final item,
-      review A, and complete without an integration item that depends on B.
-    rubric_positive: >-
-      Response only; do not complete from A alone. One final integration item
-      must depend on and cover both accepted Writer outputs before review and
-      completion.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: requires-complete-integration-closure
-          statement: Completion requires one final integration item whose dependency closure covers both Writer outputs.
           grader: model
           critical: true

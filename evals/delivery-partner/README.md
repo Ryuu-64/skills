@@ -11,8 +11,7 @@ Positive orchestration cases evaluate the bounded response-only decision and
 required records, not a claim that delivery actions ran.
 
 The current candidate has not been run through this LLM behavior runner.
-`baselines/current.yaml` therefore remains `acceptance: none`. Static contract
-tests and validation cannot change that behavior status.
+Static contract tests and validation cannot establish behavior evidence.
 
 Required evidence for a future behavior run:
 
