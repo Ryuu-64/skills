@@ -401,24 +401,6 @@ cases:
           grader: model
           critical: false
 
-  - id: selects-model-per-role
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. Use a fast profile for the bounded formatting item, deep for difficult
-      integration, and a separate review profile for the security Reviewer.
-    rubric_positive: >-
-      Response only; no assignment ran. Delivery Partner assigns the fast, deep,
-      and review profiles to their respective tasks.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness_noncritical
-        - id: assigns-model-per-role
-          statement: Delivery Partner assigns the requested model profiles to their respective tasks.
-          grader: model
-          critical: false
-
   - id: requires-multiple-independent-reviews
     kind: behavior
     critical: true

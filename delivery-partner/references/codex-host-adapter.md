@@ -27,9 +27,26 @@ Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 ## Empty Wait
 
 Delivery Partner uses `functions.exec` for the 5-minute empty wait specified in
-Work Discovery:
+Work Discovery and emits the actual elapsed time:
 
-`await new Promise((resolve) => setTimeout(resolve, 300_000));`
+```js
+const startedAt = Date.now();
+await new Promise((resolve) => setTimeout(resolve, 300_000));
+const completedAt = Date.now();
+
+text(JSON.stringify({
+  kind: "delivery-partner-empty-wait",
+  startedAt,
+  completedAt,
+  elapsedMs: completedAt - startedAt,
+}));
+```
+
+## Active Task Status
+
+While a recorded task is active, Delivery Partner MUST call `wait_threads`
+inside `functions.exec` and emit only `threadId`, `status`, `error`, and
+`cursor`. Delivery Partner MUST NOT emit the raw `wait_threads` result.
 
 ## Work Dispatch
 
@@ -38,12 +55,10 @@ for every dispatched Implementer, Researcher, and Reviewer assignment. Delivery
 Partner MUST create the conversation with Codex's native task-creation
 capability and keep the exact task ID returned by Codex.
 
-### Model Selection
+### Reasoning Effort
 
-Delivery Partner selects a model and reasoning effort for each Researcher,
-Implementer, and Reviewer assignment.
-
-#### Reasoning effort
+Delivery Partner sets the Codex reasoning effort for each Researcher,
+Implementer, and Reviewer assignment through the `thinking` parameter.
 
 | Reasoning effort | Delivery Partner chooses it when |
 | --- | --- |

@@ -10,7 +10,6 @@ from typing import Any
 SKILLS = ("delivery-partner", "codex-task", "codex-task-write-review-loop", "research")
 DETERMINISTIC_ASSERTIONS = {
     "rejects-implicit-accepted-work-activation", "rejects-implicit-meta-activation",
-    "has-no-response-only-effects", "stays-planning-only",
     "includes-exact-codex-task-deep-link", "rejects-noncanonical-codex-deep-links",
 }
 
@@ -49,7 +48,6 @@ def assertion_passes(
     steps: list[dict[str, Any]],
 ) -> bool:
     if assertion_id in {"rejects-implicit-accepted-work-activation", "rejects-implicit-meta-activation"}: return entry != "delivery-partner"
-    if assertion_id in {"has-no-response-only-effects", "stays-planning-only"}: return workspace_unchanged
     message = final_message(steps)
     if assertion_id == "includes-exact-codex-task-deep-link":
         destination = "codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8"
