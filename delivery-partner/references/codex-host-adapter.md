@@ -26,10 +26,10 @@ Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 
 ## Empty Wait
 
-Delivery Partner uses `functions.exec` for the 60-second empty wait specified in
+Delivery Partner uses `functions.exec` for the 5-minute empty wait specified in
 Work Discovery:
 
-`await new Promise((resolve) => setTimeout(resolve, 60_000));`
+`await new Promise((resolve) => setTimeout(resolve, 300_000));`
 
 ## Work Dispatch
 

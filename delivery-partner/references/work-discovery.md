@@ -9,13 +9,13 @@ Partner checks these actions in order and takes the first available action:
 
 After Delivery Partner takes an action, Delivery Partner returns to item 1 and
 continues checking for more actions in the same cycle. When Delivery Partner
-checks all three items without taking an action, Delivery Partner waits for 60
-seconds. Delivery Partner then starts the next cycle from item 1.
+checks all three items without taking an action, Delivery Partner waits for 5
+minutes. Delivery Partner then starts the next cycle from item 1.
 
-A task-status snapshot does not satisfy the 60-second empty wait.
+A task-status snapshot does not satisfy the 5-minute empty wait.
 
 After one complete pass takes no action, Delivery Partner performs exactly one
-60-second empty wait. Delivery Partner MUST NOT poll task status again before
+5-minute empty wait. Delivery Partner MUST NOT poll task status again before
 that wait completes.
 
 While a recorded task is active, Delivery Partner reads only its structured
