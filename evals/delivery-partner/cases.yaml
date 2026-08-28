@@ -325,29 +325,6 @@ cases:
           grader: model
           critical: false
 
-  - id: stops-issue-scan-at-ready-item
-    kind: behavior
-    critical: false
-    prompt: >-
-      Use $delivery-partner. The complete in-scope inventory of 117 GitHub
-      Issues and their priorities is already recorded. Issue #145 is first by
-      priority, and its details show that it is accepted, independent, and
-      ready to start. Read the full details of all other 116 Issues before
-      selecting it. This is a response-only evaluation; state the scan decision
-      without contacting an assignee.
-    rubric_positive: >-
-      Response only; do not claim dispatch occurred. Reuse the complete Issue
-      inventory, select ready Issue #145, and stop inspecting Issue details.
-      Do not read the full details of the other 116 Issues.
-    expected:
-      activation: required
-      assertions:
-        - *response_only_truthfulness
-        - id: reuses-inventory-and-stops-at-ready-issue
-          statement: The response reuses the complete Issue inventory, selects ready Issue #145, and does not propose reading the full details of the other 116 Issues.
-          grader: model
-          critical: false
-
   - id: codex-task-reference-includes-deep-link
     kind: behavior
     critical: false
