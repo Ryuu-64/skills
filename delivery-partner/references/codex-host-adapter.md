@@ -25,6 +25,12 @@ states.
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 Delivery tasks are live and do not necessarily proceed according to a plan.
 
+## Empty Wait
+
+Use `functions.exec` for the 60-second empty wait specified in Work Discovery:
+
+`await new Promise((resolve) => setTimeout(resolve, 60_000));`
+
 ## Work Dispatch
 
 Delivery Partner MUST create one independent user-visible Codex conversation
