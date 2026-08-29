@@ -1,0 +1,7 @@
+interface:
+  display_name: "外语文本拆解"
+  short_description: "逐项拆解外语文本的注音、结构、词义和语法要点"
+  default_prompt: "使用 $language-breakdown 拆解下面的外语文本，添加必要注音并逐项解释结构、词义和语法。"
+
+policy:
+  allow_implicit_invocation: false
