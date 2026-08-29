@@ -1,84 +1,84 @@
 ---
 name: language-breakdown
-description: "显式调用 $language-breakdown 时，拆解外语文本的注音、结构、含义、词义和语法。"
+description: "Use when $language-breakdown is explicitly invoked to explain a foreign-language text."
 metadata:
   version: "0.1.3"
   source: "Original"
 ---
 
-## 分析顺序
+## Analysis
 
-1. 判断原文语言，并根据上下文切分词语和语法单位。
-2. 为需要注音的文字添加注音：
-   - 需要注音的文字必须在原文旁按上下文标注；特殊读法在逐词分析中说明。
-   - 一个词存在多个可能注音而上下文不足时，列出主要可能并说明无法确定的原因，不要猜定一种。
-3. 拆出实际存在的结构成分，例如主题、主语、谓语、宾语、修饰语、助词、补语或被省略的成分。使用该语言的术语。
-4. 用一句清楚、自然的话说明原文整体表达的意思。
-5. 按原文顺序逐词解释，固定搭配和复合词整体分析。普通词简述；特殊词要说明它特殊在哪里、为什么。不同问题分段解释；需要查证的注音、词源或背景，在对应段落末尾附参考来源 URL。
-6. 只列真正影响理解的语法点。说明句型时，按原文顺序标出各部分的作用。
+1. Identify the source language and segment the text into words and grammatical units according to context.
+2. Add contextual pronunciation annotations where needed:
+   - Place each annotation next to the relevant source text. Explain special pronunciations in the word-by-word analysis.
+   - If context does not resolve multiple possible annotations, give the main possibilities and explain the ambiguity instead of guessing.
+3. Identify the structural roles that are actually present, such as topic, subject, predicate, object, modifier, particle, complement, or omitted element. Use the source language's terminology.
+4. Explain the text's overall meaning in one clear, natural sentence.
+5. Explain words in source order, treating fixed expressions and compounds as units. Keep ordinary words brief; for special words or pronunciations, explain what is special and why. Use separate paragraphs for separate points. When a claim about pronunciation, etymology, or background requires verification, append the source URL to the relevant paragraph.
+6. Include only grammar that affects understanding. When describing a pattern, label each part's role in source order.
 
-## 输出格式
+## Output Format
 
-始终按以下编号顺序输出，并在每一节内逐条列出：
+Always use the following numbered sections in order, with individual items listed clearly:
 
-1. **原文与注音**
-   - 语言：……
-   - 原文：……
-   - 注音：……（能把注音附在原文词语旁时使用）
-2. **结构成分**
-   1. ……
-   2. ……
-3. **整体意思**
-   - ……
-4. **逐词分析**
-   1. `原文形式（注音）`
+1. **Original and Annotation**
+   - Language: ...
+   - Original: ...
+   - Annotation: ... (when annotations can be placed next to the source text)
+2. **Structure**
+   1. ...
+   2. ...
+3. **Overall Meaning**
+   - ...
+4. **Word-by-Word Analysis**
+   1. `source form (annotation)`
 
-      ……
+      ...
 
-      ……
-   2. ……
-5. **语法要点**
-   1. ……
-   2. ……
+      ...
+   2. ...
+5. **Grammar Points**
+   1. ...
+   2. ...
 
-## 准确性边界
+## Accuracy
 
-- 区分“语法错误”“语法成立但不自然”和“地区、时代、文体差异”。
-- 对古语、方言、俚语或低把握注音，明确标注不确定性；有可用词典或语料检索能力且核验会改变结论时再核验。
+- Distinguish grammatical errors from valid but unnatural usage and from regional, historical, or register differences.
+- Mark uncertainty around archaic language, dialect, slang, or low-confidence annotations. Check available dictionaries or corpora when verification could change the conclusion.
 
-## 示例
+## Example
 
-输入：`五月雨は緑色`
+Input: `五月雨は緑色`
 
-1. **原文与注音**
-   - 语言：日语
-   - 原文：五月雨は緑色
-   - 注音：五月雨（さみだれ）は緑色（みどりいろ）
-2. **结构成分**
-   1. 主题：`五月雨は`
-   2. 名词谓语：`緑色（だ）`，判断助动词 `だ` 被省略
-3. **整体意思**
-   - 梅雨时节的绵绵细雨是绿色的。
-4. **逐词分析**
+1. **Original and Annotation**
+   - Language: Japanese
+   - Original: 五月雨は緑色
+   - Annotation: 五月雨（さみだれ）は緑色（みどりいろ）
+2. **Structure**
+   1. Topic: `五月雨は`
+   2. Nominal predicate: `緑色（だ）`; the copula `だ` is omitted.
+3. **Overall Meaning**
+   - The early-summer rains are green.
+4. **Word-by-Word Analysis**
    1. `五月雨（さみだれ）`
 
-      `五月雨` 是名词，不是专有名词。它指旧历五月前后持续降下的长雨，也就是梅雨。[日本国语大辞典](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
+      `五月雨` is a common noun, not a proper noun. It means the prolonged rains around the fifth month of the traditional lunar calendar: the Japanese rainy season. [Nihon Kokugo Daijiten](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
 
-      `さみだれ` 是熟字训。这个注音对应的是 `五月雨` 整个词，不能把 `五`、`月`、`雨` 各自的常见注音拼起来得到。[文化厅《常用汉字表》说明](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/14/tosin02/01.html)、[文化厅音训索引](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/joyokanjisakuin/index.html)
+      `さみだれ` is jukujikun: the pronunciation belongs to `五月雨` as a whole and cannot be produced by combining the ordinary pronunciations of `五`, `月`, and `雨`. [Agency for Cultural Affairs: Guide to the Jōyō Kanji Table](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/14/tosin02/01.html), [On-Kun Index](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/joyokanjisakuin/index.html)
 
-      `さ` 被认为和 `五月（さつき）` 中的 `さ` 同源。`さつき` 指旧历五月，所以这里的 `さ` 指出了这种雨出现的时节。[日本国语大辞典](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
+      The element `さ` is considered cognate with the `さ` in `五月（さつき）`. Because `さつき` refers to the fifth month of the traditional lunar calendar, this element points to the season when the rain occurs. [Nihon Kokugo Daijiten](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
 
-      `みだれ` 一般被解释为与 `水垂れ` 有关，表示水滴落、雨水降下。这个来源并非完全确定，因此只作为常见词源解释。[数字大辞泉](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
+      `みだれ` is commonly explained as related to `水垂れ`, evoking dripping water or falling rain. This etymology is not certain, so it should be presented only as a common explanation. [Digital Daijisen](https://kotobank.jp/word/%E4%BA%94%E6%9C%88%E9%9B%A8-510965)
 
-      `五月雨` 在传统俳句用语中也是夏季季语。[国际日本文化研究中心季语检索](https://lapis.nichibun.ac.jp/kigo/data/03/03111767.html)
+      In traditional haiku vocabulary, `五月雨` is also a summer kigo. [International Research Center for Japanese Studies: Kigo Search](https://lapis.nichibun.ac.jp/kigo/data/03/03111767.html)
 
-      在原文里，它是谈论的主题，表示梅雨时节的连绵雨。
+      In the source text, it is the topic and means the prolonged rains of the rainy season.
    2. `は`
 
-      主题助词，提示 `五月雨` 是原文谈论的对象；这里读作 `わ`。
+      A topic particle marking `五月雨` as what the text is about; here it is pronounced `わ`.
    3. `緑色（みどりいろ）`
 
-      名词，表示绿色；在原文中用作谓语。
-5. **语法要点**
-   1. 基本结构是 `A［主语／主题］+ は［主题助词］+ B（だ）［谓语］`，意思是“A 是 B”。
-   2. 句末的判断助动词 `だ` 被省略，表达更简洁。
+      A noun meaning “green”; it functions as the predicate in the source text.
+5. **Grammar Points**
+   1. The basic pattern is `A [subject/topic] + は [topic particle] + B（だ） [predicate]`, meaning “A is B.”
+   2. The sentence-final copula `だ` is omitted, making the expression more concise.
