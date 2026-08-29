@@ -1,0 +1,46 @@
+---
+name: validate-issues-for-implementation
+description: "Use when already planned software issue drafts must be checked against fixed implementation-readiness rules before coding. Does not choose issue types, split work, or change issue hierarchy."
+---
+
+# Validate Issues for Implementation
+
+Apply the fixed requirements below to each already planned issue draft.
+
+## Implementation Issue
+
+An implementation issue or sub-issue must let Codex start implementation without
+clarification of essential requirements.
+
+Require every implementation issue or sub-issue to:
+
+- clearly state the implementation work and acceptance criteria;
+- record the total estimated changed lines as one integer;
+- include code, tests, comments, configuration, and documentation in the estimate;
+- estimate fewer than 1,000 changed lines;
+- add or update only the tests needed to verify the acceptance criteria and the
+  affected behavior;
+- use accurate, established terminology without obscure jargon or coined terms;
+- contain only what must change and how completion is verified, apart from the
+  required changed-line estimate; and
+- omit planning-process notes and issue-tracker metadata.
+
+Require every sub-issue to be independently implementable and verifiable. Reject
+duplicate work across issues or sub-issues.
+
+## Parent Issue
+
+- Do not require or allow a changed-line estimate in a non-implementation parent
+  issue.
+- Require the issue tracker's native parent/sub-issue relationship to be the only
+  record of the hierarchy. Reject duplicated hierarchy descriptions in issue
+  bodies.
+
+## Result
+
+For each issue, return one of these results:
+
+- **Pass:** every applicable requirement is satisfied.
+- **Fail:** list each violated requirement and identify the exact missing,
+  contradictory, duplicated, or over-limit content without inferring or
+  repairing missing scope.
