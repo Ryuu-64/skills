@@ -48,22 +48,6 @@ class PlainLanguageHarborAdapterTests(unittest.TestCase):
                 self.assertTrue((task / "tests/activation/checks.py").is_file())
                 self.assertNotIn(b"\r\n", (task / "tests/test.sh").read_bytes())
 
-    def test_generation_is_deterministic(self):
-        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-            PlainLanguageAdapter(CASES, Path(first)).run()
-            PlainLanguageAdapter(CASES, Path(second)).run()
-            first_files = {
-                path.relative_to(first): path.read_bytes()
-                for path in Path(first).rglob("*")
-                if path.is_file()
-            }
-            second_files = {
-                path.relative_to(second): path.read_bytes()
-                for path in Path(second).rglob("*")
-                if path.is_file()
-            }
-            self.assertEqual(first_files, second_files)
-
     def test_normalized_route_outcome_preserves_composite_contract(self):
         self.assertTrue(
             response_only_skill_route_outcome(

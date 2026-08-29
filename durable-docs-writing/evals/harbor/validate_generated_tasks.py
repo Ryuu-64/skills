@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
-import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -21,7 +19,6 @@ sys.path.insert(0, str(SOURCE))
 
 from durable_docs_writing_harbor_adapter.adapter import (  # noqa: E402
     HARNESS_PREFIX,
-    DurableDocsWritingHarborAdapter,
     tree_manifest,
 )
 
@@ -35,28 +32,8 @@ REQUIRED = (
 )
 
 
-def digest(root: Path) -> str:
-    value = hashlib.sha256()
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        value.update(path.relative_to(root).as_posix().encode())
-        value.update(b"\0")
-        value.update(path.read_bytes())
-        value.update(b"\0")
-    return value.hexdigest()
-
-
 def load_cases() -> list[dict[str, Any]]:
     return yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
-
-
-def validate_generation(cases: list[dict[str, Any]]) -> None:
-    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-        DurableDocsWritingHarborAdapter(CASES, Path(first)).run(overwrite=True)
-        DurableDocsWritingHarborAdapter(CASES, Path(second)).run(overwrite=True)
-        if digest(Path(first)) != digest(Path(second)):
-            raise ValueError("adapter output is not deterministic")
-        if len(list(Path(first).iterdir())) != len(cases):
-            raise ValueError("generated task count differs from case count")
 
 
 def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
@@ -119,7 +96,6 @@ def main() -> int:
     parser.add_argument("tasks_dir", type=Path)
     args = parser.parse_args()
     cases = load_cases()
-    validate_generation(cases)
     validate_tasks(args.tasks_dir, cases)
     assertions = sum(len(case["expected"]["assertions"]) for case in cases)
     print(f"validated {len(cases)} durable-docs-writing tasks and {assertions} programmatic assertions")

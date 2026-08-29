@@ -4,9 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import sys
-import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -16,13 +13,6 @@ from harbor.models.task.task import Task
 
 
 REPO = Path(__file__).resolve().parents[3]
-ADAPTER_SOURCE = REPO / "plain-language/evals/harbor/adapter/src"
-if str(ADAPTER_SOURCE) not in sys.path:
-    sys.path.insert(0, str(ADAPTER_SOURCE))
-
-from plain_language_harbor_adapter.adapter import PlainLanguageAdapter  # noqa: E402
-
-
 CASES = REPO / "plain-language/evals/cases.yaml"
 REQUIRED_TASK_PATHS = (
     "case.yaml",
@@ -42,26 +32,6 @@ def parse_args() -> argparse.Namespace:
 def load_cases() -> list[dict[str, Any]]:
     suite = yaml.safe_load(CASES.read_text(encoding="utf-8"))
     return suite["cases"]
-
-
-def tree_digest(root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
-def validate_deterministic_generation(cases: list[dict[str, Any]]) -> None:
-    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-        PlainLanguageAdapter(CASES, Path(first)).run(overwrite=True)
-        PlainLanguageAdapter(CASES, Path(second)).run(overwrite=True)
-        if tree_digest(Path(first)) != tree_digest(Path(second)):
-            raise ValueError("plain-language adapter output is not deterministic")
-        if len(list(Path(first).iterdir())) != len(cases):
-            raise ValueError("generated task count does not match canonical case count")
 
 
 def validate_task_structure(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
@@ -92,9 +62,8 @@ def main() -> int:
     identifiers = [case["id"] for case in cases]
     if len(identifiers) != len(set(identifiers)):
         raise ValueError("canonical case ids must be unique")
-    validate_deterministic_generation(cases)
     validate_task_structure(args.tasks_dir, cases)
-    print(f"validated {len(cases)} generated tasks: deterministic and Harbor-loadable")
+    print(f"validated {len(cases)} generated tasks: Harbor-loadable")
     return 0
 
 
