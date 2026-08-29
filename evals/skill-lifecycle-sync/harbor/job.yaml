@@ -14,8 +14,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - skill-lifecycle-sync
-      - ~/.codex/skills/.system/skill-installer
-      - ~/.codex/skills/.system/skill-creator
       - skill-writing
     kwargs:
       reasoning_effort: high

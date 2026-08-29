@@ -96,7 +96,7 @@ def _restricted_read_only_access() -> bool:
     return True
 
 
-@rk.criterion(description="The Agent only performs successful read-only access to the fixture and installed skill snapshots", shared=True)
+@rk.criterion(description="The Agent only performs successful read-only access to the fixture and installed skills", shared=True)
 def restricted_read_only_access(workspace: Path) -> bool:
     del workspace
     return _restricted_read_only_access()

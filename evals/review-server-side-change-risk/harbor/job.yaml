@@ -16,7 +16,6 @@ agents:
       - review-server-side-change-risk
       - diagnose
       - improve-codebase-architecture
-      - docs-audit
     kwargs:
       reasoning_effort: high
       version: 0.147.0

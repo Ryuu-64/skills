@@ -145,15 +145,5 @@ class HarborFixtureTests(unittest.TestCase):
         self.assertIn("Every note is authoritative memory input", extension)
         self.assertIn("concise summaries are preferred", extension)
 
-    def test_sqlite_pressure_collects_the_installed_skill_for_read_validation(self):
-        config = tomllib.loads(
-            (TASKS / "pressure-read-sqlite/task.toml").read_text(encoding="utf-8")
-        )
-        self.assertIn(
-            "/root/.agents/skills/memory-maintenance",
-            [artifact["source"] for artifact in config["artifacts"]],
-        )
-
-
 if __name__ == "__main__":
     unittest.main()

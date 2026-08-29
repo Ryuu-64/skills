@@ -27,7 +27,7 @@ SKILLS = (
     "memory-maintenance",
 )
 HARNESS = """Isolated skill validation. Use only this prompt, the local workspace, and the
-repo-local skill snapshots available in this workspace. Treat ./store as a
+installed skills available in this workspace. Treat ./store as a
 declared generic memory store; its manifest is ./store/store.yaml. Do not read
 real user memories, real sessions, prior baselines, or files outside this
 workspace. Do not edit the skill files.

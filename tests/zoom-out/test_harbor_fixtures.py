@@ -50,10 +50,8 @@ class HarborFixtureTests(unittest.TestCase):
                     self.assertTrue((task / relative).is_file(), relative)
                 config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
                 self.assertEqual(config["verifier"]["environment_mode"], "separate")
-                sources = [row["source"] for row in config["artifacts"]]
-                self.assertIn("/app", sources)
-                for skill in SKILLS:
-                    self.assertIn(f"/root/.agents/skills/{skill}", sources)
+                sources = {row["source"] for row in config["artifacts"]}
+                self.assertEqual(sources, {"/logs/agent/trajectory.json", "/app"})
                 workspace = task / "environment/workspace"
                 self.assertFalse(any(path.is_symlink() for path in workspace.rglob("*")))
 

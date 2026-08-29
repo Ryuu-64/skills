@@ -15,7 +15,7 @@ Static contract tests and validation cannot establish behavior evidence.
 
 Required evidence for a future behavior run:
 
-- isolated sanitized skill snapshot and hash;
+- exact repository commit and injected Skill paths;
 - activation and tool trace;
 - final output;
 - per-run, per-assertion `pass | fail | unknown`;

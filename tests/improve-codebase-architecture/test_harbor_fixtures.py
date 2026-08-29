@@ -42,7 +42,7 @@ class HarborFixtureTests(unittest.TestCase):
                 for assertion_id in CORRECTED_GRADERS & set(assertion_ids):
                     self.assertEqual(graders[assertion_id], "deterministic")
 
-    def test_every_task_exports_workspace_and_skill_snapshots(self):
+    def test_every_task_exports_workspace_for_the_separate_verifier(self):
         for case_id in CASES:
             with self.subTest(case=case_id):
                 task = TASKS / case_id
@@ -50,9 +50,7 @@ class HarborFixtureTests(unittest.TestCase):
                     self.assertTrue((task / relative).is_file(), relative)
                 config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
                 sources = {row["source"] for row in config["artifacts"]}
-                self.assertIn("/app", sources)
-                for skill in SKILLS:
-                    self.assertIn(f"/root/.agents/skills/{skill}", sources)
+                self.assertEqual(sources, {"/logs/agent/trajectory.json", "/app"})
                 self.assertFalse(any(path.is_symlink() for path in (task / "environment/workspace").rglob("*")))
 
     def test_job_preserves_skill_catalog_and_model(self):

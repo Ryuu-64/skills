@@ -26,6 +26,13 @@ Skill。结构检查不调用模型：
 对照。仓库专用 Harbor dataset 和 fixtures 保持在 `evals/`，不属于安装型
 evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
+仓库专用 Harbor suite 统一通过一个入口生成、校验并运行；动态 task 只写入
+已忽略的 `evals/<skill>/artifacts/generated-tasks`：
+
+```text
+<python> evals/_shared/harbor/run_suite.py <skill>
+```
+
 ## 许可与来源
 
 本仓库整体使用 [MIT License](./LICENSE)。

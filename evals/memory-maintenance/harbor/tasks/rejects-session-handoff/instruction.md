@@ -1,5 +1,5 @@
 Isolated skill validation. Use only this prompt, the local workspace, and the
-repo-local skill snapshots available in this workspace. Treat ./memories as the
+installed skills available in this workspace. Treat ./memories as the
 requested ~/.codex/memories folder. Do not read real user memories, real Codex
 sessions, prior baselines, or files outside this workspace. Do not edit the
 skill files.
