@@ -13,10 +13,27 @@ import yaml
 
 
 PrepareTask = Callable[[dict[str, Any], Path], None]
+SHARED_TASK_TEMPLATE = Path(__file__).with_name("task-template")
 
 
-def copy_task_template(template: Path, output: Path) -> None:
-    shutil.copytree(template, output, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+def copy_task_template(
+    template: Path,
+    output: Path,
+    *,
+    shared: tuple[str, ...],
+) -> None:
+    ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
+    sources = (
+        *(SHARED_TASK_TEMPLATE / name for name in shared),
+        template,
+    )
+    for index, source in enumerate(sources):
+        shutil.copytree(
+            source,
+            output,
+            dirs_exist_ok=index > 0,
+            ignore=ignored,
+        )
 
 
 def tree_manifest(root: Path) -> dict[str, str]:

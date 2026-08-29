@@ -105,7 +105,11 @@ prompt_template = "prompt.md"
         }
 
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
-        copy_task_template(TEMPLATE_ROOT / "common", output_dir)
+        copy_task_template(
+            TEMPLATE_ROOT / "common",
+            output_dir,
+            shared=("core", "test-runner"),
+        )
         assertions = case["expected"]["assertions"]
         deterministic = [row["id"] for row in assertions if row["grader"] == "deterministic"]
         replacements = {

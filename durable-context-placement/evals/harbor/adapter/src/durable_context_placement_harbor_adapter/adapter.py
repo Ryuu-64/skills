@@ -93,7 +93,11 @@ prompt_template = "prompt.md"
         return "\n".join(sections)
 
     def _prepare_task(self, case: dict[str, Any], output: Path) -> None:
-        copy_task_template(TEMPLATE, output)
+        copy_task_template(
+            TEMPLATE,
+            output,
+            shared=("core", "test-runner", "workspace"),
+        )
         workspace = output / "environment/workspace"
         workspace.mkdir(parents=True)
         apply_case_fixture(case["id"], workspace)
