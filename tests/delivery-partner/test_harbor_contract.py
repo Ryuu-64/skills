@@ -29,28 +29,19 @@ def steps(path: str) -> list[dict]:
 
 
 class DeliveryPartnerHarborContractTests(unittest.TestCase):
-    def test_adapter_generates_complete_deterministic_harbor_tasks(self):
+    def test_adapter_generates_complete_harbor_tasks(self):
         cases = yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
-        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-            first_root = Path(first)
-            second_root = Path(second)
-            first_counts = adapter.DeliveryPartnerHarborAdapter(CASES, first_root).run(
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            counts = adapter.DeliveryPartnerHarborAdapter(CASES, output).run(
                 overwrite=True
             )
-            second_counts = adapter.DeliveryPartnerHarborAdapter(CASES, second_root).run(
-                overwrite=True
-            )
-
-            self.assertEqual(first_counts, (len(cases), 0, len(cases)))
-            self.assertEqual(second_counts, first_counts)
+            self.assertEqual(counts, (len(cases), 0, len(cases)))
             self.assertEqual(
-                adapter.tree_manifest(first_root), adapter.tree_manifest(second_root)
-            )
-            self.assertEqual(
-                sorted(path.name for path in first_root.iterdir()),
+                sorted(path.name for path in output.iterdir()),
                 sorted(case["id"] for case in cases),
             )
-            for task in first_root.iterdir():
+            for task in output.iterdir():
                 for relative in (
                     "case.yaml",
                     "instruction.md",

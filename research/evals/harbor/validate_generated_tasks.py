@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
-import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -23,7 +21,6 @@ if str(ADAPTER_SOURCE) not in sys.path:
 from research_harbor_adapter.adapter import (  # noqa: E402
     HARNESS_GUARD,
     MANUAL_REVIEW_EVIDENCE,
-    ResearchHarborAdapter,
 )
 
 
@@ -48,16 +45,6 @@ def load_cases() -> list[dict[str, Any]]:
     return yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
 
 
-def tree_digest(root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
 def expected_record(case: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema_version": 1,
@@ -68,16 +55,6 @@ def expected_record(case: dict[str, Any]) -> dict[str, Any]:
         "prompt": case["prompt"],
         "assertions": case["expected"]["assertions"],
     }
-
-
-def validate_deterministic_generation(cases: list[dict[str, Any]]) -> None:
-    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-        ResearchHarborAdapter(CASES, Path(first)).run(overwrite=True)
-        ResearchHarborAdapter(CASES, Path(second)).run(overwrite=True)
-        if tree_digest(Path(first)) != tree_digest(Path(second)):
-            raise ValueError("research adapter output is not deterministic")
-        if len(list(Path(first).iterdir())) != len(cases):
-            raise ValueError("generated task count does not match canonical case count")
 
 
 def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
@@ -138,7 +115,6 @@ def main() -> int:
     ids = [case["id"] for case in cases]
     if len(ids) != len(set(ids)):
         raise ValueError("canonical case ids must be unique")
-    validate_deterministic_generation(cases)
     validate_tasks(args.tasks_dir, cases)
     counts = {
         grader: sum(

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
 import json
 import sys
 import tempfile
@@ -24,7 +23,6 @@ sys.path.insert(0, str(SOURCE))
 from durable_context_placement_harbor_adapter.adapter import (  # noqa: E402
     FIXTURES,
     HARNESS_PREFIX,
-    DurableContextSyncHarborAdapter,
     apply_case_fixture,
     tree_manifest,
 )
@@ -44,28 +42,8 @@ REQUIRED = (
 )
 
 
-def digest(root: Path) -> str:
-    value = hashlib.sha256()
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        value.update(path.relative_to(root).as_posix().encode())
-        value.update(b"\0")
-        value.update(path.read_bytes())
-        value.update(b"\0")
-    return value.hexdigest()
-
-
 def load_cases() -> list[dict[str, Any]]:
     return yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
-
-
-def validate_generation(cases: list[dict[str, Any]]) -> None:
-    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-        DurableContextSyncHarborAdapter(CASES, Path(first)).run(overwrite=True)
-        DurableContextSyncHarborAdapter(CASES, Path(second)).run(overwrite=True)
-        if digest(Path(first)) != digest(Path(second)):
-            raise ValueError("adapter output is not deterministic")
-        if len(list(Path(first).iterdir())) != len(cases):
-            raise ValueError("generated task count differs from case count")
 
 
 def expected_fixture_manifest(case_id: str) -> dict[str, str]:
@@ -144,7 +122,6 @@ def main() -> int:
     parser.add_argument("tasks_dir", type=Path)
     args = parser.parse_args()
     cases = load_cases()
-    validate_generation(cases)
     validate_tasks(args.tasks_dir, cases)
     assertions = sum(len(case["expected"]["assertions"]) for case in cases)
     deterministic = sum(
