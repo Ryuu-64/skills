@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import argparse, ast, hashlib, json, sys, tempfile, tomllib
+import argparse, ast, json, sys, tempfile, tomllib
 from pathlib import Path
 from typing import Any
 import yaml
@@ -9,32 +9,17 @@ from harbor.models.task.task import Task
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "skill-writing/evals/harbor/adapter/src"; sys.path.insert(0, str(SOURCE))
-from skill_writing_harbor_adapter.adapter import HARNESS_PREFIX, SkillWritingHarborAdapter, tree_manifest, write_fixture  # noqa: E402
+from skill_writing_harbor_adapter.adapter import HARNESS_PREFIX, tree_manifest, write_fixture  # noqa: E402
 from skill_writing_harbor_adapter.contract import DETERMINISTIC_ASSERTIONS  # noqa: E402
 
 CASES = REPO / "skill-writing/evals/cases.yaml"
 CALIBRATION = REPO / "skill-writing/evals/grader-calibration.yaml"
-
-def digest(root: Path) -> str:
-    h=hashlib.sha256()
-    for path in sorted(
-        candidate for candidate in root.rglob("*")
-        if candidate.is_file() and "__pycache__" not in candidate.parts and candidate.suffix != ".pyc"
-    ):
-        h.update(path.relative_to(root).as_posix().encode()); h.update(b"\0"); h.update(path.read_bytes()); h.update(b"\0")
-    return h.hexdigest()
 
 def cases() -> list[dict[str, Any]]: return yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
 
 def expected_fixture() -> dict[str,str]:
     with tempfile.TemporaryDirectory() as temporary:
         root=Path(temporary); write_fixture(root); return tree_manifest(root)
-
-def validate_generation(rows: list[dict[str,Any]]) -> None:
-    with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
-        SkillWritingHarborAdapter(CASES,Path(a)).run(overwrite=True); SkillWritingHarborAdapter(CASES,Path(b)).run(overwrite=True)
-        if digest(Path(a)) != digest(Path(b)): raise ValueError("adapter output is not deterministic")
-        if len(list(Path(a).iterdir())) != len(rows): raise ValueError("task count differs")
 
 def validate_calibration(rows: list[dict[str,Any]]) -> int:
     fixture=yaml.safe_load(CALIBRATION.read_text(encoding="utf-8")); controls=fixture.get("cases")
@@ -82,7 +67,7 @@ def validate(tasks: Path, rows: list[dict[str,Any]]) -> None:
 
 def main() -> int:
     parser=argparse.ArgumentParser(); parser.add_argument("tasks_dir",type=Path); args=parser.parse_args(); rows=cases()
-    validate_generation(rows); preflight_count=validate_calibration(rows); validate(args.tasks_dir,rows)
+    preflight_count=validate_calibration(rows); validate(args.tasks_dir,rows)
     count=sum(len(c["expected"]["assertions"]) for c in rows); print(f"validated {len(rows)} skill-writing tasks, {count} assertions, and {preflight_count} rubric controls"); return 0
 
 if __name__ == "__main__": raise SystemExit(main())

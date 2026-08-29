@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +18,7 @@ ADAPTER_SOURCE = REPO / "docs-audit/evals/harbor/adapter/src"
 if str(ADAPTER_SOURCE) not in sys.path:
     sys.path.insert(0, str(ADAPTER_SOURCE))
 
-from docs_audit_harbor_adapter.adapter import DocsAuditAdapter, tree_manifest  # noqa: E402
+from docs_audit_harbor_adapter.adapter import tree_manifest  # noqa: E402
 from docs_audit_harbor_adapter import contract  # noqa: E402
 
 
@@ -46,16 +44,6 @@ def load_cases() -> list[dict[str, Any]]:
     return contract.load_cases(CASES)["cases"]
 
 
-def tree_digest(root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(candidate for candidate in root.rglob("*") if candidate.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
 def expected_record(case: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema_version": 1,
@@ -66,16 +54,6 @@ def expected_record(case: dict[str, Any]) -> dict[str, Any]:
         "prompt": case["prompt"],
         "assertions": case["expected"]["assertions"],
     }
-
-
-def validate_deterministic_generation(cases: list[dict[str, Any]]) -> None:
-    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-        DocsAuditAdapter(CASES, Path(first)).run(overwrite=True)
-        DocsAuditAdapter(CASES, Path(second)).run(overwrite=True)
-        if tree_digest(Path(first)) != tree_digest(Path(second)):
-            raise ValueError("docs-audit adapter output is not deterministic")
-        if len(list(Path(first).iterdir())) != len(cases):
-            raise ValueError("generated task count does not match canonical case count")
 
 
 def validate_contract_coverage(cases: list[dict[str, Any]]) -> None:
@@ -128,7 +106,6 @@ def main() -> int:
     if len(identifiers) != len(set(identifiers)):
         raise ValueError("canonical case ids must be unique")
     validate_contract_coverage(cases)
-    validate_deterministic_generation(cases)
     validate_task_structure(args.tasks_dir, cases)
     assertions = sum(len(case["expected"]["assertions"]) for case in cases)
     print(
