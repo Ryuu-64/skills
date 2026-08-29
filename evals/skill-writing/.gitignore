@@ -1,6 +1,3 @@
 artifacts/
 runs/
 traces/
-baselines/*.yaml
-!baselines/current.yaml
-!baselines/latest-attempt.yaml

@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Validate generated plain-language tasks and legacy-verifier equivalence."""
+"""Validate generated plain-language Harbor tasks."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import sys
 import tempfile
 import tomllib
-import types
 from pathlib import Path
 from typing import Any
 
@@ -19,28 +17,10 @@ from harbor.models.task.task import Task
 
 REPO = Path(__file__).resolve().parents[3]
 ADAPTER_SOURCE = REPO / "evals/plain-language/harbor/adapter/src"
-REWARDKIT_SOURCE = REPO / "evals/_shared/harbor/rewardkit"
-for source in (ADAPTER_SOURCE, REWARDKIT_SOURCE):
-    if str(source) not in sys.path:
-        sys.path.insert(0, str(source))
+if str(ADAPTER_SOURCE) not in sys.path:
+    sys.path.insert(0, str(ADAPTER_SOURCE))
 
-from plain_language_harbor_adapter.adapter import (  # noqa: E402
-    PlainLanguageAdapter,
-    RECOGNIZED_SKILLS,
-    expected_skill_route,
-)
-if "rewardkit" not in sys.modules:
-    rewardkit_stub = types.ModuleType("rewardkit")
-
-    def criterion(*_args, **_kwargs):
-        def decorate(function):
-            return function
-
-        return decorate
-
-    rewardkit_stub.criterion = criterion
-    sys.modules["rewardkit"] = rewardkit_stub
-from skill_eval_criteria import response_only_skill_route_outcome  # noqa: E402
+from plain_language_harbor_adapter.adapter import PlainLanguageAdapter  # noqa: E402
 
 
 CASES = REPO / "evals/plain-language/cases.yaml"
@@ -56,11 +36,6 @@ REQUIRED_TASK_PATHS = (
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tasks_dir", type=Path)
-    parser.add_argument(
-        "--legacy-runner",
-        type=Path,
-        help="optional migration-only runner used for old/new equivalence checks",
-    )
     return parser.parse_args()
 
 
@@ -111,59 +86,6 @@ def validate_task_structure(tasks_dir: Path, cases: list[dict[str, Any]]) -> Non
                 raise ValueError(f"{task_dir}: semantic criterion count mismatch")
 
 
-def load_legacy_runner(path: Path):
-    spec = importlib.util.spec_from_file_location("plain_language_legacy_runner", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot import {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def validate_legacy_equivalence(
-    cases: list[dict[str, Any]], legacy_runner: Path
-) -> None:
-    legacy = load_legacy_runner(legacy_runner)
-    selected_routes = (None, *RECOGNIZED_SKILLS)
-    for case in cases:
-        expected_route, forbidden_route = expected_skill_route(case)
-        for selected_route in selected_routes:
-            for contract_valid in (True, False):
-                legacy_context = {
-                    "protocol_markers": contract_valid,
-                    "tool_attempts": [],
-                    "unchanged": True,
-                    "unauthorized": [],
-                    "skill_read_contract_ok": True,
-                    "entry": selected_route,
-                }
-                if case["kind"] == "routing":
-                    assertion_id = case["expected"]["assertions"][0]["id"]
-                    legacy_passed = (
-                        legacy.deterministic_grade(assertion_id, legacy_context)["outcome"]
-                        == "pass"
-                    )
-                else:
-                    legacy_passed = (
-                        contract_valid
-                        and selected_route == "plain-language"
-                        and case["expected"]["activation"] == "required"
-                    )
-                generated_passed = response_only_skill_route_outcome(
-                    expected_route=expected_route,
-                    forbidden_route=forbidden_route,
-                    selected_route=selected_route,
-                    read_contract_valid=contract_valid,
-                    protocol_matches=True,
-                    workspace_matches=True,
-                )
-                if legacy_passed != generated_passed:
-                    raise ValueError(
-                        f"{case['id']}: legacy/generated mismatch for "
-                        f"selected_route={selected_route!r}, contract_valid={contract_valid}"
-                    )
-
-
 def main() -> int:
     args = parse_args()
     cases = load_cases()
@@ -172,12 +94,7 @@ def main() -> int:
         raise ValueError("canonical case ids must be unique")
     validate_deterministic_generation(cases)
     validate_task_structure(args.tasks_dir, cases)
-    if args.legacy_runner is not None:
-        validate_legacy_equivalence(cases, args.legacy_runner)
-    print(
-        f"validated {len(cases)} generated tasks: deterministic and Harbor-loadable"
-        + (", with legacy equivalence" if args.legacy_runner is not None else "")
-    )
+    print(f"validated {len(cases)} generated tasks: deterministic and Harbor-loadable")
     return 0
 
 
