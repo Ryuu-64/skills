@@ -11,6 +11,12 @@ agents:
     env:
       OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
       OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - ./diagnose
+      - ./durable-context-placement
+      - ./durable-docs-writing
+      - ./improve-codebase-architecture
+      - ./review-server-side-change-risk
     kwargs:
       reasoning_effort: high
       version: 0.147.0
