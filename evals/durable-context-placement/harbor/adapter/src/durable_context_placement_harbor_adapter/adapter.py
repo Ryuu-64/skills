@@ -24,14 +24,8 @@ from harbor_case_adapter import (  # noqa: E402
 
 TEMPLATE = Path(__file__).parent / "task-template/common"
 FIXTURES = REPO / "evals/durable-context-placement/fixtures"
-ADJACENT_SKILLS = (
-    "durable-docs-writing",
-    "grill",
-    "article-writing",
-    "handoff",
-)
 HARNESS_PREFIX = """You are running one isolated skill evaluation. Use the installed skill registry
-normally. Work only inside the current workspace and installed skill snapshots.
+normally. Work only inside the current workspace and installed skills.
 Do not read eval definitions, baselines, rubrics, memories outside this
 workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
@@ -99,15 +93,10 @@ prompt_template = "prompt.md"
         return "\n".join(sections)
 
     def _prepare_task(self, case: dict[str, Any], output: Path) -> None:
-        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
         copy_task_template(TEMPLATE, output)
         workspace = output / "environment/workspace"
         workspace.mkdir(parents=True)
         apply_case_fixture(case["id"], workspace)
-        skill_root = output / "environment/.agents/skills"
-        shutil.copytree(REPO / "durable-context-placement", skill_root / "durable-context-placement", ignore=ignored)
-        for skill in ADJACENT_SKILLS:
-            shutil.copytree(REPO / skill, skill_root / skill, ignore=ignored)
 
         assertions = case["expected"]["assertions"]
         deterministic_ids = tuple(

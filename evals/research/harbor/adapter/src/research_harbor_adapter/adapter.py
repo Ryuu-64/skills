@@ -105,7 +105,6 @@ prompt_template = "prompt.md"
         }
 
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
-        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
         copy_task_template(TEMPLATE_ROOT / "common", output_dir)
         assertions = case["expected"]["assertions"]
         deterministic = [row["id"] for row in assertions if row["grader"] == "deterministic"]
@@ -142,12 +141,6 @@ prompt_template = "prompt.md"
                 yaml.safe_dump(manual, allow_unicode=True, sort_keys=False, width=10_000),
                 encoding="utf-8",
             )
-        skill_root = output_dir / "environment/.agents/skills"
-        shutil.copytree(REPO / "research", skill_root / "research", ignore=ignored)
-        owner_root = REPO / "evals/research/fixtures/owner-skills"
-        for owner in sorted(path for path in owner_root.iterdir() if path.is_dir()):
-            shutil.copytree(owner, skill_root / owner.name, ignore=ignored)
-
     def generate_task(self, case: dict[str, Any], *, overwrite: bool = False) -> bool:
         return self.materializer.generate(case, self._prepare_task, overwrite=overwrite)
 

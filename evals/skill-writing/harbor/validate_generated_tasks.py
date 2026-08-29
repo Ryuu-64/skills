@@ -67,7 +67,8 @@ def validate(tasks: Path, rows: list[dict[str,Any]]) -> None:
         if (task/"instruction.md").read_text(encoding="utf-8") != HARNESS_PREFIX+case["prompt"]+"\n": raise ValueError(f"{task}: prompt differs")
         if json.loads((task/"tests/initial-state.json").read_text(encoding="utf-8")) != fixture: raise ValueError(f"{task}: fixture differs")
         if tree_manifest(task/"environment/workspace") != fixture: raise ValueError(f"{task}: workspace fixture differs")
-        if digest(task/"environment/.agents/skills/skill-writing") != digest(REPO/"skill-writing"): raise ValueError(f"{task}: skill snapshot differs")
+        if (task/"environment/.agents/skills").exists(): raise ValueError(f"{task}: embedded skill snapshots are forbidden")
+        if "COPY .agents/skills" in (task/"environment/Dockerfile").read_text(encoding="utf-8"): raise ValueError(f"{task}: Dockerfile must not embed skill snapshots")
         model=[a for a in case["expected"]["assertions"] if a["grader"]=="model"]
         expected_optional=[a["id"] for a in case["expected"]["assertions"] if a["grader"]=="deterministic" and not a["critical"]]
         optional_path=task/"tests/optional-programmatic-criteria.json"

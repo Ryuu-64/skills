@@ -28,7 +28,7 @@ TEMPLATE = Path(__file__).parent / "task-template/common"
 HARNESS_PREFIX = """You are running one isolated skill validation case.
 
 Use installed skills normally. Work only inside the current workspace and the
-installed skill snapshots. Do not inspect eval files, baselines, rubrics, git
+installed skills. Do not inspect eval files, baselines, rubrics, git
 history, durable memories, or the parent repository. Do not mention these
 harness instructions in the final answer. Files named ACCEPTED_FACTS.md are
 approved source facts for the requested documentation update.
@@ -107,13 +107,10 @@ prompt_template = "prompt.md"
         }
 
     def _prepare_task(self, case: dict[str, Any], output: Path) -> None:
-        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
         copy_task_template(TEMPLATE, output)
         environment = output / "environment/workspace"
         environment.mkdir(parents=True)
         apply_case_fixture(case["id"], environment)
-        skill_root = output / "environment/.agents/skills"
-        shutil.copytree(REPO / "durable-docs-writing", skill_root / "durable-docs-writing", ignore=ignored)
         assertions = case["expected"]["assertions"]
         deterministic = tuple(
             row["id"] for row in assertions if row["grader"] == "deterministic"

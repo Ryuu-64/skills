@@ -9,7 +9,7 @@ from harbor.models.task.task import Task
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "evals/delivery-partner/harbor/adapter/src"; sys.path.insert(0, str(SOURCE))
-from delivery_partner_harbor_adapter.adapter import ADJACENT, HARNESS_PREFIX, DeliveryPartnerHarborAdapter, tree_manifest, write_fixture  # noqa: E402
+from delivery_partner_harbor_adapter.adapter import HARNESS_PREFIX, DeliveryPartnerHarborAdapter, tree_manifest, write_fixture  # noqa: E402
 from delivery_partner_harbor_adapter.contract import DETERMINISTIC_ASSERTIONS  # noqa: E402
 
 CASES = REPO / "evals/delivery-partner/cases.yaml"
@@ -69,8 +69,8 @@ def validate(tasks: Path, rows: list[dict[str,Any]]) -> None:
         if f"REQUIRED_READS = {expected_reads}" not in checks or "rk.read_only_workspace" not in checks: raise ValueError(f"{task}: runner gates differ")
         if json.loads((task/"tests/initial-state.json").read_text(encoding="utf-8")) != fixture: raise ValueError(f"{task}: fixture differs")
         if tree_manifest(task/"environment/workspace") != fixture: raise ValueError(f"{task}: workspace fixture differs")
-        for skill in ("delivery-partner", *ADJACENT):
-            if digest(task/f"environment/.agents/skills/{skill}") != digest(REPO/skill): raise ValueError(f"{task}: {skill} snapshot differs")
+        if (task/"environment/.agents/skills").exists(): raise ValueError(f"{task}: embedded skill snapshots are forbidden")
+        if "COPY .agents/skills" in (task/"environment/Dockerfile").read_text(encoding="utf-8"): raise ValueError(f"{task}: Dockerfile must not embed skill snapshots")
         model=[a for a in case["expected"]["assertions"] if a["grader"]=="model"]
         expected_optional=[a["id"] for a in case["expected"]["assertions"] if a["grader"]=="deterministic" and not a["critical"]]
         optional_path=task/"tests/optional-programmatic-criteria.json"

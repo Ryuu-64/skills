@@ -107,8 +107,11 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
         initial = __import__("json").loads((task / "tests/initial-state.json").read_text(encoding="utf-8"))
         if initial != tree_manifest(task / "environment/workspace"):
             raise ValueError(f"{task}: initial fixture manifest differs")
-        if digest(task / "environment/.agents/skills/durable-docs-writing") != digest(REPO / "durable-docs-writing"):
-            raise ValueError(f"{task}: target skill snapshot differs")
+        if (task / "environment/.agents/skills").exists():
+            raise ValueError(f"{task}: embedded skill snapshots are forbidden")
+        dockerfile = (task / "environment/Dockerfile").read_text(encoding="utf-8")
+        if "COPY .agents/skills" in dockerfile:
+            raise ValueError(f"{task}: Dockerfile must not embed skill snapshots")
 
 
 def main() -> int:

@@ -125,14 +125,11 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
                 for row in manual["assertions"]
             ):
                 raise ValueError(f"{task_dir}: manual review must remain pending and unknown")
-        research_snapshot = task_dir / "environment/.agents/skills/research"
-        if tree_digest(research_snapshot) != tree_digest(REPO / "research"):
-            raise ValueError(f"{task_dir}: research skill snapshot differs")
-        for owner in ("article-writing", "diagnose", "docs-audit"):
-            generated = task_dir / f"environment/.agents/skills/{owner}"
-            source = REPO / f"evals/research/fixtures/owner-skills/{owner}"
-            if tree_digest(generated) != tree_digest(source):
-                raise ValueError(f"{task_dir}: {owner} fixture snapshot differs")
+        if (task_dir / "environment/.agents/skills").exists():
+            raise ValueError(f"{task_dir}: embedded skill snapshots are forbidden")
+        dockerfile = (task_dir / "environment/Dockerfile").read_text(encoding="utf-8")
+        if "COPY .agents/skills" in dockerfile:
+            raise ValueError(f"{task_dir}: Dockerfile must not embed skill snapshots")
 
 
 def main() -> int:

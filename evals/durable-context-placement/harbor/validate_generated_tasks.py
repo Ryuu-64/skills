@@ -22,7 +22,6 @@ SOURCE = REPO / "evals/durable-context-placement/harbor/adapter/src"
 sys.path.insert(0, str(SOURCE))
 
 from durable_context_placement_harbor_adapter.adapter import (  # noqa: E402
-    ADJACENT_SKILLS,
     FIXTURES,
     HARNESS_PREFIX,
     DurableContextSyncHarborAdapter,
@@ -133,10 +132,11 @@ def validate_tasks(tasks_dir: Path, cases: list[dict[str, Any]]) -> None:
             raise ValueError(f"{task}: fixture differs from common/case source")
         if initial != tree_manifest(task / "environment/workspace"):
             raise ValueError(f"{task}: initial-state manifest differs")
-        skills = ("durable-context-placement", *ADJACENT_SKILLS)
-        for skill in skills:
-            if digest(task / f"environment/.agents/skills/{skill}") != digest(REPO / skill):
-                raise ValueError(f"{task}: {skill} snapshot differs")
+        if (task / "environment/.agents/skills").exists():
+            raise ValueError(f"{task}: embedded skill snapshots are forbidden")
+        dockerfile = (task / "environment/Dockerfile").read_text(encoding="utf-8")
+        if "COPY .agents/skills" in dockerfile:
+            raise ValueError(f"{task}: Dockerfile must not embed skill snapshots")
 
 
 def main() -> int:

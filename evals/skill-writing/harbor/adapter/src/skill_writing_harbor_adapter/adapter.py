@@ -93,7 +93,6 @@ prompt_template = "prompt.md"
         render_template(path, replacements)
 
     def _prepare(self, case: dict[str, Any], output: Path) -> None:
-        ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
         copy_task_template(TEMPLATE, output)
         deterministic = tuple(
             (row["id"], bool(row["critical"])) for row in case["expected"]["assertions"]
@@ -109,8 +108,6 @@ prompt_template = "prompt.md"
         workspace = output / "environment/workspace"
         workspace.mkdir(parents=True)
         write_fixture(workspace)
-        skills = output / "environment/.agents/skills"
-        shutil.copytree(REPO / "skill-writing", skills / "skill-writing", ignore=ignored)
         (output / "instruction.md").write_bytes((HARNESS_PREFIX + case["prompt"] + "\n").encode("utf-8"))
         (output / "case.yaml").write_text(
             yaml.safe_dump(self._record(case), allow_unicode=True, sort_keys=False, width=10_000), encoding="utf-8"
