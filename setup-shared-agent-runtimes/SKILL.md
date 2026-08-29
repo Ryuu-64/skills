@@ -1,12 +1,12 @@
 ---
-name: agent-runtimes
-description: "Use only when the user explicitly asks to initialize shared runtime guidance. Create ~/.agents/runtimes/ and ~/.agents/AGENTS.md when missing, then copy the bundled disclosure to ~/.agents/AGENTS.md."
+name: setup-shared-agent-runtimes
+description: "Use only when the user explicitly asks to initialize the shared agent runtime directory and reuse guidance. Ensure ~/.agents/runtimes/ and ~/.agents/AGENTS.md exist, then add the bundled disclosure. Do not use for ordinary runtime installation or execution."
 metadata:
-  version: "1.3.0"
+  version: "2.0.0"
   source: "Original"
 ---
 
-# Agent Runtimes
+# Set Up Shared Agent Runtimes
 
 ## Initialize
 

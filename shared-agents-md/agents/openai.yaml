@@ -1,6 +1,0 @@
-interface:
-  display_name: "Shared AGENTS.md"
-  short_description: "Consolidate user AGENTS.md into one shared file"
-  default_prompt: "Use $shared-agents-md to consolidate this machine's user-level AGENTS.md files."
-policy:
-  allow_implicit_invocation: false

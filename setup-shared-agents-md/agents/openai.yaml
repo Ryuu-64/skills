@@ -1,0 +1,6 @@
+interface:
+  display_name: "Set Up Shared AGENTS.md"
+  short_description: "Consolidate user AGENTS.md into one shared file"
+  default_prompt: "Use $setup-shared-agents-md."
+policy:
+  allow_implicit_invocation: false

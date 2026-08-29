@@ -1,9 +1,9 @@
 ---
-name: shared-agents-md
-description: "Use only when explicitly invoked. Set up a shared AGENTS.md for the current agent."
+name: setup-shared-agents-md
+description: "Use only when the user explicitly asks to set up a shared AGENTS.md. Consolidate the current agent's user-level instructions into ~/.agents/AGENTS.md and replace its user-level AGENTS.md with a pointer to the shared file."
 ---
 
-# Shared AGENTS.md
+# Set Up Shared AGENTS.md
 
 The current agent's user-level `AGENTS.md` MUST tell it to read the shared `AGENTS.md`.
 
