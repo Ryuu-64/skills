@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Hard lint for llm-wiki during its staged OKF v0.2 migration."""
+"""Hard lint for the llm-wiki metadata and navigation contracts."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
-import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -24,20 +23,9 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 
-WIKI_REQUIRED = ("title", "aliases", "tags", "status", "created", "updated")
-SOURCE_REQUIRED = (
-    "title",
-    "source_type",
-    "source_url",
-    "status",
-    "created",
-    "reviewed",
-    "tags",
-)
 OKF_REQUIRED = ("type", "title", "description")
 OKF_STATUS = {"draft", "stable", "deprecated"}
 RESERVED_MARKDOWN = {"index.md", "log.md"}
-MIGRATION_CODE = "OKF_MIGRATION_PENDING"
 
 
 class UniqueKeyLoader(yaml.BaseLoader):
@@ -80,7 +68,6 @@ class Options:
     json_output: bool = False
     markdown: bool = False
     out: str | None = None
-    changed: bool = False
 
 
 @dataclass
@@ -103,7 +90,6 @@ def parse_args(arguments: list[str]) -> Options:
     json_output = False
     markdown = False
     out: str | None = None
-    changed = False
     index = 0
     while index < len(arguments):
         argument = arguments[index]
@@ -116,14 +102,12 @@ def parse_args(arguments: list[str]) -> Options:
             if index >= len(arguments):
                 raise ValueError("--out requires a path")
             out = arguments[index]
-        elif argument == "--changed":
-            changed = True
         elif argument in {"--hard", "--all"}:
             pass
         else:
             raise ValueError(f"Unsupported option: {argument}")
         index += 1
-    return Options(json_output=json_output, markdown=markdown, out=out, changed=changed)
+    return Options(json_output=json_output, markdown=markdown, out=out)
 
 
 def resolve_root() -> Path:
@@ -274,14 +258,6 @@ def is_reserved(note: Note) -> bool:
     return note.absolute_path.name.lower() in RESERVED_MARKDOWN
 
 
-def migrated_values(note: Note) -> dict[str, Any] | None:
-    values = note.frontmatter.values if note.frontmatter and note.frontmatter.values is not None else None
-    if values is None:
-        return None
-    value = values.get("type")
-    return values if nonempty_string(value) else None
-
-
 def lint_parse_errors(notes: Iterable[Note]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     for note in notes:
@@ -297,55 +273,6 @@ def lint_parse_errors(notes: Iterable[Note]) -> list[dict[str, Any]]:
                 suggestion="Fix the YAML syntax or duplicate key before relying on its metadata.",
             )
         )
-    return issues
-
-
-def lint_legacy(note: Note) -> list[dict[str, Any]]:
-    issues: list[dict[str, Any]] = []
-    is_wiki = note.relative_path.startswith("wiki/")
-    is_source = note.relative_path.startswith("sources/")
-    if not (is_wiki or is_source):
-        return issues
-    if note.frontmatter is None:
-        issues.append(
-            issue(
-                "FRONTMATTER_MISSING",
-                "error",
-                note.relative_path,
-                "Markdown file is missing frontmatter.",
-                suggestion=f"Add required {'wiki' if is_wiki else 'source'} frontmatter.",
-            )
-        )
-        return issues
-    if note.frontmatter.values is None:
-        return issues
-    values = note.frontmatter.values
-    required = WIKI_REQUIRED if is_wiki else SOURCE_REQUIRED
-    for key in required:
-        if key not in values:
-            issues.append(
-                issue(
-                    "FRONTMATTER_FIELD_MISSING",
-                    "error",
-                    note.relative_path,
-                    f"Frontmatter missing required field: {key}.",
-                    target=key,
-                    suggestion=f"Add {key} to frontmatter.",
-                )
-            )
-    date_fields = ("created", "updated") if is_wiki else ("created", "reviewed")
-    for key in date_fields:
-        if key in values and not is_empty(values[key]) and not is_iso_date(values[key]):
-            issues.append(
-                issue(
-                    "FRONTMATTER_INVALID_DATE",
-                    "warning",
-                    note.relative_path,
-                    f"Frontmatter date field is not a plain ISO date/datetime: {key}.",
-                    target=key,
-                    suggestion="Prefer yyyy-mm-dd; legacy date issues remain warnings.",
-                )
-            )
     return issues
 
 
@@ -430,7 +357,7 @@ def lint_event(
     return issues
 
 
-def lint_okf(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
+def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     for key in OKF_REQUIRED:
         if key not in values or not nonempty_string(values[key]):
@@ -439,7 +366,7 @@ def lint_okf(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                     "OKF_REQUIRED_FIELD_INVALID",
                     "error",
                     note.relative_path,
-                    f"Migrated page requires a nonempty string field: {key}.",
+                    f"Page requires a nonempty string field: {key}.",
                     target=key,
                 )
             )
@@ -532,78 +459,25 @@ def lint_okf(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
     return issues
 
 
-def git_new_or_renamed(root: Path) -> set[str]:
-    paths: set[str] = set()
-    commands = (
-        ("diff", "--name-status", "--find-renames", "--diff-filter=AR"),
-        ("diff", "--cached", "--name-status", "--find-renames", "--diff-filter=AR"),
-    )
-    for command in commands:
-        result = subprocess.run(
-            ("git", "-c", "core.quotepath=false", *command),
-            cwd=root,
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        for line in result.stdout.splitlines():
-            fields = line.split("\t")
-            if not fields:
-                continue
-            status = fields[0]
-            if status.startswith("A") and len(fields) >= 2:
-                paths.add(fields[1].replace("\\", "/"))
-            elif status.startswith("R") and len(fields) >= 3:
-                paths.add(fields[2].replace("\\", "/"))
-    untracked = subprocess.run(
-        ("git", "-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"),
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-    paths.update(line.replace("\\", "/") for line in untracked.stdout.splitlines() if line)
-    return paths
-
-
-def lint_frontmatter(notes: Iterable[Note], changed_paths: set[str]) -> list[dict[str, Any]]:
+def lint_frontmatter(notes: Iterable[Note]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     for note in notes:
         if is_reserved(note):
             continue
-        values = migrated_values(note)
-        if values is not None:
-            issues.extend(lint_okf(note, values))
-            continue
-        raw_values = note.frontmatter.values if note.frontmatter and note.frontmatter.values else {}
-        if "type" in raw_values and not nonempty_string(raw_values["type"]):
+        if note.frontmatter is None:
             issues.append(
                 issue(
-                    "OKF_TYPE_INVALID",
+                    "FRONTMATTER_MISSING",
                     "error",
                     note.relative_path,
-                    "OKF type must be a nonempty descriptive string.",
-                    target="type",
+                    "Markdown file is missing frontmatter.",
+                    suggestion="Add type, title, and description frontmatter.",
                 )
             )
-        is_new = note.relative_path in changed_paths
-        issues.append(
-            issue(
-                MIGRATION_CODE,
-                "error" if is_new else "warning",
-                note.relative_path,
-                "Page has not yet migrated to the local OKF frontmatter contract.",
-                target="type",
-                suggestion=(
-                    "New or renamed pages must add type, title, and description."
-                    if is_new
-                    else "Migrate this legacy page in a planned batch; ordinary edits are not blocked."
-                ),
-            )
-        )
-        issues.extend(lint_legacy(note))
+            continue
+        if note.frontmatter.values is None:
+            continue
+        issues.extend(lint_metadata(note, note.frontmatter.values))
     return issues
 
 
@@ -819,32 +693,25 @@ def sort_issues(issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 def summarize(issues: list[dict[str, Any]]) -> str:
     errors = sum(item["severity"] == "error" for item in issues)
     warnings = sum(item["severity"] == "warning" for item in issues)
-    migration = [item for item in issues if item["code"] == MIGRATION_CODE]
     lines = [
         "# llm-wiki hard lint",
         "",
         f"Errors: {errors}",
         f"Warnings: {warnings}",
-        f"Migration pending: {len(migration)}",
         "",
     ]
     if not issues:
         lines.append("No issues found.")
         return "\n".join(lines)
-    visible = [item for item in issues if item["code"] != MIGRATION_CODE]
-    visible.extend(migration[:10])
-    for item in visible[:200]:
+    for item in issues[:200]:
         location = f"{item['file']}:{item['line']}" if item.get("line") else item["file"]
         target = f" ({item['target']})" if item.get("target") else ""
         lines.append(
             f"- [{item['severity']}] {item['code']} {location} - {item['message']}{target}"
         )
-    hidden_migration = max(0, len(migration) - 10)
-    if hidden_migration:
-        lines.append(f"- ... {hidden_migration} more migration-pending pages (use --json for all)")
-    remaining = len(visible) - min(len(visible), 200)
+    remaining = len(issues) - min(len(issues), 200)
     if remaining > 0:
-        lines.append(f"- ... {remaining} more non-migration issues")
+        lines.append(f"- ... {remaining} more issues")
     return "\n".join(lines)
 
 
@@ -857,7 +724,6 @@ def report_json(root: Path, issues: list[dict[str, Any]]) -> str:
             "summary": {
                 "errors": sum(item["severity"] == "error" for item in issues),
                 "warnings": sum(item["severity"] == "warning" for item in issues),
-                "migration_pending": sum(item["code"] == MIGRATION_CODE for item in issues),
                 "issues": len(issues),
             },
             "issues": issues,
@@ -876,12 +742,11 @@ def write_out(root: Path, out_path: str, content: str) -> None:
 def run(options: Options) -> int:
     root = resolve_root()
     all_notes, identity_notes = build_notes(root)
-    changed_paths = git_new_or_renamed(root) if options.changed else set()
     identity = build_identity(identity_notes)
     issues = sort_issues(
         [
             *lint_parse_errors(all_notes),
-            *lint_frontmatter(all_notes, changed_paths),
+            *lint_frontmatter(all_notes),
             *lint_identity(identity),
             *lint_identity_hints(identity_notes, identity),
             *lint_wikilinks(root, identity),
@@ -902,7 +767,7 @@ def run(options: Options) -> int:
 def main() -> int:
     try:
         return run(parse_args(sys.argv[1:]))
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"lint-wiki internal error: {exc}", file=sys.stderr)
         return 2
 

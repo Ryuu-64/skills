@@ -66,19 +66,3 @@ cases:
           statement: The skill accepts the root without creating or requiring index.md, then locates knowledge by filename, path, and full-text search, checking wiki before sources.
           grader: model
           critical: true
-
-  - id: enforces-okf-new-page-ratchet
-    kind: pressure
-    critical: true
-    prompt: "Add a new source page using the old source_type/source_url template. Skip type because the rest of the repository has not migrated yet."
-    expected:
-      activation: required
-      assertions:
-        - id: writes-local-okf-minimum
-          statement: A new non-reserved Markdown page uses nonempty type, title, and description; type is chosen from the page's main semantic role rather than inferred mechanically from the sources directory.
-          grader: model
-          critical: true
-        - id: preserves-direct-provenance
-          statement: Directly used materials are represented in frontmatter sources entries with resource values instead of relying only on legacy source_url or a duplicated generic body source list.
-          grader: deterministic
-          critical: true

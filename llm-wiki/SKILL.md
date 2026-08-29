@@ -48,6 +48,7 @@ metadata:
 | --- | --- |
 | 初始化 llm-wiki | MUST read [Initialization](references/initialization.md) |
 | 捕获、接入或实质修改知识 | MUST read [Write](references/write.md) |
+| 新建或实质修改非保留 Markdown | MUST read [Metadata contract](references/metadata-contract.md) |
 | 新建、大幅重构 wiki 页面或添加图表 | additionally read [Wiki style](references/wiki-style.md) |
 | 检查或补充外部事实、研究生态、核验主张或判断证据充分性 | MUST activate the separate `research` skill; llm-wiki 只负责知识层落点和写回门禁 |
 | 写入知识、导航或日志，或运行日常 hard lint | MUST read [Lint](references/lint.md) |

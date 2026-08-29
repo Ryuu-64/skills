@@ -13,27 +13,14 @@
 “沉淀、保存、写回知识库、如果值得就记下来”授权捕获，但不自动授权晋升 wiki。用户要求
 跳过 source 或称内容已经成熟，也不能替代 provenance 与质量门禁。
 
-## Write new concept frontmatter
+## Write page metadata
 
-新建的非保留 Markdown 直接使用本地 OKF 契约，不再复制 legacy 模板字段：
+新建或实质修改非保留 Markdown 时，按 [Metadata contract](metadata-contract.md) 写 frontmatter。
 
-```yaml
----
-type: <根据正文的主要语义角色填写描述性字符串>
-title: <页面标题>
-description: <一句话摘要>
----
-```
-
-- `type` 必须结合正文逐页决定；目录名与 legacy `source_type` 不能机械决定它，也没有闭集枚举。
-- `title`、`description` 是本地最小集必填；可选 `tags` 必须为非空字符串列表。
-- `status` 可省略，省略即 `stable`；出现时只用 `draft`、`stable`、`deprecated`。
-- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内 concept、外部 URL 或两者；每项必须有
-  `resource`。正文不再人工维护一份通用来源清单，claim attribution 使用与 `sources[].id` 对应的
-  Markdown footnote，关系链接留在有语境正文或 `Related`。
-- `generated`、`verified` 都可省略；只有真实 actor 与时间已知时才写。不得猜测 ID，也不得从邮箱、
-  Windows 用户名等环境信息自动生成 actor。
-- 新页面不写 `created`、`updated`。旧页面按迁移批次保留，不因小修被迫一次性改完。
+- `type` 必须结合正文的主要语义角色逐页决定，不能根据目录名机械推断。
+- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内 concept、外部 URL 或两者。正文不再
+  人工维护通用来源清单；claim attribution 使用与 `sources[].id` 对应的 Markdown footnote，关系
+  链接留在有语境正文或 `Related`。
 
 ## Capture conversations
 

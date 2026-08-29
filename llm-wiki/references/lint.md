@@ -7,19 +7,11 @@
 
 ### Frontmatter
 
-除任意层级的保留文件 `index.md`、`log.md` 外，扫描仓库中的全部 Markdown。迁移期使用双轨规则：
+除任意层级的保留文件 `index.md`、`log.md` 外，扫描仓库中的全部 Markdown，并按
+[Metadata contract](metadata-contract.md) 中可机械判定的字段结构校验 frontmatter。缺少
+frontmatter、缺少必填字段、字段为空或已出现的可选字段结构不合法时报告 hard error。
 
-- 非空 `type` 表示页面已迁移；必须有非空字符串 `type`、`title`、`description`，并严格校验
-  已出现的 `tags`、`status`、`sources`、`generated`、`verified`。`type` 是开放描述性字符串，
-  不做枚举；`status` 只接受 `draft`、`stable`、`deprecated`，缺省视为 `stable`。
-- 缺少非空 `type` 表示 legacy；报告 `OKF_MIGRATION_PENDING` warning。旧 `wiki/`、`sources/`
-  页面仍按原必填字段校验，普通修改不强迫整页迁移。
-- `--changed` 把新增或重命名的非保留 Markdown 缺 `type` 升为 error；已跟踪 legacy 页的普通修改
-  仍只 warning。
-
-YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和映射，并拒绝任意层级的重复 key。使用
-`generated` 或 `verified` 时，事件必须含真实的 `by`、`at`；actor 只接受
-`human:<id>`、`process:<id>` 或 `<producer>/<version>`，时间必须为 ISO 8601 datetime。
+YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和映射，并拒绝任意层级的重复 key。
 
 ### Note identity
 
@@ -50,13 +42,11 @@ source 属于 review lint，不阻断 hard lint。
 通过 Skill 根目录调用脚本：
 
 ```powershell
-py -3 <llm-wiki-skill-root>/scripts/lint_wiki.py [--hard] [--all] [--changed] [--json] [--markdown] [--out reports/wiki-lint.json]
+py -3 <llm-wiki-skill-root>/scripts/lint_wiki.py [--hard] [--all] [--json] [--markdown] [--out reports/wiki-lint.json]
 ```
 
 - 无参数等同 `--hard`，输出简短摘要。
 - `--all` 当前等同 hard lint。
-- `--changed` 仍读取全库并运行完整 hard lint，因为短 wikilink 依赖全库 identity；同时启用新增/重命名
-  页面迁移门禁。
 - `--json` 或 `--markdown` 选择输出格式；`--out` 写入报告文件。
 - 不支持 `--review`、`--publish`、`--external`、`--fix` 或 `--strict`。
 
