@@ -65,6 +65,7 @@ evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu |
 | [run-in-app-chatgpt-review](./run-in-app-chatgpt-review/SKILL.md) | 在 Codex 内置浏览器中让 ChatGPT 独立审查软件改动，并修复和复审直至通过 | Ryuu |
 | [setup-shared-agent-runtimes](./setup-shared-agent-runtimes/SKILL.md) | 初始化共享 Agent 运行时目录及其复用规则 | Ryuu |
+| [setup-shared-agent-skills](./setup-shared-agent-skills/SKILL.md) | 将当前 Agent 的用户 skill 迁移到共享目录并设为默认安装位置 | Ryuu |
 | [setup-shared-agents-md](./setup-shared-agents-md/SKILL.md) | 为当前 Agent 设置共享的 `AGENTS.md` 指令文件 | Ryuu |
 | [skill-lifecycle-sync](./skill-lifecycle-sync/SKILL.md) | 同步和审计本地 skill 安装面，支持 dry-run、退役归档、例外保留和指纹验证 | Ryuu |
 | [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、核心协议、资源布局和适度评测计划 | Ryuu（参考 mattpocock/skills 与 obra/superpowers） |
