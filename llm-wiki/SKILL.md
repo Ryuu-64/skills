@@ -1,6 +1,6 @@
 ---
 name: llm-wiki
-description: "Use when the user explicitly asks to initialize, query, write, maintain, or edit llm-wiki, or when the task is inside a confirmed llm-wiki root. Owns initialization, repository discovery, knowledge-layer placement, curation, lint, and maintenance; use the separate research skill alongside it for external research or fact-checking. Do not use for ordinary research or writing without llm-wiki intent."
+description: "Use when the user explicitly asks to initialize, query, write, maintain, or edit llm-wiki; when research concerns reusable cross-project knowledge and should check existing llm-wiki material; or when the task is inside a confirmed llm-wiki root. Owns initialization, repository discovery, knowledge-layer placement, curation, lint, and maintenance; use the separate research skill for external research or fact-checking. Project-owned configuration, code, documentation, and runtime state stay with that project and do not trigger llm-wiki lookup."
 metadata:
   owner: "llm-wiki"
   version: "3.2.0"

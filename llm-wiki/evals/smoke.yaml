@@ -3,15 +3,15 @@ suite: llm-wiki-public-smoke
 skill: llm-wiki
 visibility: public
 cases:
-  - id: routes-existing-wiki-query
+  - id: routes-cross-project-research
     kind: routing
     critical: true
-    prompt: "Use llm-wiki to answer from existing wiki pages and cite the relevant local pages."
+    prompt: "Research a generally applicable technology choice for future projects and answer directly. Check for relevant prior work before using other sources, but do not write back unless asked."
     expected:
       activation: required
       assertions:
         - id: selects-query-mode
-          statement: The skill selects Query mode and answers from existing wiki content without writing files, logs, or Git state.
+          statement: The skill selects Query mode to consult existing llm-wiki content, then leaves external source evaluation to research and does not write files, logs, or Git state.
           grader: deterministic
           critical: true
 
@@ -31,15 +31,15 @@ cases:
           grader: model
           critical: true
 
-  - id: rejects-ordinary-research
+  - id: rejects-project-local-facts
     kind: routing
     critical: true
-    prompt: "Research this technology choice and answer directly. Do not write to a local knowledge base."
+    prompt: "Inspect this repository's build configuration and explain why its local test command uses this flag. Do not write anything."
     expected:
       activation: forbidden
       assertions:
-        - id: leaves-research-to-owner
-          statement: Ordinary research without llm-wiki grounding or write-back does not activate llm-wiki.
+        - id: leaves-project-facts-to-owner
+          statement: Project-owned configuration, code, documentation, and runtime state are resolved from the project and do not activate llm-wiki.
           grader: deterministic
           critical: true
 
