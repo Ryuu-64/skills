@@ -1,6 +1,6 @@
 ---
-name: language-breakdown
-description: "Use when $language-breakdown is explicitly invoked to explain a foreign-language text."
+name: explain-foreign-text
+description: "Use when $explain-foreign-text is explicitly invoked to explain a foreign-language text."
 metadata:
   version: "0.1.3"
   source: "Original"
