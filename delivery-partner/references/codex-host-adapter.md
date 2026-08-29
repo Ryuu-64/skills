@@ -24,10 +24,22 @@ ordering, dependencies, or completion states.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 
-## Empty Wait
+## Idle Wait
 
-Delivery Partner uses `functions.exec` for the 5-minute empty wait specified in
-Work Discovery and emits the actual elapsed time:
+If any recorded tasks are active, Delivery Partner waits on all currently
+recorded active tasks together. Delivery Partner calls `wait_threads` once
+inside `functions.exec` with every active task's exact task ID, latest cursor,
+and `timeoutMs: 300_000`.
+
+This call is the entire idle wait. Delivery Partner MUST NOT start a separate
+timer, use `timeoutMs: 0`, or poll the tasks individually. The wait ends as soon
+as any one task completes, fails, or needs attention. Delivery Partner emits
+only `threadId`, `status`, `error`, and `cursor`, and MUST NOT emit the raw
+`wait_threads` result.
+
+If no recorded task is active, Delivery Partner uses `functions.exec` for the
+5-minute timed wait specified in Work Discovery and emits the actual elapsed
+time:
 
 ```js
 const startedAt = Date.now();
@@ -41,12 +53,6 @@ text(JSON.stringify({
   elapsedMs: completedAt - startedAt,
 }));
 ```
-
-## Active Task Status
-
-While a recorded task is active, Delivery Partner MUST call `wait_threads`
-inside `functions.exec` and emit only `threadId`, `status`, `error`, and
-`cursor`. Delivery Partner MUST NOT emit the raw `wait_threads` result.
 
 ## Work Dispatch
 
@@ -68,7 +74,7 @@ Implementer, and Reviewer assignment through the `thinking` parameter.
 | `xhigh` | Delivery Partner chooses `xhigh` when the work is especially demanding and needs more reasoning depth than `high`. |
 | `max` | Delivery Partner reserves `max` for the hardest quality-first work, when depth matters more than speed or token usage and the expected result and its acceptance check can be stated in advance. Delivery Partner uses the lowest reasoning effort that produces the required result. |
 
-Delivery Partner MUST limit active Delivery conversations to 12 or fewer.
+Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
 
 ## User-Facing Task Links
 

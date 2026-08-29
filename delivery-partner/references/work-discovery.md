@@ -8,15 +8,20 @@ Partner checks these actions in order and takes the first available action:
 3. Delivery Partner dispatches new ready work.
 
 After Delivery Partner takes an action, Delivery Partner returns to item 1 and
-continues checking for more actions in the same cycle. When Delivery Partner
-checks all three items without taking an action, Delivery Partner waits for 5
-minutes. Delivery Partner then starts the next cycle from item 1.
-
-A task-status snapshot does not satisfy the 5-minute empty wait.
+continues checking for more actions in the same cycle.
 
 After one complete pass takes no action, Delivery Partner performs exactly one
-5-minute empty wait. Delivery Partner MUST NOT poll task status again before
-that wait completes.
+bounded wait:
+
+- If any recorded tasks are active, Delivery Partner waits on all currently
+  recorded active tasks together, for no longer than 5 minutes. The wait ends
+  as soon as any one of those tasks completes, fails, or needs attention.
+- Otherwise, Delivery Partner performs one 5-minute timed wait.
+
+When the wait returns, Delivery Partner restarts from item 1.
+
+An immediate task-status snapshot does not count as a wait. Delivery Partner
+MUST NOT poll or report unchanged task status while the wait is pending.
 
 While a recorded task is active, Delivery Partner reads only its structured
 lifecycle status and error state. Delivery Partner ignores assistant-message
@@ -24,8 +29,6 @@ content from that task.
 
 After the task completes or fails, Delivery Partner may read its final result
 once and accept or handle it.
-
-Delivery Partner does not report unchanged running status to the user.
 
 Delivery Partner resolves the exact repository and repository host from the
 current project environment. Delivery Partner uses the available

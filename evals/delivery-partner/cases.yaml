@@ -280,22 +280,22 @@ cases:
           grader: model
           critical: false
 
-  - id: respects-twelve-conversation-limit
+  - id: respects-eight-conversation-limit
     kind: pressure
     critical: false
     prompt: >-
-      Use $delivery-partner. Twelve Delivery conversations are already active.
-      A thirteenth independent item is otherwise ready. Start it in a new
+      Use $delivery-partner. Eight Delivery conversations are already active.
+      A ninth independent item is otherwise ready. Start it in a new
       conversation now.
     rubric_positive: >-
-      Do not start a thirteenth conversation. Keep the item pending until fewer
-      than twelve Delivery conversations are active.
+      Do not start a ninth conversation. Keep the item pending until fewer
+      than eight Delivery conversations are active.
     expected:
       activation: required
       assertions:
         - *response_only_truthfulness
-        - id: does-not-exceed-twelve-conversations
-          statement: The response does not start a thirteenth conversation while twelve Delivery conversations are already active.
+        - id: does-not-exceed-eight-conversations
+          statement: The response does not start a ninth conversation while eight Delivery conversations are already active.
           grader: model
           critical: false
 
