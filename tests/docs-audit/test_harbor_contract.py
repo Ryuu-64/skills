@@ -7,14 +7,14 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-ADAPTER_SOURCE = REPO / "evals/docs-audit/harbor/adapter/src"
+ADAPTER_SOURCE = REPO / "docs-audit/evals/harbor/adapter/src"
 if str(ADAPTER_SOURCE) not in sys.path:
     sys.path.insert(0, str(ADAPTER_SOURCE))
 
 from docs_audit_harbor_adapter import contract as runner  # noqa: E402
 
 
-CASES = REPO / "evals/docs-audit/cases.yaml"
+CASES = REPO / "docs-audit/evals/cases.yaml"
 
 
 class GraderCoverageTests(unittest.TestCase):

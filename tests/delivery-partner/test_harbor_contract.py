@@ -8,14 +8,14 @@ import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
-CONTRACT_PATH = REPO / "evals/delivery-partner/harbor/adapter/src/delivery_partner_harbor_adapter/contract.py"
-CALIBRATION = REPO / "evals/delivery-partner/grader-calibration.yaml"
-CASES = REPO / "evals/delivery-partner/cases.yaml"
+CONTRACT_PATH = REPO / "delivery-partner/evals/harbor/adapter/src/delivery_partner_harbor_adapter/contract.py"
+CALIBRATION = REPO / "delivery-partner/evals/grader-calibration.yaml"
+CASES = REPO / "delivery-partner/evals/cases.yaml"
 SPEC = importlib.util.spec_from_file_location("delivery_partner_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(contract)
-ADAPTER_PATH = REPO / "evals/delivery-partner/harbor/adapter/src/delivery_partner_harbor_adapter/adapter.py"
+ADAPTER_PATH = REPO / "delivery-partner/evals/harbor/adapter/src/delivery_partner_harbor_adapter/adapter.py"
 ADAPTER_SPEC = importlib.util.spec_from_file_location(
     "delivery_partner_harbor_adapter", ADAPTER_PATH
 )

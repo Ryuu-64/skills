@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-ADAPTER_SOURCE = REPO / "evals/durable-docs-writing/harbor/adapter/src"
+ADAPTER_SOURCE = REPO / "durable-docs-writing/evals/harbor/adapter/src"
 sys.path.insert(0, str(ADAPTER_SOURCE))
 
 from durable_docs_writing_harbor_adapter import contract  # noqa: E402

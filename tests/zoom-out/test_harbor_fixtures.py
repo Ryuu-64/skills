@@ -8,7 +8,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "evals/zoom-out/harbor"
+HARBOR = ROOT / "zoom-out/evals/harbor"
 TASKS = HARBOR / "tasks"
 CASES = {
     "routes-code-region-placement": ("routing", "required", ("activates-for-region-placement",)),

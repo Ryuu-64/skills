@@ -6,7 +6,7 @@ from pathlib import Path
 
 CONTRACT_PATH = (
     Path(__file__).resolve().parents[2]
-    / "evals/durable-context-placement/harbor/adapter/src"
+    / "durable-context-placement/evals/harbor/adapter/src"
     / "durable_context_placement_harbor_adapter/contract.py"
 )
 SPEC = importlib.util.spec_from_file_location("durable_context_placement_contract", CONTRACT_PATH)

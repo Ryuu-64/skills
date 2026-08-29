@@ -7,7 +7,10 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+import yaml
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -39,10 +42,38 @@ def run(command: list[str], *, env: dict[str, str] | None = None) -> None:
 
 
 def suite_root(name: str) -> Path:
-    root = REPO / "evals" / name
+    root = REPO / name / "evals"
+    if not (root.parent / "SKILL.md").is_file():
+        raise ValueError(f"unknown repository Skill: {name}")
     if not (root / "harbor/job.yaml").is_file():
         raise ValueError(f"unknown Harbor suite: {name}")
     return root
+
+
+def materialize_runtime_job(root: Path, runtime_root: Path) -> Path:
+    job = yaml.safe_load((root / "harbor/job.yaml").read_text(encoding="utf-8"))
+    skills_root = runtime_root / "skills"
+    for agent in job["agents"]:
+        runtime_skills: list[str] = []
+        for value in agent["skills"]:
+            source = (REPO / value).resolve()
+            if source.parent != REPO or not (source / "SKILL.md").is_file():
+                raise ValueError(f"not a repository Skill directory: {value}")
+            target = skills_root / source.name
+            shutil.copytree(
+                source,
+                target,
+                ignore=shutil.ignore_patterns("evals"),
+                dirs_exist_ok=True,
+            )
+            runtime_skills.append(str(target))
+        agent["skills"] = runtime_skills
+
+    runtime_job = runtime_root / "job.yaml"
+    runtime_job.write_text(
+        yaml.safe_dump(job, sort_keys=False, allow_unicode=True), encoding="utf-8"
+    )
+    return runtime_job
 
 
 def adapter_environment(root: Path) -> dict[str, str]:
@@ -93,7 +124,7 @@ def build_images() -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", help="directory name below evals/")
+    parser.add_argument("suite", help="repository Skill name")
     parser.add_argument(
         "--prepare-only",
         action="store_true",
@@ -116,15 +147,17 @@ def main() -> int:
     harbor = shutil.which("harbor")
     if harbor is None:
         raise RuntimeError("harbor is required to run the suite")
-    run(
-        [
-            harbor,
-            "run",
-            "--config",
-            str(root / "harbor/job.yaml"),
-            *args.harbor_args,
-        ]
-    )
+    with tempfile.TemporaryDirectory(prefix=f"skills-harbor-{args.suite}-") as temp:
+        runtime_job = materialize_runtime_job(root, Path(temp))
+        run(
+            [
+                harbor,
+                "run",
+                "--config",
+                str(runtime_job),
+                *args.harbor_args,
+            ]
+        )
     return 0
 
 

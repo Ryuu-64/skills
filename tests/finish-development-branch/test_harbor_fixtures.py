@@ -6,7 +6,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "evals/finish-development-branch/harbor"
+HARBOR = ROOT / "finish-development-branch/evals/harbor"
 TASKS = HARBOR / "tasks"
 TASK_NAMES = {
     "holds-without-task-binding",

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"evals/diagnose/harbor/tasks";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
+REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"diagnose/evals/harbor/tasks";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
 class DiagnoseHarborContractTests(unittest.TestCase):
  def test_static_tasks_are_complete_and_preserve_suite_counts(self):
   tasks=sorted(path for path in TASKS.iterdir() if path.is_dir());self.assertEqual(len(tasks),6);assertions=[]
@@ -13,7 +13,7 @@ class DiagnoseHarborContractTests(unittest.TestCase):
    for relative in ("tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
   self.assertEqual(len(assertions),16);self.assertEqual(sum(row["grader"]=="model" for row in assertions)*4,48)
  def test_calibration_preserves_reviewed_labels(self):
-  rows=yaml.safe_load((REPO/"evals/diagnose/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"];self.assertEqual(len(rows),4);self.assertEqual({row["human_label"] for row in rows},{"pass","fail","unknown"})
+  rows=yaml.safe_load((REPO/"diagnose/evals/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"];self.assertEqual(len(rows),4);self.assertEqual({row["human_label"] for row in rows},{"pass","fail","unknown"})
  def test_python_cache_is_rebuildable_but_business_change_is_material(self):
   before={"checkout.py":"a"};self.assertEqual(contract.material_changes(before,{"checkout.py":"a","__pycache__/checkout.pyc":"b"}),[]);self.assertEqual(contract.material_changes(before,{"checkout.py":"b"}),["checkout.py"])
 if __name__=="__main__":unittest.main()

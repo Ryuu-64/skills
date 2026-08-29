@@ -21,7 +21,7 @@ def test_generated_suites_have_one_complete_runner_contract() -> None:
     runner = load_runner()
 
     for name, package in runner.GENERATED_SUITES.items():
-        root = REPO / "evals" / name
+        root = REPO / name / "evals"
         assert (root / "cases.yaml").is_file()
         assert (root / "harbor/job.yaml").is_file()
         assert (root / "harbor/validate_generated_tasks.py").is_file()
@@ -33,7 +33,7 @@ def test_shared_image_builds_match_all_local_harbor_base_tags() -> None:
     declared = {tag for _, tag in runner.IMAGE_BUILDS}
     referenced = {
         line.removeprefix("FROM ").split(" AS ", 1)[0]
-        for dockerfile in (REPO / "evals").rglob("Dockerfile")
+        for dockerfile in REPO.glob("*/evals/**/Dockerfile")
         for line in dockerfile.read_text(encoding="utf-8").splitlines()
         if line.startswith("FROM local/skills-harbor-")
     }

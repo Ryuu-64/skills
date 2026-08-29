@@ -8,9 +8,9 @@ import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
-CONTRACT_PATH = REPO / "evals/skill-writing/harbor/adapter/src/skill_writing_harbor_adapter/contract.py"
-CALIBRATION = REPO / "evals/skill-writing/grader-calibration.yaml"
-CASES = REPO / "evals/skill-writing/cases.yaml"
+CONTRACT_PATH = REPO / "skill-writing/evals/harbor/adapter/src/skill_writing_harbor_adapter/contract.py"
+CALIBRATION = REPO / "skill-writing/evals/grader-calibration.yaml"
+CASES = REPO / "skill-writing/evals/cases.yaml"
 SPEC = importlib.util.spec_from_file_location("skill_writing_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -22,22 +22,6 @@ def steps(path: str) -> list[dict]:
 
 
 class SkillWritingHarborContractTests(unittest.TestCase):
-    def test_installable_package_contains_only_protocol_resources(self):
-        root = REPO / "skill-writing"
-        files = {
-            path.relative_to(root).as_posix()
-            for path in root.rglob("*")
-            if path.is_file() and "__pycache__" not in path.parts
-        }
-        self.assertEqual(
-            files,
-            {
-                "SKILL.md",
-                "references/evaluation.md",
-                "references/multilingual.md",
-            },
-        )
-
     def test_activation_uses_observed_skill_read(self):
         observed = steps("/root/.agents/skills/skill-writing/SKILL.md")
         self.assertTrue(contract.observed_path(observed, "/skills/skill-writing/SKILL.md"))

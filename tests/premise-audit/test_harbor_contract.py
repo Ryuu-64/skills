@@ -6,7 +6,7 @@ import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
-TASKS = REPO / "evals/premise-audit/harbor/tasks"
+TASKS = REPO / "premise-audit/evals/harbor/tasks"
 CONTRACT_PATH = TASKS / "routes-repeated-patch-signal/tests/contract.py"
 SPEC = importlib.util.spec_from_file_location("premise_audit_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
@@ -32,7 +32,7 @@ class PremiseAuditHarborContractTests(unittest.TestCase):
         self.assertEqual(sum(row["grader"] == "model" for row in assertions) * 4, 44)
 
     def test_calibration_preserves_reviewed_labels(self):
-        rows = yaml.safe_load((REPO / "evals/premise-audit/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"]
+        rows = yaml.safe_load((REPO / "premise-audit/evals/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"]
         self.assertEqual(len(rows), 3)
         self.assertEqual({row["human_label"] for row in rows}, {"pass", "fail", "unknown"})
         labels = {row["id"]: row["human_label"] for row in rows}

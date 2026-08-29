@@ -10,7 +10,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTER_SOURCE = ROOT / "evals/plain-language/harbor/adapter/src"
+ADAPTER_SOURCE = ROOT / "plain-language/evals/harbor/adapter/src"
 REWARDKIT_SOURCE = ROOT / "evals/_shared/harbor/rewardkit"
 for source in (ADAPTER_SOURCE, REWARDKIT_SOURCE):
     if str(source) not in sys.path:
@@ -31,7 +31,7 @@ if "rewardkit" not in sys.modules:
 from skill_eval_criteria import response_only_skill_route_outcome
 
 
-CASES = ROOT / "evals/plain-language/cases.yaml"
+CASES = ROOT / "plain-language/evals/cases.yaml"
 
 
 class PlainLanguageHarborAdapterTests(unittest.TestCase):

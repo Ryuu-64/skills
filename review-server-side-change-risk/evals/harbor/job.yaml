@@ -1,0 +1,23 @@
+job_name: review-server-side-change-risk-harbor
+jobs_dir: review-server-side-change-risk/evals/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 4
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - review-server-side-change-risk
+      - diagnose
+      - improve-codebase-architecture
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: review-server-side-change-risk/evals/harbor/tasks

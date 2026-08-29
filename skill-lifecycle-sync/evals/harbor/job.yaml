@@ -1,0 +1,22 @@
+job_name: skill-lifecycle-sync-harbor
+jobs_dir: skill-lifecycle-sync/evals/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - skill-lifecycle-sync
+      - skill-writing
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: skill-lifecycle-sync/evals/harbor/tasks

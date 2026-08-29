@@ -23,15 +23,20 @@ Skill。结构检查不调用模型：
 `evaluate-skills/scripts/requirements.txt` 中的依赖。行为评估默认读取目标的
 `evals/evals.json`，先生成不写文件的执行计划；只有显式传入
 `--allow-agent-calls` 后才通过 Harbor 运行 with-skill 与 without/previous-skill
-对照。仓库专用 Harbor dataset 和 fixtures 保持在 `evals/`，不属于安装型
-evaluator。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
+对照。每个 Skill 自己的 Harbor dataset 和 fixtures 保持在该 Skill 的
+`evals/` 中。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
-仓库专用 Harbor suite 统一通过一个入口生成、校验并运行；动态 task 只写入
-已忽略的 `evals/<skill>/artifacts/generated-tasks`：
+仓库专用 Harbor suite 统一通过一个入口生成、校验并运行；runner 会把所需
+Skill 复制到系统临时目录，排除各 Skill 的 `evals/` 后再交给 Harbor。临时
+目录在运行结束后删除，不是第二份权威源码。动态 task 只写入已忽略的
+`<skill>/evals/artifacts/generated-tasks`：
 
 ```text
 <python> evals/_shared/harbor/run_suite.py <skill>
 ```
+
+`<skill>/evals/harbor/job.yaml` 是 runner 的输入模板，不应直接传给
+`harbor run`；直接运行会绕过临时过滤步骤。
 
 ## 许可与来源
 

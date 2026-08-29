@@ -6,7 +6,7 @@ import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
-TASKS = REPO / "evals/product-partner/harbor/tasks"
+TASKS = REPO / "product-partner/evals/harbor/tasks"
 CONTRACT_PATH = TASKS / "routes-ongoing-product-partnership/tests/contract.py"
 SPEC = importlib.util.spec_from_file_location("product_partner_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
@@ -36,7 +36,7 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
 
     def test_calibration_preserves_reviewed_labels(self):
         calibration = yaml.safe_load(
-            (REPO / "evals/product-partner/grader-calibration.yaml").read_text(encoding="utf-8")
+            (REPO / "product-partner/evals/grader-calibration.yaml").read_text(encoding="utf-8")
         )["cases"]
         self.assertEqual(len(calibration), 8)
         self.assertEqual({row["human_label"] for row in calibration}, {"pass", "fail", "unknown"})
