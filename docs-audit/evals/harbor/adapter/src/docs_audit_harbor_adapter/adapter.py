@@ -49,7 +49,11 @@ class DocsAuditAdapter:
         }
 
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
-        copy_task_template(TEMPLATE_ROOT / "common", output_dir)
+        copy_task_template(
+            TEMPLATE_ROOT / "common",
+            output_dir,
+            shared=("core", "test-runner"),
+        )
         environment = output_dir / "environment"
         environment.mkdir()
         contract.apply_fixture(case["id"], environment)

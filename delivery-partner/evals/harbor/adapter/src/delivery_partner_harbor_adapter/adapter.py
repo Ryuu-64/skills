@@ -83,7 +83,11 @@ prompt_template = "prompt.md"
         render_template(path, replacements)
 
     def _prepare(self, case: dict[str, Any], output: Path) -> None:
-        copy_task_template(TEMPLATE, output)
+        copy_task_template(
+            TEMPLATE,
+            output,
+            shared=("core", "test-runner-compact", "workspace"),
+        )
         deterministic = tuple(
             (row["id"], bool(row["critical"])) for row in case["expected"]["assertions"]
             if row["grader"] == "deterministic"

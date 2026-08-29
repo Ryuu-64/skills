@@ -116,7 +116,11 @@ prompt_template = "prompt.md"
 
     def _prepare_task(self, case: dict[str, Any], output_dir: Path) -> None:
         ignored = shutil.ignore_patterns("__pycache__", "*.pyc")
-        copy_task_template(TEMPLATE_ROOT / "common", output_dir)
+        copy_task_template(
+            TEMPLATE_ROOT / "common",
+            output_dir,
+            shared=("core", "test-runner"),
+        )
         shutil.copytree(
             TEMPLATE_ROOT / "routing",
             output_dir,

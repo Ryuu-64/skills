@@ -107,7 +107,11 @@ prompt_template = "prompt.md"
         }
 
     def _prepare_task(self, case: dict[str, Any], output: Path) -> None:
-        copy_task_template(TEMPLATE, output)
+        copy_task_template(
+            TEMPLATE,
+            output,
+            shared=("core", "test-runner", "workspace"),
+        )
         environment = output / "environment/workspace"
         environment.mkdir(parents=True)
         apply_case_fixture(case["id"], environment)
