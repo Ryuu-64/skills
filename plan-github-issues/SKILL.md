@@ -5,67 +5,59 @@ description: "Use when writing GitHub Issues."
 
 # Plan GitHub Issues
 
-Turn requested work into one or more typed GitHub Issue drafts.
+Turn requested work into one or more GitHub Issues.
 
-## 1. Decide the Issue Set
+## 1. Decide How to Divide the Work
 
-Identify the independently closable top-level outcome or outcomes before
-deciding how many Issues are needed.
+First decide what must be completed. Then decide whether the work needs one
+Issue or several.
 
-Keep the work in one Issue when it has one completion condition and does not
-need independent tracking.
+Keep the work in one Issue when it should be completed as a whole and does not
+need separate tracking.
 
-Use peer Issues when the work contains separate outcomes that do not belong to
-one shared parent outcome.
+Use peer Issues (separate Issues at the same level) when each Issue delivers a
+separate result and none is the parent of the others.
 
 Use sub-issues when:
 
-- a parent represents one shared outcome;
-- that outcome requires multiple distinct pieces of work; and
-- each piece can be implemented and verified independently.
+- one parent Issue covers the overall result;
+- the work contains distinct parts; and
+- each part can be completed and verified on its own.
 
-Put the shared scope and parent-level acceptance criteria in the parent. Do not
-duplicate sub-issue work in the parent body.
-
-Use a dependency, not a parent/sub-issue relationship, when one independent
-Issue must be completed before another.
-
-Do not create a sub-issue for a checklist step. Keep tests, documentation,
-configuration, migration, and setup work in the Issue that requires them unless
-they need independent implementation and verification.
+Put the overall scope and parent-level acceptance criteria in the parent. Do
+not repeat the sub-issue work in the parent body.
 
 ## 2. Choose Each Issue's Type
 
-Use repository-defined meanings when available. Otherwise:
+- **Bug:** Restore behavior that should work but does not.
+- **Feature:** Deliver a complete new capability or a larger agreed result.
+- **Task:** Complete a clearly limited piece of work or deliverable.
 
-- **Bug:** Restore accepted behavior that is broken.
-- **Feature:** Deliver a coherent capability or larger accepted outcome.
-- **Task:** Complete a specific bounded piece of work or deliverable.
+Choose the type based on what must be true to close the Issue and the size of
+the result, not on the files it changes or the verbs in its title.
 
-Choose the type from the Issue's completion condition and abstraction level,
-not from the files it changes or the verbs in its title.
-
-Independently tracked test work is normally a Task. An unexpected failing or
-flaky test is normally a Bug.
+Test work that needs its own Issue is normally a Task. A test that fails
+unexpectedly or only sometimes (a flaky test) is normally a Bug.
 
 ## 3. Write Each Issue
 
 ### Bug
 
-- Title the broken behavior.
-- State the expected behavior, observed behavior, evidence or reproduction,
-  impact, required repair, and acceptance criteria.
-- Do not state an unverified suspected cause as a confirmed root cause.
+- Title the behavior that is not working.
+- State what should happen, what happens instead, evidence or steps to reproduce
+  it, the impact, what must be fixed, and acceptance criteria.
+- Do not present a suspected cause as the root cause unless it has been verified.
 
 ### Feature
 
-- Title the capability or outcome.
-- State the beneficiary, desired outcome, current limitation, required behavior,
-  scope, material non-goals, and acceptance criteria.
-- Do not replace the outcome with a list of implementation steps.
+- Title the capability or result.
+- State who benefits, what result is needed, what currently prevents it, what
+  behavior is required, what is in scope, what is intentionally out of scope,
+  and the acceptance criteria.
+- Describe the result, not just a list of implementation steps.
 
 ### Task
 
-- Title the bounded deliverable.
-- State the purpose, deliverable, scope limits, constraints, and
-  completion verification.
+- Title the specific deliverable.
+- State why it is needed, what must be delivered, what is out of scope, any
+  constraints, and how completion will be verified.
