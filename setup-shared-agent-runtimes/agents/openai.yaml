@@ -1,0 +1,7 @@
+interface:
+  display_name: "Set Up Shared Agent Runtimes"
+  short_description: "Initialize shared runtime guidance once"
+  default_prompt: "Use $setup-shared-agent-runtimes."
+
+policy:
+  allow_implicit_invocation: false
