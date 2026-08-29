@@ -1,4 +1,0 @@
-interface:
-  display_name: "Review Server-Side Change Risk"
-  short_description: "Review server-side changes across nine risk dimensions"
-  default_prompt: "Use $review-server-side-change-risk to review this server-side change across its nine risk dimensions."
