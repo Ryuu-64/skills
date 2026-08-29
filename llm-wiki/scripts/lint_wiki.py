@@ -128,7 +128,7 @@ def parse_args(arguments: list[str]) -> Options:
 
 def resolve_root() -> Path:
     root = Path(os.environ.get("LLM_WIKI_ROOT", os.getcwd())).resolve()
-    markers = ("AGENTS.md", "index.md", "logs", "wiki", "sources")
+    markers = ("AGENTS.md", "logs", "wiki", "sources")
     missing = [marker for marker in markers if not (root / marker).exists()]
     if missing:
         raise ValueError(f"LLM_WIKI_ROOT marker missing in {root}: {', '.join(missing)}")
@@ -701,7 +701,7 @@ def resolve_wikilink(identity: dict[str, set[str]], target: str) -> set[str] | N
 
 
 def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, Any]]:
-    files = [root / "index.md", *walk_markdown(root / "wiki"), *walk_markdown(root / "sources")]
+    files = [*walk_markdown(root / "wiki"), *walk_markdown(root / "sources")]
     issues: list[dict[str, Any]] = []
     pattern = re.compile(r"(?<!!)\[\[([^\]]+)\]\]")
     for path in files:
@@ -778,7 +778,7 @@ def lint_markdown_relative_links(root: Path) -> list[dict[str, Any]]:
 
 
 def lint_navigation_targets(root: Path, identity: dict[str, set[str]]) -> list[dict[str, Any]]:
-    files = (root / "index.md", root / "wiki" / "知识库" / "来源管理" / "来源目录.md")
+    files = (root / "wiki" / "知识库" / "来源管理" / "来源目录.md",)
     issues: list[dict[str, Any]] = []
     pattern = re.compile(r"(?<!!)\[\[([^\]]+)\]\]")
     for path in files:

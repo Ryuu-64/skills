@@ -20,7 +20,6 @@ class LintWikiTest(unittest.TestCase):
         for directory in ("logs", "wiki", "sources"):
             (self.root / directory).mkdir()
         (self.root / "AGENTS.md").write_text("# Agent instructions\n", encoding="utf-8")
-        (self.root / "index.md").write_text("# Index\n", encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()

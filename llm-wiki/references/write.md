@@ -61,7 +61,7 @@ description: <一句话摘要>
 
 ## Maintain structure
 
-- 新增或重命名主题时更新 `index.md`。
+- 新增或重命名页面时不维护根级全库索引；页面文件、路径和 frontmatter 是可搜索的唯一清单。
 - 移动 source 时修复 wikilink、Markdown 相对链接、来源目录和相关 wiki 来源段。
 - 有实质写入时更新当月日志；一次用户任务或 pipeline run 只写一个顶层事件。
 

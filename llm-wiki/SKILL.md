@@ -16,13 +16,13 @@ metadata:
 使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`，并确认：
 
 1. 路径是绝对路径。
-2. 目录同时包含 `AGENTS.md`、`index.md`、`logs/`、`wiki/` 和 `sources/`。
+2. 目录同时包含 `AGENTS.md`、`logs/`、`wiki/` 和 `sources/`。
 3. 后续读取、写入、lint 和 Git 命令都显式以该目录为 workdir。
 
 遇到以下任一情况时，停止操作：
 
 - `~/.agents/AGENTS.md` 中没有 `LLM_WIKI_ROOT`；
-- `LLM_WIKI_ROOT` 指向的目录中没有 `AGENTS.md`、`index.md`、`logs/`、`wiki/` 或 `sources/`。
+- `LLM_WIKI_ROOT` 指向的目录中没有 `AGENTS.md`、`logs/`、`wiki/` 或 `sources/`。
 
 请用户初始化 llm-wiki 或修正 `~/.agents/AGENTS.md`。
 
@@ -33,7 +33,7 @@ metadata:
 | Mode | Use when | Completion boundary |
 | --- | --- | --- |
 | Initialize | 明确要求初始化 llm-wiki | 确认知识库根目录，并完成 [Initialization](references/initialization.md) 中的全局配置 |
-| Query | 只查询已有知识，或明确只回答、不写库 | 从 `index.md` 定位 `wiki/`，必要时追溯 `sources/`；不写文件、日志或 Git |
+| Query | 只查询已有知识，或明确只回答、不写库 | 用文件名、路径和全文检索定位 `wiki/`，必要时追溯 `sources/`；不写文件、日志或 Git |
 | Distill | 明确要求研究、核验、捕获、沉淀或写回 llm-wiki | 默认写 `sources/`；未结构化或待脱敏时写 `inbox/`；满足晋升门禁后才写 `wiki/` |
 | Maintain | lint、整理、移动、重命名、导航、来源治理或知识仓库 Git | 做最小范围维护并验证命中的规则 |
 

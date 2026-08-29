@@ -13,7 +13,7 @@ Knowledge review 输出需要人或 Agent 分批判断的候选清单，不阻�
 
 ## Orphan wiki page
 
-标记不在 `index.md`、主题导航或相关页面入链中的 wiki 页面。判断它是有效 leaf、待接入页面、
+标记不在主题导航或相关页面入链中的 wiki 页面。判断它是有效 leaf、待接入页面、
 重复页面还是暂存研究笔记，再选择接入、合并或移到合适层级；不要直接删除。
 
 ## Source-like bare URL

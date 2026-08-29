@@ -41,8 +41,8 @@ URL 应优先落到 `sources/`；示例 URL 或配置片段应放入代码块或
 
 ### Navigation
 
-`index.md` 和 `wiki/知识库/来源管理/来源目录.md` 中已有的本地导航目标必须存在。来源目录
-是否收录所有 source 属于 review lint，不阻断 hard lint。
+`wiki/知识库/来源管理/来源目录.md` 中已有的本地导航目标必须存在。来源目录是否收录所有
+source 属于 review lint，不阻断 hard lint。
 
 ## Run the CLI
 
