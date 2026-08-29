@@ -55,3 +55,16 @@ a behavioral failure; missing reward evidence is `unknown`, not zero.
 Canonical sources: [Harbor Skills](https://www.harborframework.com/docs/run-jobs/skills),
 [local datasets](https://www.harborframework.com/docs/datasets), and
 [RewardKit](https://www.harborframework.com/docs/rewardkit).
+
+## Repository-owned suites
+
+The repository's legacy Harbor suites share the evaluator's single command-line
+entry point:
+
+```text
+<python> scripts/evaluate.py repository-suite <skill>
+```
+
+The selected Skill supplies its own `evals/`. Shared task materialization,
+filtered Skill injection, image preparation, and Harbor command orchestration
+are implementation details owned by `evaluate-skills`.

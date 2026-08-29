@@ -7,7 +7,7 @@ Validation evidence is layered.
 Run the same public CLI test suite on every declared platform:
 
 ```bash
-python3 -m unittest discover -s tests/skill-lifecycle-sync -v
+python3 -m unittest discover -s skill-lifecycle-sync/tests -v
 ```
 
 On Windows use the same interpreter through `py -3`. A macOS pass proves only macOS; a Windows pass proves only Windows. Record OS, Python version, command, exit code, and skipped tests.

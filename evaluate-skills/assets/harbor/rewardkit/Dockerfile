@@ -9,8 +9,8 @@ COPY --from=codex /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
     && codex --version
 
-COPY evals/_shared/harbor/rewardkit/skill_eval_criteria.py /opt/skills-eval/skill_eval_criteria.py
-COPY evals/_shared/harbor/rewardkit/skill_eval_imports.py /opt/skills-eval/skill_eval_imports.py
-COPY evals/_shared/harbor/rewardkit/skill_eval_three_state.py /opt/skills-eval/skill_eval_three_state.py
-COPY evals/_shared/harbor/rewardkit/codex-config.toml /root/.codex/config.toml
+COPY evaluate-skills/assets/harbor/rewardkit/skill_eval_criteria.py /opt/skills-eval/skill_eval_criteria.py
+COPY evaluate-skills/assets/harbor/rewardkit/skill_eval_imports.py /opt/skills-eval/skill_eval_imports.py
+COPY evaluate-skills/assets/harbor/rewardkit/skill_eval_three_state.py /opt/skills-eval/skill_eval_three_state.py
+COPY evaluate-skills/assets/harbor/rewardkit/codex-config.toml /root/.codex/config.toml
 ENV PYTHONPATH=/opt/skills-eval

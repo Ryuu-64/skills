@@ -11,7 +11,7 @@ import yaml
 
 TEMPLATE_ROOT = Path(__file__).parent / "task-template"
 REPO = Path(__file__).resolve().parents[6]
-COMMON = REPO / "evals/_shared/harbor"
+COMMON = REPO / "evaluate-skills/assets/harbor"
 if str(COMMON) not in sys.path:
     sys.path.insert(0, str(COMMON))
 

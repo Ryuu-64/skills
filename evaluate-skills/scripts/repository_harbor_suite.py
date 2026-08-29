@@ -1,4 +1,4 @@
-"""Prepare, validate, build, and run one repository-owned Harbor suite."""
+"""Implementation for repository-owned Harbor suites."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from pathlib import Path
 import yaml
 
 
-REPO = Path(__file__).resolve().parents[3]
-SHARED = REPO / "evals/_shared/harbor"
+REPO = Path(__file__).resolve().parents[2]
+SHARED = REPO / "evaluate-skills/assets/harbor"
 GENERATED_SUITES = {
     "delivery-partner": "delivery_partner_harbor_adapter",
     "docs-audit": "docs_audit_harbor_adapter",
@@ -26,11 +26,11 @@ GENERATED_SUITES = {
 }
 IMAGE_BUILDS = (
     (
-        REPO / "evals/_shared/harbor/codex-agent/Dockerfile",
+        SHARED / "codex-agent/Dockerfile",
         "local/skills-harbor-codex:0.147.0",
     ),
     (
-        REPO / "evals/_shared/harbor/rewardkit/Dockerfile",
+        SHARED / "rewardkit/Dockerfile",
         "local/skills-harbor-rewardkit:0.1.7",
     ),
 )
@@ -63,7 +63,12 @@ def materialize_runtime_job(root: Path, runtime_root: Path) -> Path:
             shutil.copytree(
                 source,
                 target,
-                ignore=shutil.ignore_patterns("evals"),
+                ignore=shutil.ignore_patterns(
+                    "evals",
+                    "tests",
+                    "__pycache__",
+                    "*.pyc",
+                ),
                 dirs_exist_ok=True,
             )
             runtime_skills.append(str(target))
@@ -122,23 +127,16 @@ def build_images() -> None:
         )
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("suite", help="repository Skill name")
     parser.add_argument(
         "--prepare-only",
         action="store_true",
         help="materialize and validate generated tasks without Docker or model calls",
     )
-    args, harbor_args = parser.parse_known_args()
-    if harbor_args[:1] == ["--"]:
-        harbor_args = harbor_args[1:]
-    args.harbor_args = harbor_args
-    return args
 
 
-def main() -> int:
-    args = parse_args()
+def run_repository_suite(args: argparse.Namespace) -> int:
     root = suite_root(args.suite)
     prepare_generated_suite(args.suite, root)
     if args.prepare_only:
@@ -159,7 +157,3 @@ def main() -> int:
             ]
         )
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -39,6 +39,11 @@ separate concerns.
 8. Report `pass`, `fail`, `unknown`, and `not_run` narrowly. Never edit,
    install, publish, replace, or accept a baseline for the target.
 
+Repository-owned legacy Harbor suites use the same evaluator entry point:
+`scripts/evaluate.py repository-suite <skill>`. This mode selects only that
+Skill's own `evals/`, while shared Harbor orchestration remains implementation
+owned by `evaluate-skills`.
+
 ## Resources
 
 - Read [Evaluation contract](references/evaluation-contract.md) when selecting

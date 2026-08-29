@@ -12,6 +12,10 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 测试
 
+归属于具体 Skill 的仓库级测试放在该 Skill 自己的 `<skill>/tests/` 中，
+并通过 `<python> -m pytest <skill>/tests` 单独运行。不要把这类测试放在仓库根
+`tests/`、共享测试集合或 `<skill>/evals/tests/` 中。
+
 `evaluate-skills` 面向任意仓库、安装目录或独立文件夹中的单个 Agent
 Skill。结构检查不调用模型：
 
@@ -27,12 +31,13 @@ Skill。结构检查不调用模型：
 `evals/` 中。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
 仓库专用 Harbor suite 统一通过一个入口生成、校验并运行；runner 会把所需
-Skill 复制到系统临时目录，排除各 Skill 的 `evals/` 后再交给 Harbor。临时
+Skill 复制到系统临时目录，排除各 Skill 的 `evals/`、`tests/` 和 Python 缓存后
+再交给 Harbor。临时
 目录在运行结束后删除，不是第二份权威源码。动态 task 只写入已忽略的
 `<skill>/evals/artifacts/generated-tasks`：
 
 ```text
-<python> evals/_shared/harbor/run_suite.py <skill>
+<python> evaluate-skills/scripts/evaluate.py repository-suite <skill>
 ```
 
 `<skill>/evals/harbor/job.yaml` 是 runner 的输入模板，不应直接传给

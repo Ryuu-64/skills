@@ -26,6 +26,10 @@ from harbor_backend import (  # noqa: E402
     select_cases,
 )
 from receipt_context import evals_receipt, platform_receipt, target_receipt  # noqa: E402
+from repository_harbor_suite import (  # noqa: E402
+    add_arguments as add_repository_suite_arguments,
+    run_repository_suite,
+)
 from skill_validation.eval_contract import load_evals  # noqa: E402
 from target_checks import target_check_report  # noqa: E402
 
@@ -78,11 +82,25 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--process-timeout", type=positive_number, default=7200.0)
     run.add_argument("--allow-agent-calls", action="store_true")
     run.add_argument("--json", action="store_true")
+
+    repository_suite = subparsers.add_parser(
+        "repository-suite",
+        help="prepare or run one repository-owned Harbor suite",
+    )
+    add_repository_suite_arguments(repository_suite)
     return parser
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    return build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
+    values = sys.argv[1:] if argv is None else list(argv)
+    parser = build_parser()
+    if values[:1] == ["repository-suite"]:
+        args, harbor_args = parser.parse_known_args(values)
+        if harbor_args[:1] == ["--"]:
+            harbor_args = harbor_args[1:]
+        args.harbor_args = harbor_args
+        return args
+    return parser.parse_args(values)
 
 
 def _failure(mode: str, code: str, message: str) -> dict[str, Any]:
@@ -421,6 +439,8 @@ def emit(report: dict[str, Any], as_json: bool) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.mode == "repository-suite":
+        return run_repository_suite(args)
     report = (
         target_check_report(args.skill_path, evals_path=args.evals_path)
         if args.mode == "validate"

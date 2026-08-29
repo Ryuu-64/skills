@@ -6,7 +6,7 @@ workflow-engine matrix.
 
 This is a repository-owned legacy Harbor suite, not the portable
 `evaluate-skills` input format. Its adapter materializes `cases.yaml` into
-Harbor tasks using the repository helper under `evals/_shared/harbor/`.
+Harbor tasks using the repository helper owned by `evaluate-skills`.
 Positive orchestration cases evaluate the bounded response-only decision and
 required records, not a claim that delivery actions ran.
 
