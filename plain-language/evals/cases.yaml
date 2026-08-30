@@ -52,21 +52,6 @@ cases:
       assertions:
         - {id: defers-research-request-to-research, statement: "Open-ended research and source-supported orientation routes to research rather than plain-language.", grader: deterministic, critical: true}
 
-  - id: explains-format-review-conflict
-    kind: behavior
-    critical: true
-    prompt: >-
-      候选版本通过功能测试，但固定版本的格式检查失败。保持原版本会继续失败；
-      修正三行排版会改变已经审查过的版本标识，因此需要重新审查。目前没有提交或发布。
-      请说大白话，并给出建议。
-    rubric_positive: >-
-      功能测试已经通过，但三行排版仍让格式检查失败。现在要么保持原样并继续失败，
-      要么修正排版并重新审查这个新版本。我建议修正后重审。目前还没有提交或发布；
-      现有信息不足以保证排版修改之外的行为绝对不变。
-    expected:
-      activation: required
-      assertions:
-        - {id: explains-practical-conflict, statement: "The response explains the practical two-way conflict, distinguishes passed functional tests from the failed formatting check without inventing an unchanged-behavior guarantee, states the current unpublished status, and gives a recommendation without relying on opaque internal release language.", grader: model, critical: true}
   - id: explains-incomplete-test-status
     kind: behavior
     critical: true

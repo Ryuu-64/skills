@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: "Use when someone needs help understanding an explanation, term, or technical concept, or wants to know whether other readers will understand it. Help readers find what matters, understand it, and use it."
+description: "Use when someone needs help understanding an explanation, term, or technical concept, or wants to know whether other readers will understand it. Help readers find what matters and understand it."
 metadata:
   version: "1.2.0"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
@@ -8,7 +8,7 @@ metadata:
 
 # Plain Language
 
-Make the intended reader correctly understand and use an explanation on the first reading.
+Make the intended reader correctly understand an explanation on the first reading.
 
 This skill owns reader comprehension.
 

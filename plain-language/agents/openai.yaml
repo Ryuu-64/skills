@@ -1,4 +1,0 @@
-interface:
-  display_name: "Plain Language"
-  short_description: "Make complex explanations clear on the first read"
-  default_prompt: "Use $plain-language to rewrite this explanation for a reader with no prior background."
