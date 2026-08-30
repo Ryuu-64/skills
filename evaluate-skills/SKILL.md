@@ -1,7 +1,7 @@
 ---
 name: evaluate-skills
 description: "Use when independently validating, testing, or comparing an existing Agent Skill from a repository, installed directory, or standalone folder. Produces read-only structure and behavior evidence without editing the target."
-compatibility: "Requires Python 3.11+ and PyYAML. Harbor behavior runs additionally require Harbor 0.20+, Docker or another configured Harbor environment, an Agent/model, and judge credentials."
+compatibility: "Requires Python 3.11+ and PyYAML. Harbor behavior runs additionally require Harbor 0.22.0, Docker or another configured Harbor environment, an Agent/model, and judge credentials."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"

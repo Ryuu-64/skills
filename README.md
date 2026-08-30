@@ -30,6 +30,10 @@ Skill。结构检查不调用模型：
 对照。每个 Skill 自己的 Harbor dataset 和 fixtures 保持在该 Skill 的
 `evals/` 中。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
+Harbor 行为评估使用仓库声明的稳定版本，可通过
+`evaluate-skills/scripts/requirements-harbor.txt` 安装。runner 会在生成 task、
+构建镜像或调用模型前拒绝其他 Harbor 版本。
+
 仓库专用 Harbor suite 统一通过一个入口生成并运行；runner 会把所需
 Skill 复制到系统临时目录，排除各 Skill 的 `evals/`、`tests/` 和 Python 缓存后
 再交给 Harbor。临时

@@ -3,6 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
+
+import pytest
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -68,6 +71,27 @@ def test_repository_suite_is_parsed_by_the_evaluate_entrypoint() -> None:
 def test_repository_suite_module_has_no_second_cli_entrypoint() -> None:
     assert not hasattr(runner, "main")
     assert not hasattr(runner, "parse_args")
+
+
+def test_repository_suite_checks_harbor_before_generation(monkeypatch) -> None:
+    def reject_runtime() -> str:
+        raise RuntimeError("wrong Harbor version")
+
+    monkeypatch.setattr(
+        runner,
+        "require_harbor_runtime",
+        reject_runtime,
+    )
+    monkeypatch.setattr(
+        runner,
+        "generate_suite_tasks",
+        lambda *_args: pytest.fail("task generation must not start"),
+    )
+
+    with pytest.raises(RuntimeError, match="wrong Harbor version"):
+        runner.run_repository_suite(
+            SimpleNamespace(suite="research", harbor_args=[])
+        )
 
 
 def test_evaluate_entrypoint_dispatches_repository_suite(monkeypatch) -> None:

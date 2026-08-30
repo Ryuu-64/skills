@@ -149,6 +149,7 @@ class EvaluateTests(unittest.TestCase):
             )
             with (
                 patch.dict("os.environ", {"JUDGE_API_KEY": "secret"}),
+                patch("evaluate.require_harbor_runtime", return_value="harbor"),
                 patch("evaluate.run_condition", side_effect=fake_condition) as runner,
             ):
                 report = run_report(args)
@@ -193,7 +194,10 @@ class EvaluateTests(unittest.TestCase):
                     "stderr": "failed",
                 },
             }
-            with patch("evaluate.run_condition", return_value=failed) as runner:
+            with (
+                patch("evaluate.require_harbor_runtime", return_value="harbor"),
+                patch("evaluate.run_condition", return_value=failed) as runner,
+            ):
                 report = run_report(
                     self.run_args(skill, root / "artifacts", "--allow-agent-calls")
                 )
@@ -214,7 +218,7 @@ class EvaluateTests(unittest.TestCase):
             with patch(
                 "evaluate.materialize_dataset",
                 side_effect=destructive_materialization,
-            ):
+            ), patch("evaluate.require_harbor_runtime", return_value="harbor"):
                 report = run_report(
                     self.run_args(skill, root / "artifacts", "--allow-agent-calls")
                 )
@@ -223,7 +227,6 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(report["status"], "fail")
         self.assertIn("harbor.materialization", codes)
         self.assertIn("target.modified", codes)
-
 
 if __name__ == "__main__":
     unittest.main()

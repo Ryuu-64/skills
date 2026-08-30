@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yaml
 
+from harbor_runtime import require_harbor_runtime
+
 
 REPO = Path(__file__).resolve().parents[2]
 SHARED = REPO / "evaluate-skills/assets/harbor"
@@ -124,11 +126,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 def run_repository_suite(args: argparse.Namespace) -> int:
     root = suite_root(args.suite)
+    harbor = require_harbor_runtime()
     generate_suite_tasks(args.suite, root)
     build_images()
-    harbor = shutil.which("harbor")
-    if harbor is None:
-        raise RuntimeError("harbor is required to run the suite")
     with tempfile.TemporaryDirectory(prefix=f"skills-harbor-{args.suite}-") as temp:
         runtime_job = materialize_runtime_job(root, Path(temp))
         run(

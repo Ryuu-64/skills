@@ -25,6 +25,7 @@ from harbor_backend import (  # noqa: E402
     run_condition,
     select_cases,
 )
+from harbor_runtime import require_harbor_runtime  # noqa: E402
 from receipt_context import evals_receipt, platform_receipt, target_receipt  # noqa: E402
 from repository_harbor_suite import (  # noqa: E402
     add_arguments as add_repository_suite_arguments,
@@ -299,6 +300,17 @@ def _run_plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any] 
 def run_report(args: argparse.Namespace) -> dict[str, Any]:
     plan, inputs = _run_plan(args)
     if inputs is None or not args.allow_agent_calls:
+        return plan
+    try:
+        args.harbor_command = require_harbor_runtime(args.harbor_command)
+    except RuntimeError as exc:
+        plan.update(
+            {
+                "status": "fail",
+                "authorization": "granted",
+                "errors": [{"code": "harbor.runtime", "message": str(exc)}],
+            }
+        )
         return plan
     target = inputs["target"]
     evals_path = inputs["evals"]
