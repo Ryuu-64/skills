@@ -106,6 +106,7 @@ def run_process(
             stderr=subprocess.PIPE,
             text=True,
             encoding=output_encoding,
+            errors="replace",
             **_popen_start_kwargs(),
         )
     except OSError as exc:

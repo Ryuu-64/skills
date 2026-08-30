@@ -28,17 +28,27 @@ class ProcessExecutionTests(unittest.TestCase):
         self.assertEqual(result["exit_code"], 7)
         self.assertIn("broken", result["stdout"])
 
-    def test_subprocess_can_use_explicit_utf8_decoder(self) -> None:
+    def test_subprocess_invalid_utf8_is_preserved_in_failure_receipt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             result = run_process(
-                [sys.executable, "-c", "print('• 中文')"],
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys; "
+                    "sys.stderr.buffer.write(b'invalid utf-8: \\xff'); "
+                    "sys.exit(7)",
+                ],
                 Path(tmp),
                 timeout=5,
                 output_encoding="utf-8",
             )
 
-        self.assertEqual(result["status"], "pass")
-        self.assertEqual(result["stdout"].strip(), "• 中文")
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(result["exit_code"], 7)
+        self.assertEqual(
+            result["stderr"],
+            "invalid utf-8: \N{REPLACEMENT CHARACTER}",
+        )
 
     def test_subprocess_timeout_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
