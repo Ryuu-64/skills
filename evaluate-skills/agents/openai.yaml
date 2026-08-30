@@ -1,4 +1,0 @@
-interface:
-  display_name: "Evaluate Skills"
-  short_description: "Evaluate any Agent Skill with bounded evidence"
-  default_prompt: "Use $evaluate-skills to evaluate this Agent Skill without modifying it and report bounded evidence."

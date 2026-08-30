@@ -1,4 +1,0 @@
-interface:
-  display_name: "Research"
-  short_description: "Source-backed research and claim verification"
-  default_prompt: "Use $research to define the research question and scope, evaluate the sources, and return source-traceable findings."

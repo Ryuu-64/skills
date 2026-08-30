@@ -1,4 +1,0 @@
-interface:
-  display_name: "Codex Task"
-  short_description: "Create and manage user-visible Codex tasks."
-  default_prompt: "Use $codex-task to create a new Codex task or manage an exact existing task."

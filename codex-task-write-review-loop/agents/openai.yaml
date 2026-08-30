@@ -1,4 +1,0 @@
-interface:
-  display_name: "Codex Task Write Review Loop"
-  short_description: "Keep this task writing while one exact task reviews."
-  default_prompt: "Use $codex-task-write-review-loop with this task as Writer/Fixer and one exact existing task as the read-only Reviewer."

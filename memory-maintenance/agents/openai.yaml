@@ -1,4 +1,0 @@
-interface:
-  display_name: "Memory Maintenance"
-  short_description: "Maintain declared stores and Codex memories"
-  default_prompt: "Use $memory-maintenance to audit this declared memory store or Codex memories folder without changing files."

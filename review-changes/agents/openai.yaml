@@ -1,4 +1,0 @@
-interface:
-  display_name: "Review Changes"
-  short_description: "Review a candidate for introduced issues."
-  default_prompt: "Use $review-changes to review this candidate for important issues introduced by the change."

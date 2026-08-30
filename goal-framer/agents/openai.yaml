@@ -1,4 +1,0 @@
-interface:
-  display_name: "Goal Framer"
-  short_description: "Frame clear, verifiable goals for agents."
-  default_prompt: "Use $goal-framer to turn this request into a scoped, verifiable goal."

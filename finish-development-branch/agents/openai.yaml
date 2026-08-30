@@ -1,4 +1,0 @@
-interface:
-  display_name: "Finish Development Branch"
-  short_description: "Safely finish branches and reclaim worktrees"
-  default_prompt: "Use $finish-development-branch to safely finish this branch or inventory stale Codex worktrees."

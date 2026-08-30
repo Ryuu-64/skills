@@ -1,4 +1,0 @@
-interface:
-  display_name: "Docs Audit"
-  short_description: "Audit repository documentation health"
-  default_prompt: "Use $docs-audit to review this repository's docs and produce a prioritized health report."

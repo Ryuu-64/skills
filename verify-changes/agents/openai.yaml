@@ -1,4 +1,0 @@
-interface:
-  display_name: "Verify Changes"
-  short_description: "Run proportionate checks on a concrete change."
-  default_prompt: "Use $verify-changes to verify this candidate with checks proportional to its behavior and risk."

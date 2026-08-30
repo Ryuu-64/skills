@@ -1,6 +1,2 @@
-interface:
-  display_name: "Product Partner"
-  short_description: "Maintain product intent and accepted requirements"
-  default_prompt: "Use $product-partner to work with me continuously on product goals, business priority, scope, and accepted requirement revisions."
 policy:
   allow_implicit_invocation: false

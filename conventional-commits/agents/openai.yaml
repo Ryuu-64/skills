@@ -1,4 +1,0 @@
-interface:
-  display_name: "Conventional Commits"
-  short_description: "Create and review Conventional Commits messages."
-  default_prompt: "Use $conventional-commits to create or review a commit message from the available change evidence."
