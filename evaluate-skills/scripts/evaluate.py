@@ -85,7 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     repository_suite = subparsers.add_parser(
         "repository-suite",
-        help="prepare or run one repository-owned Harbor suite",
+        help="run one repository-owned Harbor suite",
     )
     add_repository_suite_arguments(repository_suite)
     return parser
@@ -95,9 +95,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     values = sys.argv[1:] if argv is None else list(argv)
     parser = build_parser()
     if values[:1] == ["repository-suite"]:
-        args, harbor_args = parser.parse_known_args(values)
-        if harbor_args[:1] == ["--"]:
-            harbor_args = harbor_args[1:]
+        try:
+            separator = values.index("--")
+        except ValueError:
+            repository_args = values
+            harbor_args = []
+        else:
+            repository_args = values[:separator]
+            harbor_args = values[separator + 1 :]
+        args = parser.parse_args(repository_args)
         args.harbor_args = harbor_args
         return args
     return parser.parse_args(values)

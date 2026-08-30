@@ -30,7 +30,7 @@ Skill。结构检查不调用模型：
 对照。每个 Skill 自己的 Harbor dataset 和 fixtures 保持在该 Skill 的
 `evals/` 中。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
-仓库专用 Harbor suite 统一通过一个入口生成、校验并运行；runner 会把所需
+仓库专用 Harbor suite 统一通过一个入口生成并运行；runner 会把所需
 Skill 复制到系统临时目录，排除各 Skill 的 `evals/`、`tests/` 和 Python 缓存后
 再交给 Harbor。临时
 目录在运行结束后删除，不是第二份权威源码。动态 task 只写入已忽略的

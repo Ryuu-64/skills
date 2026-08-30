@@ -19,7 +19,6 @@ def test_generated_suites_have_one_complete_runner_contract() -> None:
         root = REPO / name / "evals"
         assert (root / "cases.yaml").is_file()
         assert (root / "harbor/job.yaml").is_file()
-        assert (root / "harbor/validate_generated_tasks.py").is_file()
         assert (root / "harbor/adapter/src" / package / "main.py").is_file()
 
 
@@ -55,7 +54,6 @@ def test_repository_suite_is_parsed_by_the_evaluate_entrypoint() -> None:
         [
             "repository-suite",
             "research",
-            "--prepare-only",
             "--",
             "--n-tasks",
             "1",
@@ -64,7 +62,6 @@ def test_repository_suite_is_parsed_by_the_evaluate_entrypoint() -> None:
 
     assert args.mode == "repository-suite"
     assert args.suite == "research"
-    assert args.prepare_only is True
     assert args.harbor_args == ["--n-tasks", "1"]
 
 
@@ -82,7 +79,7 @@ def test_evaluate_entrypoint_dispatches_repository_suite(monkeypatch) -> None:
 
     monkeypatch.setattr(evaluate, "run_repository_suite", fake_run)
 
-    result = evaluate.main(["repository-suite", "research", "--prepare-only"])
+    result = evaluate.main(["repository-suite", "research"])
 
     assert result == 0
     assert observed == ["research"]

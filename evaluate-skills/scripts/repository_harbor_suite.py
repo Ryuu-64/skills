@@ -92,21 +92,12 @@ def adapter_environment(root: Path) -> dict[str, str]:
     return env
 
 
-def prepare_generated_suite(name: str, root: Path) -> None:
+def generate_suite_tasks(name: str, root: Path) -> None:
     package = GENERATED_SUITES.get(name)
     if package is None:
         return
     env = adapter_environment(root)
-    output = root / "artifacts/generated-tasks"
     run([sys.executable, "-m", f"{package}.main", "--overwrite"], env=env)
-    run(
-        [
-            sys.executable,
-            str(root / "harbor/validate_generated_tasks.py"),
-            str(output),
-        ],
-        env=env,
-    )
 
 
 def build_images() -> None:
@@ -129,18 +120,11 @@ def build_images() -> None:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("suite", help="repository Skill name")
-    parser.add_argument(
-        "--prepare-only",
-        action="store_true",
-        help="materialize and validate generated tasks without Docker or model calls",
-    )
 
 
 def run_repository_suite(args: argparse.Namespace) -> int:
     root = suite_root(args.suite)
-    prepare_generated_suite(args.suite, root)
-    if args.prepare_only:
-        return 0
+    generate_suite_tasks(args.suite, root)
     build_images()
     harbor = shutil.which("harbor")
     if harbor is None:
