@@ -18,7 +18,7 @@
 新建或实质修改非保留 Markdown 时，按 [Metadata contract](metadata-contract.md) 写 frontmatter。
 
 - `type` 必须结合正文的主要语义角色逐页决定，不能根据目录名机械推断。
-- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内 concept、外部 URL 或两者。正文不再
+- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内的 concept、外部 URL 或两者。正文不再
   人工维护通用来源清单；claim attribution 使用与 `sources[].id` 对应的 Markdown footnote，关系
   链接留在有语境正文或 `Related`。
 

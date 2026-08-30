@@ -11,6 +11,9 @@ metadata:
 
 维护 llm-wiki 知识仓库。Skill 包独立于它所操作的知识仓库安装和维护。
 
+本 skill 沿用 OKF v0.2 术语：`bundle` 指 `LLM_WIKI_ROOT` 下的整个知识库，`concept`
+指其中一份非保留 Markdown 知识文档。具体规则以 llm-wiki 本地契约为准。
+
 ## Startup gate
 
 使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`，并确认：
