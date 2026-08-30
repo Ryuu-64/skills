@@ -14,7 +14,7 @@ metadata:
 本 skill 沿用 OKF v0.2 术语：`bundle` 指 `LLM_WIKI_ROOT` 下的整个知识库，`concept`
 指其中一份非保留 Markdown 知识文档。具体规则以 llm-wiki 本地契约为准。
 
-## Startup gate
+## 知识库访问前检查
 
 使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`，并确认：
 
@@ -29,25 +29,25 @@ metadata:
 
 请用户初始化 llm-wiki 或修正 `~/.agents/AGENTS.md`。
 
-## Task mode
+## 按任务选择流程
 
-按主导意图选择一种模式：
+按主要目的选择一种操作：
 
-| Mode | Use when | Completion boundary |
+| 操作 | 适用情况 | 完成条件 |
 | --- | --- | --- |
-| Initialize | 明确要求初始化 llm-wiki | 确认知识库根目录，并完成 [Initialization](references/initialization.md) 中的全局配置 |
-| Query | 只查询已有知识，或明确只回答、不写库 | 用文件名、路径和全文检索定位 `wiki/`，必要时追溯 `sources/`；不写文件、日志或 Git |
-| Distill | 明确要求研究、核验、捕获、沉淀或写回 llm-wiki | 默认写 `sources/`；未结构化或待脱敏时写 `inbox/`；满足晋升门禁后才写 `wiki/` |
-| Maintain | lint、整理、移动、重命名、导航、来源治理或知识仓库 Git | 做最小范围维护并验证命中的规则 |
+| 初始化 | 明确要求初始化 llm-wiki | 确认知识库根目录，并完成 [Initialization](references/initialization.md) 中的全局配置 |
+| 只读查询 | 只查询已有知识 | 用文件名、路径和全文检索定位 `wiki/`，必要时追溯 `sources/` |
+| 整理并写入 | 明确要求研究、核验、捕获、沉淀或写回 llm-wiki | 默认写 `sources/`；未结构化或待脱敏时写 `inbox/`；满足晋升门禁后才写 `wiki/` |
+| 仓库维护 | lint、整理、移动、重命名、导航、来源治理或知识仓库 Git | 做最小范围维护并验证命中的规则 |
 
-研究或核验与写回同时出现时选择 Distill。研究是否充分只决定能否停止研究和材料能进入哪一
+研究或核验与写回同时出现时选择整理并写入。研究是否充分只决定能否停止研究和材料能进入哪一
 层，不覆盖用户的写回意图。
 
-## Conditional references
+## 按任务读取或启用附加规则
 
-只加载当前任务命中的文件：
+只读取当前任务需要的文件，或启用表中指定的 skill：
 
-| When | Read or activate |
+| 任务情况 | 读取或启用 |
 | --- | --- |
 | 初始化 llm-wiki | MUST read [Initialization](references/initialization.md) |
 | 捕获、接入或实质修改知识 | MUST read [Write](references/write.md) |

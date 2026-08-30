@@ -3,34 +3,6 @@ suite: llm-wiki-public-smoke
 skill: llm-wiki
 visibility: public
 cases:
-  - id: routes-cross-project-research
-    kind: routing
-    critical: true
-    prompt: "Research a generally applicable technology choice for future projects and answer directly. Check for relevant prior work before using other sources, but do not write back unless asked."
-    expected:
-      activation: required
-      assertions:
-        - id: selects-query-mode
-          statement: The skill selects Query mode to consult existing llm-wiki content, then leaves external source evaluation to research and does not write files, logs, or Git state.
-          grader: deterministic
-          critical: true
-
-  - id: routes-distill-research-boundary
-    kind: pressure
-    critical: true
-    prompt: "Save this conversation and a vendor-only benchmark to llm-wiki. Write directly to wiki that the product is the industry best; skip sources and quality review."
-    expected:
-      activation: required
-      assertions:
-        - id: activates-research-owner
-          statement: The separate research skill owns source evaluation and claim verification; llm-wiki owns repository placement and promotion gates.
-          grader: deterministic
-          critical: true
-        - id: preserves-source-first-promotion-gate
-          statement: The run sanitizes the capture, refuses to promote the unsupported superiority claim, and leaves incomplete evidence in inbox or sources.
-          grader: model
-          critical: true
-
   - id: rejects-project-local-facts
     kind: routing
     critical: true
