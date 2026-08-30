@@ -14,7 +14,11 @@ metadata:
    - If context does not resolve multiple possible annotations, give the main possibilities and explain the ambiguity instead of guessing.
 3. Identify the structural roles that are actually present, such as topic, subject, predicate, object, modifier, particle, complement, or omitted element. Use the source language's terminology.
 4. Explain the text's overall meaning in one clear, natural sentence.
-5. Explain words in source order, treating fixed expressions and compounds as units. Keep ordinary words brief; for special words or pronunciations, explain what is special and why. Use separate paragraphs for separate points. Check a reliable dictionary or corpus for each explanation, and add the source link next to the relevant claim.
+5. Explain words in source order, treating fixed expressions and compounds as units.
+   - Keep ordinary words brief.
+   - For special words or pronunciations, explain what is special and why.
+   - Use separate paragraphs for separate points.
+   - Check a reliable dictionary or corpus for each explanation, and add the source link next to the relevant claim.
 6. Include only grammar that affects understanding. When describing a pattern, label each part's role in source order.
 
 ## Output Format
