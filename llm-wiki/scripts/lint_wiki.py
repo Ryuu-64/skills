@@ -23,8 +23,8 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 
-OKF_REQUIRED = ("type", "title", "description")
-OKF_STATUS = {"draft", "stable", "deprecated"}
+REQUIRED_FIELDS = ("type", "title", "description")
+STATUS_VALUES = {"draft", "stable", "deprecated"}
 RESERVED_MARKDOWN = {"index.md", "log.md"}
 
 
@@ -184,7 +184,6 @@ def build_notes(root: Path) -> tuple[list[Note], list[Note]]:
 
 
 def issue(
-    code: str,
     severity: str,
     file: str,
     message: str,
@@ -195,9 +194,6 @@ def issue(
     suggestion: str | None = None,
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
-        "layer": "hard",
-        "autofixable": False,
-        "code": code,
         "severity": severity,
         "file": file,
         "message": message,
@@ -265,7 +261,6 @@ def lint_parse_errors(notes: Iterable[Note]) -> list[dict[str, Any]]:
             continue
         issues.append(
             issue(
-                "FRONTMATTER_INVALID_YAML",
                 "error",
                 note.relative_path,
                 f"Frontmatter is not valid unambiguous YAML: {note.frontmatter.error}.",
@@ -276,44 +271,41 @@ def lint_parse_errors(notes: Iterable[Note]) -> list[dict[str, Any]]:
     return issues
 
 
-def lint_event(
-    note: Note, field: str, value: Any, *, allow_bare_mapping: bool
-) -> list[dict[str, Any]]:
+def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     events: list[Any]
-    if allow_bare_mapping and isinstance(value, dict):
+    if field == "generated" and isinstance(value, dict):
         events = [value]
-    elif isinstance(value, list):
+    elif field == "verified" and isinstance(value, list):
         events = value
-    elif field == "generated" and isinstance(value, dict):
-        events = [value]
     else:
-        expected = "a mapping or list of mappings" if allow_bare_mapping else "a mapping"
+        expected = (
+            "a mapping with by and at"
+            if field == "generated"
+            else "a nonempty list of mappings"
+        )
         return [
             issue(
-                "OKF_FIELD_INVALID_TYPE",
                 "error",
                 note.relative_path,
-                f"OKF field {field} must be {expected}.",
+                f"{field} must be {expected}.",
                 target=field,
             )
         ]
     if not events:
         return [
             issue(
-                "OKF_FIELD_EMPTY",
                 "error",
                 note.relative_path,
-                f"Optional OKF field {field} must not be empty when present.",
+                f"{field} must not be empty when present.",
                 target=field,
             )
         ]
     for index, event in enumerate(events):
-        target = field if len(events) == 1 else f"{field}[{index}]"
+        target = field if field == "generated" else f"{field}[{index}]"
         if not isinstance(event, dict):
             issues.append(
                 issue(
-                    "OKF_EVENT_INVALID_TYPE",
                     "error",
                     note.relative_path,
                     f"{target} must be a mapping with by and at.",
@@ -325,7 +317,6 @@ def lint_event(
             if required not in event or is_empty(event[required]):
                 issues.append(
                     issue(
-                        "OKF_EVENT_FIELD_MISSING",
                         "error",
                         note.relative_path,
                         f"{target} is missing nonempty {required}.",
@@ -335,7 +326,6 @@ def lint_event(
         if "by" in event and not is_empty(event["by"]) and not actor_is_valid(event["by"]):
             issues.append(
                 issue(
-                    "OKF_ACTOR_INVALID",
                     "error",
                     note.relative_path,
                     f"{target}.by must use human:<id>, process:<id>, or <producer>/<version>.",
@@ -347,7 +337,6 @@ def lint_event(
         ):
             issues.append(
                 issue(
-                    "OKF_EVENT_TIME_INVALID",
                     "error",
                     note.relative_path,
                     f"{target}.at must be an ISO 8601 datetime.",
@@ -359,11 +348,10 @@ def lint_event(
 
 def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
-    for key in OKF_REQUIRED:
+    for key in REQUIRED_FIELDS:
         if key not in values or not nonempty_string(values[key]):
             issues.append(
                 issue(
-                    "OKF_REQUIRED_FIELD_INVALID",
                     "error",
                     note.relative_path,
                     f"Page requires a nonempty string field: {key}.",
@@ -374,10 +362,9 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if key in values and not nonempty_string(values[key]):
             issues.append(
                 issue(
-                    "OKF_FIELD_INVALID_TYPE",
                     "error",
                     note.relative_path,
-                    f"Optional OKF field {key} must be a nonempty string when present.",
+                    f"{key} must be a nonempty string when present.",
                     target=key,
                 )
             )
@@ -386,22 +373,20 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(tags, list) or not tags or not all(nonempty_string(tag) for tag in tags):
             issues.append(
                 issue(
-                    "OKF_TAGS_INVALID",
                     "error",
                     note.relative_path,
-                    "Optional OKF tags must be a nonempty list of nonempty strings.",
+                    "tags must be a nonempty list of nonempty strings when present.",
                     target="tags",
                 )
             )
     if "status" in values:
         status = values["status"]
-        if not nonempty_string(status) or status not in OKF_STATUS:
+        if not nonempty_string(status) or status not in STATUS_VALUES:
             issues.append(
                 issue(
-                    "OKF_STATUS_INVALID",
                     "error",
                     note.relative_path,
-                    "OKF status must be draft, stable, or deprecated; absent means stable.",
+                    "status must be draft, stable, or deprecated; absent means stable.",
                     target="status",
                 )
             )
@@ -410,10 +395,9 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(sources, list) or not sources:
             issues.append(
                 issue(
-                    "OKF_SOURCES_INVALID",
                     "error",
                     note.relative_path,
-                    "Optional OKF sources must be a nonempty list.",
+                    "sources must be a nonempty list when present.",
                     target="sources",
                 )
             )
@@ -423,7 +407,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                 if not isinstance(source, dict):
                     issues.append(
                         issue(
-                            "OKF_SOURCE_INVALID_TYPE",
                             "error",
                             note.relative_path,
                             f"{target} must be a mapping.",
@@ -434,7 +417,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                 if "resource" not in source or not nonempty_string(source["resource"]):
                     issues.append(
                         issue(
-                            "OKF_SOURCE_RESOURCE_INVALID",
                             "error",
                             note.relative_path,
                             f"{target} requires a nonempty resource string.",
@@ -445,7 +427,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                     if optional in source and not nonempty_string(source[optional]):
                         issues.append(
                             issue(
-                                "OKF_SOURCE_FIELD_INVALID",
                                 "error",
                                 note.relative_path,
                                 f"{target}.{optional} must be a nonempty string when present.",
@@ -453,9 +434,9 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                             )
                         )
     if "generated" in values:
-        issues.extend(lint_event(note, "generated", values["generated"], allow_bare_mapping=False))
+        issues.extend(lint_event(note, "generated", values["generated"]))
     if "verified" in values:
-        issues.extend(lint_event(note, "verified", values["verified"], allow_bare_mapping=True))
+        issues.extend(lint_event(note, "verified", values["verified"]))
     return issues
 
 
@@ -467,7 +448,6 @@ def lint_frontmatter(notes: Iterable[Note]) -> list[dict[str, Any]]:
         if note.frontmatter is None:
             issues.append(
                 issue(
-                    "FRONTMATTER_MISSING",
                     "error",
                     note.relative_path,
                     "Markdown file is missing frontmatter.",
@@ -511,7 +491,6 @@ def lint_identity(identity: dict[str, set[str]]) -> list[dict[str, Any]]:
         files = sorted(paths)
         issues.append(
             issue(
-                "NOTE_IDENTITY_COLLISION",
                 "error",
                 files[0],
                 f"Note identity resolves to multiple files: {', '.join(files)}.",
@@ -543,7 +522,6 @@ def lint_identity_hints(
         files = sorted(paths)
         issues.append(
             issue(
-                "NOTE_IDENTITY_HINT_COLLISION",
                 "warning",
                 files[0],
                 f"Title or alias identity is shared by multiple files: {', '.join(files)}.",
@@ -594,7 +572,6 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
             if not resolved:
                 issues.append(
                     issue(
-                        "WIKI_LINK_MISSING",
                         "error",
                         rel_path,
                         "Wikilink target does not resolve to wiki/ or sources/.",
@@ -607,7 +584,6 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
             elif len(resolved) > 1:
                 issues.append(
                     issue(
-                        "WIKI_LINK_AMBIGUOUS",
                         "error",
                         rel_path,
                         f"Wikilink target resolves to multiple files: {', '.join(sorted(resolved))}.",
@@ -638,7 +614,6 @@ def lint_markdown_relative_links(root: Path) -> list[dict[str, Any]]:
                 line, column = line_column(scan_text, match.start())
                 issues.append(
                     issue(
-                        "MARKDOWN_RELATIVE_LINK_MISSING",
                         "error",
                         rel_path,
                         "Markdown relative link target does not exist.",
@@ -666,7 +641,6 @@ def lint_navigation_targets(root: Path, identity: dict[str, set[str]]) -> list[d
                 line, column = line_column(scan_text, match.start())
                 issues.append(
                     issue(
-                        "NAV_TARGET_MISSING",
                         "error",
                         rel_path,
                         "Navigation wikilink target does not exist.",
@@ -685,7 +659,9 @@ def sort_issues(issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         key=lambda item: (
             item["file"].lower(),
             item.get("line", 0),
-            item["code"],
+            item.get("column", 0),
+            item.get("target", ""),
+            item["message"],
         ),
     )
 
@@ -706,9 +682,7 @@ def summarize(issues: list[dict[str, Any]]) -> str:
     for item in issues[:200]:
         location = f"{item['file']}:{item['line']}" if item.get("line") else item["file"]
         target = f" ({item['target']})" if item.get("target") else ""
-        lines.append(
-            f"- [{item['severity']}] {item['code']} {location} - {item['message']}{target}"
-        )
+        lines.append(f"- [{item['severity']}] {location}{target} - {item['message']}")
     remaining = len(issues) - min(len(issues), 200)
     if remaining > 0:
         lines.append(f"- ... {remaining} more issues")
@@ -720,7 +694,6 @@ def report_json(root: Path, issues: list[dict[str, Any]]) -> str:
         {
             "root": str(root),
             "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "layers": ["hard"],
             "summary": {
                 "errors": sum(item["severity"] == "error" for item in issues),
                 "warnings": sum(item["severity"] == "warning" for item in issues),

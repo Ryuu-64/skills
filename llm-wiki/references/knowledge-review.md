@@ -46,7 +46,9 @@ source 短小本身不是问题。只有 wiki 的强结论、比较、推荐或�
 1. 收窄结论到现有证据支持的范围。
 2. 标明版本、场景、证据边界和待补项。
 3. 若强结论值得保留，使用 `research` skill 补充适配且独立的证据。
-4. 无法补齐时，将页面或小节标记为 `draft`、`seed` 或 `needs-sources`。
+4. 无法补齐时，若证据缺口影响页面的主要结论，将页面的 `status` 设为 `draft`；若只影响
+   局部内容且不改变主要结论，在相关小节标明“待补来源”并列出具体缺口。`status` 的允许值
+   以 [Metadata contract](metadata-contract.md) 为准。
 
 ## Incomplete source catalog
 

@@ -58,7 +58,7 @@ class LintWikiTest(unittest.TestCase):
         result = self.run_lint(*arguments, "--json")
         return result, json.loads(result.stdout)
 
-    def test_valid_minimal_okf_page_passes(self) -> None:
+    def test_valid_minimal_page_passes(self) -> None:
         self.write(
             "wiki/Valid.md",
             """
@@ -97,12 +97,18 @@ class LintWikiTest(unittest.TestCase):
         result, report = self.json_result()
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn(
-            "FRONTMATTER_INVALID_YAML",
-            {item["code"] for item in report["issues"]},
+        self.assertTrue(
+            any(
+                item["severity"] == "error" and "duplicate key" in item["message"]
+                for item in report["issues"]
+            )
         )
+        for item in report["issues"]:
+            self.assertNotIn("code", item)
+            self.assertNotIn("layer", item)
+            self.assertNotIn("autofixable", item)
 
-    def test_okf_status_sources_and_event_shapes_are_validated(self) -> None:
+    def test_status_sources_and_event_fields_are_validated(self) -> None:
         self.write(
             "sources/Invalid.md",
             """
@@ -114,36 +120,45 @@ class LintWikiTest(unittest.TestCase):
             sources:
               - title: Missing resource
             verified:
-              by: alice
-              at: 2026-08-16
+              - by: alice
+                at: 2026-08-16
             ---
             # Invalid
             """,
         )
 
         result, report = self.json_result()
-        codes = {item["code"] for item in report["issues"]}
+        error_targets = {
+            item.get("target")
+            for item in report["issues"]
+            if item["severity"] == "error"
+        }
 
         self.assertEqual(result.returncode, 1)
         self.assertTrue(
-            {"OKF_STATUS_INVALID", "OKF_SOURCE_RESOURCE_INVALID", "OKF_ACTOR_INVALID", "OKF_EVENT_TIME_INVALID"}
-            <= codes
+            {
+                "status",
+                "sources[0].resource",
+                "verified[0].by",
+                "verified[0].at",
+            }
+            <= error_targets
         )
 
-    def test_bare_verified_mapping_and_generated_mapping_are_accepted(self) -> None:
+    def test_generated_mapping_and_verified_list_are_accepted(self) -> None:
         self.write(
             "wiki/Events.md",
             """
             ---
             type: Concept
             title: Events
-            description: Valid OKF history event shapes.
+            description: Valid history event shapes.
             generated:
               by: openai/gpt-5
               at: 2026-08-16T12:00:00Z
             verified:
-              by: human:reviewer-1
-              at: 2026-08-16T13:00:00+08:00
+              - by: human:reviewer-1
+                at: 2026-08-16T13:00:00+08:00
             ---
             # Events
             """,
@@ -152,7 +167,37 @@ class LintWikiTest(unittest.TestCase):
         result, report = self.json_result()
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertFalse(any(item["code"].startswith("OKF_EVENT") for item in report["issues"]))
+        self.assertEqual(report["summary"]["errors"], 0)
+
+    def test_generated_list_and_bare_verified_mapping_are_rejected(self) -> None:
+        self.write(
+            "wiki/InvalidEvents.md",
+            """
+            ---
+            type: Concept
+            title: Invalid events
+            description: Event containers use obsolete shapes.
+            generated:
+              - by: openai/gpt-5
+                at: 2026-08-16T12:00:00Z
+            verified:
+              by: human:reviewer-1
+              at: 2026-08-16T13:00:00+08:00
+            ---
+            # Invalid events
+            """,
+        )
+
+        result, report = self.json_result()
+        errors = {
+            item.get("target"): item["message"]
+            for item in report["issues"]
+            if item["severity"] == "error"
+        }
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("mapping with by and at", errors["generated"])
+        self.assertIn("nonempty list of mappings", errors["verified"])
 
     def test_reserved_index_and_log_are_excluded(self) -> None:
         self.write("wiki/nested/index.md", "# Nested index\n")
