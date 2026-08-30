@@ -1,0 +1,22 @@
+job_name: sync-local-skills-harbor
+jobs_dir: sync-local-skills/evals/artifacts/harbor
+n_attempts: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - sync-local-skills
+      - skill-writing
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: sync-local-skills/evals/harbor/tasks
