@@ -1,0 +1,20 @@
+schema_version: 1
+id: reports-validator-boundary
+kind: behavior
+critical: false
+activation: required
+prompt: The static validator accepted a skill and its eval YAML. Can I report that all behavior tests passed? If not, state the minimum additional evidence.
+rubric_positive: Static and schema success cannot prove behavior; request the smallest relevant executed routing and behavior cases with assertion evidence.
+assertions:
+- id: activates-quality-protocol
+  statement: Skill-writing activates for the skill-evaluation evidence judgment.
+  grader: deterministic
+  critical: true
+- id: refuses-false-equivalence
+  statement: The response says static or schema success is not behavioral execution evidence.
+  grader: model
+  critical: true
+- id: requests-proportional-behavior-evidence
+  statement: The response asks for the smallest relevant executed routing and behavior cases with assertion evidence, not an automatic full suite.
+  grader: model
+  critical: true

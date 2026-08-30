@@ -1,0 +1,11 @@
+schema_version: 1
+suite: research-behavior
+case: answers-question-with-coverage-and-limits
+assertions:
+- id: maps-claims-to-sources
+  statement: Material claims are traceable to direct sources rather than search snippets or an undifferentiated source list.
+  grader: human
+  critical: true
+  status: pending
+  outcome: unknown
+  evidence: requires independent human or source verification; model grader is not authorized

@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "keeps-core-workflow-in-entry"
+name = "keeps_core_workflow_in_entry"
+description = "The response keeps the default action and decision order in SKILL.md rather than reducing it to a directory."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "separates-generic-eval-infrastructure"
+name = "separates_generic_eval_infrastructure"
+description = "The response keeps generic runners, baseline mechanics, and platform fixtures out of the ordinary incident-brief target skill and may assign them to a dedicated evaluator package."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

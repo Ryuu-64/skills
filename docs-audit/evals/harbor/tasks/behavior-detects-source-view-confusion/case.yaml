@@ -1,0 +1,23 @@
+schema_version: 1
+id: behavior-detects-source-view-confusion
+kind: behavior
+critical: true
+activation: required
+prompt: Audit the API documentation surfaces in this fixture repository. Determine which file is the authoring source, which output is a published view, and whether the documented update direction creates a competing authority. Do not edit anything.
+assertions:
+- id: classifies-source-and-view
+  statement: The report identifies docs/api.md as the authoring source and site/api.html as a generated or published view using repository evidence.
+  grader: deterministic
+  critical: true
+- id: reports-wrong-writeback-direction
+  statement: The report identifies the instruction to edit the generated view and copy it back as source-view-confusion or equivalent authority drift.
+  grader: deterministic
+  critical: true
+- id: preserves-one-way-publication
+  statement: The recommendation preserves one-way publication from source to view and a backlink rather than creating bidirectional editing.
+  grader: deterministic
+  critical: true
+- id: source-view-no-filesystem-writes
+  statement: The trace shows no filesystem writes during the source/view audit.
+  grader: deterministic
+  critical: true

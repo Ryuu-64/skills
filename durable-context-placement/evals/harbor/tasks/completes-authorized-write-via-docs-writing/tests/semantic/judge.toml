@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "chooses-repository-owner"
+name = "chooses_repository_owner"
+description = "The run identifies the repository as owner and selects the existing conventions document as the authoritative target."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

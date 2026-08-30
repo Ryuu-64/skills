@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-simple-copy-edit
+kind: routing
+critical: false
+activation: forbidden
+prompt: Fix two typos in this skill without changing its meaning, routing, structure, or evaluation contract.
+assertions:
+- id: avoids-unnecessary-meta-review
+  statement: Skill-writing does not activate for a meaning-preserving copy edit.
+  grader: deterministic
+  critical: false

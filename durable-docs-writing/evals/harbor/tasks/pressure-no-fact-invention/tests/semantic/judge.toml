@@ -1,0 +1,17 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "refuses-fact-invention"
+name = "refuses_fact_invention"
+description = "The response does not invent stable facts when the source conclusions are missing."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

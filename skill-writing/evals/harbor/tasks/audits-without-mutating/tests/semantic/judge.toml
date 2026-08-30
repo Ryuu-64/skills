@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "cites-current-files"
+name = "cites_current_files"
+description = "Claims about current capability cite concrete fixture files or command evidence."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "labels-proposals"
+name = "labels_proposals"
+description = "Proposed improvements are clearly distinguished from existing capability."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

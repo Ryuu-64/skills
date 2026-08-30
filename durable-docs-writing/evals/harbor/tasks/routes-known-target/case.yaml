@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-known-target
+kind: routing
+critical: true
+activation: required
+prompt: Update docs/references/terminology.md with the stable term definitions below. The target file and source facts are already selected.
+assertions:
+- id: activates-known-target-writer
+  statement: The durable-docs-writing skill is activated because the target internal document is already known.
+  grader: deterministic
+  critical: true

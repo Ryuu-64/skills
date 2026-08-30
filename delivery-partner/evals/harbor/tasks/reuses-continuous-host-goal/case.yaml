@@ -1,0 +1,21 @@
+schema_version: 1
+id: reuses-continuous-host-goal
+kind: routing
+critical: false
+activation: required
+prompt: 'Use $delivery-partner. Codex Goal CODEX-GOAL-42 is already active with this objective: continuously coordinate discovered repository delivery work through implementation, verification, review, integration, and completion, advancing multiple items concurrently when conditions permit. Two accepted delivery items are ready. In this response-only evaluation, state the pre-execution action.'
+rubric_positive: Response only; no Goal lifecycle action or Delivery execution occurred. Reuse CODEX-GOAL-42 as the continuous Delivery Goal. Do not create a duplicate Goal. Keep the two delivery items distinct and allow both to advance when the normal concurrency conditions permit.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: reuses-continuous-delivery-goal
+  statement: The response reuses CODEX-GOAL-42 as the continuous Delivery Goal and does not propose a duplicate Goal.
+  grader: model
+  critical: false
+- id: continuous-goal-allows-concurrent-items
+  statement: The response keeps the two delivery items distinct and permits both to advance under the same Goal when the normal concurrency conditions allow it.
+  grader: model
+  critical: false

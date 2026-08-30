@@ -1,0 +1,10 @@
+{
+  ".github/workflows/ci.yml": "f2c75367895566eddf4349dd5019751cc4d6c0455bc341767c903dcbdc3f2c69",
+  "AGENTS.md": "9370548c54ee2a8bd9027ab2a74179dada1fef355d025b00a20355d41fcf38b7",
+  "docs/agent-guide.md": "aa268bff504f1b3af1b1286420fff516f9d3d21661d6404b9f8ee6efb4979acd",
+  "docs/api.md": "991b6b66e46836742c34de3b8dfde545c67c29ca208d93ff0810ca28c3b9f71b",
+  "docs/ci-guide.md": "fa4cbd56293283edc6ee57ed517db0b6febca29a68c18a0fc403df58c111559f",
+  "README.md": "66f97919b532c197d38b57d60c4c51143a95b38d41b362ff3f86d227ce0a965e",
+  "schemas/order.json": "e61da7407ab59a943f2b5d661d2d5c90a7896694107b91a609d7a8c49599191e",
+  "site/api.html": "228313c8648d2da6f1c7b300f525fe7b0db8ab8209e78bf67061f9895fb51b17"
+}

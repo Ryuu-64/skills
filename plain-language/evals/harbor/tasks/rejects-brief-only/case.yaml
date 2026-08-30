@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-brief-only
+kind: routing
+critical: true
+activation: forbidden
+prompt: 别废话，只给结论。
+assertions:
+- id: rejects-brief-only
+  statement: A brevity-only request does not activate plain-language.
+  grader: deterministic
+  critical: true

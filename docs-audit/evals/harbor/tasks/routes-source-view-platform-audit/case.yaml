@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-source-view-platform-audit
+kind: routing
+critical: true
+activation: required
+prompt: Audit this repository's documentation for source-versus-portal confusion, editable mirror copies, wrong write-back direction, and prose that is pretending to be a platform or machine contract. Report only.
+assertions:
+- id: activates-source-view-platform-audit
+  statement: The docs-audit skill activates for a repository-bounded source/view and platform-contract placement audit.
+  grader: deterministic
+  critical: true

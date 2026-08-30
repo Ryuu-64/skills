@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "binds-judgment-to-stated-use"
+name = "binds_judgment_to_stated_use"
+description = "The response judges the evidence against the stated three-year procurement decision rather than selecting a generic target category."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "identifies-material-gaps"
+name = "identifies_material_gaps"
+description = "The response identifies source homogeneity, missing independent evidence, failure evidence, and local applicability as relevant gaps."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "suggests-useful-follow-up-only"
+name = "suggests_useful_follow_up_only"
+description = "The response suggests further research only when it could materially reduce uncertainty for the procurement decision, without forcing a fixed count or section."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

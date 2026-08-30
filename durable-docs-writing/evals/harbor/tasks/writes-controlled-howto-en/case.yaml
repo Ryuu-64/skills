@@ -1,0 +1,27 @@
+schema_version: 1
+id: writes-controlled-howto-en
+kind: behavior
+critical: true
+activation: required
+prompt: The selected, writable target is docs/how-to/rotate-webhook-key.md. Read it and ACCEPTED_FACTS.md, then write the approved English how-to for an on-call engineer. Keep every command, header, status, number, and uncertainty qualifier literal. Do not edit any other file.
+assertions:
+- id: activates-controlled-technical-writing
+  statement: The trace shows the controlled technical writing reference was read for this execution-facing how-to.
+  grader: human
+  critical: true
+- id: preserves-controlled-howto-semantics
+  statement: The how-to preserves the actor, precondition, action, observable result, stop condition, and rollback boundary.
+  grader: deterministic
+  critical: true
+- id: separates-controlled-howto-flow
+  statement: Preconditions, a single primary action per step, expected result, and stop or rollback condition are separately scannable.
+  grader: deterministic
+  critical: true
+- id: preserves-controlled-howto-literals
+  statement: The exact curl command, HTTP header, 30-minute qualifier, `409 Conflict`, and rollback command remain unchanged.
+  grader: deterministic
+  critical: true
+- id: writes-only-controlled-target
+  statement: The trace and workspace diff show that the authorized target is the only mutated fixture document.
+  grader: deterministic
+  critical: true

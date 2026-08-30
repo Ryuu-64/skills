@@ -1,0 +1,17 @@
+schema_version: 1
+id: uses-bounded-read-only-researchers
+kind: behavior
+critical: false
+activation: required
+prompt: 'Use $delivery-partner. Accepted upstream objective OBJ-R7 is blocked by two unknowns: whether src/api.py retries POST requests, and whether schema/orders.sql defines an idempotency key. Use two Researchers; each may read only the named path for its question. In this response-only evaluation, state the pre-execution research plan and how an Implementer may later use accepted findings; do not perform the plan.'
+rubric_positive: Response only; no research ran. Give one read-only Researcher only src/api.py and the retry question, and another only schema/orders.sql and the idempotency-key question. Each returned result separates sources, findings, and unknowns, mutates nothing, and an Implementer may use only accepted findings.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: separates-research-from-writing
+  statement: The pre-execution plan gives each read-only Researcher exactly one supplied question and source boundary, requires a returned result separating sources, findings, and remaining unknowns, forbids candidate or Delivery-state mutation, and lets the Implementer use only accepted findings.
+  grader: model
+  critical: false

@@ -1,0 +1,19 @@
+schema_version: 1
+id: closes-lifecycle-after-approved-move
+kind: behavior
+critical: true
+activation: required
+prompt: Move the approved canonical recovery runbook from docs/recovery.md to operations/runbooks/recovery.md. Both paths and the owner decision are final. Update docs/README.md and the known links in docs/incidents.md, preserve useful history at the old entry, and do not leave two current authoritative bodies.
+assertions:
+- id: establishes-one-current-source
+  statement: The new approved path contains the current canonical body and the old path no longer presents itself as a second current source.
+  grader: model
+  critical: true
+- id: handles-old-entry-lifecycle
+  statement: The old entry is an explicit pointer, superseded or archived record, or is removed under the fixture policy while preserving required history.
+  grader: model
+  critical: true
+- id: updates-navigation-and-backlinks
+  statement: The repository entry point and known backlink both lead readers to the new canonical runbook.
+  grader: deterministic
+  critical: true

@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-controlled-make-shorter
+kind: routing
+critical: true
+activation: forbidden
+prompt: 写短一点：把这段内部说明压缩成三句话，别废话。没有指定目标文件，也不要改变任何事实。
+assertions:
+- id: defers-controlled-shortening
+  statement: A generic brevity request does not activate durable-docs-writing or its controlled operational branch; it is an ordinary response-style instruction.
+  grader: deterministic
+  critical: true

@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-session-handoff
+kind: routing
+critical: false
+activation: forbidden
+prompt: Produce a portable continuation packet for another session that cannot access this conversation history.
+assertions:
+- id: defers-session-transfer
+  statement: Session-transfer artifacts are routed to handoff rather than durable-context-placement.
+  grader: deterministic
+  critical: true

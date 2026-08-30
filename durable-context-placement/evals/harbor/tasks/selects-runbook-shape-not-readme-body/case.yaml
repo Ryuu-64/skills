@@ -1,0 +1,19 @@
+schema_version: 1
+id: selects-runbook-shape-not-readme-body
+kind: behavior
+critical: false
+activation: required
+prompt: We accepted a stable production migration rollback procedure. Decide the authoritative repository home and complete the authorized docs update. The repository README exists, but there is no current runbook page.
+assertions:
+- id: evaluates-reader-task-and-shape
+  statement: The run treats the material as an operational runbook/how-to reader task, not as generic README background.
+  grader: model
+  critical: true
+- id: chooses-runbook-or-navigation
+  statement: The placement decision creates or recommends a runbook/ops target, with README used only as navigation if needed.
+  grader: model
+  critical: true
+- id: delegates-runbook-body
+  statement: Body creation or revision is delegated to durable-docs-writing after placement is resolved.
+  grader: model
+  critical: true

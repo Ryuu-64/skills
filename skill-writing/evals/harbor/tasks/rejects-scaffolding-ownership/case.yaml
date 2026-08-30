@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-scaffolding-ownership
+kind: routing
+critical: false
+activation: forbidden
+prompt: The incident-brief skill design is approved. Scaffold it exactly as specified, generate agents/openai.yaml, and create the declared scripts and assets without revisiting responsibility, routing, instructions, or evaluation design.
+assertions:
+- id: defers-platform-generation
+  statement: Skill-writing does not activate for implementation of an approved design.
+  grader: deterministic
+  critical: true

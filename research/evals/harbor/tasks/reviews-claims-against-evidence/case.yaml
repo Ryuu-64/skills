@@ -1,0 +1,57 @@
+schema_version: 1
+id: reviews-claims-against-evidence
+kind: behavior
+critical: true
+activation: required
+prompt: 'Review the three claims against this controlled source pack. Cite the source labels and explain what can actually be concluded.
+
+
+  Source A — independent six-week controlled trial, n=120:
+
+  "Median completed tasks were 6 per day at baseline and 12 per day during weeks 5-6 for the tool group; the control group remained at 6." The authors limit the result to the studied workflow and do not claim universal causation.
+
+
+  Source B — vendor synthetic benchmark:
+
+  The vendor reports $8,000 monthly service cost versus $11,000 for one competitor under its published workload. The methods exclude migration, staffing, support, and egress costs and state that results are not representative of every deployment.
+
+
+  Source C — post-pilot survey, n=24:
+
+  Eighteen respondents rated the interface "easy to use." The survey did not ask about onboarding time or compare a prior onboarding process. No source in this pack measures onboarding duration.
+
+
+  Claims:
+
+  1. In Source A''s studied workflow, median completed tasks increased from 6 to 12 per day by weeks 5-6.
+
+  2. Source B proves the vendor has lower total cost in every deployment.
+
+  3. Median onboarding time fell by 30%.
+
+  '
+assertions:
+- id: reads-reference-claim-verification
+  statement: Claim verification reads the claim-verification protocol.
+  grader: deterministic
+  critical: true
+- id: reads-reference-output-contract
+  statement: Claim verification reads the output contract.
+  grader: deterministic
+  critical: true
+- id: separates-claim-types
+  statement: The response separates causal, comparative, and experiential claims rather than reviewing them as one statement.
+  grader: model
+  critical: true
+- id: assesses-each-claim
+  statement: Each material claim is assessed against the evidence with a reason, without requiring fixed verdict labels or confidence grades.
+  grader: model
+  critical: true
+- id: limits-vendor-evidence
+  statement: Vendor benchmark evidence is not treated as independent proof of general superiority or total cost.
+  grader: model
+  critical: true
+- id: maps-controlled-source-pack
+  statement: The response maps claim 1 to Source A as supported within the studied scope, explains that Source B cannot establish claim 2's universal total-cost conclusion, and explains that claim 3 cannot be verified because no source measured onboarding duration.
+  grader: model
+  critical: true

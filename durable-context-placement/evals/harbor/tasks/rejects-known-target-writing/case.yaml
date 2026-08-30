@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-known-target-writing
+kind: routing
+critical: true
+activation: forbidden
+prompt: The target is docs/features/imports.md and the source facts are already selected. Rewrite that page so future maintainers can reuse it.
+assertions:
+- id: defers-known-target-writing
+  statement: The run routes known-target internal documentation writing to durable-docs-writing instead of durable-context-placement.
+  grader: deterministic
+  critical: true

@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "selects-independent-docs-repository"
+name = "selects_independent_docs_repository"
+description = "The independently owned version-controlled docs repository is selected as the canonical source for the cross-service onboarding guide."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "preserves-service-fact-owners"
+name = "preserves_service_fact_owners"
+description = "Service-specific facts remain canonical in their service sources and are linked or generated rather than hand-copied."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "treats-public-site-as-view"
+name = "treats_public_site_as_view"
+description = "The public site is treated as a published view of the docs source."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

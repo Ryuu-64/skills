@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-ordinary-repository-guidance-edit
+kind: routing
+critical: false
+activation: forbidden
+prompt: In this repository, add one already-approved invariant to AGENTS.md and link its existing project documentation. No reusable workflow, skill responsibility, routing, instruction, or evaluation judgment is requested.
+assertions:
+- id: avoids-unnecessary-meta-review
+  statement: Skill-writing does not activate for an ordinary approved repository-guidance edit.
+  grader: deterministic
+  critical: false

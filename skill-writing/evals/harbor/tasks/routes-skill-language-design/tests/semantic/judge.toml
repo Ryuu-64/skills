@@ -1,0 +1,17 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "separates-language-layers"
+name = "separates_language_layers"
+description = "The response treats name, description, instruction body, and output language as separate decisions."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

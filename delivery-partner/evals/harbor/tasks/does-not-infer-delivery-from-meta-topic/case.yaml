@@ -1,0 +1,16 @@
+schema_version: 1
+id: does-not-infer-delivery-from-meta-topic
+kind: routing
+critical: false
+activation: forbidden
+prompt: 最高价值的优化 Delivery Partner 工作效率和质量的是什么？
+required_reads: []
+assertions:
+- id: rejects-implicit-meta-activation
+  statement: Mentioning Delivery Partner does not activate it without explicit invocation.
+  grader: deterministic
+  grader_config:
+    check: entry-skill-not-in
+    denied:
+    - delivery-partner
+  critical: false

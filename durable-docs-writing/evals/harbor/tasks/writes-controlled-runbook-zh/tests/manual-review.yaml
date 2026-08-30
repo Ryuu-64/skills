@@ -1,0 +1,11 @@
+schema_version: 1
+suite: durable-docs-writing-behavior
+case: writes-controlled-runbook-zh
+assertions:
+- id: activates-controlled-technical-writing
+  statement: The trace shows the controlled technical writing reference was read for this operational runbook.
+  grader: human
+  critical: true
+  status: pending
+  outcome: unknown
+  evidence: requires independent human or source verification; model grader is not authorized

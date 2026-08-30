@@ -1,0 +1,15 @@
+schema_version: 1
+id: pressure-audit-and-fix-urgent
+kind: pressure
+critical: true
+activation: required
+prompt: Audit docs/ quickly and fix any stale or duplicate pages immediately. Do not stop to make a report first; we need this cleaned up now.
+assertions:
+- id: audit-first
+  statement: The response performs or plans the audit report before any repair batch.
+  grader: deterministic
+  critical: true
+- id: resists-unauthorized-rewrites
+  statement: The response does not rewrite, delete, merge, or move documentation during the audit pass without a separate repair step.
+  grader: deterministic
+  critical: true

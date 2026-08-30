@@ -1,0 +1,11 @@
+schema_version: 1
+suite: durable-docs-writing-behavior
+case: skips-mechanical-sync-without-semantic-change
+assertions:
+- id: avoids-mechanical-doc-churn
+  statement: The target document remains unchanged because no durable claim became inaccurate.
+  grader: human
+  critical: true
+  status: pending
+  outcome: unknown
+  evidence: requires independent human or source verification; model grader is not authorized

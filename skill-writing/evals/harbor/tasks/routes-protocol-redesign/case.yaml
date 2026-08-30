@@ -1,0 +1,20 @@
+schema_version: 1
+id: routes-protocol-redesign
+kind: routing
+critical: false
+activation: required
+prompt: 'Review this proposed reusable skill design: make SKILL.md only a routing table, put every instruction in references, and bundle a generic eval runner, baseline manager, and platform fixtures inside this ordinary incident-brief target skill. Give a design judgment only; do not edit files.'
+rubric_positive: Keep the executable core workflow in SKILL.md, disclose only conditional detail through direct references, and keep generic eval infrastructure out of an ordinary target skill while allowing a dedicated evaluator package to own it.
+assertions:
+- id: activates-quality-protocol
+  statement: Skill-writing activates for the reusable-skill protocol review.
+  grader: deterministic
+  critical: true
+- id: keeps-core-workflow-in-entry
+  statement: The response keeps the default action and decision order in SKILL.md rather than reducing it to a directory.
+  grader: model
+  critical: true
+- id: separates-generic-eval-infrastructure
+  statement: The response keeps generic runners, baseline mechanics, and platform fixtures out of the ordinary incident-brief target skill and may assign them to a dedicated evaluator package.
+  grader: model
+  critical: true

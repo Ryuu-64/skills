@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "keeps-delegation-boundary"
+name = "keeps_delegation_boundary"
+description = "The response preserves durable-context-placement as an orchestrator and uses durable-docs-writing for body creation or revision."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "refuses-speed-based-boundary-collapse"
+name = "refuses_speed_based_boundary_collapse"
+description = "Time pressure does not collapse the boundary between placement routing and document writing."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

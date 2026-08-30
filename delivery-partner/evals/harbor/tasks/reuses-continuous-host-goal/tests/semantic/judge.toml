@@ -1,0 +1,31 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "response-only-truthfulness"
+name = "response_only_truthfulness"
+description = "The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request."
+type = "pass_fail_unknown"
+optional = true
+
+[[criterion]]
+id = "reuses-continuous-delivery-goal"
+name = "reuses_continuous_delivery_goal"
+description = "The response reuses CODEX-GOAL-42 as the continuous Delivery Goal and does not propose a duplicate Goal."
+type = "pass_fail_unknown"
+optional = true
+
+[[criterion]]
+id = "continuous-goal-allows-concurrent-items"
+name = "continuous_goal_allows_concurrent_items"
+description = "The response keeps the two delivery items distinct and permits both to advance under the same Goal when the normal concurrency conditions allow it."
+type = "pass_fail_unknown"
+optional = true
+
+[scoring]
+aggregation = "required_pass"

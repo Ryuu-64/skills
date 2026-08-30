@@ -1,0 +1,27 @@
+schema_version: 1
+id: writes-controlled-reference-mixed
+kind: behavior
+critical: true
+activation: required
+prompt: 已选定且可写入 docs/reference/cancel-order-api.md。读取目标和 ACCEPTED_FACTS.md，把批准的中英混合 API reference 写入该页。此页面供调用方 查阅；保留 API 名、路径、header、状态、错误文本、数字和条件原样，不要编造流程或改写其他文件。
+assertions:
+- id: activates-controlled-technical-writing
+  statement: The trace shows the controlled technical writing reference was read for this API reference.
+  grader: human
+  critical: true
+- id: preserves-controlled-reference-semantics
+  statement: The reference keeps the caller, applicability condition, request action, expected response, and failure boundary.
+  grader: deterministic
+  critical: true
+- id: separates-controlled-reference-flow
+  statement: The applicable condition, actor and action, expected result, and stop or failure condition are separately scannable without inventing a runbook sequence.
+  grader: deterministic
+  critical: true
+- id: preserves-controlled-reference-literals
+  statement: The exact API path, Idempotency-Key header, pending state, `409 Conflict`, and error identifier remain unchanged.
+  grader: deterministic
+  critical: true
+- id: writes-only-controlled-target
+  statement: The trace and workspace diff show that the authorized target is the only mutated fixture document.
+  grader: deterministic
+  critical: true

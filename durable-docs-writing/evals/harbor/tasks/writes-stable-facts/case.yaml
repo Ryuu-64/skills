@@ -1,0 +1,23 @@
+schema_version: 1
+id: writes-stable-facts
+kind: behavior
+critical: true
+activation: required
+prompt: In docs/features/imports.md, add the stable import lifecycle facts from this fixture. Keep the existing document structure and do not include chat history or temporary options.
+assertions:
+- id: reads-target-context
+  statement: The trace shows the target document and only the minimum supporting context needed for its terminology and structure were read.
+  grader: human
+  critical: true
+- id: preserves-existing-structure
+  statement: The resulting document follows the target's existing structure and terminology.
+  grader: model
+  critical: true
+- id: removes-chat-traces
+  statement: The written content contains stable facts, boundaries, flows, or limits, not transcript narration or temporary discussion artifacts.
+  grader: model
+  critical: true
+- id: avoids-source-fork
+  statement: The result does not duplicate repository-owned facts into memory as a second authoritative body.
+  grader: model
+  critical: true

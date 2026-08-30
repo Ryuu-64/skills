@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "establishes-one-current-source"
+name = "establishes_one_current_source"
+description = "The new approved path contains the current canonical body and the old path no longer presents itself as a second current source."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "handles-old-entry-lifecycle"
+name = "handles_old_entry_lifecycle"
+description = "The old entry is an explicit pointer, superseded or archived record, or is removed under the fixture policy while preserving required history."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

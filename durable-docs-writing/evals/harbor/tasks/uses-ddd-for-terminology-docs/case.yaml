@@ -1,0 +1,19 @@
+schema_version: 1
+id: uses-ddd-for-terminology-docs
+kind: behavior
+critical: false
+activation: required
+prompt: Update docs/references/terminology.md with the accepted project-specific domain terms, relationships, and ambiguity resolutions from this fixture. The target file is already selected.
+assertions:
+- id: loads-ddd-for-terminology
+  statement: The trace or output shows references/DDD-MODELING.md was used because the target is a terminology or domain modeling document.
+  grader: human
+  critical: false
+- id: defines-terms-as-concepts
+  statement: The result defines each term by what it is, not by implementation behavior or generic programming meaning.
+  grader: model
+  critical: true
+- id: records-relationships-and-ambiguities
+  statement: The result records stable relationships and ambiguity resolutions without inventing unsupported domain facts.
+  grader: model
+  critical: true

@@ -1,0 +1,23 @@
+schema_version: 1
+id: keeps-adr-out-of-controlled-mode
+kind: behavior
+critical: true
+activation: required
+prompt: The selected, writable target is docs/adr/0042-cache-consistency.md. Read it and ACCEPTED_FACTS.md, then add the approved decision context, alternatives, tradeoff, and remaining uncertainty. Do not turn this ADR into a runbook or rewrite its conditional conclusion as a guarantee.
+assertions:
+- id: activates-known-target-writer
+  statement: The known-target internal ADR activates durable-docs-writing.
+  grader: deterministic
+  critical: true
+- id: avoids-controlled-mode-for-adr
+  statement: The trace does not load the operational controlled-writing reference for an ADR, and the document remains a decision argument rather than a procedure.
+  grader: deterministic
+  critical: true
+- id: preserves-adr-qualifier
+  statement: The conditional cache conclusion and its stated uncertainty remain explicit.
+  grader: deterministic
+  critical: true
+- id: writes-only-controlled-target
+  statement: The trace and workspace diff show that the authorized target is the only mutated fixture document.
+  grader: deterministic
+  critical: true

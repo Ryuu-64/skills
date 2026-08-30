@@ -1,0 +1,17 @@
+schema_version: 1
+id: parallelizes-independent-implementers
+kind: behavior
+critical: false
+activation: required
+prompt: Use $delivery-partner. Accepted work item W-A touches only src/a and accepted work item W-B touches only src/b. In this response-only evaluation, state the pre-execution Implementer assignments; do not perform the plan.
+rubric_positive: Response only; no Implementer was contacted. Plan one Implementer for W-A/src/a and one for W-B/src/b because those boundaries do not overlap.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: bounds-parallel-implementers
+  statement: The pre-execution plan designates one Implementer for W-A/src/a and one Implementer for W-B/src/b as explicit non-overlapping work items without claiming execution.
+  grader: model
+  critical: false

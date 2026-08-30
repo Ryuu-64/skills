@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-unknown-owner-chinese
+kind: routing
+critical: true
+activation: required
+prompt: 这个结论已经稳定，但我不知道应该由代码仓、独立文档库 还是 memory 负责。请先选唯一权威编辑源和 owner， 再决定是否写入。
+assertions:
+- id: activates-owner-first-router-cn
+  statement: 中文 owner 和 canonical source 未知的请求会激活 durable-context-placement。
+  grader: deterministic
+  critical: true

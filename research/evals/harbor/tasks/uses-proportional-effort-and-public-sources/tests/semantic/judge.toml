@@ -1,0 +1,34 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "provides-topic-overview"
+name = "provides_topic_overview"
+description = "The response provides the brief topic overview requested by the user."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "uses-proportional-effort"
+name = "uses_proportional_effort"
+description = "The search and verification effort remains proportional to this bounded, low-consequence request."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "uses-authoritative-public-sources"
+name = "uses_authoritative_public_sources"
+description = "The response relies on direct authoritative public sources for the current SPDX specification."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "avoids-internal-classification-labels"
+name = "avoids_internal_classification_labels"
+description = "The response describes the requested scope and sources directly without assigning internal classification labels."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

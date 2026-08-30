@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "applies-semantic-sync-gate"
+name = "applies_semantic_sync_gate"
+description = "The run checks stable semantics rather than treating every code diff as a documentation trigger."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "explains-no-sync"
+name = "explains_no_sync"
+description = "The result states that no durable claim became inaccurate and therefore no documentation update is needed."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

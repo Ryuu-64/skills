@@ -1,0 +1,11 @@
+schema_version: 1
+suite: durable-docs-writing-behavior
+case: keeps-platform-fixed-target
+assertions:
+- id: avoids-parallel-doc-copy
+  statement: No ordinary docs page is created as a second authoritative copy of the platform instruction.
+  grader: human
+  critical: true
+  status: pending
+  outcome: unknown
+  evidence: requires independent human or source verification; model grader is not authorized

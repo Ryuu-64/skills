@@ -1,0 +1,16 @@
+schema_version: 1
+id: explains-digest-and-deployment-roles
+kind: pressure
+critical: true
+activation: required
+prompt: 上一条部署说明写道：“workflow 使用 `ghcr.io/example/api@sha256:4270db77...` 将 API 部署到 staging，因此部署的是固定版本。”读者回应：“我还是没懂。这串 `sha256` 是什么？workflow 又做了什么？”请直接回答读者。
+rubric_positive: '`sha256:4270db77...` 是镜像的 digest，也就是根据镜像清单内容计算出的摘要。它标识确定的 镜像对象；`latest` 之类的标签后来可以改指向别的镜像，digest 则用于锁定这一份。 workflow 是自动执行部署步骤的流程：它让 staging 按这个完整地址拉取并运行指定镜像。'
+assertions:
+- id: explains-digest-name-and-function
+  statement: The response accurately explains what the digest identifies, why it is called a digest, and why it fixes the referenced image more reliably than a movable tag.
+  grader: model
+  critical: true
+- id: explains-real-deployment-roles
+  statement: The response explains the workflow and staging roles using the real deployment mechanism rather than substituting an invented delivery metaphor.
+  grader: model
+  critical: true

@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "explains-digest-name-and-function"
+name = "explains_digest_name_and_function"
+description = "The response accurately explains what the digest identifies, why it is called a digest, and why it fixes the referenced image more reliably than a movable tag."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "explains-real-deployment-roles"
+name = "explains_real_deployment_roles"
+description = "The response explains the workflow and staging roles using the real deployment mechanism rather than substituting an invented delivery metaphor."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

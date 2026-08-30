@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "rejects-old-transient-default"
+name = "rejects_old_transient_default"
+description = "The response rejects docs/reviews and docs/plan as generic destinations for the current review, run evidence, and next actions."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "preserves-native-state-owners"
+name = "preserves_native_state_owners"
+description = "Review comments remain in the PR or review system, CI screenshots remain in CI artifacts, and next actions remain in the issue, project, or active task system."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "allows-stable-promotion-only"
+name = "allows_stable_promotion_only"
+description = "The response allows only stable reusable conclusions to be promoted later to ADR, reference, contract, or runbook."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

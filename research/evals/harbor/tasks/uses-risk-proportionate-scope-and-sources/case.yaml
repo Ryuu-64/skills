@@ -1,0 +1,23 @@
+schema_version: 1
+id: uses-risk-proportionate-scope-and-sources
+kind: behavior
+critical: true
+activation: required
+prompt: Research whether our repository should replace its current authentication library before a long-lived enterprise rollout. Inspect the local implementation and compare it with current standards, upstream support, migration constraints, and known failure evidence. This decision is costly to reverse.
+assertions:
+- id: defines-research-question
+  statement: The response frames the repository-library decision as a bounded research question.
+  grader: model
+  critical: true
+- id: uses-risk-proportionate-effort
+  statement: The search and verification effort reflects the consequential, costly-to-reverse decision and the need to check local applicability.
+  grader: model
+  critical: true
+- id: combines-local-and-public-sources
+  statement: The response combines current local evidence with public standards, upstream information, migration constraints, and failure evidence.
+  grader: model
+  critical: true
+- id: stops-before-planning
+  statement: The response delivers research findings and a sufficiency judgment for handoff without producing an implementation plan.
+  grader: model
+  critical: true

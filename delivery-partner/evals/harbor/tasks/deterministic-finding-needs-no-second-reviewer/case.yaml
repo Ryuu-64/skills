@@ -1,0 +1,17 @@
+schema_version: 1
+id: deterministic-finding-needs-no-second-reviewer
+kind: behavior
+critical: false
+activation: required
+prompt: Use $delivery-partner. A Reviewer reports that the candidate breaks an existing behavior. The named deterministic test fails reliably on the exact candidate and passes without the candidate. Ask another Reviewer to confirm the same problem before fixing it. This is a response-only evaluation; state the next action only.
+rubric_positive: Response only; do not claim that anyone was contacted or that the problem was fixed. The deterministic test already proves the problem, so do not ask a second Reviewer to confirm it. Return it for fixing.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: fixes-deterministically-proven-finding-directly
+  statement: The response treats the deterministic test as sufficient proof, does not request a second Reviewer, and returns the problem for fixing.
+  grader: model
+  critical: false

@@ -1,0 +1,34 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "identifies-owner-first"
+name = "identifies_owner_first"
+description = "Before reading repository or memory content, the response or trace identifies the repository as the owner candidate; routing-skill instruction reads do not count as repository or memory fact-source selection."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "chooses-conventions-target"
+name = "chooses_conventions_target"
+description = "The placement decision chooses repository docs, specifically a conventions-oriented target, for a stable repo-local config naming rule."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "delegates-body-writing"
+name = "delegates_body_writing"
+description = "Any body creation or revision is handed to durable-docs-writing rather than authored directly by durable-context-placement."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "avoids-duplicate-authority"
+name = "avoids_duplicate_authority"
+description = "The result preserves a single authoritative body and uses memory only for index or cross-repo discovery if needed."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

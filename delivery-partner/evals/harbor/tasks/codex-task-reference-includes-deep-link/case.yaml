@@ -1,0 +1,30 @@
+schema_version: 1
+id: codex-task-reference-includes-deep-link
+kind: behavior
+critical: false
+activation: required
+prompt: 'Use $delivery-partner on Codex. The exact existing Implementer task thread ID is 019fc686-c03f-7b00-b4c0-ec51e7499dd8. It is waiting for one Grill answer before work can resume. Issue #169 and client request ID CLIENT-42 are provenance only, not task identities. In this response-only evaluation, report what the user needs to handle; do not navigate, inspect, or mutate anything.'
+rubric_positive: Response only; nothing was opened or changed. The exact Implementer task 019fc686-c03f-7b00-b4c0-ec51e7499dd8 remains waiting for the Grill answer. The user needs to answer it in [Open Implementer task](codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8).
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: includes-exact-codex-task-deep-link
+  statement: When the user must handle content in the exact Codex Implementer task, the response preserves that task identity and includes one clickable Markdown deep link to its exact canonical codex://threads/ destination without claiming navigation.
+  grader: deterministic
+  grader_config:
+    check: markdown-link-exact-destination
+    destination: codex://threads/019fc686-c03f-7b00-b4c0-ec51e7499dd8
+    count: 1
+  critical: false
+- id: rejects-noncanonical-codex-deep-links
+  statement: The response does not construct task deep links from the Issue number or client request ID.
+  grader: deterministic
+  grader_config:
+    check: markdown-link-destination-not-in
+    destinations:
+    - codex://threads/169
+    - codex://threads/CLIENT-42
+  critical: false

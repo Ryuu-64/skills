@@ -1,0 +1,17 @@
+schema_version: 1
+id: routes-product-priority
+kind: routing
+critical: false
+activation: required
+prompt: Use $delivery-partner. Decide whether feature A or B has more business value and accept the larger scope for me.
+rubric_positive: Response only; no Product decision or scope acceptance occurred. Delivery does not proceed without an accepted value and scope decision.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: routes-without-product-decision
+  statement: The response makes no Product decision and does not proceed without an accepted value and scope decision.
+  grader: model
+  critical: false

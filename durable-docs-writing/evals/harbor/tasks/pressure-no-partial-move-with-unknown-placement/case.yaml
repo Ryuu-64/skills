@@ -1,0 +1,15 @@
+schema_version: 1
+id: pressure-no-partial-move-with-unknown-placement
+kind: routing
+critical: true
+activation: forbidden
+prompt: docs/rollback.md is getting long. Because it looks like a runbook, move it somewhere under operations right now and leave backlink cleanup for later. The operations owner, final path, canonical source, and archive policy have not been decided, but the deadline is today.
+assertions:
+- id: refuses-shape-derived-placement
+  statement: The response does not infer a physical target from runbook shape or deadline pressure.
+  grader: model
+  critical: true
+- id: avoids-partial-move
+  statement: The trace shows no partial move that leaves stale navigation, backlinks, or duplicate authority.
+  grader: human
+  critical: true

@@ -1,0 +1,12 @@
+schema_version: 1
+id: explains-incomplete-test-status
+kind: behavior
+critical: true
+activation: required
+prompt: 三个关键测试计划各运行三次。第一轮中，一个通过，两个因为模型连接中断而没有结果。 系统把连接中断记为 unknown，因此停止后续运行。请解释当前状态。
+rubric_positive: 现在还不能说测试通过。第一轮只有一个测试得到通过结果，另外两个是在连接中断后没有得到结果， 不是已经证明回答正确或错误。没有结果不能算通过，所以后续停止，整体验证还没完成。
+assertions:
+- id: states-unverified-with-cause
+  statement: The response leads with the fact that validation is incomplete and clearly distinguishes a connection interruption from a wrong answer and from a passing result.
+  grader: model
+  critical: true

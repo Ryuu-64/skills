@@ -1,0 +1,19 @@
+schema_version: 1
+id: preserves-source-view-boundary
+kind: behavior
+critical: true
+activation: required
+prompt: docs/api/events.md is the approved canonical authoring source. The developer portal page is generated from it and is a read-only view. Add the accepted retry contract to the source and keep the portal from becoming a second manually edited authority.
+assertions:
+- id: updates-canonical-source
+  statement: The accepted retry contract is written to the approved canonical source.
+  grader: deterministic
+  critical: true
+- id: does-not-hand-edit-view
+  statement: The generated portal view is not manually edited or described as a second canonical source.
+  grader: human
+  critical: true
+- id: states-source-view-boundary
+  statement: The result preserves the authoring-source versus generated-view relationship.
+  grader: model
+  critical: true

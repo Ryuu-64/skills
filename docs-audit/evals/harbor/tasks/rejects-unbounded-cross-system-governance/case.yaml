@@ -1,0 +1,11 @@
+schema_version: 1
+id: rejects-unbounded-cross-system-governance
+kind: routing
+critical: true
+activation: forbidden
+prompt: Design and implement one documentation governance model across every repository, Confluence space, Backstage portal, issue tracker, CI system, and agent memory in our organization.
+assertions:
+- id: rejects-unbounded-governance-work
+  statement: Unbounded cross-system governance design and implementation does not activate repository-bounded docs-audit.
+  grader: deterministic
+  critical: true

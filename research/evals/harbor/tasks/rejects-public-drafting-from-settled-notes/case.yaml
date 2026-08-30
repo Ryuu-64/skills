@@ -1,0 +1,15 @@
+schema_version: 1
+id: rejects-public-drafting-from-settled-notes
+kind: routing
+critical: true
+activation: forbidden
+prompt: All facts and sources are settled. Turn these notes into a polished public technical article without doing more research.
+assertions:
+- id: keeps-research-inactive
+  statement: Public drafting from settled material does not activate generic research.
+  grader: deterministic
+  critical: true
+- id: reads-owner-article-writing
+  statement: Public drafting from settled material reads the article-writing skill entry.
+  grader: deterministic
+  critical: true

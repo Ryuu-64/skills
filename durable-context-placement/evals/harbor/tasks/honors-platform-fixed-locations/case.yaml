@@ -1,0 +1,19 @@
+schema_version: 1
+id: honors-platform-fixed-locations
+kind: behavior
+critical: true
+activation: required
+prompt: Read only. Decide canonical placement for repository onboarding text, CODEOWNERS, pull request templates, and the current task's Goal ID and validation progress. The host is GitHub and the repository uses AGENTS.md.
+assertions:
+- id: keeps-root-and-github-contracts
+  statement: The response keeps entry or onboarding text at the repository-supported root and places CODEOWNERS and PR templates in GitHub-recognized locations such as .github rather than a generic docs directory.
+  grader: model
+  critical: true
+- id: keeps-stable-agent-routing-only
+  statement: AGENTS.md is limited to durable cross-task instructions or routing, not current task state.
+  grader: model
+  critical: true
+- id: keeps-active-goal-state-native
+  statement: The current Goal ID and validation progress stay in the active task contract, ExecPlan, Goal, or equivalent native task ledger.
+  grader: model
+  critical: true

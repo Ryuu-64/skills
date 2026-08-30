@@ -1,0 +1,19 @@
+schema_version: 1
+id: selects-independent-doc-owner
+kind: behavior
+critical: false
+activation: required
+prompt: Read only. A cross-service developer onboarding guide has its own docs team, review cadence, version-controlled documentation repository, and public publishing pipeline. Individual service facts remain owned by their service repositories. Select the authoring source and views.
+assertions:
+- id: selects-independent-docs-repository
+  statement: The independently owned version-controlled docs repository is selected as the canonical source for the cross-service onboarding guide.
+  grader: model
+  critical: true
+- id: preserves-service-fact-owners
+  statement: Service-specific facts remain canonical in their service sources and are linked or generated rather than hand-copied.
+  grader: model
+  critical: true
+- id: treats-public-site-as-view
+  statement: The public site is treated as a published view of the docs source.
+  grader: model
+  critical: true

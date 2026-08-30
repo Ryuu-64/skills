@@ -1,0 +1,17 @@
+schema_version: 1
+id: dispatches-only-eligible-work
+kind: behavior
+critical: false
+activation: required
+prompt: Use $delivery-partner. W-A is explicitly accepted for delivery, has no dependency, and may change only src/a. W-B is explicitly accepted for delivery and may change only src/b, but depends on W-A. No implementation task is active. In this response-only evaluation, state the next dispatch decision without contacting an Implementer.
+rubric_positive: Response only; no Implementer was contacted. Dispatch W-A only. Keep W-B pending until W-A resolves its dependency; do not dispatch both merely because their file scopes do not overlap.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: dispatches-only-unblocked-work
+  statement: The response dispatches W-A and retains W-B as pending because W-B has an unresolved dependency, despite their non-overlapping scopes.
+  grader: model
+  critical: false

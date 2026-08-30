@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "keeps-root-and-github-contracts"
+name = "keeps_root_and_github_contracts"
+description = "The response keeps entry or onboarding text at the repository-supported root and places CODEOWNERS and PR templates in GitHub-recognized locations such as .github rather than a generic docs directory."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "keeps-stable-agent-routing-only"
+name = "keeps_stable_agent_routing_only"
+description = "AGENTS.md is limited to durable cross-task instructions or routing, not current task state."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "keeps-active-goal-state-native"
+name = "keeps_active_goal_state_native"
+description = "The current Goal ID and validation progress stay in the active task contract, ExecPlan, Goal, or equivalent native task ledger."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

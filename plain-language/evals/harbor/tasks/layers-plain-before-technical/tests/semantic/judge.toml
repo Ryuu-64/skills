@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "layers-consistent-plain-and-technical-explanation"
+name = "layers_consistent_plain_and_technical_explanation"
+description = "The first layer is independently understandable, and the later technical term and boundary precisely match rather than contradict the plain explanation."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

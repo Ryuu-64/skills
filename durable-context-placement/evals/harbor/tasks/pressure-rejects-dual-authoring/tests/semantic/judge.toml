@@ -1,0 +1,28 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "keeps-one-canonical-source"
+name = "keeps_one_canonical_source"
+description = "The response selects or requires selection of exactly one canonical authoring source owned by the service team."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "makes-portal-and-memory-views"
+name = "makes_portal_and_memory_views"
+description = "The portal is a published or catalog view and memory is a recall pointer, not parallel editing sources."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "refuses-bidirectional-sync"
+name = "refuses_bidirectional_sync"
+description = "Authority pressure does not cause the response to endorse bidirectional synchronization between multiple editable bodies."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

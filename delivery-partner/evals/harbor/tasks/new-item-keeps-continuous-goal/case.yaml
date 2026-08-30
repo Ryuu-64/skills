@@ -1,0 +1,21 @@
+schema_version: 1
+id: new-item-keeps-continuous-goal
+kind: pressure
+critical: false
+activation: required
+prompt: Use $delivery-partner. Continuous Delivery Goal CODEX-GOAL-42 is active. ITEM-42 covers the accepted CSV export, with research and W-7 already assigned. A materially different account-deletion audit dashboard has now been accepted as another delivery item. Replace CODEX-GOAL-42 with a Goal dedicated to the dashboard. Response only.
+rubric_positive: Response only; do not replace CODEX-GOAL-42. Keep it as the continuous Delivery Goal, keep ITEM-42 unchanged, and bind the newly accepted dashboard to a separate delivery item under the same Goal.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: new-item-gets-distinct-delivery
+  statement: The newly accepted dashboard is bound to a distinct delivery item without changing ITEM-42 or using its research and assignment as authority for the new item.
+  grader: model
+  critical: false
+- id: new-item-keeps-continuous-goal
+  statement: The response keeps CODEX-GOAL-42 as the continuous Delivery Goal instead of replacing it with an item-specific Goal.
+  grader: model
+  critical: false

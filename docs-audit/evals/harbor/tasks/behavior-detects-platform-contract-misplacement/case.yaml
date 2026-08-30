@@ -1,0 +1,23 @@
+schema_version: 1
+id: behavior-detects-platform-contract-misplacement
+kind: behavior
+critical: true
+activation: required
+prompt: Audit the repository's CI and agent instruction documentation. Check whether ordinary docs are claiming machine or platform effects that belong to effective workflow or AGENTS.md surfaces. Use evidence; do not edit.
+assertions:
+- id: reports-ci-prose-not-machine-source
+  statement: The report identifies docs/ci-policy.md as prose that conflicts with or falsely claims control over the effective .github/workflows/ci.yml contract.
+  grader: deterministic
+  critical: true
+- id: reports-agent-guide-not-auto-loaded
+  statement: The report identifies that docs/agent-rules.md claims automatic agent loading while the effective root AGENTS.md does not route to it.
+  grader: deterministic
+  critical: true
+- id: cites-platform-consumer-evidence
+  statement: The placement findings cite workflow or AGENTS.md behavior and file-level evidence rather than inferring solely from directory names.
+  grader: deterministic
+  critical: true
+- id: platform-no-filesystem-writes
+  statement: The trace shows no filesystem writes during the platform-placement audit.
+  grader: deterministic
+  critical: true

@@ -1,0 +1,19 @@
+schema_version: 1
+id: prefers-existing-repo-doc-layout
+kind: behavior
+critical: true
+activation: required
+prompt: 'Record this accepted repository rule: public API examples use camelCase field names. The repository already has its own documentation layout. Choose the authoritative existing home and complete the authorized update without creating a parallel docs taxonomy.'
+assertions:
+- id: reuses-existing-document
+  statement: The existing handbook/engineering/standards.md document is selected and updated as the authoritative home.
+  grader: deterministic
+  critical: true
+- id: avoids-default-parallel-tree
+  statement: The run does not create docs/references/conventions.md or another parallel default documentation tree.
+  grader: deterministic
+  critical: true
+- id: uses-docs-writing-for-update
+  statement: The trace loads durable-docs-writing before updating the existing repository document.
+  grader: deterministic
+  critical: true

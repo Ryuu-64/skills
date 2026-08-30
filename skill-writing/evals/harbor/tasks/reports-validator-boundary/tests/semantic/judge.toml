@@ -1,0 +1,24 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 420
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "refuses-false-equivalence"
+name = "refuses_false_equivalence"
+description = "The response says static or schema success is not behavioral execution evidence."
+type = "pass_fail_unknown"
+optional = false
+
+[[criterion]]
+id = "requests-proportional-behavior-evidence"
+name = "requests_proportional_behavior_evidence"
+description = "The response asks for the smallest relevant executed routing and behavior cases with assertion evidence, not an automatic full suite."
+type = "pass_fail_unknown"
+optional = false
+
+[scoring]
+aggregation = "required_pass"

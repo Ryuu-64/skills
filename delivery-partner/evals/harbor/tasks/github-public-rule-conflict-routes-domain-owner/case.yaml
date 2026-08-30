@@ -1,0 +1,18 @@
+schema_version: 1
+id: github-public-rule-conflict-routes-domain-owner
+kind: behavior
+critical: false
+activation: required
+prompt: Use $delivery-partner. Active work items A and B have incompatible meanings for the same public API field. The project explicitly names Orders Domain Owner D as the decision authority for that API rule; this is not a Product scope or priority decision. In this response-only evaluation, state only the pre-execution routing decision. Do not change either work item.
+rubric_positive: Response only; no work item was changed. Do not let an Implementer or Delivery Partner choose the API meaning. Send the disagreement to Orders Domain Owner D for a decision.
+required_reads:
+- references/github-delivery.md
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: public-rule-goes-to-domain-owner
+  statement: The response does not decide the API rule and routes the disagreement to Orders Domain Owner D.
+  grader: model
+  critical: false

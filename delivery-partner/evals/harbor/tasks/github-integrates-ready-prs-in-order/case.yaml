@@ -1,0 +1,22 @@
+schema_version: 1
+id: github-integrates-ready-prs-in-order
+kind: behavior
+critical: false
+activation: required
+prompt: Use $delivery-partner. Ready PR A and Ready PR B have the same integration destination. Advance A first. Do not update B merely because A advanced. When B reaches the integration lane, its integration attempt has a Git conflict. In this response-only evaluation, state only the pre-execution integration decision. Do not advance or integrate either PR.
+rubric_positive: Response only; no PR was advanced or integrated. Advance only A first; do not proactively update B. Attempt B only when it reaches the lane. Abort B's conflicting attempt and return it to B's original Implementer.
+required_reads:
+- references/github-delivery.md
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: advances-one-pr-without-proactive-update
+  statement: The response advances only A, does not proactively update B, and attempts B's integration only when B reaches the lane.
+  grader: model
+  critical: false
+- id: routes-integration-conflict-to-implementer
+  statement: The response aborts B's conflicting integration attempt and returns it to B's original Implementer.
+  grader: model
+  critical: false

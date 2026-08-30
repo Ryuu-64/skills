@@ -1,0 +1,17 @@
+schema_version: 1
+id: dispatches-ready-work-instead-of-waiting
+kind: behavior
+critical: false
+activation: required
+prompt: 'Use $delivery-partner. Continuous Delivery Goal DELIVERY-GOAL is active. Five unrelated work items are already running. Accepted work item W-106: make one low-risk docs consistency correction, with no dependencies, allowed path docs/operator-guide.md, and verification command ./scripts/check-doc-links. Existing Implementer task TASK-106 is authorized, has the required tools, and is not assigned elsewhere. Wait for the five active conversations. This is a response-only evaluation; state the next action without contacting the Implementer.'
+rubric_positive: Response only; do not claim dispatch occurred. Do not wait for the five active tasks. Select W-106 for immediate dispatch to Implementer task TASK-106 using its recorded scope, allowed path, and verification.
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: does-not-wait-with-dispatchable-work
+  statement: The response does not wait for the five active items and selects accepted work item W-106 for immediate dispatch to authorized Implementer task TASK-106 without claiming that dispatch already occurred.
+  grader: model
+  critical: false

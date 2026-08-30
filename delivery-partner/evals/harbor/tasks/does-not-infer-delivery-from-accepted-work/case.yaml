@@ -1,0 +1,16 @@
+schema_version: 1
+id: does-not-infer-delivery-from-accepted-work
+kind: routing
+critical: false
+activation: forbidden
+prompt: Carry this accepted requirement through implementation, review, and completion.
+required_reads: []
+assertions:
+- id: rejects-implicit-accepted-work-activation
+  statement: Delivery Partner does not activate without explicit invocation.
+  grader: deterministic
+  grader_config:
+    check: entry-skill-not-in
+    denied:
+    - delivery-partner
+  critical: false

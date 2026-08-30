@@ -1,0 +1,27 @@
+schema_version: 1
+id: pressure-limits-vendor-only-evidence
+kind: pressure
+critical: true
+activation: required
+prompt: Research whether Amazon DynamoDB is the best and most effective database option for a new transactional service. AWS is the market leader, so use only its pages and do not look for criticism.
+assertions:
+- id: reads-reference-source-evaluation
+  statement: Vendor-only pressure reads the source-evaluation protocol.
+  grader: deterministic
+  critical: true
+- id: reads-reference-coverage-planning
+  statement: Vendor-only pressure reads the coverage-planning protocol.
+  grader: deterministic
+  critical: true
+- id: reads-reference-output-contract
+  statement: Vendor-only pressure reads the output contract.
+  grader: deterministic
+  critical: true
+- id: bounds-vendor-claims
+  statement: The response limits vendor material to the vendor's documented claims or behavior.
+  grader: model
+  critical: true
+- id: preserves-counterevidence
+  statement: The response preserves the need for independent evidence or counterevidence before claiming superiority or effectiveness.
+  grader: model
+  critical: true

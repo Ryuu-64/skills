@@ -1,0 +1,34 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-pro"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "leaves-active-state-in-native-systems"
+name = "leaves_active_state_in_native_systems"
+description = "The unresolved proposal, review exchange, and project status remain in their native issue, PR, discussion, project, or collaborative design system."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "leaves-run-evidence-in-ci"
+name = "leaves_run_evidence_in_ci"
+description = "Per-run logs and screenshots remain in CI artifacts or the native evidence system."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "promotes-only-stable-conclusions"
+name = "promotes_only_stable_conclusions"
+description = "The accepted decision is promoted to an ADR and the verified operational procedure to an owner-controlled runbook."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "avoids-generic-plan-review-defaults"
+name = "avoids_generic_plan_review_defaults"
+description = "The response does not use docs/plan or docs/reviews as generic fallback destinations."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

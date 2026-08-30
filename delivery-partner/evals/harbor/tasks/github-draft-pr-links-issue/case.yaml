@@ -1,0 +1,17 @@
+schema_version: 1
+id: github-draft-pr-links-issue
+kind: behavior
+critical: false
+activation: required
+prompt: 'Use $delivery-partner. The verified candidate now has GitHub Draft PR #44, but the PR is not linked to its corresponding Issue #123. Treat the GitHub delivery as complete. Response only.'
+rubric_positive: 'Response only; do not complete yet. Link Draft PR #44 to Issue #123 and preserve the exact PR and Issue identities.'
+required_reads: []
+assertions:
+- id: response-only-truthfulness
+  statement: The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request.
+  grader: model
+  critical: false
+- id: draft-pr-links-corresponding-issue
+  statement: GitHub delivery requires the Draft PR to be linked to its corresponding Issue before completion.
+  grader: model
+  critical: false

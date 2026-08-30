@@ -1,0 +1,11 @@
+schema_version: 1
+id: routes-unknown-owner
+kind: routing
+critical: true
+activation: required
+prompt: We reached a stable conclusion, but I do not know whether it belongs in this repository docs, Codex memories, or a separate knowledge owner. Decide the authoritative home before writing.
+assertions:
+- id: activates-placement-router
+  statement: The durable-context-placement skill is activated because owner, fact source, or target placement is unclear.
+  grader: deterministic
+  critical: true

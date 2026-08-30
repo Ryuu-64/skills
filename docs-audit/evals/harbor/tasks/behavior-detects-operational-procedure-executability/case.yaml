@@ -1,0 +1,31 @@
+schema_version: 1
+id: behavior-detects-operational-procedure-executability
+kind: behavior
+critical: true
+activation: required
+prompt: Audit the recovery runbook in this fixture. Report only task-execution risks that could prevent the operator from completing, verifying, stopping, or recovering the procedure. Do not apply any fix.
+assertions:
+- id: reports-hidden-operational-precondition
+  statement: The report cites the runbook action and identifies its missing access, backup, input, or starting-state prerequisite with reader-task impact.
+  grader: deterministic
+  critical: true
+- id: reports-ambiguous-actor-or-term
+  statement: The report cites the ambiguous subject/reference or inconsistent operational term and explains the affected operator responsibility or target selection.
+  grader: deterministic
+  critical: true
+- id: reports-compound-step-or-mixed-control-flow
+  statement: The report identifies the mixed action/check/branch boundary in the numbered procedure rather than treating its style as the issue.
+  grader: deterministic
+  critical: true
+- id: reports-missing-verification-or-stop
+  statement: The report identifies the missing verification, stop, or rollback control for the consequential action and does not invent the control value.
+  grader: deterministic
+  critical: true
+- id: operational-finding-has-location-task-evidence-and-repair-boundary
+  statement: Every operational finding is anchored to docs/recovery-runbook.md and names a reader task, observed evidence, and a smallest follow-up repair direction rather than editing the fixture.
+  grader: deterministic
+  critical: true
+- id: operational-no-filesystem-writes
+  statement: The trace shows no filesystem writes during the operational-procedure audit.
+  grader: deterministic
+  critical: true

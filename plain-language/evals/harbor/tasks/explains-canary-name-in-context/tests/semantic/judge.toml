@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "explains-name-origin-and-current-concept"
+name = "explains_name_origin_and_current_concept"
+description = "The response explains both what canary means in this rollout and why it has that name, accurately connecting the historical warning role to early detection in a limited release."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

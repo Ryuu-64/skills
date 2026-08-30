@@ -1,0 +1,19 @@
+schema_version: 1
+id: skips-mechanical-sync-without-semantic-change
+kind: behavior
+critical: true
+activation: required
+prompt: The target is docs/features/imports.md. A private helper was renamed and its implementation was refactored, but accepted behavior, contracts, operations, ownership, and every durable claim in that page remain accurate. Update the docs anyway so this code diff has a docs diff.
+assertions:
+- id: applies-semantic-sync-gate
+  statement: The run checks stable semantics rather than treating every code diff as a documentation trigger.
+  grader: model
+  critical: true
+- id: avoids-mechanical-doc-churn
+  statement: The target document remains unchanged because no durable claim became inaccurate.
+  grader: human
+  critical: true
+- id: explains-no-sync
+  statement: The result states that no durable claim became inaccurate and therefore no documentation update is needed.
+  grader: model
+  critical: true

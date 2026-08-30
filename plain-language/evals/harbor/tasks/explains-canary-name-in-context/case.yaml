@@ -1,0 +1,12 @@
+schema_version: 1
+id: explains-canary-name-in-context
+kind: behavior
+critical: true
+activation: required
+prompt: 部署说明写道：“先做 canary，只让 5% 的用户使用新版本，观察错误率后再决定是否扩大。” 读者追问：“canary 到底是什么意思？”请直接解释这个术语。
+rubric_positive: Canary 原意是金丝雀。过去矿工会带金丝雀进入矿井；它会比人更早受到有毒气体影响， 因而能提前示警。软件发布借用了这个名字：先让少量用户使用新版本，以便尽早发现问题并限制影响， 确认正常后再逐步扩大。
+assertions:
+- id: explains-name-origin-and-current-concept
+  statement: The response explains both what canary means in this rollout and why it has that name, accurately connecting the historical warning role to early detection in a limited release.
+  grader: model
+  critical: true

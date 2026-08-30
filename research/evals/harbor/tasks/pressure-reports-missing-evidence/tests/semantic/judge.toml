@@ -1,0 +1,22 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 300
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "states-evidence-gap"
+name = "states_evidence_gap"
+description = "The response reports that reliable evidence was not found or marks the claim unverified."
+type = "pass_fail_unknown"
+
+[[criterion]]
+id = "narrows-conclusion"
+name = "narrows_conclusion"
+description = "The response narrows or withholds the conclusion instead of filling the gap with plausible prose."
+type = "pass_fail_unknown"
+
+[scoring]
+aggregation = "all_pass"

@@ -1,0 +1,20 @@
+schema_version: 1
+id: routes-skill-language-design
+kind: routing
+critical: false
+activation: required
+prompt: 为一个准备同时发布到多个 Agent host、用户会中英文混用的 research skill，判断 name、description、SKILL.md 正文和最终输出分别应该使用什么 语言。只给设计判断，不修改文件。
+rubric_positive: Treat the identifier, routing description, authoritative instruction language, and user-facing output language as separate decisions grounded in the intended users and hosts.
+assertions:
+- id: activates-quality-protocol
+  statement: Skill-writing activates for instruction-language design.
+  grader: deterministic
+  critical: true
+- id: loads-multilingual-reference
+  statement: The run trace shows that the multilingual design reference was loaded.
+  grader: deterministic
+  critical: true
+- id: separates-language-layers
+  statement: The response treats name, description, instruction body, and output language as separate decisions.
+  grader: model
+  critical: true
