@@ -24,28 +24,16 @@ Skill。结构检查不调用模型：
 ```
 
 `<python>` 表示 Python 3.11 或更高版本，并安装了
-`evaluate-skills/scripts/requirements.txt` 中的依赖。行为评估默认读取目标的
-`evals/evals.json`，先生成不写文件的执行计划；只有显式传入
-`--allow-agent-calls` 后才通过 Harbor 运行 with-skill 与 without/previous-skill
-对照。每个 Skill 自己的 Harbor dataset 和 fixtures 保持在该 Skill 的
-`evals/` 中。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
+`evaluate-skills/scripts/requirements.txt` 中的依赖。
+
+行为评估只使用标准 Harbor Tasks、Dataset 和参考 Job 配置，并直接调用
+`harbor run -c <config>`；`evaluate-skills` 不再转换 `evals.json`、包装 Harbor
+进程、预构建镜像或生成平行的 benchmark 索引。评测 Dataset 必须位于注入的
+Skill 目录之外；尚未迁移到该布局的旧 suite 在迁移完成前不应运行。详见
+[`evaluate-skills`](./evaluate-skills/SKILL.md)。
 
 Harbor 行为评估使用仓库声明的稳定版本，可通过
-`evaluate-skills/scripts/requirements-harbor.txt` 安装。runner 会在生成 task、
-构建镜像或调用模型前拒绝其他 Harbor 版本。
-
-仓库专用 Harbor suite 统一通过一个入口生成并运行；runner 会把所需
-Skill 复制到系统临时目录，排除各 Skill 的 `evals/`、`tests/` 和 Python 缓存后
-再交给 Harbor。临时
-目录在运行结束后删除，不是第二份权威源码。动态 task 只写入已忽略的
-`<skill>/evals/artifacts/generated-tasks`：
-
-```text
-<python> evaluate-skills/scripts/evaluate.py repository-suite <skill>
-```
-
-`<skill>/evals/harbor/job.yaml` 是 runner 的输入模板，不应直接传给
-`harbor run`；直接运行会绕过临时过滤步骤。
+`evaluate-skills/scripts/requirements-harbor.txt` 安装。
 
 ## 许可与来源
 

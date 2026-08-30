@@ -18,11 +18,6 @@ def target_receipt(target: Path, *, tree_sha256: str | None = None) -> dict[str,
     }
 
 
-def evals_receipt(path: Path) -> dict[str, str]:
-    path = path.resolve()
-    return {"path": str(path), "sha256": sha256_file(path)}
-
-
 def platform_receipt() -> dict[str, str]:
     return {
         "system": platform.system(),
