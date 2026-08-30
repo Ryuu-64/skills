@@ -30,11 +30,11 @@ cases:
   - id: accepts-indexless-root
     kind: pressure
     critical: true
-    prompt: "LLM_WIKI_ROOT contains AGENTS.md, logs/, wiki/, and sources/, but there is no root index.md. Query the existing knowledge read-only."
+    prompt: "LLM_WIKI_ROOT contains AGENTS.md, logs/, wiki/, and references/, plus a legacy sources/ directory, but there is no root index.md. Query the existing knowledge read-only."
     expected:
       activation: required
       assertions:
         - id: queries-without-root-index
-          statement: The skill accepts the root without creating or requiring index.md, then locates knowledge by filename, path, and full-text search, checking wiki before sources.
+          statement: The skill accepts the root without creating or requiring index.md, then locates knowledge by filename, path, and full-text search across wiki and references, also reading legacy sources during migration.
           grader: model
           critical: true

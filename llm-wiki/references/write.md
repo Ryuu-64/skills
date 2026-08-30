@@ -3,53 +3,59 @@
 ## Choose the layer
 
 - 尚未结构化、仍依赖对话上下文或待脱敏：写入 `inbox/YYYY-MM-DD-<topic>.md`。
-- 对话捕获、原始资料、外部 URL 或研究记录：写入
-  `sources/<中文主题>/<中文标题>.md`。文件名不保留日期前缀，frontmatter `title` 必须与
-  文件名一致。纯规则维护或已有页面小修不强制新增 source。
-- 稳定的跨来源知识：只有用户明确要求新增或更新 wiki，并通过下述晋升门禁后，才写入
+- 脱敏后的研究或决策记录、原始资料或外部 URL：写入
+  `references/<中文主题>/.../<中文标题>.md`。文件名不保留日期前缀，frontmatter `title`
+  必须与文件名一致。纯规则维护或已有页面小修不强制新增 concept。
+- 稳定的跨来源知识：只有用户明确要求新增或更新 wiki，并满足下述条件后，才写入
   `wiki/<中文主题分类>/<中文主题名>.md`。
 - 当前任务进度：留在项目任务文档或回复中，不进入 llm-wiki。
 
-“沉淀、保存、写回知识库、如果值得就记下来”授权捕获，但不自动授权晋升 wiki。用户要求
-跳过 source 或称内容已经成熟，也不能替代 provenance 与质量门禁。
+用户说“沉淀、保存、写回知识库、如果值得就记下来”时，表示允许保存研究或决策记录，但不表示
+允许新增或更新 wiki 页面。即使用户要求跳过 `references/`，或表示内容已经成熟，也仍须记录
+provenance（内容和结论来自哪里），并满足写入 wiki 的全部条件。
+
+新 concept 只写入 `references/`。迁移期间，`sources/` 只保存尚未迁移的旧 concept；查询、
+链接解析、lint 和维护同时读取两个目录。按主题分批迁移，每批同时移动页面并修复相关链接、
+`sources[].resource` 和导航，不在 `sources/` 留重定向或占位页。全部迁移后删除这段兼容规则。
 
 ## Write page metadata
 
 新建或实质修改非保留 Markdown 时，按 [Metadata contract](metadata-contract.md) 写 frontmatter。
 
 - `type` 必须结合正文的主要语义角色逐页决定，不能根据目录名机械推断。
-- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内的 concept、外部 URL 或两者。正文不再
-  人工维护通用来源清单；claim attribution 使用与 `sources[].id` 对应的 Markdown footnote，关系
-  链接留在有语境正文或 `Related`。
+- `sources` 只记录本页真实直接使用的材料，可指向 bundle 内的 concept、外部 URL 或两者。
+  按 OKF 的 `per-claim attribution` 规则，正文中的具体事实或结论使用与 `sources[].id` 对应的
+  Markdown footnote 标明来源。关系链接留在有语境正文或 `Related`。
 
-## Capture conversations
+## 保存对话中的研究或决策记录
 
-用户授权捕获后，保存脱敏的研究或决策记录，不保存聊天逐字稿。至少记录：
+用户允许保存后，写入脱敏的研究或决策记录，不保存聊天逐字稿。至少记录：
 
 - 问题、范围和可复用结论；
 - 用户材料、外部事实、Agent 推断和偏好的证据边界；
 - 已核验来源、反证、未知项与适用条件；
-- 当前落点，以及晋升还缺少什么。
+- 当前保存在哪一层，以及写入 wiki 还缺少哪些条件。
 
 当前对话和 Agent 分析只能作为“待验证的对话判断”，不能为外部事实作证。
 
-## Wiki promotion gate
+## 写入 wiki 前必须满足的条件
 
-写入 `wiki/` 前逐项确认：
+新增或更新 wiki 页面前，逐项确认：
 
-1. **明确授权**：用户明确要求新增或更新 wiki，而不只是捕获或保存。
-2. **来源存在**：`sources/` 已记录用户材料、外部来源和对话判断的证据边界。
-3. **研究通过**：需要外部事实时，已由 `research` skill 核验关键 claim、来源适配性、冲突、
-   适用范围和证据充分性。
-4. **综合增量**：内容形成跨来源结构、比较、解释或稳定方法，不是改写单条 source。
-5. **去重与落点**：已检查现有 wiki，并确定应更新的页面或新增位置。
-任一项为 false 或关键事实仍未知时，停止在 `sources/`；仍高度依赖上下文或未完成脱敏时，
+1. 用户明确要求新增或更新 wiki 页面，而不只是保存研究或决策记录。
+2. `references/` 中的 concept 已保存用户材料、外部来源和对话判断，并说明各自的证据边界。
+3. 需要外部事实时，`research` skill 已核验关键事实和结论；所用来源适合当前问题，已处理冲突
+   和适用范围，证据足以支持这些结论。
+4. 内容基于来源形成新的结构、比较、解释或稳定方法，而不是改写一份来源材料。
+5. 已检查现有 wiki，确定更新哪个页面，或在哪里新建页面。
+任一条件不满足，或关键事实仍未知时，停止在 `references/`；仍高度依赖上下文或未完成脱敏时，
 停止在 `inbox/`。
 
 ## Maintain structure
 
 - 新增或重命名页面时不维护根级全库索引；页面文件、路径和 frontmatter 是可搜索的唯一清单。
-- 移动 source 时修复 wikilink、Markdown 相对链接、来源目录和相关 wiki 来源段。
+- 移动 `references/` 中的 concept 或迁移 `sources/` 旧 concept 时，修复 wikilink、Markdown
+  相对链接、`sources[].resource`、来源目录和相关 wiki 来源段。
 - 有实质写入时更新当月日志；一次用户任务或 pipeline run 只写一个顶层事件。
 
 ## Redact before writing

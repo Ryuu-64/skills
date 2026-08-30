@@ -112,7 +112,7 @@ def parse_args(arguments: list[str]) -> Options:
 
 def resolve_root() -> Path:
     root = Path(os.environ.get("LLM_WIKI_ROOT", os.getcwd())).resolve()
-    markers = ("AGENTS.md", "logs", "wiki", "sources")
+    markers = ("AGENTS.md", "logs", "wiki", "references")
     missing = [marker for marker in markers if not (root / marker).exists()]
     if missing:
         raise ValueError(f"LLM_WIKI_ROOT marker missing in {root}: {', '.join(missing)}")
@@ -178,7 +178,7 @@ def build_notes(root: Path) -> tuple[list[Note], list[Note]]:
             frontmatter=parse_frontmatter(read_text(absolute_path)),
         )
         all_notes.append(note)
-        if relative_path.startswith(("wiki/", "sources/")):
+        if relative_path.startswith(("wiki/", "references/", "sources/")):
             identity_notes.append(note)
     return all_notes, identity_notes
 
@@ -553,7 +553,11 @@ def resolve_wikilink(identity: dict[str, set[str]], target: str) -> set[str] | N
 
 
 def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, Any]]:
-    files = [*walk_markdown(root / "wiki"), *walk_markdown(root / "sources")]
+    files = [
+        *walk_markdown(root / "wiki"),
+        *walk_markdown(root / "references"),
+        *walk_markdown(root / "sources"),
+    ]
     issues: list[dict[str, Any]] = []
     pattern = re.compile(r"(?<!!)\[\[([^\]]+)\]\]")
     for path in files:
@@ -574,7 +578,7 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
                     issue(
                         "error",
                         rel_path,
-                        "Wikilink target does not resolve to wiki/ or sources/.",
+                        "Wikilink target does not resolve to wiki/, references/, or legacy sources/.",
                         line=line,
                         column=column,
                         target=target,

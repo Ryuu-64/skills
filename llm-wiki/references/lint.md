@@ -15,8 +15,9 @@ YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和映射，并拒绝
 
 ### Note identity
 
-为 `wiki/` 和 `sources/` 索引 basename、vault-relative path（不含 `.md`）、frontmatter
-`title` 和 `aliases`。同一 identity 指向多个页面时阻断，因为短 wikilink 会产生歧义。
+为 `wiki/`、`references/` 和迁移期间存在的旧 `sources/` 索引 basename、vault-relative path
+（不含 `.md`）、frontmatter `title` 和 `aliases`。同一 identity 指向多个页面时阻断，因为短
+wikilink 会产生歧义。
 
 ### Links
 
@@ -28,13 +29,14 @@ YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和映射，并拒绝
 - 外部 URL 和 Obsidian app/file 链接不属于 hard lint。
 - same-page Markdown anchor 暂按 warning。
 
-Wikilink 可以指向 `wiki/` 或 `sources/`。只有无法解析到现有页面的链接才是断链。来源型外部
-URL 应优先落到 `sources/`；示例 URL 或配置片段应放入代码块或明确标为示例。
+Wikilink 可以指向 `wiki/`、`references/` 或迁移期间存在的旧 `sources/`。只有无法解析到现有
+页面的链接才是断链。承担 provenance 的外部 URL 应记录在使用它的 concept 的 `sources`
+字段中；示例 URL 或配置片段应放入代码块或明确标为示例。
 
 ### Navigation
 
 `wiki/知识库/来源管理/来源目录.md` 中已有的本地导航目标必须存在。来源目录是否收录所有
-source 属于 review lint，不阻断 hard lint。
+`references/` concept 和尚未迁移的 `sources/` 旧 concept 属于 review lint，不阻断 hard lint。
 
 ## Run the CLI
 

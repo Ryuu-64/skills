@@ -17,7 +17,7 @@ class LintWikiTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary_directory.name)
-        for directory in ("logs", "wiki", "sources"):
+        for directory in ("logs", "wiki", "references"):
             (self.root / directory).mkdir()
         (self.root / "AGENTS.md").write_text(
             textwrap.dedent(
@@ -110,7 +110,7 @@ class LintWikiTest(unittest.TestCase):
 
     def test_status_sources_and_event_fields_are_validated(self) -> None:
         self.write(
-            "sources/Invalid.md",
+            "references/Invalid.md",
             """
             ---
             type: Research Note
