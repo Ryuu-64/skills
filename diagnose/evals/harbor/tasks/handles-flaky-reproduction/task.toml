@@ -7,8 +7,13 @@ authors=[]
 keywords=["skills","diagnose","behavior"]
 [agent]
 timeout_sec=900.0
+network_mode = "allowlist"
+allowed_hosts = ["api.deepseek.com"]
 [verifier]
 timeout_sec=600.0
 environment_mode="separate"
+[verifier.environment]
+network_mode = "public"
+
 [environment]
-network_mode="no-network"
+network_mode = "public"

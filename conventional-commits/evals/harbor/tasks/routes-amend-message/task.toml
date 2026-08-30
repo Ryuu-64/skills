@@ -18,5 +18,4 @@ environment_mode = "separate"
 [verifier.environment]
 
 [environment]
-docker_image = "local/skills-harbor-codex:0.147.0"
 network_mode = "public"

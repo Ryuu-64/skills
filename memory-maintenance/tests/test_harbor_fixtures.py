@@ -46,7 +46,17 @@ WORKSPACE = {
     "store/knowledge.md": "# Knowledge\n",
     "store/store.yaml": "entrypoints:\n- knowledge.md\n- digest.md\nsources:\n- inbox.md\nruntime_exclusions:\n- runtime.sqlite\n",
 }
-DOCKERFILE = """FROM local/skills-harbor-codex:0.147.0
+DOCKERFILE = """FROM node:22-bookworm-slim@sha256:d6494a6c89a2a426385ebcd01f365956ec7c3eb693f42b6038cc50a091b14fc6
+
+RUN apt-get update \\
+    && apt-get install -y --no-install-recommends \\
+        ca-certificates \\
+        curl \\
+        git \\
+        python3 \\
+        python3-pip \\
+        ripgrep \\
+    && rm -rf /var/lib/apt/lists/*
 
 COPY workspace/ /app/
 RUN printf 'runtime data' > /app/store/runtime.sqlite
