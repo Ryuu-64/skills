@@ -1,4 +1,4 @@
-"""Thin conversion from Agent Skills eval cases to a local Harbor dataset."""
+"""Prepare and run Harbor evaluations for Agent Skills eval cases."""
 
 from __future__ import annotations
 

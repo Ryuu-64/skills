@@ -19,7 +19,7 @@ from runtime_contract import require_python_runtime
 require_python_runtime()
 
 from evaluation_results import benchmark_report  # noqa: E402
-from harbor_backend import (  # noqa: E402
+from harbor_evaluation import (  # noqa: E402
     harbor_command,
     materialize_dataset,
     run_condition,

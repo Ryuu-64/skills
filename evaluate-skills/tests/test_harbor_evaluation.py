@@ -13,10 +13,14 @@ SCRIPTS = REPO_ROOT / "evaluate-skills" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from evaluation_results import benchmark_report  # noqa: E402
-from harbor_backend import harbor_command, materialize_dataset, select_cases  # noqa: E402
+from harbor_evaluation import (  # noqa: E402
+    harbor_command,
+    materialize_dataset,
+    select_cases,
+)
 
 
-class HarborBackendTests(unittest.TestCase):
+class HarborEvaluationTests(unittest.TestCase):
     def suite(self) -> dict:
         return {
             "skill_name": "demo",
