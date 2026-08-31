@@ -4,7 +4,7 @@ import unittest
 import yaml
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILL = REPO_ROOT / "diagnose" / "SKILL.md"
 WORKFLOW = REPO_ROOT / "diagnose" / "references" / "diagnosis-workflow.md"
 

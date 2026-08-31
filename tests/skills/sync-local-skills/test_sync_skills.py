@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "sync-local-skills" / "scripts" / "sync_skills.py"
 
 

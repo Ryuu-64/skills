@@ -3,7 +3,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"datasets/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
+REPO=Path(__file__).resolve().parents[3];TASKS=REPO/"datasets/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
 TASK_NAMES={
  "builds-evidence-led-report",
  "handles-flaky-reproduction",

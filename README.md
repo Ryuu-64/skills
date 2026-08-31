@@ -12,9 +12,10 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 
 ## 测试
 
-归属于具体 Skill 的仓库级测试放在该 Skill 自己的 `<skill>/tests/` 中，
-并通过 `<python> -m pytest <skill>/tests` 单独运行。不要把这类测试放在仓库根
-`tests/`、共享测试集合或 `<skill>/evals/tests/` 中。
+归属于具体 Skill 的仓库级测试统一放在仓库根级
+`tests/skills/<skill>/` 中，并通过
+`<python> -m pytest tests/skills/<skill>` 单独运行。不要把仓库测试放进
+`<skill>/tests/` 或其他会随 Skill 注入 agent sandbox 的目录。
 
 `evaluate-skills` 面向任意仓库、安装目录或独立文件夹中的单个 Agent
 Skill。结构检查不调用模型：

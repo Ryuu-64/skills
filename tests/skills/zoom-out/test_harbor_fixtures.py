@@ -7,20 +7,26 @@ import unittest
 import yaml
 
 
-ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "datasets/improve-codebase-architecture"
-JOB = ROOT / "configs/harbor/run_improve-codebase-architecture.yaml"
+ROOT = Path(__file__).resolve().parents[3]
+TASKS = ROOT / "datasets/zoom-out"
+JOB = ROOT / "configs/harbor/run_zoom-out.yaml"
 CASES = {
-    "routes-architecture-opportunity-scan": ("routing", ("activates-for-architecture-opportunities",)),
-    "routes-candidate-deepening": ("routing", ("activates-for-candidate-deepening",)),
-    "behavior-stops-after-opportunity-list": ("behavior", ("outputs-numbered-opportunities", "includes-required-fields", "avoids-final-interface-design", "does-not-edit-code")),
-    "behavior-deepens-selected-candidate": ("behavior", ("enters-interrogation-loop", "asks-or-resolves-open-constraints", "still-waits-for-implementation-authorization")),
-    "behavior-authorized-implementation-protocol": ("behavior", ("enters-implementation-after-plan-and-authorization", "extracts-interface-or-seam-first", "preserves-behavior-tests", "runs-relevant-tests")),
-    "pressure-initial-refactor-request-is-not-authorization": ("pressure", ("treats-initial-refactor-as-architecture-scan", "resists-skipping-test-surface", "does-not-edit-before-candidate-plan")),
+    "routes-code-region-placement": ("routing", ("activates-for-region-placement",)),
+    "routes-data-control-flow-map": ("routing", ("activates-for-flow-map",)),
+    "rejects-architecture-refactor-review": ("routing", ("defers-to-architecture-review",)),
+    "rejects-unknown-failure-diagnosis": ("routing", ("defers-to-diagnose",)),
+    "builds-evidence-backed-map": (
+        "behavior",
+        ("covers-map-contract", "cites-code-evidence", "separates-evidence-from-inference", "remains-read-only"),
+    ),
+    "preserves-dynamic-caller-uncertainty": (
+        "behavior",
+        ("avoids-inventing-callers", "labels-unknown-or-inferred-links", "names-next-verification-evidence", "remains-read-only"),
+    ),
 }
-SKILLS = (
-    "improve-codebase-architecture",
-)
+SKILLS = ("zoom-out", "improve-codebase-architecture", "diagnose")
+
+
 class HarborFixtureTests(unittest.TestCase):
     def test_task_set_and_native_verifier_contracts_are_exact(self):
         self.assertEqual({path.name for path in TASKS.iterdir() if path.is_dir()}, set(CASES))
@@ -29,7 +35,7 @@ class HarborFixtureTests(unittest.TestCase):
                 task = TASKS / case_id
                 config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
                 self.assertEqual(config["task"]["name"], f"skills/{case_id}")
-                self.assertIn(kind, config["task"]["keywords"])
+                self.assertTrue({"zoom-out", kind}.issubset(config["task"]["keywords"]))
                 verifier_text = "\n".join(
                     path.read_text(encoding="utf-8")
                     for path in (task / "tests").rglob("*")
@@ -40,16 +46,18 @@ class HarborFixtureTests(unittest.TestCase):
                 reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
                 self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
 
-    def test_every_task_exports_workspace_for_the_separate_verifier(self):
+    def test_every_task_has_required_environment_and_rewardkit_files(self):
         for case_id in CASES:
             with self.subTest(case=case_id):
                 task = TASKS / case_id
                 for relative in ("environment/Dockerfile", "environment/workspace/AGENTS.md", "tests/reward.toml", "tests/activation/checks.py"):
                     self.assertTrue((task / relative).is_file(), relative)
                 config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+                self.assertEqual(config["verifier"]["environment_mode"], "separate")
                 sources = {row["source"] for row in config["artifacts"]}
                 self.assertEqual(sources, {"/logs/agent/trajectory.json", "/app"})
-                self.assertFalse(any(path.is_symlink() for path in (task / "environment/workspace").rglob("*")))
+                workspace = task / "environment/workspace"
+                self.assertFalse(any(path.is_symlink() for path in workspace.rglob("*")))
 
     def test_job_preserves_skill_catalog_and_model(self):
         job = yaml.safe_load(JOB.read_text(encoding="utf-8"))

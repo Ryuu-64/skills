@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).parents[1] / "scripts" / "lint_wiki.py"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = REPO_ROOT / "llm-wiki" / "scripts" / "lint_wiki.py"
 
 
 class LintWikiTest(unittest.TestCase):
