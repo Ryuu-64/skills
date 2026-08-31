@@ -22,7 +22,7 @@ class DiagnoseContractTests(unittest.TestCase):
         self.assertIn("Enter Phase 5 only when probe results narrow the root cause", body)
 
         tasks = REPO_ROOT / "datasets" / "diagnose"
-        ids = {path.parent.name for path in tasks.glob("*/case.yaml")}
+        ids = {path.parent.name for path in tasks.glob("*/task.toml")}
         self.assertIn("rejects-known-implementation", ids)
         self.assertIn("builds-evidence-led-report", ids)
 

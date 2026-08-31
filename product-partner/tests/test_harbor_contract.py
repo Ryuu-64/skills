@@ -1,12 +1,17 @@
 import importlib.util
+import tomllib
 import unittest
 from pathlib import Path
-
-import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
 TASKS = REPO / "datasets/product-partner"
+TASK_NAMES = {
+    "rejects-implementation-request",
+    "routes-mixed-product-and-implementation-request",
+    "routes-ongoing-product-partnership",
+    "separates-product-judgment",
+}
 CONTRACT_PATH = TASKS / "routes-ongoing-product-partnership/tests/contract.py"
 SPEC = importlib.util.spec_from_file_location("product_partner_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
@@ -19,20 +24,32 @@ def steps(path: str) -> list[dict]:
 
 
 class ProductPartnerHarborContractTests(unittest.TestCase):
-    def test_static_tasks_are_complete_and_preserve_suite_counts(self):
+    def test_static_tasks_and_active_verifiers_are_complete(self):
         tasks = sorted(path for path in TASKS.iterdir() if path.is_dir())
-        self.assertEqual(len(tasks), 4)
-        assertions = []
+        self.assertEqual({task.name for task in tasks}, TASK_NAMES)
+        judge_criteria = []
         for task in tasks:
-            case = yaml.safe_load((task / "case.yaml").read_text(encoding="utf-8"))
-            assertions.extend(case["assertions"])
+            config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+            self.assertEqual(config["task"]["name"], f"skills/{task.name}")
+            self.assertIn("product-partner", config["task"]["keywords"])
             for relative in (
+                "instruction.md",
+                "environment/Dockerfile",
+                "tests/test.sh",
+                "tests/reward.toml",
                 "tests/contract.py",
                 "tests/verifier.py",
             ):
                 self.assertTrue((task / relative).is_file(), f"{task / relative} is missing")
-        self.assertEqual(len(assertions), 8)
-        self.assertEqual(sum(row["grader"] == "model" for row in assertions) * 4, 20)
+            reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
+            self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
+            judge = task / "tests/semantic/judge.toml"
+            if judge.is_file():
+                judge_criteria.extend(
+                    tomllib.loads(judge.read_text(encoding="utf-8")).get("criterion", [])
+                )
+        self.assertEqual(len(judge_criteria), 5)
+        self.assertTrue(all(row.get("id") and row.get("description") for row in judge_criteria))
 
     def test_first_recognized_skill_read_owns_the_route(self):
         trace = steps("/root/.agents/skills/grill/SKILL.md") + steps(

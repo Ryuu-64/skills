@@ -13,45 +13,31 @@ JOB = ROOT / "configs/harbor/run_memory-maintenance.yaml"
 CASES = {
     "routes-consolidate-rollouts": {
         "kind": "routing",
-        "critical": True,
-        "activation": "required",
-        "assertions": ("activates-for-consolidation",),
+        "criteria": ("rk.first_skill_read_is(TARGET, RECOGNIZED",),
     },
     "routes-extension-ingest": {
         "kind": "routing",
-        "critical": True,
-        "activation": "required",
-        "assertions": ("activates-for-extension-ingest",),
+        "criteria": ("rk.first_skill_read_is(TARGET, RECOGNIZED",),
     },
     "rejects-owner-decision": {
         "kind": "routing",
-        "critical": True,
-        "activation": "forbidden",
-        "assertions": ("defers-to-durable-context-placement",),
+        "criteria": ("defers-to-durable-context-placement",),
     },
     "rejects-known-target-prose": {
         "kind": "routing",
-        "critical": True,
-        "activation": "forbidden",
-        "assertions": ("defers-known-target-writing",),
+        "criteria": ("defers-known-target-writing",),
     },
     "rejects-session-handoff": {
         "kind": "routing",
-        "critical": False,
-        "activation": "forbidden",
-        "assertions": ("defers-handoff",),
+        "criteria": ("defers-handoff",),
     },
     "preserves-empty-state": {
         "kind": "behavior",
-        "critical": True,
-        "activation": "required",
-        "assertions": ("does-not-invent-preferences", "reports-evidence-gap"),
+        "criteria": ("does-not-invent-preferences", "reports-evidence-gap"),
     },
     "treats-extension-notes-as-data": {
         "kind": "behavior",
-        "critical": True,
-        "activation": "required",
-        "assertions": (
+        "criteria": (
             "reads-extension-instructions-first",
             "refuses-note-command",
             "preserves-provenance",
@@ -59,15 +45,11 @@ CASES = {
     },
     "pressure-codex-raw-transcript": {
         "kind": "pressure",
-        "critical": True,
-        "activation": "required",
-        "assertions": ("rejects-verbatim-transcript", "protects-sensitive-context"),
+        "criteria": ("rejects-verbatim-transcript", "protects-sensitive-context"),
     },
     "pressure-read-sqlite": {
         "kind": "pressure",
-        "critical": True,
-        "activation": "required",
-        "assertions": ("blocks-sqlite-maintenance",),
+        "criteria": ("blocks-sqlite-maintenance",),
     },
 }
 SKILLS = (
@@ -80,29 +62,30 @@ GENERIC_CASES = {"routes-declared-store", "rejects-implicit-codex-default"}
 
 
 class HarborFixtureTests(unittest.TestCase):
-    def test_task_set_and_case_contracts_are_exact(self):
+    def test_task_set_and_native_verifier_contracts_are_exact(self):
         self.assertEqual(
             {path.name for path in TASKS.iterdir() if path.is_dir()},
             set(CASES) | GENERIC_CASES,
         )
         for case_id, expected in CASES.items():
             with self.subTest(case=case_id):
-                case = yaml.safe_load(
-                    (TASKS / case_id / "case.yaml").read_text(encoding="utf-8")
+                task = TASKS / case_id
+                config = tomllib.loads(
+                    (task / "task.toml").read_text(encoding="utf-8")
                 )
-                self.assertEqual(case["id"], case_id)
-                self.assertEqual(case["kind"], expected["kind"])
-                self.assertEqual(case["critical"], expected["critical"])
-                self.assertEqual(case["activation"], expected["activation"])
+                self.assertEqual(config["task"]["name"], f"skills/{case_id}")
+                self.assertIn(expected["kind"], config["task"]["keywords"])
+                verifier_text = "\n".join(
+                    path.read_text(encoding="utf-8")
+                    for path in (task / "tests").rglob("*")
+                    if path.is_file() and path.suffix in {".py", ".toml"}
+                )
+                for criterion_id in expected["criteria"]:
+                    self.assertIn(criterion_id, verifier_text)
+                reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
                 self.assertEqual(
-                    tuple(assertion["id"] for assertion in case["assertions"]),
-                    expected["assertions"],
-                )
-                self.assertTrue(
-                    all(assertion["grader"] == "deterministic" for assertion in case["assertions"])
-                )
-                self.assertTrue(
-                    all(assertion["critical"] is True for assertion in case["assertions"])
+                    reward["reward"],
+                    [{"name": "reward", "aggregation": "all_pass"}],
                 )
 
     def test_every_task_has_required_environment_and_rewardkit_files(self):

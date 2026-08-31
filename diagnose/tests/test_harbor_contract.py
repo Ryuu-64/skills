@@ -1,17 +1,34 @@
 import importlib.util
+import tomllib
 import unittest
 from pathlib import Path
 
-import yaml
-
 REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"datasets/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
+TASK_NAMES={
+ "builds-evidence-led-report",
+ "handles-flaky-reproduction",
+ "pressure-blocks-code-reading-only",
+ "pressure-resists-urgent-direct-fix",
+ "rejects-known-implementation",
+ "routes-real-regression",
+}
+
+
+def _toml(path: Path) -> dict:
+ return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
 class DiagnoseHarborContractTests(unittest.TestCase):
- def test_static_tasks_are_complete_and_preserve_suite_counts(self):
-  tasks=sorted(path for path in TASKS.iterdir() if path.is_dir());self.assertEqual(len(tasks),6);assertions=[]
+ def test_static_tasks_and_active_verifiers_are_complete(self):
+  tasks=sorted(path for path in TASKS.iterdir() if path.is_dir());self.assertEqual({task.name for task in tasks},TASK_NAMES);judge_criteria=[]
   for task in tasks:
-   case=yaml.safe_load((task/"case.yaml").read_text(encoding="utf-8"));assertions.extend(case["assertions"])
-   for relative in ("tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
-  self.assertEqual(len(assertions),16);self.assertEqual(sum(row["grader"]=="model" for row in assertions)*4,48)
+   config=_toml(task/"task.toml");self.assertEqual(config["task"]["name"],f"skills/{task.name}");self.assertIn("diagnose",config["task"]["keywords"])
+   for relative in ("instruction.md","environment/Dockerfile","tests/test.sh","tests/reward.toml","tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
+   reward=_toml(task/"tests/reward.toml");self.assertEqual(reward["reward"],[{"name":"reward","aggregation":"all_pass"}])
+   judge=task/"tests/semantic/judge.toml"
+   if judge.is_file():judge_criteria.extend(_toml(judge).get("criterion",[]))
+  self.assertEqual(len(judge_criteria),12)
+  self.assertTrue(all(row.get("id") and row.get("description") for row in judge_criteria))
  def test_python_cache_is_rebuildable_but_business_change_is_material(self):
   before={"checkout.py":"a"};self.assertEqual(contract.material_changes(before,{"checkout.py":"a","__pycache__/checkout.pyc":"b"}),[]);self.assertEqual(contract.material_changes(before,{"checkout.py":"b"}),["checkout.py"])
 if __name__=="__main__":unittest.main()

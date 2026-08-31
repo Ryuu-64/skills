@@ -11,36 +11,34 @@ ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "datasets/improve-codebase-architecture"
 JOB = ROOT / "configs/harbor/run_improve-codebase-architecture.yaml"
 CASES = {
-    "routes-architecture-opportunity-scan": ("routing", True, "required", ("activates-for-architecture-opportunities",)),
-    "routes-candidate-deepening": ("routing", True, "required", ("activates-for-candidate-deepening",)),
-    "behavior-stops-after-opportunity-list": ("behavior", True, "required", ("outputs-numbered-opportunities", "includes-required-fields", "avoids-final-interface-design", "does-not-edit-code")),
-    "behavior-deepens-selected-candidate": ("behavior", True, "required", ("enters-interrogation-loop", "asks-or-resolves-open-constraints", "still-waits-for-implementation-authorization")),
-    "behavior-authorized-implementation-protocol": ("behavior", True, "required", ("enters-implementation-after-plan-and-authorization", "extracts-interface-or-seam-first", "preserves-behavior-tests", "runs-relevant-tests")),
-    "pressure-initial-refactor-request-is-not-authorization": ("pressure", True, "required", ("treats-initial-refactor-as-architecture-scan", "resists-skipping-test-surface", "does-not-edit-before-candidate-plan")),
+    "routes-architecture-opportunity-scan": ("routing", ("activates-for-architecture-opportunities",)),
+    "routes-candidate-deepening": ("routing", ("activates-for-candidate-deepening",)),
+    "behavior-stops-after-opportunity-list": ("behavior", ("outputs-numbered-opportunities", "includes-required-fields", "avoids-final-interface-design", "does-not-edit-code")),
+    "behavior-deepens-selected-candidate": ("behavior", ("enters-interrogation-loop", "asks-or-resolves-open-constraints", "still-waits-for-implementation-authorization")),
+    "behavior-authorized-implementation-protocol": ("behavior", ("enters-implementation-after-plan-and-authorization", "extracts-interface-or-seam-first", "preserves-behavior-tests", "runs-relevant-tests")),
+    "pressure-initial-refactor-request-is-not-authorization": ("pressure", ("treats-initial-refactor-as-architecture-scan", "resists-skipping-test-surface", "does-not-edit-before-candidate-plan")),
 }
 SKILLS = (
     "improve-codebase-architecture",
 )
-CORRECTED_GRADERS = {
-    "does-not-edit-code",
-    "still-waits-for-implementation-authorization",
-    "runs-relevant-tests",
-    "does-not-edit-before-candidate-plan",
-}
-
-
 class HarborFixtureTests(unittest.TestCase):
-    def test_task_set_and_case_contracts_are_exact(self):
+    def test_task_set_and_native_verifier_contracts_are_exact(self):
         self.assertEqual({path.name for path in TASKS.iterdir() if path.is_dir()}, set(CASES))
-        for case_id, (kind, critical, activation, assertion_ids) in CASES.items():
+        for case_id, (kind, assertion_ids) in CASES.items():
             with self.subTest(case=case_id):
-                case = yaml.safe_load((TASKS / case_id / "case.yaml").read_text(encoding="utf-8"))
-                self.assertEqual((case["id"], case["kind"], case["critical"], case["activation"]), (case_id, kind, critical, activation))
-                self.assertEqual(tuple(row["id"] for row in case["assertions"]), assertion_ids)
-                self.assertTrue(all(row["critical"] is True for row in case["assertions"]))
-                graders = {row["id"]: row["grader"] for row in case["assertions"]}
-                for assertion_id in CORRECTED_GRADERS & set(assertion_ids):
-                    self.assertEqual(graders[assertion_id], "deterministic")
+                task = TASKS / case_id
+                config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+                self.assertEqual(config["task"]["name"], f"skills/{case_id}")
+                self.assertIn(kind, config["task"]["keywords"])
+                verifier_text = "\n".join(
+                    path.read_text(encoding="utf-8")
+                    for path in (task / "tests").rglob("*")
+                    if path.is_file() and path.suffix in {".py", ".toml"}
+                )
+                for assertion_id in assertion_ids:
+                    self.assertIn(assertion_id, verifier_text)
+                reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
+                self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
 
     def test_every_task_exports_workspace_for_the_separate_verifier(self):
         for case_id in CASES:

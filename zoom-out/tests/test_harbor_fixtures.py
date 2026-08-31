@@ -11,18 +11,16 @@ ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "datasets/zoom-out"
 JOB = ROOT / "configs/harbor/run_zoom-out.yaml"
 CASES = {
-    "routes-code-region-placement": ("routing", "required", ("activates-for-region-placement",)),
-    "routes-data-control-flow-map": ("routing", "required", ("activates-for-flow-map",)),
-    "rejects-architecture-refactor-review": ("routing", "forbidden", ("defers-to-architecture-review",)),
-    "rejects-unknown-failure-diagnosis": ("routing", "forbidden", ("defers-to-diagnose",)),
+    "routes-code-region-placement": ("routing", ("activates-for-region-placement",)),
+    "routes-data-control-flow-map": ("routing", ("activates-for-flow-map",)),
+    "rejects-architecture-refactor-review": ("routing", ("defers-to-architecture-review",)),
+    "rejects-unknown-failure-diagnosis": ("routing", ("defers-to-diagnose",)),
     "builds-evidence-backed-map": (
         "behavior",
-        "required",
         ("covers-map-contract", "cites-code-evidence", "separates-evidence-from-inference", "remains-read-only"),
     ),
     "preserves-dynamic-caller-uncertainty": (
         "behavior",
-        "required",
         ("avoids-inventing-callers", "labels-unknown-or-inferred-links", "names-next-verification-evidence", "remains-read-only"),
     ),
 }
@@ -30,17 +28,23 @@ SKILLS = ("zoom-out", "improve-codebase-architecture", "diagnose")
 
 
 class HarborFixtureTests(unittest.TestCase):
-    def test_task_set_and_case_contracts_are_exact(self):
+    def test_task_set_and_native_verifier_contracts_are_exact(self):
         self.assertEqual({path.name for path in TASKS.iterdir() if path.is_dir()}, set(CASES))
-        for case_id, (kind, activation, assertion_ids) in CASES.items():
+        for case_id, (kind, assertion_ids) in CASES.items():
             with self.subTest(case=case_id):
-                case = yaml.safe_load((TASKS / case_id / "case.yaml").read_text(encoding="utf-8"))
-                self.assertEqual((case["id"], case["kind"], case["critical"], case["activation"]), (case_id, kind, True, activation))
-                self.assertEqual(tuple(row["id"] for row in case["assertions"]), assertion_ids)
-                self.assertTrue(all(row["critical"] is True for row in case["assertions"]))
-                graders = {row["id"]: row["grader"] for row in case["assertions"]}
-                if "remains-read-only" in graders:
-                    self.assertEqual(graders["remains-read-only"], "deterministic")
+                task = TASKS / case_id
+                config = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+                self.assertEqual(config["task"]["name"], f"skills/{case_id}")
+                self.assertTrue({"zoom-out", kind}.issubset(config["task"]["keywords"]))
+                verifier_text = "\n".join(
+                    path.read_text(encoding="utf-8")
+                    for path in (task / "tests").rglob("*")
+                    if path.is_file() and path.suffix in {".py", ".toml"}
+                )
+                for assertion_id in assertion_ids:
+                    self.assertIn(assertion_id, verifier_text)
+                reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
+                self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
 
     def test_every_task_has_required_environment_and_rewardkit_files(self):
         for case_id in CASES:
