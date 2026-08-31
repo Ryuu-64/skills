@@ -22,10 +22,11 @@ run-in-app-chatgpt-review for that review workflow.
 ## Continuous Delivery Goal
 
 Before creating a Continuous Delivery Goal, read `delivery-partner`'s Codex
-host adapter and use its fixed Goal objective exactly, including its line
-breaks and paragraph spacing. Do not add ChatGPT review details, repository
-names, candidates, delivery-item identities, Issue or PR identifiers, branches,
-destinations, assignments, ordering, dependencies, or completion states.
+host adapter and use its Goal objective with `$delivery-partner-chatgpt-review`
+in the first sentence. Preserve all other text, line breaks, and paragraph
+spacing. Do not add ChatGPT review details, repository names, candidates,
+delivery-item identities, Issue or PR identifiers, branches, destinations,
+assignments, ordering, dependencies, or completion states.
 
 ## Final Review
 
