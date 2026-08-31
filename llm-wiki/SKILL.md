@@ -55,7 +55,7 @@ metadata:
 | 新建或实质修改非保留 Markdown | MUST read [Metadata contract](references/metadata-contract.md) |
 | 新建、大幅重构 wiki 页面或添加图表 | additionally read [Wiki style](references/wiki-style.md) |
 | 检查或补充外部事实、研究生态、核验主张或判断证据充分性 | MUST activate the separate `research` skill; llm-wiki 只负责决定内容应保存在哪一层，并检查写入 wiki 的条件 |
-| 写入知识、导航或日志，或运行日常 hard lint | MUST read [Lint](references/lint.md) |
+| 写入知识、导航或日志，或运行日常自动检查 | MUST read [Lint](references/lint.md) |
 | 审查知识质量、来源覆盖、内容应保存在哪一层、页面位置或导航 | additionally read [Knowledge review](references/knowledge-review.md) |
 | 在知识仓库执行 Git | MUST read [Git](references/git.md) |
 

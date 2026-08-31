@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hard lint for the llm-wiki metadata and navigation contracts."""
+"""Check the llm-wiki metadata and link contracts."""
 
 from __future__ import annotations
 
@@ -66,7 +66,6 @@ UniqueKeyLoader.add_constructor(
 @dataclass(frozen=True)
 class Options:
     json_output: bool = False
-    markdown: bool = False
     out: str | None = None
 
 
@@ -82,32 +81,27 @@ class Note:
     absolute_path: Path
     relative_path: str
     relative_no_ext: str
-    basename: str
+    file_stem: str
     frontmatter: Frontmatter | None
 
 
 def parse_args(arguments: list[str]) -> Options:
     json_output = False
-    markdown = False
     out: str | None = None
     index = 0
     while index < len(arguments):
         argument = arguments[index]
         if argument == "--json":
             json_output = True
-        elif argument == "--markdown":
-            markdown = True
         elif argument == "--out":
             index += 1
             if index >= len(arguments):
                 raise ValueError("--out requires a path")
             out = arguments[index]
-        elif argument in {"--hard", "--all"}:
-            pass
         else:
             raise ValueError(f"Unsupported option: {argument}")
         index += 1
-    return Options(json_output=json_output, markdown=markdown, out=out)
+    return Options(json_output=json_output, out=out)
 
 
 def resolve_root() -> Path:
@@ -167,20 +161,20 @@ def parse_frontmatter(text: str) -> Frontmatter | None:
 
 def build_notes(root: Path) -> tuple[list[Note], list[Note]]:
     all_notes: list[Note] = []
-    identity_notes: list[Note] = []
+    link_notes: list[Note] = []
     for absolute_path in walk_markdown(root):
         relative_path = relative(root, absolute_path)
         note = Note(
             absolute_path=absolute_path,
             relative_path=relative_path,
             relative_no_ext=re.sub(r"\.md$", "", relative_path, flags=re.IGNORECASE),
-            basename=absolute_path.stem,
+            file_stem=absolute_path.stem,
             frontmatter=parse_frontmatter(read_text(absolute_path)),
         )
         all_notes.append(note)
         if relative_path.startswith(("wiki/", "references/", "sources/")):
-            identity_notes.append(note)
-    return all_notes, identity_notes
+            link_notes.append(note)
+    return all_notes, link_notes
 
 
 def issue(
@@ -252,23 +246,6 @@ def actor_is_valid(value: Any) -> bool:
 
 def is_reserved(note: Note) -> bool:
     return note.absolute_path.name.lower() in RESERVED_MARKDOWN
-
-
-def lint_parse_errors(notes: Iterable[Note]) -> list[dict[str, Any]]:
-    issues: list[dict[str, Any]] = []
-    for note in notes:
-        if is_reserved(note) or note.frontmatter is None or note.frontmatter.error is None:
-            continue
-        issues.append(
-            issue(
-                "error",
-                note.relative_path,
-                f"Frontmatter is not valid unambiguous YAML: {note.frontmatter.error}.",
-                line=note.frontmatter.error_line,
-                suggestion="Fix the YAML syntax or duplicate key before relying on its metadata.",
-            )
-        )
-    return issues
 
 
 def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
@@ -455,37 +432,40 @@ def lint_frontmatter(notes: Iterable[Note]) -> list[dict[str, Any]]:
                 )
             )
             continue
+        if note.frontmatter.error is not None:
+            issues.append(
+                issue(
+                    "error",
+                    note.relative_path,
+                    f"Frontmatter is not valid unambiguous YAML: {note.frontmatter.error}.",
+                    line=note.frontmatter.error_line,
+                    suggestion="Fix the YAML syntax or duplicate key before relying on its metadata.",
+                )
+            )
+            continue
         if note.frontmatter.values is None:
             continue
         issues.extend(lint_metadata(note, note.frontmatter.values))
     return issues
 
 
-def add_identity(identity: dict[str, set[str]], key: str, relative_path: str) -> None:
+def add_link_target(targets: dict[str, set[str]], key: str, relative_path: str) -> None:
     normalized = re.sub(r"\.md$", "", key.strip(), flags=re.IGNORECASE).lower()
     if normalized:
-        identity.setdefault(normalized, set()).add(relative_path)
+        targets.setdefault(normalized, set()).add(relative_path)
 
 
-def as_array(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [item for item in value if isinstance(item, str) and item.strip()]
-    if isinstance(value, str) and value.strip():
-        return [value.strip()]
-    return []
-
-
-def build_identity(notes: Iterable[Note]) -> dict[str, set[str]]:
-    identity: dict[str, set[str]] = {}
+def build_link_targets(notes: Iterable[Note]) -> dict[str, set[str]]:
+    targets: dict[str, set[str]] = {}
     for note in notes:
-        add_identity(identity, note.basename, note.relative_path)
-        add_identity(identity, note.relative_no_ext, note.relative_path)
-    return identity
+        add_link_target(targets, note.file_stem, note.relative_path)
+        add_link_target(targets, note.relative_no_ext, note.relative_path)
+    return targets
 
 
-def lint_identity(identity: dict[str, set[str]]) -> list[dict[str, Any]]:
+def lint_link_target_collisions(targets: dict[str, set[str]]) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
-    for key, paths in identity.items():
+    for key, paths in targets.items():
         if len(paths) <= 1:
             continue
         files = sorted(paths)
@@ -493,40 +473,9 @@ def lint_identity(identity: dict[str, set[str]]) -> list[dict[str, Any]]:
             issue(
                 "error",
                 files[0],
-                f"Note identity resolves to multiple files: {', '.join(files)}.",
+                f"Page link name resolves to multiple files: {', '.join(files)}.",
                 target=key,
-                suggestion="Rename a file, title, or alias so wikilink resolution is deterministic.",
-            )
-        )
-    return issues
-
-
-def lint_identity_hints(
-    notes: Iterable[Note], base_identity: dict[str, set[str]]
-) -> list[dict[str, Any]]:
-    hints: dict[str, set[str]] = {}
-    for note in notes:
-        values = note.frontmatter.values if note.frontmatter and note.frontmatter.values else {}
-        title = values.get("title")
-        if isinstance(title, str):
-            add_identity(hints, title, note.relative_path)
-        for alias in as_array(values.get("aliases")):
-            add_identity(hints, alias, note.relative_path)
-    issues: list[dict[str, Any]] = []
-    for key, paths in hints.items():
-        if len(paths) <= 1:
-            continue
-        base_paths = base_identity.get(key)
-        if base_paths and len(base_paths) == 1:
-            continue
-        files = sorted(paths)
-        issues.append(
-            issue(
-                "warning",
-                files[0],
-                f"Title or alias identity is shared by multiple files: {', '.join(files)}.",
-                target=key,
-                suggestion="Consider making titles or aliases unique before enabling alias-based hard resolution.",
+                suggestion="Rename a file so wikilink resolution is deterministic.",
             )
         )
     return issues
@@ -547,12 +496,12 @@ def line_column(text: str, index: int) -> tuple[int, int]:
     return line, index + 1 if last_newline < 0 else index - last_newline
 
 
-def resolve_wikilink(identity: dict[str, set[str]], target: str) -> set[str] | None:
+def resolve_wikilink(targets: dict[str, set[str]], target: str) -> set[str] | None:
     normalized = re.sub(r"\.md$", "", target.strip(), flags=re.IGNORECASE).lower()
-    return identity.get(normalized)
+    return targets.get(normalized)
 
 
-def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, Any]]:
+def lint_wikilinks(root: Path, targets: dict[str, set[str]]) -> list[dict[str, Any]]:
     files = [
         *walk_markdown(root / "wiki"),
         *walk_markdown(root / "references"),
@@ -571,7 +520,7 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
             target = match.group(1).split("|", 1)[0].split("#", 1)[0].strip()
             if not target:
                 continue
-            resolved = resolve_wikilink(identity, target)
+            resolved = resolve_wikilink(targets, target)
             line, column = line_column(scan_text, match.start())
             if not resolved:
                 issues.append(
@@ -582,7 +531,7 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
                         line=line,
                         column=column,
                         target=target,
-                        suggestion="Create the target page, update the link, or add a valid alias.",
+                        suggestion="Create the target page or update the link.",
                     )
                 )
             elif len(resolved) > 1:
@@ -594,7 +543,7 @@ def lint_wikilinks(root: Path, identity: dict[str, set[str]]) -> list[dict[str, 
                         line=line,
                         column=column,
                         target=target,
-                        suggestion="Use a path-qualified wikilink or remove the identity collision.",
+                        suggestion="Use a path-qualified wikilink or rename a conflicting file.",
                     )
                 )
     return issues
@@ -630,33 +579,6 @@ def lint_markdown_relative_links(root: Path) -> list[dict[str, Any]]:
     return issues
 
 
-def lint_navigation_targets(root: Path, identity: dict[str, set[str]]) -> list[dict[str, Any]]:
-    files = (root / "wiki" / "知识库" / "来源管理" / "来源目录.md",)
-    issues: list[dict[str, Any]] = []
-    pattern = re.compile(r"(?<!!)\[\[([^\]]+)\]\]")
-    for path in files:
-        if not path.exists():
-            continue
-        rel_path = relative(root, path)
-        scan_text = strip_fenced_code(read_text(path))
-        for match in pattern.finditer(scan_text):
-            target = match.group(1).split("|", 1)[0].split("#", 1)[0].strip()
-            if target and not resolve_wikilink(identity, target):
-                line, column = line_column(scan_text, match.start())
-                issues.append(
-                    issue(
-                        "error",
-                        rel_path,
-                        "Navigation wikilink target does not exist.",
-                        line=line,
-                        column=column,
-                        target=target,
-                        suggestion="Fix the navigation entry or create the target page.",
-                    )
-                )
-    return issues
-
-
 def sort_issues(issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         issues,
@@ -674,7 +596,7 @@ def summarize(issues: list[dict[str, Any]]) -> str:
     errors = sum(item["severity"] == "error" for item in issues)
     warnings = sum(item["severity"] == "warning" for item in issues)
     lines = [
-        "# llm-wiki hard lint",
+        "# llm-wiki checks",
         "",
         f"Errors: {errors}",
         f"Warnings: {warnings}",
@@ -718,23 +640,20 @@ def write_out(root: Path, out_path: str, content: str) -> None:
 
 def run(options: Options) -> int:
     root = resolve_root()
-    all_notes, identity_notes = build_notes(root)
-    identity = build_identity(identity_notes)
+    all_notes, link_notes = build_notes(root)
+    link_targets = build_link_targets(link_notes)
     issues = sort_issues(
         [
-            *lint_parse_errors(all_notes),
             *lint_frontmatter(all_notes),
-            *lint_identity(identity),
-            *lint_identity_hints(identity_notes, identity),
-            *lint_wikilinks(root, identity),
+            *lint_link_target_collisions(link_targets),
+            *lint_wikilinks(root, link_targets),
             *lint_markdown_relative_links(root),
-            *lint_navigation_targets(root, identity),
         ]
     )
     output = report_json(root, issues) if options.json_output else summarize(issues)
     if options.out:
         write_out(root, options.out, output)
-    if not options.out or options.json_output or options.markdown:
+    if not options.out or options.json_output:
         print(output)
     else:
         print(summarize(issues))
