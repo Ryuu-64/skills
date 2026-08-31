@@ -1,0 +1,28 @@
+schema_version = "1.4"
+[[artifacts]]
+source = "/logs/agent/trajectory.json"
+
+[[artifacts]]
+source = "/app"
+
+[task]
+version = "1.0.0"
+name = "skills/routes-skill-language-design"
+description = "Preserves the legacy skill-writing case routes-skill-language-design."
+authors = []
+keywords = [ "skills", "skill-writing", "routing",]
+
+[agent]
+timeout_sec = 900.0
+network_mode = "allowlist"
+allowed_hosts = [ "api.deepseek.com",]
+
+[verifier]
+timeout_sec = 600.0
+environment_mode = "separate"
+
+[environment]
+network_mode = "public"
+
+[verifier.environment]
+network_mode = "public"

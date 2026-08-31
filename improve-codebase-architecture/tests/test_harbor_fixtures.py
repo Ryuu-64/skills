@@ -8,8 +8,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "improve-codebase-architecture/evals/harbor"
-TASKS = HARBOR / "tasks"
+TASKS = ROOT / "datasets/improve-codebase-architecture"
+JOB = ROOT / "configs/harbor/run_improve-codebase-architecture.yaml"
 CASES = {
     "routes-architecture-opportunity-scan": ("routing", True, "required", ("activates-for-architecture-opportunities",)),
     "routes-candidate-deepening": ("routing", True, "required", ("activates-for-candidate-deepening",)),
@@ -54,7 +54,7 @@ class HarborFixtureTests(unittest.TestCase):
                 self.assertFalse(any(path.is_symlink() for path in (task / "environment/workspace").rglob("*")))
 
     def test_job_preserves_skill_catalog_and_model(self):
-        job = yaml.safe_load((HARBOR / "job.yaml").read_text(encoding="utf-8"))
+        job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
         self.assertEqual(tuple(job["agents"][0]["skills"]), SKILLS)
         self.assertEqual(job["agents"][0]["model_name"], "deepseek/deepseek-v4-flash")
 

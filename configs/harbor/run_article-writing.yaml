@@ -1,0 +1,23 @@
+job_name: article-writing-harbor
+jobs_dir: artifacts/harbor/article-writing
+n_attempts: 1
+n_concurrent_trials: 3
+retry:
+  max_retries: 0
+environment:
+  type: docker
+agents:
+  - name: codex
+    model_name: deepseek/deepseek-v4-flash
+    env:
+      OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
+      OPENAI_BASE_URL: "https://api.deepseek.com/"
+    skills:
+      - article-writing
+      - durable-docs-writing
+      - durable-context-placement
+    kwargs:
+      reasoning_effort: high
+      version: 0.147.0
+datasets:
+  - path: datasets/article-writing

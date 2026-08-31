@@ -6,7 +6,7 @@ import yaml
 
 
 REPO = Path(__file__).resolve().parents[2]
-TASKS = REPO / "premise-audit/evals/harbor/tasks"
+TASKS = REPO / "datasets/premise-audit"
 CONTRACT_PATH = TASKS / "routes-repeated-patch-signal/tests/contract.py"
 SPEC = importlib.util.spec_from_file_location("premise_audit_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)

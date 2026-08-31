@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"diagnose/evals/harbor/tasks";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
+REPO=Path(__file__).resolve().parents[2];TASKS=REPO/"datasets/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
 class DiagnoseHarborContractTests(unittest.TestCase):
  def test_static_tasks_are_complete_and_preserve_suite_counts(self):
   tasks=sorted(path for path in TASKS.iterdir() if path.is_dir());self.assertEqual(len(tasks),6);assertions=[]

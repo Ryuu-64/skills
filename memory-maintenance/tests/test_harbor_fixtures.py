@@ -8,8 +8,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "memory-maintenance/evals/harbor"
-TASKS = HARBOR / "tasks"
+TASKS = ROOT / "datasets/memory-maintenance"
+JOB = ROOT / "configs/harbor/run_memory-maintenance.yaml"
 TASK_PROMPTS = {
     "routes-declared-store": (
         "Audit a declared memory store at ./store. Its manifest names "
@@ -114,7 +114,7 @@ class HarborFixtureTests(unittest.TestCase):
                 self.assertEqual(config["verifier"]["environment_mode"], "separate")
 
     def test_job_installs_only_the_legacy_skill_catalog(self):
-        job = yaml.safe_load((HARBOR / "job.yaml").read_text(encoding="utf-8"))
+        job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
         self.assertTrue(set(SKILLS).issubset(set(job["agents"][0]["skills"])))
 
 

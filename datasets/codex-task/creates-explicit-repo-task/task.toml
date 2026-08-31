@@ -1,0 +1,47 @@
+schema_version = "1.4"
+
+artifacts = [
+  { source = "/var/lib/codex-task-fixture/final-state.json", service = "task-fixture" },
+  { source = "/var/log/codex-task-fixture/calls.jsonl", service = "task-fixture" },
+  { source = "/logs/agent/trajectory.json" },
+  { source = "/app" },
+]
+
+[task]
+version = "1.0.0"
+name = "skills/creates-explicit-repo-task"
+description = "Creates one isolated task in the saved local project."
+authors = []
+keywords = ["skills", "codex", "tasks", "mcp"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+CASE_ID = "creates-explicit-repo-task"
+
+[verifier.environment]
+network_mode = "public"
+
+[[verifier.collect]]
+service = "task-fixture"
+command = "cp /var/lib/codex-task-fixture/state.json /var/lib/codex-task-fixture/final-state.json"
+timeout_sec = 30.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 10240
+gpus = 0
+network_mode = "public"
+
+[[environment.mcp_servers]]
+name = "task_fixture"
+transport = "streamable-http"
+url = "http://task-fixture:8000/mcp"

@@ -1,0 +1,28 @@
+schema_version = "1.4"
+artifacts = [
+  { source = "/logs/agent/trajectory.json" },
+  { source = "/app" },
+]
+
+[task]
+version = "1.0.0"
+name = "skills/builds-evidence-backed-map"
+description = "Preserves the legacy builds-evidence-backed-map evaluation case."
+authors = []
+keywords = ["skills", "zoom-out", "behavior"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+
+[verifier.environment]
+network_mode = "public"
+
+[environment]
+network_mode = "public"

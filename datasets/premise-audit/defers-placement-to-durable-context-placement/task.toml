@@ -1,0 +1,14 @@
+schema_version = "1.4"
+artifacts = [{ source = "/logs/agent/trajectory.json" }, { source = "/app" }]
+[task]
+version = "1.0.0"
+name = "skills/defers-placement-to-durable-context-placement"
+description = "Preserves the premise-audit case defers-placement-to-durable-context-placement."
+authors = []
+keywords = ["skills", "premise-audit", "routing"]
+[agent]
+timeout_sec = 900.0
+[verifier]
+timeout_sec = 600.0
+environment_mode = "separate"
+[environment]

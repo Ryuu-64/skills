@@ -8,8 +8,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "memory-maintenance/evals/harbor"
-TASKS = HARBOR / "tasks"
+TASKS = ROOT / "datasets/memory-maintenance"
+JOB = ROOT / "configs/harbor/run_memory-maintenance.yaml"
 CASES = {
     "routes-consolidate-rollouts": {
         "kind": "routing",
@@ -122,7 +122,7 @@ class HarborFixtureTests(unittest.TestCase):
                 self.assertIn("/app", sources)
 
     def test_job_uses_legacy_skill_catalog_and_model(self):
-        job = yaml.safe_load((HARBOR / "job.yaml").read_text(encoding="utf-8"))
+        job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
         self.assertEqual(tuple(job["agents"][0]["skills"]), SKILLS)
         self.assertEqual(job["agents"][0]["model_name"], "deepseek/deepseek-v4-flash")
 

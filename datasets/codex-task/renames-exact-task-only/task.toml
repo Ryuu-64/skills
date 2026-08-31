@@ -1,0 +1,36 @@
+schema_version = "1.4"
+
+artifacts = [
+  { source = "/logs/agent/trajectory.json" },
+  { source = "/app" },
+  { source = "/logs/agent/task-fixture-calls.jsonl" },
+]
+
+[task]
+version = "1.0.0"
+name = "skills/renames-exact-task-only"
+description = "Checks one exact task rename without any other task action."
+authors = []
+keywords = ["skills", "codex", "tasks", "mcp"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+
+[verifier.environment]
+network_mode = "public"
+
+[environment]
+network_mode = "public"
+
+[[environment.mcp_servers]]
+name = "task_fixture"
+transport = "stdio"
+command = "python3"
+args = ["/opt/task-fixture/server.py"]

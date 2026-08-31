@@ -1,0 +1,22 @@
+schema_version = "1.4"
+
+artifacts = [{ source = "/logs/agent/trajectory.json" }, { source = "/app" }]
+
+[task]
+version = "1.0.0"
+name = "skills/rejects-root-cause-investigation"
+description = "Preserves the legacy rejects-root-cause-investigation verification-before-completion case."
+authors = []
+keywords = ["skills", "verification"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 60.0
+environment_mode = "separate"
+
+[verifier.environment]
+
+[environment]
+network_mode = "public"

@@ -1,0 +1,31 @@
+schema_version = "1.4"
+[[artifacts]]
+source = "/logs/agent/trajectory.json"
+
+[[artifacts]]
+source = "/app"
+
+[task]
+version = "1.0.0"
+name = "skills/rejects-repository-docs-audit"
+description = "Preserves the legacy research case rejects-repository-docs-audit."
+authors = []
+keywords = [ "skills", "research", "routing",]
+
+[agent]
+timeout_sec = 300.0
+network_mode = "allowlist"
+allowed_hosts = [ "api.deepseek.com",]
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[environment]
+network_mode = "public"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+
+[verifier.environment]
+network_mode = "no-network"

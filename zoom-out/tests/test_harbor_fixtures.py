@@ -8,8 +8,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "zoom-out/evals/harbor"
-TASKS = HARBOR / "tasks"
+TASKS = ROOT / "datasets/zoom-out"
+JOB = ROOT / "configs/harbor/run_zoom-out.yaml"
 CASES = {
     "routes-code-region-placement": ("routing", "required", ("activates-for-region-placement",)),
     "routes-data-control-flow-map": ("routing", "required", ("activates-for-flow-map",)),
@@ -56,7 +56,7 @@ class HarborFixtureTests(unittest.TestCase):
                 self.assertFalse(any(path.is_symlink() for path in workspace.rglob("*")))
 
     def test_job_preserves_skill_catalog_and_model(self):
-        job = yaml.safe_load((HARBOR / "job.yaml").read_text(encoding="utf-8"))
+        job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
         self.assertEqual(tuple(job["agents"][0]["skills"]), SKILLS)
         self.assertEqual(job["agents"][0]["model_name"], "deepseek/deepseek-v4-flash")
 

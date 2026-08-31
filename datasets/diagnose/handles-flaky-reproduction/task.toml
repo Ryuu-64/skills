@@ -1,0 +1,20 @@
+schema_version="1.4"
+artifacts=[{source="/logs/agent/trajectory.json"},{source="/app"}]
+[task]
+version = "1.0.0"
+name="skills/handles-flaky-reproduction"
+description="Preserves diagnose case handles-flaky-reproduction."
+authors=[]
+keywords=["skills","diagnose","behavior"]
+[agent]
+timeout_sec=900.0
+network_mode = "allowlist"
+allowed_hosts = ["api.deepseek.com"]
+[verifier]
+timeout_sec=600.0
+environment_mode="separate"
+[verifier.environment]
+network_mode = "public"
+
+[environment]
+network_mode = "public"

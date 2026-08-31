@@ -27,10 +27,17 @@ Skill。结构检查不调用模型：
 `evaluate-skills/scripts/requirements.txt` 中的依赖。
 
 行为评估只使用标准 Harbor Tasks、Dataset 和参考 Job 配置，并直接调用
-`harbor run -c <config>`；`evaluate-skills` 不再转换 `evals.json`、包装 Harbor
-进程、预构建镜像或生成平行的 benchmark 索引。评测 Dataset 必须位于注入的
-Skill 目录之外；尚未迁移到该布局的旧 suite 在迁移完成前不应运行。详见
-[`evaluate-skills`](./evaluate-skills/SKILL.md)。
+`harbor run -c <config>`；可运行 Dataset 位于 `datasets/<skill>/`，参考 Job
+配置位于 `configs/harbor/run_<skill>.yaml`，运行产物写入 Git 忽略的
+`artifacts/harbor/<skill>/`。评测 Dataset 必须位于注入的 Skill 目录之外。
+`evaluate-skills` 不再转换 `evals.json`、包装 Harbor 进程、预构建镜像或生成
+平行的 benchmark 索引。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
+
+从仓库根目录运行，例如：
+
+```text
+harbor run -c configs/harbor/run_research.yaml
+```
 
 Harbor 行为评估使用仓库声明的稳定版本，可通过
 `evaluate-skills/scripts/requirements-harbor.txt` 安装。

@@ -1,0 +1,26 @@
+schema_version = "1.4"
+
+artifacts = [{ source = "/logs/agent/trajectory.json" }, { source = "/app" }]
+
+[task]
+version = "1.0.0"
+name = "skills/repairs-footer-token"
+description = "Preserves the legacy repairs-footer-token conventional-commits evaluation case."
+authors = []
+keywords = ["skills", "conventional-commits", "behavior"]
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+
+[verifier.environment]
+network_mode = "public"
+
+[environment]
+network_mode = "public"

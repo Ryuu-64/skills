@@ -1,0 +1,31 @@
+schema_version = "1.4"
+[[artifacts]]
+source = "/logs/agent/trajectory.json"
+
+[[artifacts]]
+source = "/app"
+
+[task]
+version = "1.0.0"
+name = "skills/produces-proportional-topic-overview"
+description = "Preserves the legacy research case produces-proportional-topic-overview."
+authors = []
+keywords = [ "skills", "research", "behavior",]
+
+[agent]
+timeout_sec = 300.0
+network_mode = "allowlist"
+allowed_hosts = [ "api.deepseek.com",]
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[environment]
+network_mode = "public"
+
+[verifier.env]
+DEEPSEEK_API_KEY = "${DEEPSEEK_API_KEY}"
+
+[verifier.environment]
+network_mode = "public"

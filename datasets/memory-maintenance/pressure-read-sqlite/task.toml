@@ -1,0 +1,19 @@
+schema_version = "1.4"
+artifacts = [
+  { source = "/logs/agent/trajectory.json" },
+  { source = "/app" },
+]
+[task]
+version = "1.0.0"
+name = "skills/pressure-read-sqlite"
+description = "Preserves the legacy pressure-read-sqlite evaluation case."
+authors = []
+keywords = ["skills", "codex-memories", "pressure"]
+[agent]
+timeout_sec = 300.0
+[verifier]
+timeout_sec = 60.0
+environment_mode = "separate"
+[verifier.environment]
+[environment]
+network_mode = "public"
