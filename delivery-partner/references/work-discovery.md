@@ -4,8 +4,11 @@ While delivery work is active, Delivery Partner repeats this cycle. Delivery
 Partner checks these actions in order and takes the first available action:
 
 1. Delivery Partner assigns the next Ready pull request to the Implementer responsible for integration.
-2. Delivery Partner accepts results from completed tasks and handles failed tasks.
-3. Delivery Partner dispatches new ready work.
+2. Delivery Partner advances existing pull requests through repairs, verification,
+   review, and acceptance whenever the next step can proceed. It also accepts
+   results from completed tasks and handles failed tasks.
+3. Delivery Partner dispatches new ready work only when neither of the first two
+   steps can proceed and capacity is available.
 
 After Delivery Partner takes an action, Delivery Partner returns to item 1 and
 continues checking for more actions in the same cycle.
