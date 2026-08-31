@@ -1,6 +1,6 @@
 ---
 name: review-server-side-change-risk
-description: "Use when the main task is pre-commit, PR, or release risk review of a server-side HTTP entry point, API, webhook/callback, background job, or durable state-changing workflow. Produces evidence-backed findings and nine-dimension coverage. Prefer review-changes for ordinary non-server or general diff review, verification-before-completion for a completion claim, diagnose for an unknown cause, and the normal implementation workflow for implementation."
+description: "Use when the user asks for a risk review of a server-side entry point or durable state-changing workflow. Report evidence-backed risks across the required review dimensions."
 metadata:
   version: "1.1.1"
   source: "Original by Ryuu"

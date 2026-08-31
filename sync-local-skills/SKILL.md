@@ -1,6 +1,6 @@
 ---
 name: sync-local-skills
-description: "Use when auditing or synchronizing all or explicitly named skills from a confirmed local source root to one or more local Agent/Codex skill installation roots. Defaults to the whole source. Use skill-installer for remote or curated installation."
+description: "Use when the user asks to audit or synchronize all or explicitly named Skills from a confirmed local source to one or more local installation directories. Produce a dry-run plan, apply authorized changes, and verify the resulting state."
 metadata:
   version: "0.3.0"
   source: "Original by Ryuu"

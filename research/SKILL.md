@@ -1,6 +1,6 @@
 ---
 name: research
-description: "Use when the user's primary intent is to research, look up, investigate, verify, compare, or understand a topic, question, claim, or decision, including vague requests such as '查一下 X 是什么' and requests to judge whether research is sufficient. Produces source-traceable findings with explicit uncertainty and states whether the evidence is sufficient when the intended use requires that judgment. Prefer diagnose for unknown local failures, article-writing for drafting from settled material, and docs-audit for repository documentation health."
+description: "Use when the user's primary intent is to investigate, verify, compare, or understand a topic or claim. Produce source-traceable findings, state uncertainty, and judge whether the evidence is sufficient for the intended use."
 metadata:
   version: "1.1.0"
   source: "Original by Ryuu; research protocol adapted from llm-wiki"

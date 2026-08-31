@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: "Use before claiming work is complete, fixed, passing, committed, or PR-ready. Audits that imminent claim against fresh evidence bound to the same candidate and scope, then reports the supported status or the exact gap. Prefer verify-changes when evidence still needs to be produced for a concrete change, the normal implementation workflow for implementation, and diagnose for unknown root-cause investigation."
+description: "Use before claiming that work is complete, fixed, passing, committed, or ready for review. Check fresh evidence against the exact candidate and scope, then report the supported status or remaining gap."
 metadata:
   version: "1.1.0"
   source: "Adapted from obra/superpowers (MIT)"

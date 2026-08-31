@@ -1,6 +1,6 @@
 ---
 name: evaluate-skills
-description: "Use when independently validating, testing, or comparing an existing Agent Skill from a repository, installed directory, or standalone folder. Produces read-only structure and behavior evidence without editing the target."
+description: "Use when the user asks to independently validate, test, or compare an existing Agent Skill. Produce read-only structural and behavioral evidence."
 compatibility: "Structural validation requires Python 3.11+ and PyYAML. Behavior evaluation additionally requires Harbor 0.22.0, a configured Harbor environment, and an authorized Agent/model."
 metadata:
   version: "1.0.0"

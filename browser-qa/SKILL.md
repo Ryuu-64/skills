@@ -1,6 +1,6 @@
 ---
 name: browser-qa
-description: "Use when the user asks to exercise a running web application in an isolated real browser, 真实浏览器验证用户流程, or verify a browser-facing change with scoped runtime evidence. Produces a report-first ledger of user-visible flows and available screenshot, console, network, DOM, accessibility, or performance signals. Prefer diagnose for unknown causes and a dedicated UI/UX review capability for aesthetic critique."
+description: "Use when the user asks to verify a running web application in an isolated real browser. Exercise the requested user flows and report scoped browser evidence."
 metadata:
   version: "1.0.0"
   author: "Ryuu"

@@ -1,6 +1,6 @@
 ---
 name: codex-task
-description: "Use when the user explicitly asks to create new user-visible Codex tasks or to find, inspect, open, monitor, message, fork, rename, pin, archive, or resume existing Codex tasks. Creates exactly the authorized tasks or resolves exact existing-task identities before lifecycle actions. Prefer handoff for portable continuation context and current-session subagents when delegated results should return here."
+description: "Use when the user explicitly asks to create or manage user-visible Codex tasks. Resolve the exact task and perform only the requested lifecycle action."
 metadata:
   version: "1.0.0"
   author: "Ryuu"

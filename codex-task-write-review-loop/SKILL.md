@@ -1,6 +1,6 @@
 ---
 name: codex-task-write-review-loop
-description: "Use when the user wants the invoking Codex task itself to remain the sole writer/fixer while one exact existing user-visible Codex task acts as a read-only reviewer through a bounded implement-review-remediate loop. Binds every review to an exact candidate SHA and keeps findings in the invoking task for repair. Requires the Reviewer task to already exist. Do not use for task creation, one-off task actions, or standalone review. 中文触发：当前 task 写和修、另一个正式 task 只读审、双 session 写审闭环。"
+description: "Use when an existing Codex task must act as a read-only reviewer while the current task remains the sole writer. Run a bounded review-and-remediation loop tied to an exact candidate SHA."
 metadata:
   version: "2.0.0"
   source: "Original by Ryuu"

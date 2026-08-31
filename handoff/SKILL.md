@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: "Do not activate for a package whose sole purpose is bootstrapping new work with no continuation relationship, even if it is called a cross-session handoff or persisted record; prefer goal-framer and codex-task. Use only when the user explicitly requests, or an entry skill has established the need for, continuation context for unfinished current-session work, including a split into multiple continuation packages or an explicitly needed portable artifact. Within a genuine unfinished-work continuation, also use to reject attempts to turn task state or a handoff into canonical project documentation. Prefer native task history or inline transfer when sufficient, and produce a file only for explicit persistence or when the destination lacks native history and genuinely needs one."
+description: "Use only when the user explicitly asks to transfer continuation context for unfinished current-session work. Produce the smallest sufficient handoff for the destination."
 metadata:
   version: "1.3.0"
   source: "Adapted from mattpocock/skills (MIT)"

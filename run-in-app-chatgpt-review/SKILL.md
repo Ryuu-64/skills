@@ -1,6 +1,6 @@
 ---
 name: run-in-app-chatgpt-review
-description: Use when the user asks Codex to finish a software change and then use the signed-in in-app ChatGPT to review its PR, address verified findings, and repeat until the current PR head is approved.
+description: "Use when the user asks Codex to finish a software change and obtain final review from the signed-in in-app ChatGPT. Repeat review and remediation until the current pull request head is approved or a stop condition is reached."
 ---
 
 # Run In-app ChatGPT Review

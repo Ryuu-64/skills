@@ -1,6 +1,6 @@
 ---
 name: conventional-commits
-description: "Use when the requested outcome is a git commit message: creating one from a diff, reviewing or rewriting a proposed message, or amending a commit message. Applies Conventional Commits 1.0.0 and repository-specific extensions, and separates unrelated changes instead of hiding them in one message. Do not use for general Git operations, conflict resolution, branch management, or diff summaries that do not require a commit message."
+description: "Use when the user needs a Git commit message created or revised from a concrete change. Produce a repository-compatible Conventional Commits message and keep unrelated changes separate."
 metadata:
   version: "1.1.0"
   author: "Ryuu"

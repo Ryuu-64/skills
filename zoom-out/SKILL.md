@@ -1,6 +1,6 @@
 ---
 name: zoom-out
-description: "Use when a specific code region is hard to place in the wider system. Produces an evidence-backed, read-only map of its callers, callees, data and control flow, domain role, and next code to inspect. Prefer improve-codebase-architecture for refactoring direction and diagnose for an unknown failure cause."
+description: "Use when a specific code region is hard to place in the wider system. Produce an evidence-backed, read-only map of how it connects to the system and what code to inspect next."
 compatibility: "Requires codebase access"
 metadata:
   version: "1.1.0"

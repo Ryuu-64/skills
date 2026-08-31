@@ -1,6 +1,6 @@
 ---
 name: delivery-partner-chatgpt-review
-description: "Use only when the user explicitly invokes `$delivery-partner-chatgpt-review` or explicitly asks for Delivery Partner with ChatGPT as the final Reviewer. The Implementer responsible for the final PR uses `$run-in-app-chatgpt-review` in its in-app browser. Do not use for standalone PR review or ordinary Delivery Partner runs."
+description: "Use only when the user explicitly requests end-to-end repository delivery with ChatGPT as the final reviewer. Coordinate the work until the current pull request head is approved or a stop condition is reached."
 metadata:
   version: "1.1.3"
   source: "Original by Ryuu"

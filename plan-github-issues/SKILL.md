@@ -1,6 +1,6 @@
 ---
 name: plan-github-issues
-description: "Use when writing GitHub Issues."
+description: "Use when the user asks to turn planned software work into GitHub Issues. Divide the work and write implementation-ready issues with the required type and hierarchy."
 ---
 
 # Plan GitHub Issues

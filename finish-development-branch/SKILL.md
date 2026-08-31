@@ -1,6 +1,6 @@
 ---
 name: finish-development-branch
-description: "Use when implementation is complete and the user needs to merge, create a PR, preserve, or safely finish a development branch and its worktree. For an explicit inventory or recovery of stale linked Git worktrees, load the reclamation reference and require a reviewed candidate manifest. Prefer codex-task for Codex task lifecycle actions."
+description: "Use when implementation is complete and the user needs to safely finish a development branch, or explicitly reclaim stale linked worktrees. Verify ownership and state before carrying out the selected action."
 metadata:
   version: "0.1.0"
   author: "Ryuu"

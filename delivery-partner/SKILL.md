@@ -1,6 +1,6 @@
 ---
 name: delivery-partner
-description: "Delivery Partner is used only when the user explicitly invokes `$delivery-partner` or explicitly asks to use Delivery Partner. Delivery Partner discovers and coordinates repository delivery work through implementation, verification, required review, integration, and completion."
+description: "Use only when the user explicitly requests end-to-end repository delivery coordination. Coordinate the work from implementation through verified completion."
 metadata:
   version: "3.3.6"
   source: "Original by Ryuu"

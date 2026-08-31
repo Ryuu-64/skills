@@ -1,6 +1,6 @@
 ---
 name: premise-audit
-description: "Use when a proposed problem, mechanism, success metric, or scope may be assumed rather than evidenced, especially before committing to a high-cost, irreversible, or repeatedly patched change. Produces an evidence-calibrated premise map and a disposition: proceed, reframe, gather evidence, or stop. Prefer grill for choosing among an already-valid decision set, diagnose for an observed failure with an unknown cause, and zoom-out for a local code-context map. 中文触发：审查题目、旧机制或成功标准是不是本身就错了。"
+description: "Use when a proposed problem, mechanism, metric, or scope may rest on untested assumptions. Produce an evidence-calibrated premise map and recommend whether to proceed, reframe, gather evidence, or stop."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"

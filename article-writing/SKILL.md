@@ -1,6 +1,6 @@
 ---
 name: article-writing
-description: "当用户要用 AI 起草、列提纲、改写、编辑或审阅文章、博客、电子通讯、随笔、公开技术文章、观点文或其他面向公开读者的长篇写作时使用。它把读者、目的、主旨、证据、结构和作者声音转化为可发布草稿或修改方案。内部 repo docs、ADR、design doc、runbook、reference 或项目规范写作让给 durable-docs-writing / durable-context-placement。"
+description: "当用户要为公开读者起草、改写、编辑或审阅长篇文章时使用。产出结构清楚、证据充分并保留作者声音的稿件或修改建议。"
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"

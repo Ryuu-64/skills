@@ -1,6 +1,6 @@
 ---
 name: durable-context-placement
-description: "Use when durable context has no clear owner or canonical authoring source, or when a stable conclusion needs its authoritative system and lifecycle selected. Routes by ownership, version coupling, native location contracts, access, and supersession across source, repositories, collaboration systems, knowledge owners, memory, and archives. Do not use for ordinary implementation work when the exact context sources are already named and no placement decision is requested; prefer durable-docs-writing when an internal prose target and its source facts are known."
+description: "Use when durable information lacks a clear authoritative owner or lifecycle. Select where it belongs and define how it will be maintained and superseded."
 compatibility: "Requires read access to candidate owner indexes or systems. Writing requires explicit authorization for the selected owner."
 metadata:
   version: "3.0.0"

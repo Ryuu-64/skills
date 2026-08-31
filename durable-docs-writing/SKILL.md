@@ -1,6 +1,6 @@
 ---
 name: durable-docs-writing
-description: "Use only when a known, authorized internal document needs verified, stable conclusions written, revised, or blocked because source facts are missing or unstable. Supports repository docs and Codex memories; for runbooks, how-tos, and references, applies controlled technical writing only when operational or interpretation risk warrants it. Document shape alone does not make a target known. Do not use for a request only to shorten text or when no target is supplied."
+description: "Use when a known, authorized internal document must record verified, stable conclusions. Write or revise the target, or stop when its source facts are not reliable enough."
 compatibility: "Requires access to the target-document context. Filesystem updates require permission to update the selected target."
 metadata:
   version: "2.2.0"

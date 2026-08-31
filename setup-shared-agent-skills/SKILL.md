@@ -1,6 +1,6 @@
 ---
 name: setup-shared-agent-skills
-description: "Use only when explicitly invoked to set up shared Agent Skill storage. Move the current agent's user-managed skills into ~/.agents/skills/, report same-name matches or differences, and record the shared directory as the default installation location in ~/.agents/AGENTS.md."
+description: "Use only when the user explicitly asks to initialize shared Agent Skill storage. Consolidate user-managed Skill installations into the shared directory and record it as the default location."
 ---
 
 # Set Up Shared Agent Skills

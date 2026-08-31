@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: "Use when the user asks to identify or refine architecture refactoring direction, module depth, seams, interfaces, or testability problems in a codebase. Produces prioritized architecture opportunities and, after explicit candidate selection and implementation authorization, a refactoring plan or implementation protocol."
+description: "Use when the user asks to assess or refine architecture refactoring direction in a codebase. Produce prioritized opportunities and an actionable plan for the selected candidate."
 compatibility: "Requires codebase access and, when relevant, access to the project's existing documentation and recorded decisions"
 metadata:
   version: "1.0.0"

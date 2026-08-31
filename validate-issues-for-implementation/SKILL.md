@@ -1,6 +1,6 @@
 ---
 name: validate-issues-for-implementation
-description: "Use when already planned software issue drafts must be checked against fixed implementation-readiness rules before coding. Does not choose issue types, split work, or change issue hierarchy."
+description: "Use when planned software issue drafts must be checked for implementation readiness before coding. Report whether each issue satisfies the fixed readiness rules and identify missing information."
 ---
 
 # Validate Issues for Implementation

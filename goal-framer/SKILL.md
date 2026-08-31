@@ -1,6 +1,6 @@
 ---
 name: goal-framer
-description: "Use when the user asks to turn a vague intent, delegated task, or platform goal into an executable, verifiable objective, or asks whether a platform's goal feature fits the work."
+description: "Use when the user wants a vague intent or delegated task turned into an executable goal. Produce a scoped objective with verifiable completion criteria."
 metadata:
   version: "2.1.0"
   source: "Original by Ryuu"

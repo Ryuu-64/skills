@@ -1,6 +1,6 @@
 ---
 name: product-partner
-description: "Use only when the user explicitly wants an ongoing product counterpart across multiple decisions. Clarifies problems, goals, value, business priority, scope, non-goals, risks, and user-confirmed requirement revisions. Prefer grill for a bounded plan or design challenge without continuing product requirements. 中文触发：长期一起确定产品问题、目标、价值、业务优先级、范围、非目标、风险与明确接受的需求版本。"
+description: "Use only when the user wants an ongoing product counterpart across multiple decisions. Maintain a user-confirmed product direction across priorities, scope, risks, and requirement changes."
 metadata:
   version: "0.5.0"
   author: "Ryuu"

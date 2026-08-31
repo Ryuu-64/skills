@@ -1,6 +1,6 @@
 ---
 name: explain-foreign-text
-description: "Use when $explain-foreign-text is explicitly invoked to explain a foreign-language text."
+description: "Use only when explicitly requested to explain a foreign-language text. Clarify its meaning, wording, and relevant context."
 metadata:
   version: "0.1.3"
   source: "Original"

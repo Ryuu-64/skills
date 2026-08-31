@@ -1,6 +1,6 @@
 ---
 name: memory-maintenance
-description: "Use when auditing, consolidating, refreshing, or safely importing durable memory in a declared store, including the local Codex memories folder. Require a store descriptor for platform-neutral stores and load the Codex adapter only for an explicit Codex memories target. Prefer durable-context-placement for owner selection, durable-docs-writing for known-target prose, and handoff for continuation packets."
+description: "Use when the user asks to audit, consolidate, refresh, or import durable memory in a declared store. Preserve provenance and produce a verified, maintainable memory set."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu"

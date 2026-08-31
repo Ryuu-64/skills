@@ -1,6 +1,6 @@
 ---
 name: grill
-description: "Use when the user wants to challenge, review, or refine a plan, design, or implementation approach by resolving blocking decision points with options, tradeoff analysis, and a recommended default. It defaults to one decision point at a time, but may batch small independent low-risk decision points. When stable conclusions must be preserved in docs, finish the decision pass first, then use durable-context-placement or durable-docs-writing as appropriate."
+description: "Use when the user wants to challenge or refine a plan, design, or implementation approach. Resolve blocking decisions with options, trade-offs, and a recommended default."
 metadata:
   version: "1.2.0"
   source: "Adapted from mattpocock/skills (MIT)"

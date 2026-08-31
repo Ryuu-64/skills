@@ -1,6 +1,6 @@
 ---
 name: source-code-comments
-description: "Use only when the requested outcome concerns comments embedded in source files: writing, rewriting, reviewing, applying, or removing ordinary comments, doc comments attached to code symbols, TODOs, suppressions, directives, or generated and license markers. Produces context-appropriate comment judgments or verified comment-only edits while preserving machine and compliance semantics."
+description: "Use when the requested outcome is to write, revise, review, apply, or remove comments embedded in source files. Preserve code behavior and any machine-readable or compliance semantics."
 compatibility: "Requires code context; repository edits also require local conventions and relevant toolchain access, while suggestions can work from snippets"
 metadata:
   version: "1.1.0"

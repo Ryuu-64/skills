@@ -1,6 +1,6 @@
 ---
 name: skill-writing
-description: "Use when deciding or reviewing a reusable skill's responsibility, activation boundary, core instructions, resource layout, or evaluation plan. Produces a concise, testable skill design or review. Do not use for scaffolding an approved design, ordinary copy edits, or repository evaluation operations."
+description: "Use when the user asks to design or review a reusable Skill. Define its responsibility, activation boundary, instructions, resources, and evaluation plan in a concise, testable design."
 metadata:
   version: "8.0.1"
   author: "Ryuu"

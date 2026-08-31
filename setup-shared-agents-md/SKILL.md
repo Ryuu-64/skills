@@ -1,6 +1,6 @@
 ---
 name: setup-shared-agents-md
-description: "Use only when the user explicitly asks to set up a shared AGENTS.md. Consolidate the current agent's user-level instructions into ~/.agents/AGENTS.md and replace its user-level AGENTS.md with a pointer to the shared file."
+description: "Use only when the user explicitly asks to initialize a shared user-level AGENTS.md. Consolidate existing user instructions into the shared file and replace local copies with pointers."
 ---
 
 # Set Up Shared AGENTS.md

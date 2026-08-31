@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: "Use when auditing an existing repository documentation set for accuracy, freshness, redundancy, navigation, ownership, lifecycle, canonical-source, source-versus-view, platform-placement, evidence gaps, or whether operational instructions let readers safely complete and verify a task. Produces an evidence-ranked, repository-bounded, read-only docs health report with repair batches."
+description: "Use when the user asks to audit an existing repository documentation set. Produce a read-only, evidence-ranked health report with prioritized repair batches."
 metadata:
   version: "1.2.0"
   author: "Ryuu"

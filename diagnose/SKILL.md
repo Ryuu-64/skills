@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: "Use when a real bug, failure, or performance regression has an unknown or disputed root cause. Produces evidence-calibrated root-cause analysis, confidence, and a repair plan without editing code unless implementation is explicitly authorized. Do not use when the root cause and approved fix are already known and the request is to implement it; use normal implementation workflow."
+description: "Use when a real bug, failure, or performance regression has an unknown or disputed cause. Produce an evidence-calibrated root-cause analysis, confidence assessment, and repair plan."
 compatibility: "Requires codebase access and local execution"
 metadata:
   version: "1.1.0"

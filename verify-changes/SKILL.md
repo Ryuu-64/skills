@@ -1,6 +1,6 @@
 ---
 name: verify-changes
-description: "Use when the user asks to verify, check, or test one concrete proposed change, or when another workflow needs candidate-bound evidence proportional to that change and its risk. Selects and runs scoped existing checks without modifying the candidate. Prefer verification-before-completion when the question is whether the overall work can be claimed complete, diagnose when a real failure has an unknown cause, and browser-qa for isolated real-browser evidence. 中文触发：验证改动、检查这次修改、按风险选择测试。"
+description: "Use when the user asks to verify or test one concrete proposed change. Run risk-proportional existing checks without modifying the candidate and return candidate-bound evidence."
 metadata:
   version: "2.0.0"
   source: "Original by Ryuu; extracted from delivery-partner"

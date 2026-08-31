@@ -1,6 +1,6 @@
 ---
 name: review-changes
-description: "Use when the user asks for a read-only review of one concrete diff, commit, branch, pull request, or other proposed change. Reports only important, evidence-backed issues introduced by that candidate. Prefer a specialized review skill when the main concern is a covered domain risk, verify-changes when the requested outcome is runtime or test evidence, and diagnose when a real failure has an unknown cause. 中文触发：审查这次改动、review diff、只读检查候选变更。"
+description: "Use when the user asks for a read-only review of one concrete proposed change. Report only important, evidence-backed problems introduced by that candidate."
 metadata:
   version: "1.0.0"
   source: "Original by Ryuu; extracted from delivery-partner"

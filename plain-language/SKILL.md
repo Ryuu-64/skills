@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: "Use when someone needs help understanding an explanation, term, or technical concept, or wants to know whether other readers will understand it. Help readers find what matters and understand it."
+description: "Use when the user needs an explanation or text made easier to understand. Make the intended reader understand the important meaning on the first reading."
 metadata:
   version: "1.2.0"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
