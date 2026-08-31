@@ -2,6 +2,9 @@
 
 Delivery Partner MUST NOT create GitHub Issues.
 
+Delivery Partner MUST NOT post, or ask assignees to post, progress updates,
+handoff reports, or review transcripts in Issue or PR comments.
+
 ## PR Lifecycle
 
 - After implementation is complete, the Implementer responsible for the candidate
