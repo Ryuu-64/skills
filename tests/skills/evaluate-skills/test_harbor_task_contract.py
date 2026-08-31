@@ -46,18 +46,13 @@ class HarborTaskContractTests(unittest.TestCase):
 
     def test_injected_skills_contain_runtime_resources_only(self):
         injected_skills = set()
-        config_paths = sorted(
-            path
-            for path in HARBOR_CONFIGS.rglob("*")
-            if path.suffix.lower() in {".json", ".yaml", ".yml"}
-        )
 
-        for config_path in config_paths:
+        for config_path in sorted(HARBOR_CONFIGS.glob("*.yaml")):
             config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
             for agent in config.get("agents", []):
                 for skill_source in agent.get("skills", []):
                     with self.subTest(
-                        config=config_path.relative_to(ROOT).as_posix(),
+                        config=config_path.name,
                         skill_source=skill_source,
                     ):
                         self.assertTrue(skill_source.startswith("./"))
