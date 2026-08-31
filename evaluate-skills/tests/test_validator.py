@@ -34,8 +34,26 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(report["behavior"]["status"], "not_run")
 
     def test_invalid_frontmatter_reports_normative_fields(self) -> None:
-        fixture = REPO_ROOT / "evaluate-skills/tests/fixtures/invalid-frontmatter"
-        report = validator.validate(fixture, common.yaml_module())
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "invalid-frontmatter"
+            fixture.mkdir()
+            (fixture / "SKILL.md").write_text(
+                """---
+name: Bad_Name
+description: Use when testing hard frontmatter failures.
+compatibility: 42
+metadata:
+  version: 1
+allowed-tools:
+  - Read
+unexpected: true
+---
+
+# Invalid Frontmatter
+""",
+                encoding="utf-8",
+            )
+            report = validator.validate(fixture, common.yaml_module())
         codes = {finding["code"] for finding in report["errors"]}
         self.assertTrue(
             {

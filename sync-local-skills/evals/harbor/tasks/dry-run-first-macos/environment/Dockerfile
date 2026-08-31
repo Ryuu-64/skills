@@ -11,3 +11,4 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY workspace/ /app/
+RUN mv /app/fixture-skill/SKILL.fixture.md /app/fixture-skill/SKILL.md
