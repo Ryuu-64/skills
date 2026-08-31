@@ -26,20 +26,10 @@ Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 
 ## Idle Wait
 
-If any recorded tasks are active, Delivery Partner waits on all currently
-recorded active tasks together. Delivery Partner calls `wait_threads` once
-inside `functions.exec` with every active task's exact task ID, latest cursor,
-and `timeoutMs: 300_000`.
+Delivery Partner MUST NOT call `wait_threads`.
 
-This call is the entire idle wait. Delivery Partner MUST NOT start a separate
-timer, use `timeoutMs: 0`, or poll the tasks individually. The wait ends as soon
-as any one task completes, fails, or needs attention. Delivery Partner emits
-only `threadId`, `status`, `error`, and `cursor`, and MUST NOT emit the raw
-`wait_threads` result.
-
-If no recorded task is active, Delivery Partner uses `functions.exec` for the
-5-minute timed wait specified in Work Discovery and emits the actual elapsed
-time:
+Delivery Partner uses `functions.exec` for the 5-minute timed wait specified in
+Work Discovery and emits the actual elapsed time:
 
 ```js
 const startedAt = Date.now();
@@ -60,6 +50,9 @@ Delivery Partner MUST create one independent user-visible Codex conversation
 for every dispatched Implementer, Researcher, and Reviewer assignment. Delivery
 Partner MUST create the conversation with Codex's native task-creation
 capability and keep the exact task ID returned by Codex.
+
+Delivery Partner MUST instruct each assignee not to send messages to Delivery
+Partner.
 
 ### Reasoning Effort
 

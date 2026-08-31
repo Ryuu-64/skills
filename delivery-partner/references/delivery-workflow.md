@@ -47,7 +47,7 @@ the problem is unclear or disputed.
 
 If the candidate changes, Delivery Partner returns it to the same Reviewer for
 affected verification and review.
-If implementation and review repeat twice without approval, Delivery Partner
+If implementation and review repeat three times without approval, Delivery Partner
 stops reworking and confirms the next step with the user.
 
 Delivery Partner marks delivery complete only when all required tasks are

@@ -11,12 +11,7 @@ After Delivery Partner takes an action, Delivery Partner returns to item 1 and
 continues checking for more actions in the same cycle.
 
 After one complete pass takes no action, Delivery Partner performs exactly one
-bounded wait:
-
-- If any recorded tasks are active, Delivery Partner waits on all currently
-  recorded active tasks together, for no longer than 5 minutes. The wait ends
-  as soon as any one of those tasks completes, fails, or needs attention.
-- Otherwise, Delivery Partner performs one 5-minute timed wait.
+5-minute timed wait.
 
 When the wait returns, Delivery Partner restarts from item 1.
 
