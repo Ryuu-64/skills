@@ -15,7 +15,7 @@ YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和对象，并拒绝
 
 ### 页面链接目标
 
-为 `wiki/`、`references/` 和迁移期间存在的旧 `sources/` 索引以下两种链接目标：
+为 `wiki/` 和 `references/` 索引以下两种链接目标：
 
 - 不含目录和 `.md` 扩展名的文件名；
 - 相对于知识库根目录、且不含 `.md` 的路径。
@@ -31,8 +31,8 @@ YAML 使用 PyYAML `BaseLoader` 解析成字符串、列表和对象，并拒绝
 - Markdown 本地相对链接的目标必须存在。
 - 外部 URL 和 Obsidian app/file 链接不检查。
 
-Wikilink 可以指向 `wiki/`、`references/` 或迁移期间存在的旧 `sources/`。来源目录中的链接也由
-上述通用链接检查覆盖；目录是否收录完整按 Knowledge review 处理。
+Wikilink 可以指向 `wiki/` 或 `references/`。来源目录中的链接也由上述通用链接检查覆盖；
+目录是否收录完整按 Knowledge review 处理。
 
 ## 运行命令
 

@@ -77,6 +77,73 @@ class LintWikiTest(unittest.TestCase):
         self.assertEqual(report["summary"]["errors"], 0)
         self.assertEqual(set(report["summary"]), {"errors", "warnings", "issues"})
 
+    def test_wikilink_resolves_to_references_page(self) -> None:
+        self.write(
+            "references/Reference.md",
+            """
+            ---
+            type: Research Note
+            title: Reference
+            description: A reference concept.
+            ---
+            # Reference
+            """,
+        )
+        self.write(
+            "wiki/Consumer.md",
+            """
+            ---
+            type: Concept
+            title: Consumer
+            description: A page that uses a reference concept.
+            ---
+            # Consumer
+
+            See [[Reference]].
+            """,
+        )
+
+        result, report = self.json_result()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(report["summary"]["errors"], 0)
+
+    def test_legacy_sources_page_is_not_a_wikilink_target(self) -> None:
+        self.write(
+            "sources/Legacy.md",
+            """
+            ---
+            type: Research Note
+            title: Legacy
+            description: A page outside the supported concept directories.
+            ---
+            # Legacy
+            """,
+        )
+        self.write(
+            "wiki/Consumer.md",
+            """
+            ---
+            type: Concept
+            title: Consumer
+            description: A page that links to an unsupported legacy location.
+            ---
+            # Consumer
+
+            See [[Legacy]].
+            """,
+        )
+
+        result, report = self.json_result()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(
+            any(
+                item["severity"] == "error" and item.get("target") == "Legacy"
+                for item in report["issues"]
+            )
+        )
+
     def test_duplicate_keys_are_errors_at_any_depth(self) -> None:
         self.write(
             "wiki/Duplicate.md",

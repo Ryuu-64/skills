@@ -14,9 +14,7 @@
 允许新增或更新 wiki 页面。即使用户要求跳过 `references/`，或表示内容已经成熟，也仍须记录
 provenance（内容和结论来自哪里），并满足写入 wiki 的全部条件。
 
-新 concept 只写入 `references/`。迁移期间，`sources/` 只保存尚未迁移的旧 concept；查询、
-链接解析、lint 和维护同时读取两个目录。按主题分批迁移，每批同时移动页面并修复相关链接、
-`sources[].resource` 和导航，不在 `sources/` 留重定向或占位页。全部迁移后删除这段兼容规则。
+新 concept 只写入 `references/`，不创建平行材料目录、重定向页或占位页。
 
 ## Write page metadata
 
@@ -54,8 +52,8 @@ provenance（内容和结论来自哪里），并满足写入 wiki 的全部条�
 ## Maintain structure
 
 - 新增或重命名页面时不维护根级全库索引；页面文件、路径和 frontmatter 是可搜索的唯一清单。
-- 移动 `references/` 中的 concept 或迁移 `sources/` 旧 concept 时，修复 wikilink、Markdown
-  相对链接、`sources[].resource`、来源目录和相关 wiki 来源段。
+- 移动 `references/` 中的 concept 时，修复 wikilink、Markdown 相对链接、
+  `sources[].resource`、来源目录和相关 wiki 来源段。
 - 有实质写入时更新当月日志；一次用户任务或 pipeline run 只写一个顶层事件。
 
 ## Redact before writing

@@ -172,7 +172,7 @@ def build_notes(root: Path) -> tuple[list[Note], list[Note]]:
             frontmatter=parse_frontmatter(read_text(absolute_path)),
         )
         all_notes.append(note)
-        if relative_path.startswith(("wiki/", "references/", "sources/")):
+        if relative_path.startswith(("wiki/", "references/")):
             link_notes.append(note)
     return all_notes, link_notes
 
@@ -505,7 +505,6 @@ def lint_wikilinks(root: Path, targets: dict[str, set[str]]) -> list[dict[str, A
     files = [
         *walk_markdown(root / "wiki"),
         *walk_markdown(root / "references"),
-        *walk_markdown(root / "sources"),
     ]
     issues: list[dict[str, Any]] = []
     pattern = re.compile(r"(?<!!)\[\[([^\]]+)\]\]")
@@ -527,7 +526,7 @@ def lint_wikilinks(root: Path, targets: dict[str, set[str]]) -> list[dict[str, A
                     issue(
                         "error",
                         rel_path,
-                        "Wikilink target does not resolve to wiki/, references/, or legacy sources/.",
+                        "Wikilink target does not resolve to wiki/ or references/.",
                         line=line,
                         column=column,
                         target=target,
