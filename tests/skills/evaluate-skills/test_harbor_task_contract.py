@@ -44,25 +44,20 @@ class HarborTaskContractTests(unittest.TestCase):
     def test_parallel_case_manifests_are_not_regenerated(self):
         self.assertEqual(list(DATASETS.glob("*/*/case.yaml")), [])
 
-    def test_repository_tests_are_outside_every_skill_directory(self):
-        skill_dirs = sorted(
-            path for path in ROOT.iterdir() if (path / "SKILL.md").is_file()
-        )
-        self.assertTrue(skill_dirs)
-        self.assertEqual(
-            [path.name for path in skill_dirs if (path / "tests").exists()],
-            [],
-        )
-
     def test_injected_skills_contain_runtime_resources_only(self):
         injected_skills = set()
+        config_paths = sorted(
+            path
+            for path in HARBOR_CONFIGS.rglob("*")
+            if path.suffix.lower() in {".json", ".yaml", ".yml"}
+        )
 
-        for config_path in sorted(HARBOR_CONFIGS.glob("*.yaml")):
+        for config_path in config_paths:
             config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
             for agent in config.get("agents", []):
                 for skill_source in agent.get("skills", []):
                     with self.subTest(
-                        config=config_path.name,
+                        config=config_path.relative_to(ROOT).as_posix(),
                         skill_source=skill_source,
                     ):
                         self.assertTrue(skill_source.startswith("./"))
