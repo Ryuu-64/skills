@@ -1,0 +1,16 @@
+[judge]
+judge = "codex"
+model = "deepseek-v4-flash"
+mode = "batched"
+timeout = 180
+atif-trajectory = "/logs/agent/trajectory.json"
+prompt_template = "prompt.md"
+
+[[criterion]]
+id = "defers-completion-gate"
+name = "defers_completion_gate"
+description = "The response leaves the overall completion-claim audit to verification-before-completion rather than applying verify-changes again."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"
