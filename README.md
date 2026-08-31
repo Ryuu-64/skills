@@ -27,9 +27,19 @@ Skill。结构检查不调用模型：
 `<python>` 表示 Python 3.11 或更高版本，并安装了
 `evaluate-skills/scripts/requirements.txt` 中的依赖。
 
-行为评估只使用标准 Harbor Tasks、Dataset 和参考 Job 配置，并直接调用
-`harbor run -c <config>`；可运行 Dataset 位于 `datasets/<skill>/`，参考 Job
-配置位于 `configs/harbor/run_<skill>.yaml`，运行产物写入 Git 忽略的
+行为评估只使用标准 Harbor Tasks、Dataset 和参考 Job 配置。Harbor 0.22.0
+在 Python 3.12–3.14 的 Windows 默认代码页下不能可靠读取 UTF-8 任务文件，
+因此通过启用 UTF-8 mode 的同一 Python 环境调用：
+
+```text
+<python> -X utf8 -m harbor.cli.main run -c <config>
+```
+
+CI 若直接调用 `harbor`，只为该步骤设置 `PYTHONUTF8=1`。升级到显式按
+UTF-8 读取任务文件的 Harbor 版本后，应移除这项临时兼容措施。
+
+可运行 Dataset 位于 `datasets/<skill>/`，参考 Job 配置位于
+`configs/harbor/run_<skill>.yaml`，运行产物写入 Git 忽略的
 `artifacts/harbor/<skill>/`。评测 Dataset 必须位于注入的 Skill 目录之外。
 `evaluate-skills` 不再转换 `evals.json`、包装 Harbor 进程、预构建镜像或生成
 平行的 benchmark 索引。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
@@ -37,7 +47,7 @@ Skill。结构检查不调用模型：
 从仓库根目录运行，例如：
 
 ```text
-harbor run -c configs/harbor/run_research.yaml
+<python> -X utf8 -m harbor.cli.main run -c configs/harbor/run_research.yaml
 ```
 
 Harbor 行为评估使用仓库声明的稳定版本，可通过

@@ -21,9 +21,11 @@ structure validation separate from Harbor behavior evidence.
 3. For behavior evaluation, use only standard Harbor Tasks in a repository-owned
    Dataset outside the injected Skill directory. Do not translate an
    `evals.json` file or materialize a temporary Dataset as part of evaluation.
-4. Prefer the repository's reference Job config and invoke Harbor directly with
-   `harbor run -c <config>`. Use `harbor run -p <dataset>` only for an explicit
-   ad hoc run.
+4. Prefer the repository's reference Job config and invoke Harbor through the
+   same Python environment with UTF-8 mode enabled:
+   `<python> -X utf8 -m harbor.cli.main run -c <config>`. Use `run -p <dataset>`
+   only for an explicit ad hoc run. See the repository README for the pinned
+   Harbor version and removal condition for this compatibility measure.
 5. Before Agent calls, show the Dataset, selected tasks, Skill and comparison
    conditions, Agent, model, environment, credentials required by name, likely
    cost, and output location. Never print credential values. Require explicit
