@@ -13,7 +13,7 @@ agents:
       OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
-      - docs-audit
+      - ./docs-audit
     kwargs:
       reasoning_effort: high
       version: 0.147.0

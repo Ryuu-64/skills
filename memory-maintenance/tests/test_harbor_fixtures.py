@@ -115,7 +115,9 @@ class HarborFixtureTests(unittest.TestCase):
 
     def test_job_installs_only_the_legacy_skill_catalog(self):
         job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
-        self.assertTrue(set(SKILLS).issubset(set(job["agents"][0]["skills"])))
+        self.assertTrue(
+            set(SKILLS).issubset({Path(skill).name for skill in job["agents"][0]["skills"]})
+        )
 
 
 if __name__ == "__main__":

@@ -13,10 +13,10 @@ agents:
       OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
-      - memory-maintenance
-      - durable-context-placement
-      - durable-docs-writing
-      - handoff
+      - ./memory-maintenance
+      - ./durable-context-placement
+      - ./durable-docs-writing
+      - ./handoff
     kwargs:
       reasoning_effort: high
       version: 0.147.0

@@ -106,7 +106,7 @@ class HarborFixtureTests(unittest.TestCase):
 
     def test_job_uses_legacy_skill_catalog_and_model(self):
         job = yaml.safe_load(JOB.read_text(encoding="utf-8"))
-        self.assertEqual(tuple(job["agents"][0]["skills"]), SKILLS)
+        self.assertEqual(tuple(Path(skill).name for skill in job["agents"][0]["skills"]), SKILLS)
         self.assertEqual(job["agents"][0]["model_name"], "deepseek/deepseek-v4-flash")
 
     def test_fixture_variants_preserve_the_legacy_inputs(self):

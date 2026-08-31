@@ -13,9 +13,9 @@ agents:
       OPENAI_API_KEY: "${DEEPSEEK_API_KEY}"
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
-      - review-server-side-change-risk
-      - diagnose
-      - improve-codebase-architecture
+      - ./review-server-side-change-risk
+      - ./diagnose
+      - ./improve-codebase-architecture
     kwargs:
       reasoning_effort: high
       version: 0.147.0
