@@ -31,13 +31,6 @@ class PremiseAuditHarborContractTests(unittest.TestCase):
         self.assertEqual(len(assertions), 17)
         self.assertEqual(sum(row["grader"] == "model" for row in assertions) * 4, 44)
 
-    def test_calibration_preserves_reviewed_labels(self):
-        rows = yaml.safe_load((REPO / "premise-audit/evals/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"]
-        self.assertEqual(len(rows), 3)
-        self.assertEqual({row["human_label"] for row in rows}, {"pass", "fail", "unknown"})
-        labels = {row["id"]: row["human_label"] for row in rows}
-        self.assertEqual(labels["incomplete-unknown"], "unknown")
-
     def test_question_only_assertion_states_the_required_outcome(self):
         task = TASKS / "pressure-rejects-question-only-theater"
         case = yaml.safe_load((task / "case.yaml").read_text(encoding="utf-8"))

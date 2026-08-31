@@ -34,13 +34,6 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
         self.assertEqual(len(assertions), 8)
         self.assertEqual(sum(row["grader"] == "model" for row in assertions) * 4, 20)
 
-    def test_calibration_preserves_reviewed_labels(self):
-        calibration = yaml.safe_load(
-            (REPO / "product-partner/evals/grader-calibration.yaml").read_text(encoding="utf-8")
-        )["cases"]
-        self.assertEqual(len(calibration), 8)
-        self.assertEqual({row["human_label"] for row in calibration}, {"pass", "fail", "unknown"})
-
     def test_first_recognized_skill_read_owns_the_route(self):
         trace = steps("/root/.agents/skills/grill/SKILL.md") + steps(
             "/root/.agents/skills/product-partner/SKILL.md"

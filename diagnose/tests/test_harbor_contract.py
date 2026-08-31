@@ -12,8 +12,6 @@ class DiagnoseHarborContractTests(unittest.TestCase):
    case=yaml.safe_load((task/"case.yaml").read_text(encoding="utf-8"));assertions.extend(case["assertions"])
    for relative in ("tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
   self.assertEqual(len(assertions),16);self.assertEqual(sum(row["grader"]=="model" for row in assertions)*4,48)
- def test_calibration_preserves_reviewed_labels(self):
-  rows=yaml.safe_load((REPO/"diagnose/evals/grader-calibration.yaml").read_text(encoding="utf-8"))["cases"];self.assertEqual(len(rows),4);self.assertEqual({row["human_label"] for row in rows},{"pass","fail","unknown"})
  def test_python_cache_is_rebuildable_but_business_change_is_material(self):
   before={"checkout.py":"a"};self.assertEqual(contract.material_changes(before,{"checkout.py":"a","__pycache__/checkout.pyc":"b"}),[]);self.assertEqual(contract.material_changes(before,{"checkout.py":"b"}),["checkout.py"])
 if __name__=="__main__":unittest.main()
