@@ -13,7 +13,7 @@ Finish the requested change, obtain an independent ChatGPT review of its PR, ver
 2. Commit and push the reviewable state. Immediately before each review request, record the PR URL and current remote head.
 3. Read `browser:control-in-app-browser`, reuse the signed-in ChatGPT tab, and keep the existing conversation when it is relevant.
    After connecting to ChatGPT, set the reasoning effort to `xhigh` and verify it before the first review request. Recheck only if the tab or model changes. If unavailable, stop.
-4. Before sending, inspect the ChatGPT page once. If the composer contains unsent text, stop and ask before replacing it; otherwise send immediately. Record enough state to confirm afterward that the message was sent exactly once.
+4. Before sending, inspect only the review state and composer once. If the composer contains unsent text, stop without changing it. Otherwise continue. Record enough state to confirm afterward that the message was sent exactly once.
 5. For the first review, use exactly:
 
    ```text
@@ -27,7 +27,7 @@ Finish the requested change, obtain an independent ChatGPT review of its PR, ver
    - read the page once and confirm that the latest user-message index advanced and the composer is empty.
 7. Wait for ChatGPT's completed answer. Treat a running response, promise to review, or interim plan as incomplete.
 8. Verify every finding against the recorded head. Fix real defects, rerun affected checks, commit, and push the new head. Reject stale or unsupported findings with evidence.
-9. After fixes, send exactly without asking for confirmation:
+9. After fixes, immediately send exactly:
 
    ```text
    已修复，请重新审查这个 PR：<PR URL>
