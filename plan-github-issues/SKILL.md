@@ -1,6 +1,6 @@
 ---
 name: plan-github-issues
-description: "Use when the user asks to turn planned software work into GitHub Issues. Divide the work and write implementation-ready issues with the required type and hierarchy."
+description: "Use when the user asks to write GitHub Issues or organize software work into one or more Issues. Choose each Issue's type and use hierarchy when needed."
 ---
 
 # Plan GitHub Issues
@@ -29,7 +29,7 @@ not repeat the sub-issue work in the parent body.
 
 ## 2. Choose Each Issue's Type
 
-- **Bug:** Restore behavior that should work but does not.
+- **Bug:** Behavior that should work but does not.
 - **Feature:** Deliver a complete new capability or a larger agreed result.
 - **Task:** Complete a clearly limited piece of work or deliverable.
 
@@ -44,8 +44,8 @@ unexpectedly or only sometimes (a flaky test) is normally a Bug.
 ### Bug
 
 - Title the behavior that is not working.
-- State what should happen, what happens instead, evidence or steps to reproduce
-  it, the impact, what must be fixed, and acceptance criteria.
+- State the expected behavior, the observed behavior, and the smallest available
+  reproduction or supporting evidence.
 - Do not present a suspected cause as the root cause unless it has been verified.
 
 ### Feature
