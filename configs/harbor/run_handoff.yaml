@@ -21,4 +21,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: datasets/handoff
+  - path: artifacts/harbor/generated-datasets/handoff

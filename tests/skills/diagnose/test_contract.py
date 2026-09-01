@@ -21,7 +21,7 @@ class DiagnoseContractTests(unittest.TestCase):
         self.assertIn("generate 3–5 ranked hypotheses", body)
         self.assertIn("Enter Phase 5 only when probe results narrow the root cause", body)
 
-        tasks = REPO_ROOT / "datasets" / "diagnose"
+        tasks = REPO_ROOT / "evals" / "harbor" / "cases" / "diagnose"
         ids = {path.parent.name for path in tasks.glob("*/task.toml")}
         self.assertIn("rejects-known-implementation", ids)
         self.assertIn("builds-evidence-led-report", ids)

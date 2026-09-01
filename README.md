@@ -38,15 +38,26 @@ Skill。结构检查不调用模型：
 CI 若直接调用 `harbor`，只为该步骤设置 `PYTHONUTF8=1`。升级到显式按
 UTF-8 读取任务文件的 Harbor 版本后，应移除这项临时兼容措施。
 
-可运行 Dataset 位于 `datasets/<skill>/`，参考 Job 配置位于
-`configs/harbor/run_<skill>.yaml`，运行产物写入 Git 忽略的
-`artifacts/harbor/<skill>/`。评测 Dataset 必须位于注入的 Skill 目录之外。
-`evaluate-skills` 不再转换 `evals.json`、包装 Harbor 进程、预构建镜像或生成
-平行的 benchmark 索引。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)。
+人工维护的 case source 位于 `evals/harbor/cases/<skill>/`；公共 verifier 和
+Docker/test 模板只在 `evals/harbor/shared/` 保留一份。运行前先把所需 case
+物化为 Git 忽略的标准 Harbor Dataset：
+
+```text
+<python> evals/harbor/materialize.py --skill <skill>
+```
+
+物化结果位于 `artifacts/harbor/generated-datasets/<skill>/`，参考 Job 配置位于
+`configs/harbor/run_<skill>.yaml`，Job 产物写入
+`artifacts/harbor/<skill>/`。生成的 Dataset 是可重建的运行产物，不应编辑或
+提交；发布时才把物化结果保存为版本化快照。评测资产仍位于注入的 Skill
+目录之外。`materialize.py` 只组装 Task 文件，不包装 Harbor 进程，也不生成
+平行的 benchmark 索引。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)
+和 [`evals/harbor`](./evals/harbor/README.md)。
 
 从仓库根目录运行，例如：
 
 ```text
+<python> evals/harbor/materialize.py --skill research
 <python> -X utf8 -m harbor.cli.main run -c configs/harbor/run_research.yaml
 ```
 

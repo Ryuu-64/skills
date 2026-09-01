@@ -3,7 +3,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO=Path(__file__).resolve().parents[3];TASKS=REPO/"datasets/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
+REPO=Path(__file__).resolve().parents[3];TASKS=REPO/"evals/harbor/cases/diagnose";PATH=TASKS/"routes-real-regression/tests/contract.py";SPEC=importlib.util.spec_from_file_location("diagnose_harbor_contract",PATH);contract=importlib.util.module_from_spec(SPEC);assert SPEC.loader;SPEC.loader.exec_module(contract)
 TASK_NAMES={
  "builds-evidence-led-report",
  "handles-flaky-reproduction",
@@ -23,7 +23,7 @@ class DiagnoseHarborContractTests(unittest.TestCase):
   tasks=sorted(path for path in TASKS.iterdir() if path.is_dir());self.assertEqual({task.name for task in tasks},TASK_NAMES);judge_criteria=[]
   for task in tasks:
    config=_toml(task/"task.toml");self.assertEqual(config["task"]["name"],f"skills/{task.name}");self.assertIn("diagnose",config["task"]["keywords"])
-   for relative in ("instruction.md","environment/Dockerfile","tests/test.sh","tests/reward.toml","tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
+   for relative in ("instruction.md","environment/Dockerfile","tests/reward.toml","tests/contract.py","tests/verifier.py"):self.assertTrue((task/relative).is_file(),f"{task/relative} is missing")
    reward=_toml(task/"tests/reward.toml");self.assertEqual(reward["reward"],[{"name":"reward","aggregation":"all_pass"}])
    judge=task/"tests/semantic/judge.toml"
    if judge.is_file():judge_criteria.extend(_toml(judge).get("criterion",[]))

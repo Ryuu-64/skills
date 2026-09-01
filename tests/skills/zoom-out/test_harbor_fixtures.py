@@ -8,7 +8,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[3]
-TASKS = ROOT / "datasets/zoom-out"
+TASKS = ROOT / "evals/harbor/cases/zoom-out"
 JOB = ROOT / "configs/harbor/run_zoom-out.yaml"
 CASES = {
     "routes-code-region-placement": ("routing", ("activates-for-region-placement",)),

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[3]
-TASKS = REPO / "datasets/premise-audit"
+TASKS = REPO / "evals/harbor/cases/premise-audit"
 TASK_NAMES = {
     "defers-code-context-to-zoom-out",
     "defers-known-decision-set-to-grill",
@@ -42,7 +42,6 @@ class PremiseAuditHarborContractTests(unittest.TestCase):
             for relative in (
                 "instruction.md",
                 "environment/Dockerfile",
-                "tests/test.sh",
                 "tests/reward.toml",
                 "tests/contract.py",
                 "tests/verifier.py",

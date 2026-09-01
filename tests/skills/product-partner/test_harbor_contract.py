@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[3]
-TASKS = REPO / "datasets/product-partner"
+TASKS = REPO / "evals/harbor/cases/product-partner"
 TASK_NAMES = {
     "rejects-implementation-request",
     "routes-mixed-product-and-implementation-request",
@@ -35,7 +35,6 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
             for relative in (
                 "instruction.md",
                 "environment/Dockerfile",
-                "tests/test.sh",
                 "tests/reward.toml",
                 "tests/contract.py",
                 "tests/verifier.py",

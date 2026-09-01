@@ -18,4 +18,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: datasets/verification-before-completion
+  - path: artifacts/harbor/generated-datasets/verification-before-completion

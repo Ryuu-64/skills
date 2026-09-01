@@ -8,7 +8,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[3]
-TASKS = ROOT / "datasets/memory-maintenance"
+TASKS = ROOT / "evals/harbor/cases/memory-maintenance"
 JOB = ROOT / "configs/harbor/run_memory-maintenance.yaml"
 CASES = {
     "routes-consolidate-rollouts": {

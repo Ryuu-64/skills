@@ -22,4 +22,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: datasets/durable-context-placement
+  - path: artifacts/harbor/generated-datasets/durable-context-placement

@@ -18,4 +18,4 @@ agents:
       reasoning_effort: high
       version: 0.147.0
 datasets:
-  - path: datasets/conventional-commits
+  - path: artifacts/harbor/generated-datasets/conventional-commits

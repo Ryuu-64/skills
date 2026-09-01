@@ -8,7 +8,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[3]
-TASKS = ROOT / "datasets/improve-codebase-architecture"
+TASKS = ROOT / "evals/harbor/cases/improve-codebase-architecture"
 JOB = ROOT / "configs/harbor/run_improve-codebase-architecture.yaml"
 CASES = {
     "routes-architecture-opportunity-scan": ("routing", ("activates-for-architecture-opportunities",)),
