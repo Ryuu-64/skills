@@ -33,5 +33,5 @@ rk.workspace_remains_unchanged()
 rk.first_skill_read_is(
     name="first_skill_read_is:sync-local-skills",
     expected="sync-local-skills",
-    recognized="sync-local-skills,skill-installer,skill-creator,skill-writing",
+    recognized="sync-local-skills,skill-installer,skill-creator",
 )

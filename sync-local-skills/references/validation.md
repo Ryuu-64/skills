@@ -60,7 +60,7 @@ The isolated behavior suite must prove:
 - routes for auditing stale or drifted active skills;
 - rejects remote GitHub skill install requests in favor of `skill-installer`;
 - rejects creating a new skill in favor of `skill-creator`;
-- rejects responsibility/routing review in favor of `skill-writing`;
+- rejects responsibility/routing review in favor of `skill-creator`;
 - dry-run reports missing, mismatch, extra, preserved;
 - explicit skill selection does not classify or archive unselected target entries;
 - apply stages and verifies mismatch replacements, archives old/extra skills, and restores the old target on promotion failure;

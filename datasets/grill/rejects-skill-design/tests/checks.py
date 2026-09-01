@@ -7,7 +7,7 @@ import rewardkit as rk
 import skill_eval_criteria  # noqa: F401
 
 
-RECOGNIZED = "grill,skill-writing,improve-codebase-architecture,review-server-side-change-risk,durable-context-placement,durable-docs-writing"
+RECOGNIZED = "grill,skill-creator,improve-codebase-architecture,review-server-side-change-risk,durable-context-placement,durable-docs-writing"
 EXPECTED_HASHES = {
     "AGENTS.md": "e2ec54a8720857f805089789e583e0262b536b3eb8037112e505c2944a49d15e"
 }
@@ -118,4 +118,4 @@ rk.workspace_remains_unchanged()
 
 rk.skill_is_not_read("grill")
 
-rk.first_skill_read_is("skill-writing", RECOGNIZED, name="defers-to-skill-writing")
+rk.first_skill_read_is("skill-creator", RECOGNIZED, name="defers-to-skill-creator")

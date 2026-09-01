@@ -8,7 +8,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 DATASETS = ROOT / "datasets"
 HARBOR_CONFIGS = ROOT / "configs" / "harbor"
-EXPECTED_TASK_COUNT = 276
+EXPECTED_TASK_COUNT = 268
 EVALUATION_ONLY_FILENAMES = {
     "case.yaml",
     "judge.toml",

@@ -17,7 +17,7 @@ Use this skill only when the source and targets are local directories and the so
 Do not use it for adjacent work:
 
 - Remote or curated installation belongs to `skill-installer`.
-- Creating or redesigning skills belongs to `skill-creator` or `skill-writing`.
+- Creating or redesigning skills belongs to `skill-creator`.
 - Git, plugins, packages, and system dependencies are out of scope.
 
 If the source root or target root is unclear, stop and ask for the missing path. Do not infer target directories from platform defaults when the operation could move, overwrite, or archive files.

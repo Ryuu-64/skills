@@ -14,7 +14,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - ./grill
-      - ./skill-writing
       - ./improve-codebase-architecture
       - ./review-server-side-change-risk
       - ./durable-context-placement

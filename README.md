@@ -96,7 +96,6 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [setup-shared-agent-skills](./setup-shared-agent-skills/SKILL.md) | 将当前 Agent 的用户 skill 迁移到共享目录并设为默认安装位置 | Ryuu |
 | [setup-shared-agents-md](./setup-shared-agents-md/SKILL.md) | 为当前 Agent 设置共享的 `AGENTS.md` 指令文件 | Ryuu |
 | [sync-local-skills](./sync-local-skills/SKILL.md) | 默认全量同步和审计本地 skills，也可显式选择一个或多个 skill | Ryuu |
-| [skill-writing](./skill-writing/SKILL.md) | 设计与审查 skill 的职责、routing、核心协议、资源布局和适度评测计划 | Ryuu（参考 mattpocock/skills 与 obra/superpowers） |
 | [source-code-comments](./source-code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu |
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 在做正面状态断言前，审核已有证据是否支持该断言 | obra/superpowers |
 | [verify-changes](./verify-changes/SKILL.md) | 对一个明确候选改动选择并执行与行为和风险相称的检查，产出候选绑定的证据回执 | Ryuu |

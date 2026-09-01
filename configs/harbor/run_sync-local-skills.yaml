@@ -14,7 +14,6 @@ agents:
       OPENAI_BASE_URL: "https://api.deepseek.com/"
     skills:
       - ./sync-local-skills
-      - ./skill-writing
     kwargs:
       reasoning_effort: high
       version: 0.147.0
