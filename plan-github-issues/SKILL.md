@@ -1,6 +1,6 @@
 ---
 name: plan-github-issues
-description: "Use when the user asks to write GitHub Issues or organize software work into one or more Issues. Choose each Issue's type and use hierarchy when needed."
+description: "Use when the user asks to create, draft, revise, or organize GitHub Issues. Choose each Issue's type and use hierarchy when needed."
 ---
 
 # Plan GitHub Issues
