@@ -17,8 +17,7 @@ Delivery Partner MUST NOT instruct an Implementer or Researcher to load
 delivery-partner-chatgpt-review or delivery-partner.
 
 When final ChatGPT review is required, the responsible Implementer runs only
-`run-in-app-chatgpt-review`. The user's explicit request for this Skill
-authorizes that browser-review workflow.
+`run-in-app-chatgpt-review`.
 
 ## Continuous Delivery Goal
 
@@ -41,14 +40,11 @@ assignments, ordering, dependencies, or completion states.
    place in the Implementer's existing Codex conversation. Continue to create
    separate Implementer and Researcher conversations as Delivery Partner
    requires.
-4. Follow `run-in-app-chatgpt-review` continuously through browser review,
-   finding checks, fixes, re-review, and approval. A ready review state proceeds
-   directly to that Skill's defined message.
-5. Accept the result only when the responsible Implementer reports the PR, the
+4. Accept the result only when the responsible Implementer reports the PR, the
    remote head approved by ChatGPT, and the checks it ran. If the required Skill
    or signed-in browser is unavailable, or ChatGPT has not approved the current
    remote head, do not treat the review or delivery as finished.
-6. If the candidate changes after review, return it to the same Implementer,
+5. If the candidate changes after review, return it to the same Implementer,
    who continues the same ChatGPT review conversation.
 
 Everything else in Delivery Partner stays the same, including its other roles,

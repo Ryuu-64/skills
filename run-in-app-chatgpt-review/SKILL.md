@@ -7,6 +7,9 @@ description: "Use when the user asks Codex to finish a software change and obtai
 
 Finish the requested change, obtain an independent ChatGPT review of its PR, verify the findings, and repeat until the current remote head is explicitly approved.
 
+The user's explicit request for this Skill
+authorizes that browser-review workflow.
+
 ## Workflow
 
 1. Follow the repository instructions and task-relevant skills to implement and verify the requested change.
