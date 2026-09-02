@@ -61,3 +61,16 @@ unexpectedly or only sometimes (a flaky test) is normally a Bug.
 - Title the specific deliverable.
 - State why it is needed, what must be delivered, what is out of scope, any
   constraints, and how completion will be verified.
+
+## 4. Plan an Issue That Is Ready for Implementation
+
+An Issue that is ready for implementation is still a Bug, Feature, or Task.
+Write it using the matching guidance above, then add:
+
+- **Implementation plan:** the concrete changes and relevant constraints;
+- **Verification:** the necessary tests or checks; and
+- **Estimated changed lines:** one integer below 2,000, covering code, tests,
+  comments, configuration, and documentation.
+
+Integrate this information into one coherent Issue body and keep each fact in
+one place. Add `ready for implementation` to the Issue's GitHub labels.

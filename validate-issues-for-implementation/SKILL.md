@@ -17,7 +17,7 @@ Require every implementation issue or sub-issue to:
 - clearly state the implementation work and acceptance criteria;
 - record the total estimated changed lines as one integer;
 - include code, tests, comments, configuration, and documentation in the estimate;
-- estimate fewer than 1,000 changed lines;
+- estimate fewer than 2,000 changed lines;
 - add or update only the tests needed to verify the acceptance criteria and the
   affected behavior;
 - use accurate, established terminology without obscure jargon or coined terms;
