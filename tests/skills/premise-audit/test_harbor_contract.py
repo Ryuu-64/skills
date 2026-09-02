@@ -6,6 +6,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 TASKS = REPO / "evals/harbor/cases/premise-audit"
+SHARED_TESTS = REPO / "evals/harbor/shared/task-tests/premise-audit"
 TASK_NAMES = {
     "defers-code-context-to-zoom-out",
     "defers-known-decision-set-to-grill",
@@ -19,7 +20,7 @@ TASK_NAMES = {
     "routes-explicit-problem-reframing",
     "routes-repeated-patch-signal",
 }
-CONTRACT_PATH = TASKS / "routes-repeated-patch-signal/tests/contract.py"
+CONTRACT_PATH = SHARED_TESTS / "contract.py"
 SPEC = importlib.util.spec_from_file_location("premise_audit_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -43,10 +44,12 @@ class PremiseAuditHarborContractTests(unittest.TestCase):
                 "instruction.md",
                 "environment/Dockerfile",
                 "tests/reward.toml",
-                "tests/contract.py",
-                "tests/verifier.py",
             ):
                 self.assertTrue((task / relative).is_file(), f"{task / relative} is missing")
+            for relative in ("tests/contract.py", "tests/verifier.py"):
+                self.assertFalse(
+                    (task / relative).exists(), f"{task / relative} must be shared"
+                )
             reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
             self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
             judge = task / "tests/semantic/judge.toml"
@@ -56,6 +59,8 @@ class PremiseAuditHarborContractTests(unittest.TestCase):
                 )
         self.assertEqual(len(judge_criteria), 11)
         self.assertTrue(all(row.get("id") and row.get("description") for row in judge_criteria))
+        self.assertTrue((SHARED_TESTS / "contract.py").is_file())
+        self.assertTrue((SHARED_TESTS / "verifier.py").is_file())
 
     def test_question_only_assertion_states_the_required_outcome(self):
         task = TASKS / "pressure-rejects-question-only-theater"

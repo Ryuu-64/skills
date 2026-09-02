@@ -68,6 +68,26 @@ def _conditional(text: str, name: str, enabled: bool) -> str:
     return before + (body if enabled else "") + after
 
 
+def _copy_shared_task_tests(source: Path, tests: Path) -> None:
+    if not source.is_dir():
+        return
+    for shared_file in sorted(path for path in source.rglob("*") if path.is_file()):
+        relative = shared_file.relative_to(source)
+        if (
+            "__pycache__" in relative.parts
+            or shared_file.suffix == ".pyc"
+            or shared_file.name == ".DS_Store"
+        ):
+            continue
+        destination = tests / relative
+        if destination.exists():
+            raise FileExistsError(
+                f"shared task test would overwrite existing file: {destination}"
+            )
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(shared_file, destination)
+
+
 def _render(case: Path, output: Path) -> str:
     profile, include_codex, modules, command = profile_for(case)
     tests = output / "tests"
@@ -129,7 +149,12 @@ def materialize(
             destination,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
         )
-        profiles[_render(case, destination)] += 1
+        profile = _render(case, destination)
+        _copy_shared_task_tests(
+            SHARED_ROOT / "task-tests" / case.parent.name,
+            destination / "tests",
+        )
+        profiles[profile] += 1
     return profiles
 
 

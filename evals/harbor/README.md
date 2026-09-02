@@ -1,7 +1,9 @@
 # Harbor evaluation sources
 
-`cases/<skill>/<case>/` contains the files authored for one evaluation case.
-Shared verifier implementations and templates live under `shared/` exactly once.
+`cases/<skill>/<case>/` contains only files owned by one evaluation case.
+Skill-level task tests live under `shared/task-tests/<skill>/`; generic verifier
+implementations and templates live under `shared/`. Shared files are authored once
+and copied into each generated task so the runnable dataset remains self-contained.
 Verifier selection is centralized in `materialize.py`: Skill-level rules select
 the runner, and a semantic judge selects the Codex-enabled image.
 

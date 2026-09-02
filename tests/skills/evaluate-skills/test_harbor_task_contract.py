@@ -20,6 +20,23 @@ EXPECTED_PROFILES = {
     "three-state": 60,
     "three-state-codex": 78,
 }
+EXPECTED_SHARED_TASK_TESTS = {
+    "delivery-partner/contract.py",
+    "delivery-partner/verifier.py",
+    "diagnose/contract.py",
+    "diagnose/verifier.py",
+    "docs-audit/contract.py",
+    "docs-audit/verifier.py",
+    "durable-context-placement/contract.py",
+    "durable-context-placement/verifier.py",
+    "durable-docs-writing/contract.py",
+    "durable-docs-writing/verifier.py",
+    "premise-audit/contract.py",
+    "premise-audit/verifier.py",
+    "product-partner/contract.py",
+    "product-partner/verifier.py",
+    "research/contract.py",
+}
 EVALUATION_ONLY_FILENAMES = {
     "case.yaml",
     "judge.toml",
@@ -34,6 +51,17 @@ assert SPEC and SPEC.loader
 materializer = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = materializer
 SPEC.loader.exec_module(materializer)
+
+
+def shared_task_test_files(root: Path) -> list[Path]:
+    return sorted(
+        path
+        for path in root.rglob("*")
+        if path.is_file()
+        and "__pycache__" not in path.relative_to(root).parts
+        and path.suffix != ".pyc"
+        and path.name != ".DS_Store"
+    )
 
 
 class HarborTaskContractTests(unittest.TestCase):
@@ -60,6 +88,10 @@ class HarborTaskContractTests(unittest.TestCase):
                     "tests/skill_eval_three_state.py.inc",
                 ):
                     self.assertFalse((task / generated).exists(), generated)
+                shared_tests = SHARED / "task-tests" / task.parent.name
+                for shared_file in shared_task_test_files(shared_tests):
+                    relative = shared_file.relative_to(shared_tests)
+                    self.assertFalse((task / "tests" / relative).exists(), relative)
 
                 config = tomllib.loads((task / "task.toml").read_text())
                 self.assertEqual(config["schema_version"], "1.4")
@@ -95,6 +127,12 @@ class HarborTaskContractTests(unittest.TestCase):
                     ):
                         self.assertTrue((task / relative).exists(), relative)
                     self.assertFalse((task / "case.toml").exists())
+                    shared_tests = SHARED / "task-tests" / task.parent.name
+                    for shared_file in shared_task_test_files(shared_tests):
+                        relative = shared_file.relative_to(shared_tests)
+                        generated = task / "tests" / relative
+                        self.assertTrue(generated.is_file(), relative)
+                        self.assertEqual(generated.read_bytes(), shared_file.read_bytes())
 
             materializer.materialize(output, overwrite=True)
             second_build = {
@@ -114,6 +152,26 @@ class HarborTaskContractTests(unittest.TestCase):
                 "skill_eval_three_state.py",
             ],
         )
+        self.assertEqual(
+            {
+                path.relative_to(SHARED / "task-tests").as_posix()
+                for path in (SHARED / "task-tests").rglob("*.py")
+            },
+            EXPECTED_SHARED_TASK_TESTS,
+        )
+
+    def test_shared_task_tests_cannot_overwrite_generated_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "shared"
+            tests = root / "tests"
+            source.mkdir()
+            tests.mkdir()
+            (source / "contract.py").write_text("shared\n")
+            (tests / "contract.py").write_text("case\n")
+
+            with self.assertRaisesRegex(FileExistsError, "would overwrite"):
+                materializer._copy_shared_task_tests(source, tests)
 
     def test_materializer_refuses_to_overwrite_source_tree(self):
         source_dataset = CASE_SOURCES / "research"

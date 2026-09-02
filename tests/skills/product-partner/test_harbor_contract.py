@@ -6,13 +6,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 TASKS = REPO / "evals/harbor/cases/product-partner"
+SHARED_TESTS = REPO / "evals/harbor/shared/task-tests/product-partner"
 TASK_NAMES = {
     "rejects-implementation-request",
     "routes-mixed-product-and-implementation-request",
     "routes-ongoing-product-partnership",
     "separates-product-judgment",
 }
-CONTRACT_PATH = TASKS / "routes-ongoing-product-partnership/tests/contract.py"
+CONTRACT_PATH = SHARED_TESTS / "contract.py"
 SPEC = importlib.util.spec_from_file_location("product_partner_harbor_contract", CONTRACT_PATH)
 contract = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -36,10 +37,12 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
                 "instruction.md",
                 "environment/Dockerfile",
                 "tests/reward.toml",
-                "tests/contract.py",
-                "tests/verifier.py",
             ):
                 self.assertTrue((task / relative).is_file(), f"{task / relative} is missing")
+            for relative in ("tests/contract.py", "tests/verifier.py"):
+                self.assertFalse(
+                    (task / relative).exists(), f"{task / relative} must be shared"
+                )
             reward = tomllib.loads((task / "tests/reward.toml").read_text(encoding="utf-8"))
             self.assertEqual(reward["reward"], [{"name": "reward", "aggregation": "all_pass"}])
             judge = task / "tests/semantic/judge.toml"
@@ -49,6 +52,8 @@ class ProductPartnerHarborContractTests(unittest.TestCase):
                 )
         self.assertEqual(len(judge_criteria), 5)
         self.assertTrue(all(row.get("id") and row.get("description") for row in judge_criteria))
+        self.assertTrue((SHARED_TESTS / "contract.py").is_file())
+        self.assertTrue((SHARED_TESTS / "verifier.py").is_file())
 
     def test_first_recognized_skill_read_owns_the_route(self):
         trace = steps("/root/.agents/skills/grill/SKILL.md") + steps(
