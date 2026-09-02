@@ -1,17 +1,13 @@
 ---
 name: preview-file-edits
-description: "Use when the user wants to review or revise exact text-file edits before they are applied. Show a diff without changing files, then apply only after clear approval."
+description: "Use when the user wants to inspect, revise, and approve exact text-file edits as a diff before any file is changed."
 ---
 
 # Preview File Edits
 
-Let the user decide the exact edits before files change.
-
-1. Read the target files without modifying them.
-2. Show each proposed edit in a fenced `diff` code block, using `-` for removed lines and `+` for added lines, and clearly say it has not been applied.
-3. Revise the diff from the user's feedback. Keep files unchanged until the user clearly asks to apply it.
-4. Before applying, re-read the files. If they changed during review, update the diff and ask again.
-5. Apply only the approved edits and report what was applied.
+1. Read the current target files and present the proposed edits as an unapplied fenced `diff`.
+2. Revise the diff from feedback. Do not modify files until the user explicitly approves it.
+3. Immediately before applying, re-read the targets. If they changed, update the diff and request approval again; otherwise apply exactly the approved edits and report the result.
 
 ## Example
 
