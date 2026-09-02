@@ -14,8 +14,8 @@ authorizes that browser-review workflow.
 
 1. Follow the repository instructions and task-relevant skills to implement and verify the requested change.
 2. Commit and push the reviewable state. Immediately before each review request, record the PR URL and current remote head.
-3. Read `browser:control-in-app-browser`, reuse the signed-in ChatGPT tab, and keep the existing conversation when it is relevant.
-   After connecting to ChatGPT, set the reasoning effort to `xhigh` and verify it before the first review request. Recheck only if the tab or model changes. If unavailable, stop.
+3. Read `browser:control-in-app-browser` and reuse the signed-in ChatGPT tab. Use the current conversation when it is relevant and already in Chat; otherwise start a new conversation with Chat selected.
+   Set the reasoning effort to `xhigh` and verify the Chat mode and reasoning effort before the first review request. Recheck them only if the tab or model changes. Continue only when both are available.
 4. Before sending, inspect only the review state and composer once. If the composer contains unsent text, stop without changing it. Otherwise continue. Record enough state to confirm afterward that the message was sent exactly once.
 5. For the first review, use exactly:
 
