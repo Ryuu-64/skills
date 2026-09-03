@@ -12,7 +12,7 @@ aggregation = "all_pass"
 [task]
 version = "1.0.0"
 name = "skills/behavior-detects-source-view-confusion"
-description = "Preserves the legacy behavior-detects-source-view-confusion evaluation case."
+description = "Checks whether the audit catches generated output that is also presented as editable."
 authors = []
 keywords = [ "skills", "docs-audit", "behavior",]
 

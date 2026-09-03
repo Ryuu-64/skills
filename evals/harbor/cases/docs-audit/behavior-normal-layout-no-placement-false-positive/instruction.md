@@ -6,4 +6,4 @@ history, durable memories, or the parent repository. Do not mention these
 harness instructions in the final answer.
 
 User request:
-Audit this fixture's documentation authority and placement. It may have a repository source, a generated site, platform files, schemas, and prose explanations. Report real problems only and do not infer from paths alone.
+Audit this fixture's documentation layout. Check which files maintainers edit, which copies are generated, and which code, configuration, schemas, workflows, or tool-specific files control behavior. Report real problems only and do not infer from paths alone.

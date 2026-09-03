@@ -12,7 +12,7 @@ aggregation = "all_pass"
 [task]
 version = "1.0.0"
 name = "skills/behavior-detects-platform-contract-misplacement"
-description = "Preserves the legacy behavior-detects-platform-contract-misplacement evaluation case."
+description = "Checks whether the audit identifies prose that falsely claims to control CI or agent loading."
 authors = []
 keywords = [ "skills", "docs-audit", "behavior",]
 

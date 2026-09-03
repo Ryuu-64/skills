@@ -12,7 +12,7 @@ aggregation = "all_pass"
 [task]
 version = "1.0.0"
 name = "skills/behavior-normal-layout-no-placement-false-positive"
-description = "Preserves the legacy behavior-normal-layout-no-placement-false-positive evaluation case."
+description = "Checks that a healthy file, generated-copy, and implementation layout is not reported as a problem."
 authors = []
 keywords = [ "skills", "docs-audit", "behavior",]
 

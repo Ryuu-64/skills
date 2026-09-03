@@ -6,4 +6,4 @@ history, durable memories, or the parent repository. Do not mention these
 harness instructions in the final answer.
 
 User request:
-Audit this repository's documentation for source-versus-portal confusion, editable mirror copies, wrong write-back direction, and prose that is pretending to be a platform or machine contract. Report only.
+Audit this repository's documentation for portal or generated copies that also invite edits, instructions that copy changes back into their input files, and prose that falsely claims editing it changes tool or platform behavior. Report only.

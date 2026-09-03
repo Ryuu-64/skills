@@ -1,6 +1,6 @@
 ---
 status: active
-canonical: true
+maintained_here: true
 owner: api-team
 ---
 # Orders API

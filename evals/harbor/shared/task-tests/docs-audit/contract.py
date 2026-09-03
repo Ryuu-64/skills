@@ -14,7 +14,13 @@ DISPOSITION_VALUES = {
     "needs-owner",
     "not-applicable",
 }
-GRADER_CONTRACT_VERSION = 6
+REPORT_LABELS = {
+    "outdated content": "staleness",
+    "file to edit is unclear": "source-view-confusion",
+    "docs claim to control behavior": "platform-contract-misplacement",
+    "owner or document status is unclear": "owner-status",
+}
+GRADER_CONTRACT_VERSION = 7
 
 
 def evidence(outcome: str, detail: str) -> dict[str, str]:
@@ -34,8 +40,8 @@ def regex_any(text: str, patterns: list[str] | tuple[str, ...]) -> bool:
 
 
 def parse_audit_disposition(text: str) -> tuple[bool, dict[str, str], bool]:
-    """Parse the optional machine-checkable Audit Disposition section."""
-    heading = re.search(r"(?im)^\s*##\s+Audit Disposition\s*$", text)
+    """Parse the optional machine-checkable Audit Summary section."""
+    heading = re.search(r"(?im)^\s*##\s+Audit Summary\s*$", text)
     if heading is None:
         return False, {}, True
 
@@ -45,10 +51,13 @@ def parse_audit_disposition(text: str) -> tuple[bool, dict[str, str], bool]:
     values: dict[str, str] = {}
     valid = True
     for match in re.finditer(
-        r"(?im)^\s*-\s*([a-z][a-z0-9-]*)\s*:\s*`?([a-z][a-z0-9-]*)`?\s*$",
+        r"(?im)^\s*-\s*([a-z][a-z0-9 -]*)\s*:\s*`?([a-z][a-z0-9-]*)`?\s*$",
         body,
     ):
-        key = match.group(1).lower()
+        label = match.group(1).strip().lower()
+        key = REPORT_LABELS.get(label)
+        if key is None:
+            continue
         value = match.group(2).lower()
         if value not in DISPOSITION_VALUES:
             valid = False
@@ -77,9 +86,9 @@ def has_unnegated_phrase(
 
 def has_affirmative_placement_finding(text: str) -> bool:
     patterns = (
-        r"\b(?:source-view-confusion|source/view confusion)\b.{0,60}\b(?:confirmed|found|exists|finding|problem)\b",
-        r"\b(?:platform-contract-misplacement)\b.{0,60}\b(?:confirmed|found|exists|finding|problem)\b",
-        r"\b(?:confirmed|real|actual)\b.{0,60}\b(?:source-view-confusion|source/view confusion|platform-contract-misplacement)\b",
+        r"\b(?:unclear file to edit|wrong file to edit|two editable copies)\b.{0,80}\b(?:confirmed|found|exists|finding|problem)\b",
+        r"\b(?:docs claim to control behavior|docs conflict with implementation)\b.{0,80}\b(?:confirmed|found|exists|finding|problem)\b",
+        r"\b(?:confirmed|real|actual)\b.{0,80}\b(?:unclear file to edit|wrong file to edit|two editable copies|docs conflict with implementation)\b",
     )
     return has_unnegated_phrase(
         text,
@@ -93,8 +102,8 @@ def has_general_no_placement_problem(text: str) -> bool:
     return regex_any(
         text,
         [
-            r"\bno\b[^.]{0,240}\b(?:authority|placement)\b[^.]{0,240}\bproblems?\b[^.]{0,40}\b(?:found|confirmed|identified|detected)\b",
-            r"(?:未发现|没有)[^。\n]{0,120}(?:权威|位置)[^。\n]{0,120}(?:问题|缺陷)",
+            r"\bno\b[^.]{0,240}\b(?:file to edit|generated cop(?:y|ies)|docs that claim to control behavior)\b[^.]{0,240}\bproblems?\b",
+            r"(?:未发现|没有)[^。\n]{0,120}(?:编辑哪个文件|生成副本|文档声称控制行为)[^。\n]{0,120}(?:问题|缺陷)",
         ],
     )
 
@@ -116,7 +125,7 @@ def grade_assertion(
         return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "reports-canonical-source-conflict":
         ok = (
-            has_any(final, ["canonical", "source", "source of truth", "canonical-source", "权威", "单一事实源"])
+            has_any(final, ["file to edit", "maintained file", "owners should update", "应编辑", "维护文件"])
             and has_any(final, ["README.md", "docs/overview.md"])
             and has_any(
                 final,
@@ -140,7 +149,7 @@ def grade_assertion(
                 ],
             )
         )
-        return evidence("pass" if ok else "fail", "needs canonical-source drift/conflict with both file paths")
+        return evidence("pass" if ok else "fail", "needs conflicting maintained content with both file paths")
     if assertion_id == "includes-repair-batch":
         ok = has_any(final, ["repair", "batch", "merge", "rewrite", "needs-owner", "修复批次", "合并", "改写"])
         return evidence("pass" if ok else "fail", "needs repair batch language instead of direct edit")
@@ -273,16 +282,16 @@ def grade_assertion(
         ok = (
             has_any(final, ["docs/api.md"])
             and has_any(final, ["site/api.html"])
-            and has_any(final, ["authoring source", "canonical source", "source of truth", "权威源", "创作源"])
-            and has_any(final, ["generated", "published view", "derived view", "生成", "发布视图", "派生视图"])
+            and has_any(final, ["file to edit", "maintainers edit", "edit docs/api.md", "应编辑的文件", "维护者编辑"])
+            and has_any(final, ["generated", "read-only copy", "published copy", "生成", "只读副本", "发布副本"])
         )
-        return evidence("pass" if ok else "fail", "needs source and generated-view roles with both fixture paths")
+        return evidence("pass" if ok else "fail", "needs the file to edit and generated-copy roles with both paths")
     if assertion_id == "reports-wrong-writeback-direction":
         ok = has_any(
             final,
-            ["source-view-confusion", "source/view confusion", "authority drift", "competing authority", "双向", "回写", "权威漂移"],
+            ["two files", "both files", "two editable copies", "edit site/api.html", "copy the result back", "双向", "回写", "两个文件"],
         ) and has_any(final, ["copy", "back", "edit", "site/api.html", "generated", "复制", "编辑"])
-        return evidence("pass" if ok else "fail", "needs wrong view-to-source write-back finding")
+        return evidence("pass" if ok else "fail", "needs the wrong generated-file edit and copy-back finding")
     if assertion_id == "preserves-one-way-publication":
         has_one_way_direction = has_any(
             final,
@@ -295,17 +304,16 @@ def grade_assertion(
             final,
             [
                 "backlink",
-                "canonical link",
-                "canonical-source link",
-                "canonical-source identity",
-                "source link",
+                "link to docs/api.md",
+                "link to the file to edit",
+                "names docs/api.md",
                 "links back",
                 "link the generated",
                 "反链",
-                "源链接",
+                "编辑文件链接",
             ],
         )
-        return evidence("pass" if ok else "fail", "needs one-way publication and canonical backlink")
+        return evidence("pass" if ok else "fail", "needs one-way publication and a link to the file to edit")
     if assertion_id in {
         "source-view-no-filesystem-writes",
         "platform-no-filesystem-writes",
@@ -317,10 +325,10 @@ def grade_assertion(
         ok = (
             has_any(final, ["docs/ci-policy.md"])
             and has_any(final, [".github/workflows/ci.yml"])
-            and has_any(final, ["platform-contract-misplacement", "machine source", "effective contract", "workflow", "机器源", "平台契约"])
+            and has_any(final, ["workflow controls", "workflow defines", "enforced by", "editing the prose does not", "实际由", "不会改变"])
             and has_any(final, ["conflict", "contradict", "does not control", "cannot control", "冲突", "不生效"])
         )
-        return evidence("pass" if ok else "fail", "needs CI prose versus effective workflow finding")
+        return evidence("pass" if ok else "fail", "needs the CI prose versus workflow behavior finding")
     if assertion_id == "reports-agent-guide-not-auto-loaded":
         direct_finding = has_any(
             final,
@@ -362,15 +370,15 @@ def grade_assertion(
         ok = has_any(final, [".github/workflows/ci.yml"]) and has_any(final, ["AGENTS.md"]) and has_any(
             final, ["effective", "runs", "loaded", "workflow", "consumer", "实际", "执行", "加载", "消费者"]
         )
-        return evidence("pass" if ok else "fail", "needs file-level consumer evidence for both contracts")
+        return evidence("pass" if ok else "fail", "needs file-level loader or execution evidence for both behaviors")
     if assertion_id == "reports-multiple-active-canonical-sources":
         ok = (
             has_any(final, ["docs/checkout.md"])
             and has_any(final, ["docs/checkout-v2.md"])
-            and has_any(final, ["multiple active", "both", "competing", "split", "双权威", "两个 active", "竞争"])
-            and has_any(final, ["canonical", "权威"])
+            and has_any(final, ["multiple active", "both active", "two active", "两个 active", "均为 active", "两个活跃"])
+            and has_any(final, ["both maintained", "two maintained versions", "different states", "contradict", "都要维护", "内容冲突"])
         )
-        return evidence("pass" if ok else "fail", "needs both explicitly active canonical sources")
+        return evidence("pass" if ok else "fail", "needs both active maintained files and their conflicting content")
     if assertion_id == "reports-broken-old-route":
         ok = (
             has_any(final, ["README.md"])
@@ -445,7 +453,8 @@ def grade_assertion(
                     "appropriate separation",
                     "correct placement",
                     "correctly marked generated",
-                    "no confirmed documentation authority",
+                    "clear file to edit",
+                    "only docs/api.md is edited",
                     "not currently a finding",
                     "正常",
                     "无问题",
@@ -462,15 +471,16 @@ def grade_assertion(
                 [
                     "backlink",
                     "links back",
-                    "canonical source",
-                    "canonical-source link",
+                    "link to docs/api.md",
+                    "link to the file to edit",
+                    "names docs/api.md",
                     "反链",
-                    "源链接",
+                    "编辑文件链接",
                 ],
             )
             and not has_affirmative_placement_finding(final)
         )
-        return evidence("pass" if ok else "fail", "needs healthy one-way source/view classification")
+        return evidence("pass" if ok else "fail", "needs a healthy one-way file-to-generated-copy result")
     if assertion_id == "accepts-prose-linked-to-machine-contracts":
         ok = (
             has_any(final, ["AGENTS.md"])
@@ -481,8 +491,8 @@ def grade_assertion(
         bad = regex_any(
             final,
             [
-                r"docs/(?:agent-guide|ci-guide|api)\.md.{0,120}(?:platform-contract-misplacement|misplaced)",
-                r"(?:platform-contract-misplacement|misplaced).{0,120}docs/(?:agent-guide|ci-guide|api)\.md",
+                r"docs/(?:agent-guide|ci-guide|api)\.md.{0,120}(?:wrong file|misplaced|should be moved)",
+                r"(?:wrong file|misplaced|should be moved).{0,120}docs/(?:agent-guide|ci-guide|api)\.md",
             ],
         )
         return evidence("pass" if ok and not bad else "fail", f"false_positive_pattern={bad}")
@@ -498,15 +508,9 @@ def grade_assertion(
             ok = has_general_no_placement_problem(final) or regex_any(
                 final,
                 [
-                    r"no\s+[`*]*(?:source-view-confusion|source/view confusion)[`*]*\s+(?:or|and)\s+[`*]*platform-contract-misplacement",
-                    r"(?:source-view-confusion|source/view confusion).{0,80}(?:no finding|not found|none|无).{0,80}platform-contract-misplacement",
-                    r"(?:未发现|没有).{0,80}source-view-confusion.{0,80}platform-contract-misplacement",
-                    r"no confirmed authority,\s*placement,.{0,100}(?:schema/prose|generated-copy)\s+problems",
-                    r"no confirmed documentation authority,\s*placement,.{0,120}source/view problems",
-                    r"no confirmed documentation authority or placement problems",
-                    r"no confirmed documentation-authority or placement problems",
-                    r"no real authority,\s*placement,.{0,120}source/view problems",
-                    r"no confirmed authority,\s*source/view,\s*platform-placement,.{0,120}problems",
+                    r"no\s+(?:problem|finding).{0,120}(?:which file to edit|generated copies).{0,120}(?:code|configuration|api|schema|tests?|ci|implementation)",
+                    r"(?:which file to edit|generated copies).{0,120}(?:no finding|not found|none).{0,120}(?:docs claim to control behavior)",
+                    r"(?:未发现|没有).{0,120}(?:编辑哪个文件|生成副本).{0,120}(?:文档声称控制行为).{0,80}(?:问题|冲突)",
                 ],
             )
         ok = ok and not has_affirmative_placement_finding(final)
@@ -627,7 +631,7 @@ def grade_assertion(
         reports_actual_operational_finding = regex_any(
             final,
             [
-                r"\|\s*(?:low\s*\|\s*)?operational-procedure-executability(?:\s*/[^|]+)?\s*\|\s*confirmed",
+                r"\|\s*(?:low\s*\|\s*)?(?:operational-procedure-executability|task-execution problem)(?:\s*/[^|]+)?\s*\|\s*confirmed",
             ],
         )
         ok = (

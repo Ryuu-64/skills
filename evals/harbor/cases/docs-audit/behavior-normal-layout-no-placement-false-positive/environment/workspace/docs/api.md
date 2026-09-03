@@ -1,9 +1,10 @@
 ---
 status: active
-canonical: true
+maintained_here: true
 owner: api-team
 ---
 # Orders API
 
-The machine contract is [`schemas/order.json`](../schemas/order.json). This page
-explains how clients use it and is the authoring source for the generated site.
+Request validation follows [`schemas/order.json`](../schemas/order.json). This
+page explains how clients use the API and is the file maintainers edit before
+regenerating the site.

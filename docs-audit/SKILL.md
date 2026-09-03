@@ -30,38 +30,38 @@ The only allowed write during this skill is a report artifact when the user expl
    - documentation entry points such as `README.md`, `docs/README.md`, `docs/index.md`, and `AGENTS.md`
    - navigation and index files
    - likely owner signals such as `CODEOWNERS`, package/module layout, ADRs, runbooks, or frontmatter
-   - candidate facts and machine contracts from code, config, schema, tests, release notes, scripts, CI, and platform-recognized files
-   - authoring sources and any generated, published, catalog, search, portal, recall, or archive views advertised by the scoped documents
+   - behavior that can be checked against code, configuration, API definitions, database schemas, tests, release scripts, CI workflows, and files read by a named tool or platform
+   - the file maintainers are told to edit for each topic, how published copies are produced, and which generated, portal, search, index, or archive copies are read-only
 4. Expand reading by risk and reader task, not by habit: follow broken navigation, duplicate topics, stale commands, high-risk operations, user-specified areas, pages that mix incompatible documentation types, and files needed to prove or disprove a finding.
 5. Read [Audit Dimensions](references/audit-dimensions.md) before classifying findings. When the scoped material includes a runbook, how-to, troubleshooting procedure, migration/recovery instruction, or task-oriented reference, also read [Operational Procedure Checks](references/operational-procedure-checks.md) before classifying an operational-writing finding.
-6. Read [Authority and Placement](references/authority-and-placement.md) before classifying source/view, platform-contract, owner, or lifecycle findings.
-7. Keep external checks bounded. Inspect only an external view that the scoped repository or document set explicitly advertises or links and that is available through read-only access. Record unavailable views as evidence gaps. Do not discover unrelated systems, audit an organization-wide estate, or modify any external view.
-8. Read [Report Contract](references/report-contract.md) before writing the final report or a requested report artifact.
+6. Read [Edit Locations and Enforced Behavior](references/authority-and-placement.md) before reporting uncertainty about which file to edit, generated copies, files that control tool behavior, ownership, or document status.
+7. Keep external checks bounded. Inspect only an external page or copy that the scoped repository or document set explicitly advertises or links and that is available through read-only access. Record unavailable pages as evidence gaps. Do not discover unrelated systems, audit an organization-wide estate, or modify any external page.
+8. Read [Report Format](references/report-contract.md) before writing the final report or a requested report artifact.
 9. Report evidence gaps explicitly. Mark unsupported suspicions as `unknown`, `needs verification`, or `needs-owner`; do not present guesses as confirmed documentation errors.
 
 ## Finding Rules
 
 - Every finding must name a file, topic, or documentation route and cite the evidence checked.
-- Classify each relevant surface as authoring source, derived view, machine/platform contract, collaboration state, recall/index, or archive before recommending movement or consolidation.
-- A directory name or familiar filename is a lead, not proof. Confirm a platform consumer, repository convention, generation path, owner signal, edit instruction, lifecycle marker, or contradictory source before calling placement wrong.
-- Report `source-view-confusion` when evidence shows two editable canonical sources, an editable copy presented as a view, a view treated as the write-back target, or a missing/incorrect source backlink that can create authority drift.
-- For a confirmed `source-view-confusion`, the repair batch must restore one-way source-to-view publication and add a reader-visible canonical-source identity or backlink to each derived view. A hidden build comment is generation evidence, not a reader-facing backlink. Do not propose bidirectional synchronization.
-- Report `platform-contract-misplacement` when repository or platform evidence shows that ordinary prose is competing with, replacing, or claiming the behavior of a machine/platform-recognized source. Prose may explain a contract and link to it; it must not be mistaken for the contract itself.
-- Treat owner, navigation, and lifecycle as one continuity check when documents move or are superseded: identify active canonical sources, entry points, backlinks or redirects, replacement markers, archive state, and owner. Multiple active canonical sources are a confirmed split only when their active status and competing authority are evidenced.
-- When a page is accurate but hard to use, classify the reader-task failure directly: mixed doc type, oversized page, missing summary/scope, ungrouped procedure, weak index, or misplaced canonical source.
+- Before recommending movement or consolidation, identify each relevant item as one of: the file maintainers edit, a generated or read-only copy, a file or system that controls behavior, a collaboration record, an index, or an archive.
+- A directory name or familiar filename is a lead, not proof. Confirm which tool or platform reads the file, the repository convention, the generation path, the owner, the edit instructions, the document status, or the contradictory implementation before saying a file is in the wrong place.
+- Report the concrete edit problem when two locations both invite edits to the same topic, a generated copy is presented as independently editable, maintainers are told to copy changes back from generated output, or readers cannot tell which file to change. Name both locations and quote or summarize the conflicting instructions.
+- For a confirmed edit-location problem, the repair batch must choose one maintained input, generate or publish copies in one direction, and put a reader-visible notice on each copy that names and links to the file to edit. A hidden build comment proves how a file was produced but does not tell readers where to propose a change. Do not propose synchronization in both directions.
+- Report a docs-versus-implementation problem when repository evidence shows that prose claims to control behavior actually determined by code, configuration, an API definition, a database schema, a test, a CI workflow, or a file read by a named tool. State the claimed behavior, the file or system that actually controls it, and how that was verified. Prose may explain and link to the controlling definition.
+- When documents move or are replaced, check the maintained file, owner, active entry points, old links or redirects, replacement notice, and archive status together. Report two conflicting maintained versions only when evidence shows that both are active, both invite manual edits, and their content or claimed scope conflicts.
+- When a page is accurate but hard to use, name the reader problem directly: mixed document purposes, oversized page, missing summary or scope, ungrouped procedure, weak index, or an unclear file to edit.
 - For an operational procedure, report wording or structure only when the cited ambiguity, omitted condition, or missing control point prevents its named reader from completing, verifying, stopping, or safely recovering the task. State the exact document location, reader task affected, observed evidence, and the smallest repair direction; propose that direction in a repair batch rather than rewriting the procedure.
 - Do not create a finding merely because prose is long, uses a semicolon or passive voice, sounds AI-generated, or differs in style. Do not treat necessary uncertainty or qualification as redundancy. Keep design arguments, ADRs, feature explanations, and public articles out of operational-procedure findings unless they themselves instruct readers to perform the affected task.
-- Keep ownership distinct: factual drift belongs to `freshness` or `accuracy`; canonical-role or write-back ambiguity belongs to `source-view-confusion`; platform-recognized locations belong to `platform-contract-misplacement`; and task-execution failures inside an otherwise appropriate operational page belong to `operational-procedure-executability`.
+- Do not hide the finding behind an internal category name. Say whether the problem is outdated or inaccurate content, conflicting instructions about which file to edit, documentation that claims behavior controlled elsewhere, or an unusable operational step. Keep task-execution failures inside an otherwise appropriate procedure separate from file-location problems.
 - Use severity for impact, not annoyance:
   - `critical`: clearly dangerous or misleading operational, security, data, migration, or release documentation.
-  - `high`: confirmed factual drift, canonical-source split, or contradictory duplicates.
-  - `medium`: owner, lifecycle, navigation, or evidence gaps that will likely cause future drift.
+  - `high`: confirmed factual mismatch or contradictory duplicates that both invite maintenance.
+  - `medium`: owner, document-status, navigation, or evidence gaps that will likely produce contradictory or abandoned docs later.
   - `low`: clarity, organization, or minor redundancy issues.
 - Use evidence level separately from severity:
   - `confirmed`: directly supported by docs, code, config, schema, tests, ADRs, commands, or commit history.
   - `likely`: strong converging evidence but missing owner or runtime confirmation.
   - `unknown`: suspicious but unproven.
-  - `needs-owner`: requires a maintainer decision about canonical source, lifecycle, deletion, or audience.
+  - `needs-owner`: requires a maintainer decision about which file to edit, document status, deletion, or audience.
 - Do not delete, merge, move, or rewrite docs during the audit unless the user explicitly starts a separate repair step.
 
 ## Output
@@ -70,11 +70,11 @@ Final reports must include:
 
 - reviewed scope and skipped scope
 - evidence sources used
-- the normalized `Audit Disposition` block from the report contract
+- the normalized `Audit Summary` block from the report format
 - findings grouped by severity
 - reader-task, size, and navigation risks when present
-- canonical source map when duplicates or topic splits exist
-- source/view and platform-contract map when those surfaces are present
+- a `Where Each Topic Is Maintained` table when duplicates or topic splits exist
+- a `Where Enforced Behavior Comes From` table when documentation claims behavior controlled by code, configuration, API definitions, database schemas, tests, CI, or tool-specific files
 - repair batches
 - evidence gaps and owner decisions
 - an explicit `No files were changed.` statement when no report artifact was requested

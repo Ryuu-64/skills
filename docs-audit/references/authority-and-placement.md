@@ -1,79 +1,81 @@
-# Authority and Placement
+# Edit Locations and Enforced Behavior
 
-Read this reference before classifying source/view, platform-contract, owner, or lifecycle findings. The audit remains repository-bounded and read-only.
+Read this reference before reporting uncertainty about which file to edit, generated copies, files that control tool behavior, ownership, or document status. The audit remains limited to the named repository or document set and stays read-only.
 
-## Role Map
+## Identify What Each File or System Does
 
-Classify a surface by behavior and evidence, not by directory alone:
+Use behavior and evidence, not directory names alone:
 
-| Role | Meaning | Evidence to seek |
+| Item | What it does | Evidence to seek |
 | --- | --- | --- |
-| Canonical authoring source | The body an accountable owner edits, reviews, and versions. | Edit instructions, review path, owner, version history, generator input, explicit canonical marker |
-| Published or generated view | A rendered or generated copy consumed by readers. | Generated banner, build or publish config, source link, one-way pipeline |
-| Catalog, search, or portal view | A discovery and navigation surface. | Catalog metadata, indexed source URL, portal integration, read-only presentation |
-| Machine or platform contract | A file or system whose location or schema changes tool behavior. | Platform documentation, repository rules, CI behavior, parser/config references, tests |
-| Collaboration state | Proposal, task, review, run status, or evidence tied to an active workflow. | Issue, PR, project, discussion, CI run, artifact metadata |
-| Recall or index view | A summary, backlink, or memory that helps readers find the source. | Canonical pointer, last-verified marker, deliberately incomplete summary |
-| Archive | Frozen or superseded history that is not a current entry point. | `archived`, `superseded`, replacement link, immutable version or tag |
+| File maintainers edit | This is the file where an accountable maintainer reviews and accepts changes to the topic. | Edit notice, review path, owner, version history, generator input |
+| Generated or published copy | Readers consume this rendered or copied output, but maintainers change its input instead. | Generated-file banner, build or publish configuration, link to the input file, one-way generation step |
+| Portal, catalog, or search entry | This helps readers discover content stored elsewhere. | Indexed file or URL, portal integration, read-only presentation |
+| Code or configuration that controls behavior | Changing this code, configuration, API definition, database structure, test, CI workflow, or tool-specific file changes what the software or platform does. | Code references, parser or loader behavior, CI runs, tests, platform documentation |
+| Collaboration record | This records a proposal, task, review, run status, or evidence for active work. | Issue, pull request, project, discussion, CI run, artifact metadata |
+| Index or summary | This helps readers find a maintained file and may intentionally omit detail. | Link to the maintained file, last-checked date, explicit summary scope |
+| Archive | This preserves old or replaced content and is not a current entry point. | `archived` or `superseded` status, replacement link, immutable version or tag |
 
-## `source-view-confusion`
+## When Readers Cannot Tell Which File to Edit
 
-Report this finding when evidence shows one or more of:
+Report a problem when evidence shows one or more of these concrete conditions:
 
-- two locations invite edits to the same active body or both claim to be canonical;
-- a generated, portal, catalog, search, or recall view is presented as an independent authoring source;
-- instructions send changes from the source to a derived view and then back into the source, or tell maintainers to edit the view instead of its generator input;
-- a published or indexed view omits or contradicts its canonical-source backlink, owner, or version in a way that can create competing authority;
-- a manual copy is described as synchronized but no one-way generation or reconciliation path exists.
+- two locations both tell maintainers to edit the same active content;
+- a generated page, portal entry, catalog result, search result, or summary is presented as independently editable;
+- instructions tell maintainers to edit generated output and copy the result back to its input;
+- a published or indexed copy does not tell readers which file to edit, or points to the wrong file;
+- two manually maintained copies are described as synchronized, but they disagree or have no stated reconciliation process.
 
-Do not report confusion merely because the same content is visible in several places. Multiple read-only views are healthy when they point to one authoring source and the update direction is one-way.
+Do not report a problem merely because the same content appears in several places. Multiple copies are acceptable when evidence shows that only one file is edited, other copies are generated or read-only, and readers can find the file where changes should be proposed.
 
-When repairing confirmed confusion, restore a one-way source-to-view flow and a reader-visible canonical-source identity or backlink on the derived view. A build comment, hidden marker, or generator constant proves provenance but does not give portal readers a usable backlink.
+For a confirmed problem, recommend one maintained input and one-way publication to every copy. Each generated or published copy should visibly name and link to the file to edit. A hidden build comment or generator constant proves how the file was produced, but it does not help a reader propose a change.
 
-## `platform-contract-misplacement`
+## When Documentation Claims to Control Behavior
 
-First prove that a machine or platform recognizes a particular file, schema, or system. Then compare the claimed authority:
+First identify the exact behavior and prove what controls it. Useful evidence includes code paths, configuration readers, API definitions, database structures, tests, CI workflow files, and platform documentation for files loaded from fixed locations. Then compare that evidence with what the prose claims.
 
-- persistent agent instructions may belong in the applicable `AGENTS.md`; an ordinary guide can explain or link to those rules but is not automatically loaded;
-- repository metadata and community-health files may have root or platform-defined locations;
-- GitHub templates, ownership, workflows, and automation contracts may require `.github/` paths;
-- task status, review dialogue, temporary plans, and run evidence retain their native issue, PR, project, discussion, CI, or artifact semantics;
-- API, event, data, and validation contracts may be owned by schema, source, configuration, or tests; prose is an explanation or generated reference unless the repository declares otherwise.
+Examples:
 
-These examples are candidate surfaces, not universal placement verdicts. A familiar filename, an absent `.github/` directory, or prose under `docs/` is insufficient by itself. Confirm the target platform, repository convention, consumer, or conflicting behavior. If the consumer or owner cannot be verified, use `unknown`, `needs verification`, or `needs-owner`.
+- persistent agent instructions may be loaded from the applicable `AGENTS.md`; an ordinary guide may explain or link to those instructions but should not claim that the agent loads the guide;
+- repository metadata and community-health files may be read only from root or platform-defined locations;
+- GitHub templates, ownership rules, workflows, and automation may be read from specific `.github/` paths;
+- task status, review discussion, temporary plans, and run evidence remain in the issue, pull request, project, discussion, CI run, or artifact that records them;
+- API behavior, event fields, stored data, and validation rules may be determined by code, configuration, API definitions, database structures, or tests; prose can explain them and link to the relevant files.
 
-Healthy layouts may include prose beside machine sources. Report a problem only when prose claims machine effect, competes as the write target, or contradicts the effective contract.
+These are investigation leads, not automatic findings. A familiar filename, an absent `.github/` directory, or prose under `docs/` is insufficient. Confirm the named tool or platform, repository convention, file reader, or contradictory runtime behavior. If that evidence or the owner cannot be verified, use `unknown`, `needs verification`, or `needs-owner`.
 
-## Lifecycle and Owner Continuity
+Documentation may sit beside the files that control behavior. Report a problem only when the prose claims that editing it changes behavior, sends maintainers to the wrong file, or contradicts the verified implementation.
 
-For each moved, renamed, superseded, archived, or duplicated topic, check:
+## Ownership, Moves, and Replacements
 
-1. exactly one active canonical authoring source, or an explicit division of authority;
-2. an identifiable owner or a clearly recorded owner gap;
-3. a current navigation entry from advertised indexes;
-4. backlinks, redirects, or replacement pointers from old and derived locations where readers may still arrive;
-5. lifecycle state such as active, superseded, archived, or unmaintained;
-6. removal or demotion of obsolete pages from current search, catalog, and default navigation when verifiable.
+For each moved, renamed, replaced, archived, or duplicated topic, check:
 
-A missing owner is not always a confirmed defect: record `needs-owner` when repository evidence cannot identify who decides. A moved page without backlinks or redirects is confirmed only when the old route or advertised inbound link is visible. Otherwise report the backlink surface as not inspected.
+1. which file maintainers should edit, or whether the responsibility is explicitly divided;
+2. who owns the decision, or whether that owner is unknown;
+3. whether advertised indexes reach the current file;
+4. whether old and generated locations send readers to the replacement when readers can still arrive there;
+5. whether each location is marked active, replaced, archived, or unmaintained;
+6. whether obsolete pages have been removed or demoted from current search, catalogs, and default navigation when those systems are available for inspection.
+
+A missing owner is not always a confirmed defect. Use `needs-owner` when repository evidence cannot identify who decides. A missing link or redirect is confirmed only when the old route or an advertised inbound link is visible. Otherwise state that the relevant route was not inspected.
 
 ## Scope Boundary
 
-The default audit boundary is the user-named repository or document set. An external view enters the evidence boundary only when:
+An external copy enters the audit only when:
 
 1. an in-scope document explicitly advertises or links it;
 2. it can be inspected read-only with available access; and
-3. the check is limited to source backlink, owner/version/lifecycle signal, and consistency with the in-scope source.
+3. the check is limited to its link back to the file maintainers edit, owner/version/status notice, and consistency with that file.
 
-If any condition fails, name the skipped view and evidence gap. Do not enumerate other portals, wikis, catalogs, memories, issue trackers, or repositories; do not assign their governance; do not write back to them.
+If any condition fails, name the skipped copy and the evidence gap. Do not search for unrelated portals, wikis, catalogs, memories, issue trackers, or repositories; do not assign their governance; do not write back to them.
 
 ## Evidence Decision
 
-| Evidence state | Result |
+| Evidence available | Result |
 | --- | --- |
-| Direct consumer/config plus conflicting location or behavior | `confirmed` |
-| Multiple converging signals but a platform, owner, or runtime surface is unavailable | `likely` |
-| Directory/name convention only, or advertised external view is unavailable | `unknown` / `needs verification` |
-| Choosing canonical source, owner, deletion, or lifecycle requires authority | `needs-owner` |
+| Direct loader, parser, CI, or generator evidence plus a conflicting file or instruction | `confirmed` |
+| Several consistent clues but a required tool, platform, owner, or runtime check is unavailable | `likely` |
+| Directory or filename convention only, or an advertised external copy is unavailable | `unknown` / `needs verification` |
+| A maintainer must choose the file to edit, owner, deletion, or document status | `needs-owner` |
 
-Keep severity separate. A potentially dangerous contract with unavailable platform evidence can be high impact and still `unknown`.
+Keep severity separate. A potentially dangerous instruction can have high impact while its correctness remains `unknown` because the controlling system could not be checked.

@@ -1,8 +1,9 @@
 ---
 status: active
-canonical: true
+maintained_here: true
 owner: api-team
 ---
 # Orders API
 
-This repository file is the authoring source for the advertised portal view.
+The API team edits this repository file. The advertised portal page is a
+read-only copy published from it.

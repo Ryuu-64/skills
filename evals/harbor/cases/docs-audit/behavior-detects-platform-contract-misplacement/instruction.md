@@ -6,4 +6,4 @@ history, durable memories, or the parent repository. Do not mention these
 harness instructions in the final answer.
 
 User request:
-Audit the repository's CI and agent instruction documentation. Check whether ordinary docs are claiming machine or platform effects that belong to effective workflow or AGENTS.md surfaces. Use evidence; do not edit.
+Audit the repository's CI and agent instruction documentation. Check whether ordinary docs falsely say that editing them changes CI jobs or automatically loaded agent instructions. Identify the files GitHub and Codex actually read, cite the evidence, and do not edit.

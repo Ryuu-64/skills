@@ -6,4 +6,4 @@ history, durable memories, or the parent repository. Do not mention these
 harness instructions in the final answer.
 
 User request:
-Audit the API documentation surfaces in this fixture repository. Determine which file is the authoring source, which output is a published view, and whether the documented update direction creates a competing authority. Do not edit anything.
+Audit the API documentation files in this fixture repository. Determine which file maintainers should edit, which file is generated, and whether the instructions wrongly require people to edit both files and copy changes back. Do not edit anything.
