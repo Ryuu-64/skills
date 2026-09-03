@@ -95,7 +95,7 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [llm-wiki](./llm-wiki/SKILL.md) | 查询、研究、写入和维护独立的 llm-wiki 知识仓库 | Ryuu |
 | [memory-maintenance](./memory-maintenance/SKILL.md) | 审计、合并和安全维护已声明的记忆存储，并按需加载 Codex memories adapter | Ryuu |
-| [plain-language](./plain-language/SKILL.md) | 帮助读者理解解释、术语或技术概念，并准确找到和使用关键信息 | Ryuu |
+| [plain-language](./plain-language/SKILL.md) | 帮助目标读者首次读懂重要内容，保留并解释必要术语，避免含义不透明的圈内说法，不把自造表达或内部标签说成正式术语 | Ryuu |
 | [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu |
 | [preview-file-edits](./preview-file-edits/SKILL.md) | 在修改文本文件前预览可审阅 diff，根据反馈修订，并只应用用户明确批准的编辑 | Ryuu |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu |

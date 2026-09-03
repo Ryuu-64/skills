@@ -14,4 +14,5 @@
      corresponds to the current concept.
 6. MUST NOT use opaque insider language: group-specific shorthand that obscures
    meaning instead of naming a precise domain concept.
+   MUST NOT present an invented phrase or internal label as an established term.
 7. SHOULD prefer concrete actors and actions: who did what, what changed, what failed, who is affected, and what happens next.
