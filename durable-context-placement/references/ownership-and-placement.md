@@ -88,7 +88,7 @@ indexing; do not invent bidirectional synchronization.
   sufficient when those roots contain nested categories. Then read only the
   plausible candidates.
 - When no prose entry exists, first select the reader task and document shape;
-  load `../../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md`.
+  load `../../durable-docs-writing/references/engineering-doc-shapes.md`.
   Directory examples are proposals subject to repository policy, not global
   defaults.
 

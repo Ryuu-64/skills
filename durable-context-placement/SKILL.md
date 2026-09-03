@@ -36,7 +36,7 @@ routes placement; once a prose target and its facts are known,
    then read only plausible candidates. Filename discovery is not permission to
    load every file body.
 4. Load
-   [`references/OWNERSHIP-AND-PLACEMENT.md`](references/OWNERSHIP-AND-PLACEMENT.md)
+   [`references/ownership-and-placement.md`](references/ownership-and-placement.md)
    and apply its gates in order: owner, version coupling, lifecycle, authoring
    source versus view, machine/platform location, access/redaction, then
    supersession/archive.
@@ -87,8 +87,8 @@ that no write occurred because the request was read-only.
 
 ## Related
 
-- `references/OWNERSHIP-AND-PLACEMENT.md`
+- `references/ownership-and-placement.md`
 - `../durable-docs-writing/SKILL.md`
-- `../durable-docs-writing/references/ENGINEERING-DOC-SHAPES.md` when a resolved
+- `../durable-docs-writing/references/engineering-doc-shapes.md` when a resolved
   prose owner still needs a document shape, reader task, split, or navigation
   decision.

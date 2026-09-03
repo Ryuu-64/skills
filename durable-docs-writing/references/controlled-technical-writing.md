@@ -1,6 +1,6 @@
 # Controlled Technical Writing
 
-Use this reference before drafting an already selected runbook, how-to, or reference page when readers must execute an operation, interpret a command/API/state, or avoid a costly misunderstanding. It controls execution-facing expression; it does not choose ownership, placement, source facts, or document shape.
+目标已经选定为 runbook、how-to 或 reference page，且读者需要执行操作、理解命令、API 或状态，或避免代价较高的误读时，在起草前读取本 reference。它只约束面向执行的表达，不决定依据哪些材料、由哪个团队负责、在哪个指定位置编辑或采用哪种文档形态。
 
 ## Scope and evidence boundary
 
@@ -10,7 +10,7 @@ Do not enable it by default for public articles, ADRs, design/architecture argum
 
 ## Drafting protocol
 
-1. **Freeze facts before style.** Read the approved source facts and target context. List the exact commands, paths, API names, headers, error text, numbers, state names, and qualifiers that must remain literal. If any source fact is missing or unstable, stop rather than improve its wording.
+1. **Freeze facts before style.** 先读取已批准的依据材料和目标上下文。列出必须原样保留的命令、路径、API 名称、headers、错误文本、数字、状态名和限定条件。若任一必要材料缺失或尚未稳定，停止写入，不要只改措辞。
 2. **Use one term for one concept.** Reuse the target's established name for an actor, resource, state, and operation. Do not rotate between near-synonyms when they could make a reader wonder whether the object changed.
 3. **Name who acts.** For each executable step, identify the responsible role or system unless an established local convention makes the actor unambiguous. Imperative commands must not hide a handoff between different actors.
 4. **Separate condition, action, and result.** Put preconditions before the action. Put the expected observable result after it. Keep stop, escalation, and rollback conditions separate from the success path.
@@ -39,7 +39,7 @@ Use a scan-friendly sequence such as:
 
 ## Stop, escalation, or rollback
 
-- If <condition>, stop. <Actor> runs `<exact rollback command>` or escalates to <owner>.
+- If <condition>, stop. <Actor> runs `<exact rollback command>` or escalates to <负责团队>.
 ```
 
 Keep background rationale outside the execution path or link to the appropriate design/ADR page. Do not hide a mandatory precondition in a later note.
@@ -66,6 +66,6 @@ Before finishing, verify:
 - Every exact command, API name, error text, number, path, header, and state label survives unchanged.
 - The responsible actor, precondition, primary action, expected result, and stop/rollback condition can be found without inference where the fact applies.
 - The text preserves qualifiers and the distinction among `pass`, `fail`, `blocked`, `skipped`, and `unknown`.
-- No request outside the approved target was written, and no style rule was used as a substitute for source verification.
+- 没有修改获准目标以外的内容，也没有拿写作风格代替依据材料核验。
 
 Do not claim improvement from sentence length, semicolon count, passive-voice count, word lists, or any other style counter. Use task accuracy, literal preservation, and whether a reader can execute or look up the stated contract as the relevant checks.

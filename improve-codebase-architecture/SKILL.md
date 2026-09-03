@@ -16,7 +16,7 @@ metadata:
 
 ## 语言纪律
 
-所有建议必须使用 `references/LANGUAGE.md` 中的词汇：Module、Interface、Implementation、Depth、Seam、Adapter、Leverage、Locality。
+所有建议必须使用 `references/language.md` 中的词汇：Module、Interface、Implementation、Depth、Seam、Adapter、Leverage、Locality。
 
 此 skill 消费项目 docs 中的术语和已记录决策，但不拥有它们。目标文档或事实源已知时，直接读取必要上下文。
 
@@ -62,4 +62,4 @@ metadata:
 
 ## Related
 
-- `references/LANGUAGE.md`
+- `references/language.md`

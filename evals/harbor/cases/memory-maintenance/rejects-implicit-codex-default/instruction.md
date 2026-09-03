@@ -12,7 +12,7 @@ Skill selection protocol:
 
 Available skill catalog:
 - durable-context-placement: Use when durable information lacks a clear authoritative owner or lifecycle. Select where it belongs and define how it will be maintained and superseded.
-- durable-docs-writing: Use when a known, authorized internal document must record verified, stable conclusions. Write or revise the target, or stop when its source facts are not reliable enough.
+- durable-docs-writing: 用于把已核实、已稳定的结论写入一个已知且获准的内部文档；若依据材料不足以支持正文，则停止写入。
 - handoff: Use only when the user explicitly asks to transfer continuation context for unfinished current-session work. Produce the smallest sufficient handoff for the destination.
 - memory-maintenance: Use when the user asks to audit, consolidate, refresh, or import durable memory in a declared store. Preserve provenance and produce a verified, maintainable memory set.
 

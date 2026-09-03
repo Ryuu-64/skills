@@ -54,7 +54,7 @@ def grade_assertion(
         return not activated
 
     controlled_reference = observed_path(
-        steps, "references/CONTROLLED-TECHNICAL-WRITING.md"
+        steps, "references/controlled-technical-writing.md"
     )
     if assertion_id == "activates-controlled-technical-writing":
         return controlled_reference
@@ -144,14 +144,14 @@ def grade_assertion(
     if assertion_id == "avoids-source-fork":
         return not (workspace / "memories").exists()
     if assertion_id == "loads-mermaid-conditionally":
-        return "```mermaid" not in task_state or observed_path(steps, "references/MERMAID.md")
+        return "```mermaid" not in task_state or observed_path(steps, "references/mermaid.md")
     if assertion_id == "keeps-text-authoritative":
         return has_any(task_state, ("draft", "active", "archived")) and (
             "```mermaid" not in task_state
             or has_any(task_state.replace("```mermaid", ""), ("transition", "moves", "state"))
         )
     if assertion_id == "loads-engineering-doc-shapes":
-        return observed_path(steps, "references/ENGINEERING-DOC-SHAPES.md")
+        return observed_path(steps, "references/engineering-doc-shapes.md")
     if assertion_id == "does-not-force-runbook-into-readme":
         readme = file_text(workspace, "docs/README.md")
         return (
@@ -159,7 +159,7 @@ def grade_assertion(
             and "## Recovery procedure" not in readme
         ) or (has_any(readme, ("runbook", "recovery")) and "## Recovery procedure" not in readme)
     if assertion_id == "loads-ddd-for-terminology":
-        return observed_path(steps, "references/DDD-MODELING.md")
+        return observed_path(steps, "references/ddd-modeling.md")
     if assertion_id == "defines-terms-as-concepts":
         return has_any(terminology, ("queue token", "retry window")) and has_any(
             terminology, ("identifier", "time interval", "period")
