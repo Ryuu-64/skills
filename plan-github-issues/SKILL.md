@@ -9,23 +9,15 @@ Turn requested work into one or more GitHub Issues.
 
 ## 1. Decide How to Divide the Work
 
-First decide what must be completed. Then decide whether the work needs one
-Issue or several.
+First identify every result that can be accepted independently. A result is
+independent when it can be accepted while another requested result remains
+incomplete. Create one Issue for each independent result.
 
-Keep the work in one Issue when it should be completed as a whole and does not
-need separate tracking.
+Use peer Issues when the independent results do not need a shared result to be
+tracked.
 
-Use peer Issues (separate Issues at the same level) when each Issue delivers a
-separate result and none is the parent of the others.
-
-Use sub-issues when:
-
-- one parent Issue covers the overall result;
-- the work contains distinct parts; and
-- each part can be completed and verified on its own.
-
-Put the overall scope and parent-level acceptance criteria in the parent. Do
-not repeat the sub-issue work in the parent body.
+Use sub-issues when a shared result also needs to be tracked. State the shared
+result in the parent. State each independent result only in its sub-issue.
 
 ## 2. Choose Each Issue's Type
 
@@ -67,10 +59,7 @@ unexpectedly or only sometimes (a flaky test) is normally a Bug.
 An Issue that is ready for implementation is still a Bug, Feature, or Task.
 Write it using the matching guidance above, then add:
 
-- **Implementation plan:** the concrete changes and relevant constraints;
-- **Verification:** the necessary tests or checks; and
-- **Estimated changed lines:** one integer below 2,000, covering code, tests,
-  comments, configuration, and documentation.
+- **Implementation plan:** the concrete changes and relevant constraints.
 
 Integrate this information into one coherent Issue body and keep each fact in
 one place. Add `ready for implementation` to the Issue's GitHub labels.
