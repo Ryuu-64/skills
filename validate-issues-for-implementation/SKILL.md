@@ -20,7 +20,14 @@ Require every implementation issue or sub-issue to:
 - estimate fewer than 2,000 changed lines;
 - add or update only the tests needed to verify the acceptance criteria and the
   affected behavior;
-- use accurate, established terminology without obscure jargon or coined terms;
+- resolve broad or overloaded terms such as closed loop, authority, frozen, fact,
+  contract, `canonical`, and `readback` to the specific service, API, file,
+  condition, action, or verification result they mean; otherwise fail the issue;
+- rewrite invented project shorthand such as “machine contract”,
+  `authority-zero`, `owner-direct`, `exact-head`, and `negative-space` in
+  accurate, established language; and
+- apply these terminology checks in context, preserving concrete business
+  contracts, exact code or API identifiers, and necessary standard terms;
 - contain only what must change and how completion is verified, apart from the
   required changed-line estimate; and
 - omit planning-process notes and issue-tracker metadata.
