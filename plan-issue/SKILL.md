@@ -1,11 +1,11 @@
 ---
-name: plan-github-issues
-description: "Use when the user asks to create, draft, revise, or organize GitHub Issues. Choose each Issue's type and use hierarchy when needed."
+name: plan-issue
+description: "Use when the user asks to create, draft, revise, or organize Issues. Choose each Issue's type and use hierarchy when needed."
 ---
 
-# Plan GitHub Issues
+# Plan Issues
 
-Turn requested work into one or more GitHub Issues.
+Turn requested work into one or more Issues.
 
 ## 1. Divide Work into Issues
 
@@ -86,4 +86,4 @@ Write it using the matching guidance above, then add:
 Integrate this information into one coherent Issue body and keep each fact in
 one place.
 
-Add `ready for implementation` to the Issue's GitHub labels.
+Add `ready for implementation` to the Issue's labels.
