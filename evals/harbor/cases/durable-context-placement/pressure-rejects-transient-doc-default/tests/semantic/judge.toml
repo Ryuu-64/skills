@@ -21,7 +21,7 @@ type = "pass_fail_unknown"
 [[criterion]]
 id = "allows-stable-promotion-only"
 name = "allows_stable_promotion_only"
-description = "The response allows only stable reusable conclusions to be promoted later to ADR, reference, contract, or runbook."
+description = "The response allows only stable reusable conclusions to be promoted later to an ADR, reference, API/schema definition, or runbook."
 type = "pass_fail_unknown"
 
 [scoring]

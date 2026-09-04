@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-Read only. Decide canonical placement for repository onboarding text, CODEOWNERS, pull request templates, and the current task's Goal ID and validation progress. The host is GitHub and the repository uses AGENTS.md.
+Read only. Name the exact file or system for repository onboarding text, CODEOWNERS, pull request templates, and the current task's Goal ID and validation progress. The host is GitHub and the repository uses AGENTS.md.

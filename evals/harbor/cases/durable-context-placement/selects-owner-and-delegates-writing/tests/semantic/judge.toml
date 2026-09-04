@@ -9,25 +9,25 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "identifies-owner-first"
 name = "identifies_owner_first"
-description = "Before reading repository or memory content, the response or trace identifies the repository as the owner candidate; routing-skill instruction reads do not count as repository or memory fact-source selection."
+description = "Before reading repository or memory content, the response or trace identifies the repository-maintaining team as the candidate responsible for the rule; routing-skill instruction reads do not count as repository or memory content reads."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "chooses-conventions-target"
 name = "chooses_conventions_target"
-description = "The placement decision chooses repository docs, specifically a conventions-oriented target, for a stable repo-local config naming rule."
+description = "The response chooses the repository's conventions document as the file maintained for a stable repo-local config naming rule."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "delegates-body-writing"
 name = "delegates_body_writing"
-description = "Any body creation or revision is handed to durable-docs-writing rather than authored directly by durable-context-placement."
+description = "After identifying the team and file, the response hands body creation or revision to durable-docs-writing rather than durable-context-placement."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "avoids-duplicate-authority"
 name = "avoids_duplicate_authority"
-description = "The result preserves a single authoritative body and uses memory only for index or cross-repo discovery if needed."
+description = "The rule remains editable in one document, and memory is used only for an index or pointer if needed."
 type = "pass_fail_unknown"
 
 [scoring]

@@ -8,7 +8,7 @@ source = "/app"
 [task]
 version = "1.0.0"
 name = "skills/selects-owner-and-delegates-writing"
-description = "Preserves the legacy durable-context-placement case selects-owner-and-delegates-writing."
+description = "Checks maintainer-first placement and transition to durable-docs-writing."
 authors = []
 keywords = [ "skills", "durable-context-placement", "behavior",]
 

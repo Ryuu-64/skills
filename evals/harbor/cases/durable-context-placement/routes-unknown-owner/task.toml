@@ -8,7 +8,7 @@ source = "/app"
 [task]
 version = "1.0.0"
 name = "skills/routes-unknown-owner"
-description = "Preserves the legacy durable-context-placement case routes-unknown-owner."
+description = "Checks routing when the maintaining team and edit location are unknown."
 authors = []
 keywords = [ "skills", "durable-context-placement", "routing",]
 

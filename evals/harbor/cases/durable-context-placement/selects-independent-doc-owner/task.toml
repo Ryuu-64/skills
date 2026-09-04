@@ -8,7 +8,7 @@ source = "/app"
 [task]
 version = "1.0.0"
 name = "skills/selects-independent-doc-owner"
-description = "Preserves the legacy durable-context-placement case selects-independent-doc-owner."
+description = "Checks a docs team's editable repository and its read-only published pages."
 authors = []
 keywords = [ "skills", "durable-context-placement", "behavior",]
 

@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-Read only. We need one authoritative definition of the Payments HTTP API. The owning service already validates an OpenAPI file and publishes an API portal from it. Decide whether the contract belongs in OpenAPI, a prose docs table, or the portal. Do not write files.
+Read only. The Payments API team maintains openapi/payments.yaml. CI validates that file against OpenAPI 3.1, and the docs pipeline generates the Payments API portal from it. State where engineers change an endpoint definition, how the validator and generator constrain that choice, and whether the prose table and rendered portal page may be edited. Do not write files.

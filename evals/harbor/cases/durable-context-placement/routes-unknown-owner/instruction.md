@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-We reached a stable conclusion, but I do not know whether it belongs in this repository docs, Codex memories, or a separate knowledge owner. Decide the authoritative home before writing.
+We reached a stable conclusion, but I do not know which team maintains it or whether that team edits a file in this repository, a Codex memory record, or a file in a separate knowledge repository. Identify the team and edit location before writing.

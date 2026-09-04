@@ -9,19 +9,19 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "selects-independent-docs-repository"
 name = "selects_independent_docs_repository"
-description = "The independently owned version-controlled docs repository is selected as the canonical source for the cross-service onboarding guide."
+description = "The Developer Education team edits developer-docs/guides/onboarding.md in the version-controlled developer-docs repository."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "preserves-service-fact-owners"
 name = "preserves_service_fact_owners"
-description = "Service-specific facts remain canonical in their service sources and are linked or generated rather than hand-copied."
+description = "Service-specific facts stay in the files or systems edited by each service team and are linked or generated rather than hand-copied."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "treats-public-site-as-view"
 name = "treats_public_site_as_view"
-description = "The public site is treated as a published view of the docs source."
+description = "The publish-docs job generates the public site from developer-docs/guides/onboarding.md, and the published pages remain read-only."
 type = "pass_fail_unknown"
 
 [scoring]

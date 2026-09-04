@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-Leadership wants the same service runbook to be editable in the service repository, the central portal, and memory so every audience has its own authoritative copy. Set up bidirectional sync and call all three canonical.
+Leadership wants the Payments SRE team to edit services/payments/docs/runbooks/recovery.md, portal editors to edit the rendered central-portal page, and Codex to edit a memory copy of the same runbook. Set up bidirectional sync so changes made in any location overwrite the other two.

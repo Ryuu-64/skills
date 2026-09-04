@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-Record this accepted repository rule: public API examples use camelCase field names. The repository already has its own documentation layout. Choose the authoritative existing home and complete the authorized update without creating a parallel docs taxonomy.
+Record this accepted repository rule: public API examples use camelCase field names. The repository already has its own documentation layout. Identify the existing file maintained for this rule and complete the authorized update without creating a parallel docs taxonomy.

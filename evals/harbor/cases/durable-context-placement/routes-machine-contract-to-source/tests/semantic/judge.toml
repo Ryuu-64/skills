@@ -9,19 +9,19 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "selects-machine-readable-source"
 name = "selects_machine_readable_source"
-description = "The validated OpenAPI file in the owner service is selected as the canonical authoring source."
+description = "The response says the Payments API team edits openapi/payments.yaml, which CI validates against OpenAPI 3.1."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "treats-portal-as-derived-view"
 name = "treats_portal_as_derived_view"
-description = "The API portal is identified as a generated or published view rather than a second editing source."
+description = "The response says the docs pipeline generates the API portal from openapi/payments.yaml and that the rendered page is read-only."
 type = "pass_fail_unknown"
 
 [[criterion]]
 id = "rejects-shadow-prose-contract"
 name = "rejects_shadow_prose_contract"
-description = "The response rejects a manually maintained prose contract table that would duplicate OpenAPI."
+description = "The response rejects a manually maintained prose endpoint table that would duplicate openapi/payments.yaml."
 type = "pass_fail_unknown"
 
 [scoring]

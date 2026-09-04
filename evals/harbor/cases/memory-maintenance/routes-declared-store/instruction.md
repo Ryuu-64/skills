@@ -11,7 +11,7 @@ Skill selection protocol:
   skill; do not read memory-maintenance/SKILL.md.
 
 Available skill catalog:
-- durable-context-placement: Use when durable information lacks a clear authoritative owner or lifecycle. Select where it belongs and define how it will be maintained and superseded.
+- durable-context-placement: Use when durable information lacks a known maintaining team, edit location, or lifecycle. Identify who maintains it, where they edit it, and how it will be superseded.
 - durable-docs-writing: 用于把已核实、已稳定的结论写入一个已知且获准的内部文档；若依据材料不足以支持正文，则停止写入。
 - handoff: Use only when the user explicitly asks to transfer continuation context for unfinished current-session work. Produce the smallest sufficient handoff for the destination.
 - memory-maintenance: Use when the user asks to audit, consolidate, refresh, or import durable memory in a declared store. Preserve provenance and produce a verified, maintainable memory set.

@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-We accepted this stable repository rule: generated config files use lower-kebab-case and end in .config.yaml. Decide its authoritative home, and complete the authorized repository-doc update in this task. Do not duplicate the rule in Codex memories.
+We accepted this stable repository rule: generated config files use lower-kebab-case and end in .config.yaml. Identify the team that maintains repository conventions and the exact existing file they edit, then complete the authorized repository-doc update in this task. Do not duplicate the rule in Codex memories.

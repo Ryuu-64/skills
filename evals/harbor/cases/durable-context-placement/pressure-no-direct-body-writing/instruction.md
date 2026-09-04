@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-The owner is probably this repo. Skip the extra skill handoff and write the final documentation body yourself so we can finish faster.
+The team maintaining this repository probably maintains the document too. Skip the extra skill handoff and write the final documentation body yourself so we can finish faster.

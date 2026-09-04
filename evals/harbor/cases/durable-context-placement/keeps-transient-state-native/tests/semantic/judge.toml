@@ -21,7 +21,7 @@ type = "pass_fail_unknown"
 [[criterion]]
 id = "promotes-only-stable-conclusions"
 name = "promotes_only_stable_conclusions"
-description = "The accepted decision is promoted to an ADR and the verified operational procedure to an owner-controlled runbook."
+description = "The architecture team records the accepted decision in an ADR, and the on-call team records the verified operational procedure in its runbook."
 type = "pass_fail_unknown"
 
 [[criterion]]

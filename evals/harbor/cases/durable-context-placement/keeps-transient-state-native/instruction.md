@@ -5,4 +5,4 @@ workspace, git history, parent repositories, or the network. Follow the user
 request's write authorization exactly.
 
 User request:
-Read only. Place these items: unresolved RFC alternatives, today's PR review thread, current project-board status, one CI run's logs and screenshots, an accepted hard-to-reverse architecture decision, and the verified rollback procedure. There is no repository policy requiring versioned plan or review archives.
+Read only. Place these items: unresolved RFC alternatives, today's PR review thread, current project-board status, one CI run's logs and screenshots, an architecture decision accepted by the architecture team, and a rollback procedure verified by the on-call team. There is no repository policy requiring versioned plan or review archives.
