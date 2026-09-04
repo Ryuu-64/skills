@@ -19,7 +19,21 @@ tracked.
 Use sub-issues when a shared result also needs to be tracked. State the shared
 result in the parent. State each independent result only in its sub-issue.
 
-## 2. Choose Each Issue's Type
+## 2. Plan Dependencies and Cross-Service Work
+
+Add a `blocked by` dependency only when the current Issue cannot satisfy its
+acceptance criteria until the other Issue is complete. Attach it to the smallest
+affected Issue; do not block a parent solely because one sub-issue is blocked.
+
+For cross-service work, state what the consumer can do now and what it must wait
+for the provider to complete. An accepted API contract can unblock consumer
+implementation; integration still waits for the provider to deploy it. Do not
+let both Issues require the other Issue to close first.
+
+If implementation depends on a product choice, state what must be decided and
+who decides it. Keep the affected Issue blocked until the choice is made.
+
+## 3. Choose Each Issue's Type
 
 - **Bug:** Behavior that should work but does not.
 - **Feature:** Deliver a complete new capability or a larger agreed result.
@@ -31,7 +45,7 @@ the result, not on the files it changes or the verbs in its title.
 Test work that needs its own Issue is normally a Task. A test that fails
 unexpectedly or only sometimes (a flaky test) is normally a Bug.
 
-## 3. Write Each Issue
+## 4. Write Each Issue
 
 ### Bug
 
@@ -54,7 +68,7 @@ unexpectedly or only sometimes (a flaky test) is normally a Bug.
 - State why it is needed, what must be delivered, what is out of scope, any
   constraints, and how completion will be verified.
 
-## 4. Plan an Issue That Is Ready for Implementation
+## 5. Plan an Issue That Is Ready for Implementation
 
 An Issue that is ready for implementation is still a Bug, Feature, or Task.
 Write it using the matching guidance above, then add:
@@ -62,4 +76,10 @@ Write it using the matching guidance above, then add:
 - **Implementation plan:** the concrete changes and relevant constraints.
 
 Integrate this information into one coherent Issue body and keep each fact in
-one place. Add `ready for implementation` to the Issue's GitHub labels.
+one place.
+
+When requirements change, update the Issue body to show the current result and
+constraints. State once that the old decision was replaced, keep earlier
+discussion in comments, and make the parent and sub-issues agree.
+
+Add `ready for implementation` to the Issue's GitHub labels.
