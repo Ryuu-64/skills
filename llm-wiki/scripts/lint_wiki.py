@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote
@@ -113,12 +113,8 @@ def resolve_root() -> Path:
     return root
 
 
-def to_posix(path: Path) -> str:
-    return path.as_posix()
-
-
 def relative(root: Path, path: Path) -> str:
-    return to_posix(path.relative_to(root))
+    return path.relative_to(root).as_posix()
 
 
 def walk_markdown(root: Path) -> list[Path]:
@@ -178,7 +174,6 @@ def build_notes(root: Path) -> tuple[list[Note], list[Note]]:
 
 
 def issue(
-    severity: str,
     file: str,
     message: str,
     *,
@@ -188,7 +183,6 @@ def issue(
     suggestion: str | None = None,
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
-        "severity": severity,
         "file": file,
         "message": message,
     }
@@ -217,19 +211,14 @@ def nonempty_string(value: Any) -> bool:
     return isinstance(value, str) and not is_empty(value)
 
 
-def is_iso_date(value: Any, *, datetime_required: bool = False) -> bool:
+def is_iso_datetime(value: Any) -> bool:
     if not isinstance(value, str) or is_empty(value):
         return False
     candidate = value.strip()
+    if "T" not in candidate:
+        return False
     try:
-        if datetime_required:
-            if "T" not in candidate:
-                return False
-            datetime.fromisoformat(candidate.replace("Z", "+00:00"))
-        elif "T" in candidate:
-            datetime.fromisoformat(candidate.replace("Z", "+00:00"))
-        else:
-            date.fromisoformat(candidate)
+        datetime.fromisoformat(candidate.replace("Z", "+00:00"))
     except ValueError:
         return False
     return True
@@ -263,7 +252,6 @@ def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
         )
         return [
             issue(
-                "error",
                 note.relative_path,
                 f"{field} must be {expected}.",
                 target=field,
@@ -272,7 +260,6 @@ def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
     if not events:
         return [
             issue(
-                "error",
                 note.relative_path,
                 f"{field} must not be empty when present.",
                 target=field,
@@ -283,7 +270,6 @@ def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
         if not isinstance(event, dict):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"{target} must be a mapping with by and at.",
                     target=target,
@@ -294,7 +280,6 @@ def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
             if required not in event or is_empty(event[required]):
                 issues.append(
                     issue(
-                        "error",
                         note.relative_path,
                         f"{target} is missing nonempty {required}.",
                         target=f"{target}.{required}",
@@ -303,18 +288,14 @@ def lint_event(note: Note, field: str, value: Any) -> list[dict[str, Any]]:
         if "by" in event and not is_empty(event["by"]) and not actor_is_valid(event["by"]):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"{target}.by must use human:<id>, process:<id>, or <producer>/<version>.",
                     target=f"{target}.by",
                 )
             )
-        if "at" in event and not is_empty(event["at"]) and not is_iso_date(
-            event["at"], datetime_required=True
-        ):
+        if "at" in event and not is_empty(event["at"]) and not is_iso_datetime(event["at"]):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"{target}.at must be an ISO 8601 datetime.",
                     target=f"{target}.at",
@@ -329,7 +310,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if key not in values or not nonempty_string(values[key]):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"Page requires a nonempty string field: {key}.",
                     target=key,
@@ -339,7 +319,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if key in values and not nonempty_string(values[key]):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"{key} must be a nonempty string when present.",
                     target=key,
@@ -350,7 +329,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(tags, list) or not tags or not all(nonempty_string(tag) for tag in tags):
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     "tags must be a nonempty list of nonempty strings when present.",
                     target="tags",
@@ -361,7 +339,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if not nonempty_string(status) or status not in STATUS_VALUES:
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     "status must be draft, stable, or deprecated; absent means stable.",
                     target="status",
@@ -372,7 +349,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(sources, list) or not sources:
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     "sources must be a nonempty list when present.",
                     target="sources",
@@ -384,7 +360,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                 if not isinstance(source, dict):
                     issues.append(
                         issue(
-                            "error",
                             note.relative_path,
                             f"{target} must be a mapping.",
                             target=target,
@@ -394,7 +369,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                 if "resource" not in source or not nonempty_string(source["resource"]):
                     issues.append(
                         issue(
-                            "error",
                             note.relative_path,
                             f"{target} requires a nonempty resource string.",
                             target=f"{target}.resource",
@@ -404,7 +378,6 @@ def lint_metadata(note: Note, values: dict[str, Any]) -> list[dict[str, Any]]:
                     if optional in source and not nonempty_string(source[optional]):
                         issues.append(
                             issue(
-                                "error",
                                 note.relative_path,
                                 f"{target}.{optional} must be a nonempty string when present.",
                                 target=f"{target}.{optional}",
@@ -425,7 +398,6 @@ def lint_frontmatter(notes: Iterable[Note]) -> list[dict[str, Any]]:
         if note.frontmatter is None:
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     "Markdown file is missing frontmatter.",
                     suggestion="Add type, title, and description frontmatter.",
@@ -435,7 +407,6 @@ def lint_frontmatter(notes: Iterable[Note]) -> list[dict[str, Any]]:
         if note.frontmatter.error is not None:
             issues.append(
                 issue(
-                    "error",
                     note.relative_path,
                     f"Frontmatter is not valid unambiguous YAML: {note.frontmatter.error}.",
                     line=note.frontmatter.error_line,
@@ -471,7 +442,6 @@ def lint_link_target_collisions(targets: dict[str, set[str]]) -> list[dict[str, 
         files = sorted(paths)
         issues.append(
             issue(
-                "error",
                 files[0],
                 f"Page link name resolves to multiple files: {', '.join(files)}.",
                 target=key,
@@ -519,30 +489,16 @@ def lint_wikilinks(root: Path, targets: dict[str, set[str]]) -> list[dict[str, A
             target = match.group(1).split("|", 1)[0].split("#", 1)[0].strip()
             if not target:
                 continue
-            resolved = resolve_wikilink(targets, target)
-            line, column = line_column(scan_text, match.start())
-            if not resolved:
+            if not resolve_wikilink(targets, target):
+                line, column = line_column(scan_text, match.start())
                 issues.append(
                     issue(
-                        "error",
                         rel_path,
                         "Wikilink target does not resolve to wiki/ or references/.",
                         line=line,
                         column=column,
                         target=target,
                         suggestion="Create the target page or update the link.",
-                    )
-                )
-            elif len(resolved) > 1:
-                issues.append(
-                    issue(
-                        "error",
-                        rel_path,
-                        f"Wikilink target resolves to multiple files: {', '.join(sorted(resolved))}.",
-                        line=line,
-                        column=column,
-                        target=target,
-                        suggestion="Use a path-qualified wikilink or rename a conflicting file.",
                     )
                 )
     return issues
@@ -566,7 +522,6 @@ def lint_markdown_relative_links(root: Path) -> list[dict[str, Any]]:
                 line, column = line_column(scan_text, match.start())
                 issues.append(
                     issue(
-                        "error",
                         rel_path,
                         "Markdown relative link target does not exist.",
                         line=line,
@@ -592,13 +547,10 @@ def sort_issues(issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def summarize(issues: list[dict[str, Any]]) -> str:
-    errors = sum(item["severity"] == "error" for item in issues)
-    warnings = sum(item["severity"] == "warning" for item in issues)
     lines = [
         "# llm-wiki checks",
         "",
-        f"Errors: {errors}",
-        f"Warnings: {warnings}",
+        f"Errors: {len(issues)}",
         "",
     ]
     if not issues:
@@ -607,7 +559,7 @@ def summarize(issues: list[dict[str, Any]]) -> str:
     for item in issues[:200]:
         location = f"{item['file']}:{item['line']}" if item.get("line") else item["file"]
         target = f" ({item['target']})" if item.get("target") else ""
-        lines.append(f"- [{item['severity']}] {location}{target} - {item['message']}")
+        lines.append(f"- {location}{target} - {item['message']}")
     remaining = len(issues) - min(len(issues), 200)
     if remaining > 0:
         lines.append(f"- ... {remaining} more issues")
@@ -620,9 +572,7 @@ def report_json(root: Path, issues: list[dict[str, Any]]) -> str:
             "root": str(root),
             "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "summary": {
-                "errors": sum(item["severity"] == "error" for item in issues),
-                "warnings": sum(item["severity"] == "warning" for item in issues),
-                "issues": len(issues),
+                "errors": len(issues),
             },
             "issues": issues,
         },
@@ -652,11 +602,8 @@ def run(options: Options) -> int:
     output = report_json(root, issues) if options.json_output else summarize(issues)
     if options.out:
         write_out(root, options.out, output)
-    if not options.out or options.json_output:
-        print(output)
-    else:
-        print(summarize(issues))
-    return 1 if any(item["severity"] == "error" for item in issues) else 0
+    print(output)
+    return 1 if issues else 0
 
 
 def main() -> int:

@@ -76,7 +76,6 @@ class LintWikiTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(report["summary"]["errors"], 0)
-        self.assertEqual(set(report["summary"]), {"errors", "warnings", "issues"})
 
     def test_wikilink_resolves_to_references_page(self) -> None:
         self.write(
@@ -140,7 +139,7 @@ class LintWikiTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertTrue(
             any(
-                item["severity"] == "error" and item.get("target") == "Legacy"
+                item.get("target") == "Legacy"
                 for item in report["issues"]
             )
         )
@@ -167,7 +166,7 @@ class LintWikiTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertTrue(
             any(
-                item["severity"] == "error" and "duplicate key" in item["message"]
+                "duplicate key" in item["message"]
                 for item in report["issues"]
             )
         )
@@ -199,7 +198,6 @@ class LintWikiTest(unittest.TestCase):
         error_targets = {
             item.get("target")
             for item in report["issues"]
-            if item["severity"] == "error"
         }
 
         self.assertEqual(result.returncode, 1)
@@ -260,7 +258,6 @@ class LintWikiTest(unittest.TestCase):
         errors = {
             item.get("target"): item["message"]
             for item in report["issues"]
-            if item["severity"] == "error"
         }
 
         self.assertEqual(result.returncode, 1)
