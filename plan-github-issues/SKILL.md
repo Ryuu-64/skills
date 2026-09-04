@@ -7,11 +7,13 @@ description: "Use when the user asks to create, draft, revise, or organize GitHu
 
 Turn requested work into one or more GitHub Issues.
 
-## 1. Decide How to Divide the Work
+## 1. Divide Work into Issues
 
 First identify every result that can be accepted independently. A result is
 independent when it can be accepted while another requested result remains
 incomplete. Create one Issue for each independent result.
+
+## 2. Organize Related Issues
 
 Use peer Issues when the independent results do not need a shared result to be
 tracked.
@@ -19,7 +21,19 @@ tracked.
 Use sub-issues when a shared result also needs to be tracked. State the shared
 result in the parent. State each independent result only in its sub-issue.
 
-## 2. Plan Dependencies and Cross-Service Work
+## 3. Choose the Issue Type
+
+- **Bug:** Behavior that should work but does not.
+- **Feature:** Deliver a complete new capability or a larger agreed result.
+- **Task:** Complete a clearly limited piece of work or deliverable.
+
+Choose the type based on what must be true to close the Issue and the size of
+the result, not on the files it changes or the verbs in its title.
+
+Test work that needs its own Issue is normally a Task. A test that fails
+unexpectedly or only sometimes (a flaky test) is normally a Bug.
+
+## 4. Set Dependencies
 
 Add a `blocked by` dependency only when the current Issue cannot satisfy its
 acceptance criteria until the other Issue is complete. Attach it to the smallest
@@ -33,19 +47,7 @@ let both Issues require the other Issue to close first.
 If implementation depends on a product choice, state what must be decided and
 who decides it. Keep the affected Issue blocked until the choice is made.
 
-## 3. Choose Each Issue's Type
-
-- **Bug:** Behavior that should work but does not.
-- **Feature:** Deliver a complete new capability or a larger agreed result.
-- **Task:** Complete a clearly limited piece of work or deliverable.
-
-Choose the type based on what must be true to close the Issue and the size of
-the result, not on the files it changes or the verbs in its title.
-
-Test work that needs its own Issue is normally a Task. A test that fails
-unexpectedly or only sometimes (a flaky test) is normally a Bug.
-
-## 4. Write Each Issue
+## 5. Write the Issue
 
 ### Bug
 
@@ -68,7 +70,13 @@ unexpectedly or only sometimes (a flaky test) is normally a Bug.
 - State why it is needed, what must be delivered, what is out of scope, any
   constraints, and how completion will be verified.
 
-## 5. Plan an Issue That Is Ready for Implementation
+## 6. Keep Requirements Current
+
+When requirements change, update the Issue body to show the current result and
+constraints. State once that the old decision was replaced, keep earlier
+discussion in comments, and make the parent and sub-issues agree.
+
+## 7. Mark the Issue Ready for Implementation
 
 An Issue that is ready for implementation is still a Bug, Feature, or Task.
 Write it using the matching guidance above, then add:
@@ -77,9 +85,5 @@ Write it using the matching guidance above, then add:
 
 Integrate this information into one coherent Issue body and keep each fact in
 one place.
-
-When requirements change, update the Issue body to show the current result and
-constraints. State once that the old decision was replaced, keep earlier
-discussion in comments, and make the parent and sub-issues agree.
 
 Add `ready for implementation` to the Issue's GitHub labels.
