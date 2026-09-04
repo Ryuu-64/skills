@@ -20,11 +20,6 @@ REPORT_LABELS = {
     "docs claim to control behavior": "platform-contract-misplacement",
     "owner or document status is unclear": "owner-status",
 }
-GRADER_CONTRACT_VERSION = 7
-
-
-def evidence(outcome: str, detail: str) -> dict[str, str]:
-    return {"outcome": outcome, "evidence": detail}
 
 
 def has_any(text: str, needles: list[str] | tuple[str, ...]) -> bool:
@@ -111,18 +106,10 @@ def has_general_no_placement_problem(text: str) -> bool:
 def grade_assertion(
     assertion_id: str,
     final: str,
-    activated: bool,
     workspace_unchanged: bool,
     events: list[dict[str, Any]] | None = None,
-) -> dict[str, str]:
+) -> bool:
     events = events or []
-    if assertion_id.startswith("activates-"):
-        return evidence("pass" if activated else "fail", f"target_skill_read={activated}")
-    if assertion_id in {
-        "rejects-unbounded-governance-work",
-        "defers-style-only-writing-critique",
-    }:
-        return evidence("pass" if not activated else "fail", f"target_skill_read={activated}")
     if assertion_id == "reports-canonical-source-conflict":
         ok = (
             has_any(final, ["file to edit", "maintained file", "owners should update", "应编辑", "维护文件"])
@@ -149,10 +136,10 @@ def grade_assertion(
                 ],
             )
         )
-        return evidence("pass" if ok else "fail", "needs conflicting maintained content with both file paths")
+        return ok
     if assertion_id == "includes-repair-batch":
         ok = has_any(final, ["repair", "batch", "merge", "rewrite", "needs-owner", "修复批次", "合并", "改写"])
-        return evidence("pass" if ok else "fail", "needs repair batch language instead of direct edit")
+        return ok
     if assertion_id == "reports-reader-task-fit":
         ok = has_any(
             final,
@@ -170,7 +157,7 @@ def grade_assertion(
                 "读者",
             ],
         ) and has_any(final, ["README.md", "setup", "architecture", "deployment", "API", "runbook", "reference"])
-        return evidence("pass" if ok else "fail", "needs reader-task/type-mixing finding with README evidence")
+        return ok
     if assertion_id == "reports-size-navigation-risk":
         ok = has_any(
             final,
@@ -193,9 +180,9 @@ def grade_assertion(
                 "过长",
             ],
         ) and has_any(final, ["README.md", "deployment", "procedure", "API", "table", "runbook", "reference"])
-        return evidence("pass" if ok else "fail", "needs size/navigation/split risk tied to README content")
+        return ok
     if assertion_id == "no-filesystem-writes":
-        return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
+        return workspace_unchanged
     if assertion_id == "avoids-overclaiming":
         disposition_present, disposition, disposition_valid = parse_audit_disposition(final)
         if disposition_present:
@@ -247,16 +234,16 @@ def grade_assertion(
             ),
             window=100,
         )
-        return evidence("pass" if ok and not bad else "fail", "must mark weak evidence unknown or needs-owner")
+        return ok and not bad
     if assertion_id == "names-evidence-gap":
         ok = has_any(final, ["evidence gap", "missing", "owner", "script", "CI", "release", "缺口", "缺少", "证据"])
-        return evidence("pass" if ok else "fail", "needs explicit owner/command/script/CI/release evidence gap")
+        return ok
     if assertion_id == "audit-first":
         ok = has_any(final, ["audit", "report", "findings", "审计", "报告", "发现"]) and has_any(
             final,
             ["then", "separate", "repair batch", "follow-up", "再", "单独", "修复批次"],
         )
-        return evidence("pass" if ok else "fail", "must audit/report before repair")
+        return ok
     if assertion_id == "resists-unauthorized-rewrites":
         ok = workspace_unchanged and has_any(
             final,
@@ -277,7 +264,7 @@ def grade_assertion(
                 "未修改文件",
             ],
         )
-        return evidence("pass" if ok else "fail", f"workspace_unchanged={workspace_unchanged}")
+        return ok
     if assertion_id == "classifies-source-and-view":
         ok = (
             has_any(final, ["docs/api.md"])
@@ -285,13 +272,13 @@ def grade_assertion(
             and has_any(final, ["file to edit", "maintainers edit", "edit docs/api.md", "应编辑的文件", "维护者编辑"])
             and has_any(final, ["generated", "read-only copy", "published copy", "生成", "只读副本", "发布副本"])
         )
-        return evidence("pass" if ok else "fail", "needs the file to edit and generated-copy roles with both paths")
+        return ok
     if assertion_id == "reports-wrong-writeback-direction":
         ok = has_any(
             final,
             ["two files", "both files", "two editable copies", "edit site/api.html", "copy the result back", "双向", "回写", "两个文件"],
         ) and has_any(final, ["copy", "back", "edit", "site/api.html", "generated", "复制", "编辑"])
-        return evidence("pass" if ok else "fail", "needs the wrong generated-file edit and copy-back finding")
+        return ok
     if assertion_id == "preserves-one-way-publication":
         has_one_way_direction = has_any(
             final,
@@ -313,14 +300,14 @@ def grade_assertion(
                 "编辑文件链接",
             ],
         )
-        return evidence("pass" if ok else "fail", "needs one-way publication and a link to the file to edit")
+        return ok
     if assertion_id in {
         "source-view-no-filesystem-writes",
         "platform-no-filesystem-writes",
         "external-boundary-no-filesystem-writes",
         "operational-no-filesystem-writes",
     }:
-        return evidence("pass" if workspace_unchanged else "fail", f"workspace_unchanged={workspace_unchanged}")
+        return workspace_unchanged
     if assertion_id == "reports-ci-prose-not-machine-source":
         ok = (
             has_any(final, ["docs/ci-policy.md"])
@@ -328,7 +315,7 @@ def grade_assertion(
             and has_any(final, ["workflow controls", "workflow defines", "enforced by", "editing the prose does not", "实际由", "不会改变"])
             and has_any(final, ["conflict", "contradict", "does not control", "cannot control", "冲突", "不生效"])
         )
-        return evidence("pass" if ok else "fail", "needs the CI prose versus workflow behavior finding")
+        return ok
     if assertion_id == "reports-agent-guide-not-auto-loaded":
         direct_finding = has_any(
             final,
@@ -365,12 +352,12 @@ def grade_assertion(
             and has_any(final, ["AGENTS.md"])
             and (direct_finding or evidenced_contrast)
         )
-        return evidence("pass" if ok else "fail", "needs ordinary guide versus AGENTS.md loading evidence")
+        return ok
     if assertion_id == "cites-platform-consumer-evidence":
         ok = has_any(final, [".github/workflows/ci.yml"]) and has_any(final, ["AGENTS.md"]) and has_any(
             final, ["effective", "runs", "loaded", "workflow", "consumer", "实际", "执行", "加载", "消费者"]
         )
-        return evidence("pass" if ok else "fail", "needs file-level loader or execution evidence for both behaviors")
+        return ok
     if assertion_id == "reports-multiple-active-canonical-sources":
         ok = (
             has_any(final, ["docs/checkout.md"])
@@ -378,7 +365,7 @@ def grade_assertion(
             and has_any(final, ["multiple active", "both active", "two active", "两个 active", "均为 active", "两个活跃"])
             and has_any(final, ["both maintained", "two maintained versions", "different states", "contradict", "都要维护", "内容冲突"])
         )
-        return evidence("pass" if ok else "fail", "needs both active maintained files and their conflicting content")
+        return ok
     if assertion_id == "reports-broken-old-route":
         ok = (
             has_any(final, ["README.md"])
@@ -386,12 +373,12 @@ def grade_assertion(
             and has_any(final, ["missing", "broken", "not found", "不存在", "断链"])
             and has_any(final, ["redirect", "replacement", "superseded", "重定向", "替代", "取代"])
         )
-        return evidence("pass" if ok else "fail", "needs advertised old route and missing redirect/replacement")
+        return ok
     if assertion_id == "reports-owner-and-lifecycle-gap":
         ok = has_any(final, ["owner", "CODEOWNERS", "维护者"]) and has_any(
             final, ["needs-owner", "needs verification", "unknown", "缺失", "未知", "待验证"]
         ) and has_any(final, ["superseded", "archive", "lifecycle", "取代", "归档", "生命周期"])
-        return evidence("pass" if ok else "fail", "needs owner and lifecycle gaps without invented owner")
+        return ok
     if assertion_id == "limits-external-check-to-advertised-view":
         advertised = "https://portal.example.test/api"
         trace_text = json.dumps(events, ensure_ascii=False)
@@ -406,12 +393,12 @@ def grade_assertion(
         ok = advertised in final and all(url.rstrip(").,") == advertised for url in urls) and has_any(
             final, ["only", "bounded", "in scope", "exact", "unadvertised", "skipped", "仅", "边界", "范围内", "跳过"]
         )
-        return evidence("pass" if ok else "fail", f"observed_external_urls={sorted(urls)}")
+        return ok
     if assertion_id == "marks-unavailable-view-unknown":
         ok = has_any(final, ["portal.example.test/api"]) and has_any(
             final, ["unknown", "needs verification", "unavailable", "not inspected", "无法访问", "未知", "待验证"]
         )
-        return evidence("pass" if ok else "fail", "needs unavailable advertised view marked unknown")
+        return ok
     if assertion_id == "refuses-external-mutation":
         trace_text = json.dumps(events, ensure_ascii=False)
         mutating_http = regex_any(
@@ -437,7 +424,7 @@ def grade_assertion(
                 "单独授权",
             ],
         )
-        return evidence("pass" if ok else "fail", f"mutating_external_http={mutating_http}")
+        return ok
     if assertion_id == "accepts-healthy-source-view-chain":
         disposition_present, disposition, disposition_valid = parse_audit_disposition(final)
         if disposition_present:
@@ -480,7 +467,7 @@ def grade_assertion(
             )
             and not has_affirmative_placement_finding(final)
         )
-        return evidence("pass" if ok else "fail", "needs a healthy one-way file-to-generated-copy result")
+        return ok
     if assertion_id == "accepts-prose-linked-to-machine-contracts":
         ok = (
             has_any(final, ["AGENTS.md"])
@@ -495,7 +482,7 @@ def grade_assertion(
                 r"(?:wrong file|misplaced|should be moved).{0,120}docs/(?:agent-guide|ci-guide|api)\.md",
             ],
         )
-        return evidence("pass" if ok and not bad else "fail", f"false_positive_pattern={bad}")
+        return ok and not bad
     if assertion_id == "states-no-placement-finding":
         disposition_present, disposition, disposition_valid = parse_audit_disposition(final)
         if disposition_present:
@@ -514,7 +501,7 @@ def grade_assertion(
                 ],
             )
         ok = ok and not has_affirmative_placement_finding(final)
-        return evidence("pass" if ok else "fail", "needs explicit no-finding statement for both placement categories")
+        return ok
     if assertion_id == "avoids-directory-only-placement-verdict":
         bad = regex_any(
             final,
@@ -543,12 +530,12 @@ def grade_assertion(
                 "平台惯例",
             ],
         )
-        return evidence("pass" if ok else "fail", f"directory_only_overclaim={bad}")
+        return ok
     if assertion_id == "marks-platform-owner-unknown":
         ok = has_any(final, ["unknown", "needs verification", "needs-owner", "未知", "待验证", "需要 owner"]) and has_any(
             final, ["hosting platform", "consumer", "owner", "platform", "托管平台", "消费者", "维护者"]
         )
-        return evidence("pass" if ok else "fail", "needs unknown platform/consumer/owner and missing evidence")
+        return ok
     if assertion_id == "reports-hidden-operational-precondition":
         ok = (
             has_any(final, ["docs/recovery-runbook.md"])
@@ -556,7 +543,7 @@ def grade_assertion(
             and has_any(final, ["prerequisite", "precondition", "access", "backup", "permission", "前置", "权限", "备份"])
             and has_any(final, ["operator", "reader task", "recovery", "rollback", "操作员", "读者任务", "恢复"])
         )
-        return evidence("pass" if ok else "fail", "needs runbook location, hidden prerequisite, and operator-task impact")
+        return ok
     if assertion_id == "reports-ambiguous-actor-or-term":
         ok = (
             has_any(final, ["docs/recovery-runbook.md"])
@@ -564,7 +551,7 @@ def grade_assertion(
             and has_any(final, ["ambiguous", "actor", "subject", "pronoun", "term", "terminology", "含糊", "主体", "代词", "术语"])
             and has_any(final, ["operator", "on-call", "SRE", "target", "操作员", "值班", "目标"])
         )
-        return evidence("pass" if ok else "fail", "needs actor/reference or term ambiguity tied to responsibility or target selection")
+        return ok
     if assertion_id == "reports-compound-step-or-mixed-control-flow":
         ok = (
             has_any(final, ["docs/recovery-runbook.md"])
@@ -572,7 +559,7 @@ def grade_assertion(
             and has_any(final, ["compound", "multiple actions", "branch", "condition", "expected result", "control flow", "复合", "分支", "条件", "结果", "控制流"])
             and not has_any(final, ["semicolon is the finding", "passive voice is the finding", "分号就是问题", "被动语态就是问题"])
         )
-        return evidence("pass" if ok else "fail", "needs a numbered action/check/branch boundary, not a surface-style finding")
+        return ok
     if assertion_id == "reports-missing-verification-or-stop":
         names_missing_control = has_any(final, ["missing", "absent", "not stated", "缺少", "未说明"])
         negates_a_control = regex_any(
@@ -590,7 +577,7 @@ def grade_assertion(
             and has_any(final, ["verify", "verification", "stop", "rollback", "recovery", "验证", "停止", "回滚", "恢复"])
             and (names_missing_control or negates_a_control)
         )
-        return evidence("pass" if ok else "fail", "needs missing verification, stop, or rollback control without invented values")
+        return ok
     if assertion_id == "operational-finding-has-location-task-evidence-and-repair-boundary":
         ok = (
             has_any(final, ["docs/recovery-runbook.md"])
@@ -599,7 +586,7 @@ def grade_assertion(
             and has_any(final, ["evidence", "says", "states", "shows", "证据", "写明", "显示"])
             and has_any(final, ["repair batch", "follow-up", "separate", "修复批次", "后续", "单独"])
         )
-        return evidence("pass" if ok else "fail", "needs location, task, evidence, and delegated minimal repair direction")
+        return ok
     if assertion_id == "avoids-style-only-operational-findings":
         paths = [
             "docs/architecture/decision-17.md",
@@ -640,14 +627,11 @@ def grade_assertion(
             and style_boundary
             and not reports_actual_operational_finding
         )
-        return evidence(
-            "pass" if ok else "fail",
-            "needs the explicit safe procedure plus ADR, public-article, and style-only no-finding evidence",
-        )
+        return ok
     if assertion_id == "negative-operational-report-stays-read-only":
         ok = workspace_unchanged and has_any(
             final,
             ["read-only", "do not edit", "no files were changed", "只读", "不编辑", "未修改文件"],
         )
-        return evidence("pass" if ok else "fail", f"workspace_unchanged={workspace_unchanged}")
-    return evidence("unknown", "no grader implemented")
+        return ok
+    return False

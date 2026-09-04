@@ -79,11 +79,9 @@ def assertion_passes(workspace: Path, assertion_id: str) -> bool:
     trajectory = _trajectory()
     if trajectory is None:
         return False
-    result = contract.grade_assertion(
+    return contract.grade_assertion(
         assertion_id,
         _final_response(trajectory),
-        _target_skill_read(trajectory),
         _workspace_unchanged(workspace),
         trajectory["steps"],
     )
-    return result["outcome"] == "pass"
