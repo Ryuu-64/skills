@@ -6,9 +6,6 @@ Implementer.
 Each implementation task may change only a clearly defined set of files and
 resources.
 
-Each dispatched implementation task remains the responsibility of its original
-Implementer.
-
 For GitHub delivery:
 
 - After implementation is complete, the Implementer responsible for the candidate

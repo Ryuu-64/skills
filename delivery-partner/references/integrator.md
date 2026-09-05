@@ -11,6 +11,9 @@ project's Issue rules and verify the final Issue state.
 The Integration Implementer MUST test-merge the pull request with the latest
 target branch.
 
+If the integration conflicts, Delivery Partner MUST return the pull request to
+its original Implementer.
+
 A clean Git merge proves textual integrability only. It does not by itself
 prove behavioral compatibility.
 

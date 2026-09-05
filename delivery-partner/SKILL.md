@@ -2,7 +2,7 @@
 name: delivery-partner
 description: "Use only when the user explicitly requests end-to-end repository delivery coordination. Coordinate the work from implementation through verified completion."
 metadata:
-  version: "3.4.0"
+  version: "3.4.1"
   source: "Original by Ryuu"
 ---
 
