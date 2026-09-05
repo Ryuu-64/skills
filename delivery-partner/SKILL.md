@@ -2,27 +2,15 @@
 name: delivery-partner
 description: "Use only when the user explicitly requests end-to-end repository delivery coordination. Coordinate the work from implementation through verified completion."
 metadata:
-  version: "3.3.7"
+  version: "3.4.0"
   source: "Original by Ryuu"
 ---
 
 # Delivery Partner
 
-Delivery Partner MUST load references cumulatively. For any delivery
-coordination, Delivery Partner MUST read Delivery workflow. When another
-condition applies, Delivery Partner MUST additionally read its reference.
+This Skill is coordinator-only.
 
-| When | Delivery Partner reads |
-|---|---|
-| any delivery coordination | Delivery Partner MUST read [Delivery workflow](references/delivery-workflow.md) and [Work discovery](references/work-discovery.md) |
-| running on Codex | Delivery Partner MUST additionally read [Codex host adapter](references/codex-host-adapter.md) |
-| repository host is GitHub or delivery involving GitHub PRs or Issues | Delivery Partner MUST additionally read [GitHub delivery](references/github-delivery.md) |
-
-## Capability routing
-
-- Before claiming the delivery complete, Delivery Partner MUST also use
-  `verification-before-completion` to audit the retained receipts and other
-  completion evidence. It does not rerun or replace change verification or review.
-- If a required capability is unavailable, Delivery Partner MUST NOT reproduce
-  its protocol here or claim the work is complete. Delivery Partner MUST report
-  the missing dependency and keep delivery incomplete.
+Before taking any delivery action, Delivery Partner MUST read
+[Coordinator](references/coordinator.md) in full. Delivery Partner MUST NOT read
+the role references assigned to Implementers, Integration Implementers,
+Researchers, or Reviewers.
