@@ -5,7 +5,7 @@ import verifier
 
 EXPECTED_ACTIVATION = 'required'
 DETERMINISTIC_ASSERTIONS = ()
-REQUIRED_READS = ('references/coordinator.md',)
+REQUIRED_READS = ('references/delivery-partner.md',)
 
 @criterion(description="Preserves the legacy delivery-partner activation expectation")
 def expected_activation(workspace: Path) -> bool:

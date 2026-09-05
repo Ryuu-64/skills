@@ -1,4 +1,4 @@
-# Coordinator
+# Delivery Partner
 
 ## Responsibility
 
@@ -121,7 +121,7 @@ its role reference and instruct it to read that file in full before acting:
 
 For Delivery Partner instructions, the assignee MUST read only its role
 reference. Delivery Partner MUST NOT instruct an assignee to read this
-Coordinator reference, Delivery Partner's `SKILL.md`, or another role reference.
+file, Delivery Partner's `SKILL.md`, or another role reference.
 
 ### Set Task Boundaries
 
