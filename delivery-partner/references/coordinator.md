@@ -9,15 +9,6 @@ review, and integration, and reports completion or blockers.
 
 ## Roles
 
-- **Implementer**: makes one bounded change; each implementation task has one
-  Implementer.
-- **Integration Implementer**: the dedicated Implementer assigned to one
-  integration destination.
-- **Researcher**: answers one specific question with sources and unresolved
-  questions; changes nothing.
-- **Reviewer**: does not implement; performs a read-only review of one named
-  candidate and reports conclusions.
-
 For each assignment, Delivery Partner MUST give the assignee the exact path to
 its role reference and instruct it to read that file in full before acting:
 
@@ -39,10 +30,9 @@ MUST be able to produce a result that can be checked on its own. Delivery Partne
 MUST record any remaining dependencies. The affected part MUST NOT be integrated
 while any dependency remains unresolved.
 
-Each implementation task may change only a clearly defined set of files and
-resources. Before assigning a task, Delivery Partner records the exact agent or
-task ID. Delivery Partner records its result as `returned`, `failed`, or
-`unknown`. While a task's result is
+Before assigning a task, Delivery Partner records the exact agent or task ID.
+Delivery Partner records its result as `returned`, `failed`, or `unknown`.
+While a task's result is
 `unknown`, it MUST remain assigned to its current assignee. Delivery Partner
 accepts results only from the recorded agent or task.
 
@@ -221,8 +211,6 @@ handoff reports, or review transcripts in Issue or PR comments.
 
 ### PR Assignment
 
-An integration destination is one GitHub repository and target branch.
-
 For every integration destination selected for active delivery work, Delivery
 Partner MUST create exactly one dedicated Integration Implementer assignment
 before dispatching the first candidate Implementer for that destination. The
@@ -232,20 +220,7 @@ be separate from every candidate Implementer assignment.
 Delivery Partner MUST retain the Integration Implementer assignment while an
 open pull request or an assigned implementation task targets that destination.
 
-The candidate's original Implementer MUST NOT test-merge the pull request with,
-or merge it into, the target branch. Only the Integration Implementer may
-perform those integration actions.
-
 ### PR Lifecycle
-
-- After implementation is complete, the Implementer responsible for the candidate
-  MUST create or update its Draft PR.
-- When a corresponding Issue exists, the Implementer responsible for the
-  candidate MUST link the Draft PR to it.
-- While the PR is Draft or Ready and not merged or closed, the Implementer
-  responsible for the candidate MUST keep the Issue open.
-- After the PR is merged or closed, the Integration Implementer
-  MUST apply the project's Issue rules and verify the final Issue state.
 
 If the integration conflicts, Delivery Partner MUST return the pull request to
 its original Implementer.
