@@ -11,6 +11,9 @@ line breaks, and paragraph spacing:
 ```text
 Use $delivery-partner for this Goal.
 
+At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
+Delivery Partner does not rely on a previous turn's reading or a context summary.
+
 Delivery Partner continuously coordinates discovered repository delivery work through implementation, verification, review, integration, and completion.
 
 Delivery Partner advances independent ready delivery items concurrently when conditions permit.
@@ -76,6 +79,13 @@ Implementer, and Reviewer assignment through the `thinking` parameter.
 | `max` | Delivery Partner reserves `max` for the hardest quality-first work, when depth matters more than speed or token usage and the expected result and its acceptance check can be stated in advance. Delivery Partner uses the lowest reasoning effort that produces the required result. |
 
 Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
+
+Every Integration Implementer conversation required by repository-host rules
+counts toward this limit. Delivery Partner MUST create or retain each required
+Integration Implementer conversation before using the remaining capacity for
+another Implementer or Researcher. Delivery Partner MUST NOT fill the last
+available conversation slot while a required Integration Implementer
+conversation is missing.
 
 ## User-Facing Task Links
 

@@ -1,8 +1,8 @@
 ---
 name: delivery-partner-chatgpt-review
-description: "Use only when the user explicitly requests end-to-end repository delivery with ChatGPT as the final reviewer. Coordinate the work until the current pull request head is approved or a stop condition is reached."
+description: "Use only when the user explicitly requests end-to-end repository delivery with ChatGPT as the final reviewer. Coordinate delivery until verified completion or a Delivery Partner stop condition; ChatGPT must approve the current remote pull request head."
 metadata:
-  version: "1.1.3"
+  version: "1.1.4"
   source: "Original by Ryuu"
 ---
 
@@ -33,9 +33,12 @@ assignments, ordering, dependencies, or completion states.
 1. Read `delivery-partner` and every reference it requires for the current
    delivery.
 2. The final integrated PR always requires the Delivery Partner Reviewer role.
-   Keep that role. The Implementer already responsible for the candidate,
-   including the Implementer responsible for final integration, uses its own
-   in-app browser and `$run-in-app-chatgpt-review`. ChatGPT performs the review.
+   Keep that role. For an implementation candidate, its original Implementer
+   uses its own in-app browser and `$run-in-app-chatgpt-review`. If the
+   Integration Implementer changes that candidate's remote head during
+   integration, the Integration Implementer uses its own in-app browser and
+   `$run-in-app-chatgpt-review` for the changed head. ChatGPT performs the
+   review.
 3. Do not create another Codex conversation for the Reviewer. The review takes
    place in the Implementer's existing Codex conversation. Continue to create
    separate Implementer and Researcher conversations as Delivery Partner
