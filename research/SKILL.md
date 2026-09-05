@@ -8,10 +8,10 @@ metadata:
 
 # Research
 
-Research unfamiliar topics and questions with traceable sources. When the
+Research topics and questions with traceable sources. When the
 evidence is not enough, state the limit instead of overstating the conclusion.
 
-By default, every research request MUST search the web. MUST open source pages
+Every research request MUST search the web. MUST open source pages
 and verify that their content supports the key claims in the response. If web
 access is unavailable or fails, state that limitation.
 
@@ -23,4 +23,3 @@ Read the applicable references cumulatively.
 | any research response | MUST read [Output Contract](references/output-contract.md) |
 | selecting or relying on supplied or external sources | MUST additionally read [Source Evaluation](references/source-evaluation.md) |
 | verifying supplied claims, a draft, benchmark, quotation, or source pack | MUST additionally read [Claim Verification](references/claim-verification.md) |
-| assessing whether evidence supports a stated use, a named downstream handoff, or a high-impact conclusion | MUST additionally read [Quality Evaluation](references/quality-evaluation.md) |
