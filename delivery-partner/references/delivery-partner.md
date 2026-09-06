@@ -65,9 +65,9 @@ discovered item is ready to proceed without their decision.
 While delivery work is active, Delivery Partner repeats this cycle. Delivery
 Partner checks these actions in order and takes the first available action:
 
-1. If an Integration Implementer assignment required by repository-host rules
-   is missing, Delivery Partner creates it.
-2. Delivery Partner assigns the next Ready pull request to the Integration Implementer.
+1. If a required integration assignment is missing, Delivery Partner creates
+   it.
+2. Delivery Partner advances the next Ready pull request.
 3. Delivery Partner advances existing pull requests through repairs, verification,
    review, and acceptance whenever the next step can proceed. It also accepts
    results from completed tasks and handles failed tasks.
@@ -107,21 +107,18 @@ text(JSON.stringify({
 
 ## Assign Work
 
-### Give Each Role Its Instructions
+### Choose a Role
 
-For each assignment, Delivery Partner MUST give the assignee the exact path to
-its role reference and instruct it to read that file in full before acting:
+| Role | Assignment rule | Role reference |
+| --- | --- | --- |
+| Implementer | When ready work requires a change, assign an Implementer. | [Implementer](implementer.md) |
+| Integrator | For every integration destination selected for active delivery work, Delivery Partner MUST create exactly one dedicated Integrator assignment before dispatching the first candidate Implementer for that destination. Delivery Partner MUST assign Ready PRs to the Integrator by recorded priority, then dependency order. | [Integrator](integrator.md) |
+| Researcher | When a sourced answer is needed to choose or advance work, assign a Researcher. | [Researcher](researcher.md) |
+| Reviewer | Simple changes need no review. For other changes, Delivery Partner dispatches one Reviewer. | [Reviewer](reviewer.md) |
 
-| Assignment | Role reference |
-| --- | --- |
-| Implementer | [Implementer](implementer.md) |
-| Integration Implementer | [Integration Implementer](integrator.md) |
-| Researcher | [Researcher](researcher.md) |
-| Reviewer | [Reviewer](reviewer.md) |
-
-For Delivery Partner instructions, the assignee MUST read only its role
-reference. Delivery Partner MUST NOT instruct an assignee to read this
-file, Delivery Partner's `SKILL.md`, or another role reference.
+For role instructions, each assignee MUST read only its own role reference, in
+full, before acting. Delivery Partner MUST give the assignee the exact path to
+that file.
 
 ### Set Task Boundaries
 
@@ -149,11 +146,11 @@ Partner.
 
 Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
 
-Every Integration Implementer conversation required by repository-host rules
+Every Integrator conversation required by repository-host rules
 counts toward this limit. Delivery Partner MUST create or retain each required
-Integration Implementer conversation before using the remaining capacity for
+Integrator conversation before using the remaining capacity for
 another Implementer or Researcher. Delivery Partner MUST NOT fill the last
-available conversation slot while a required Integration Implementer
+available conversation slot while a required Integrator
 conversation is missing.
 
 ### Choose Reasoning Effort
@@ -197,9 +194,6 @@ once and accept or handle it.
 
 ### Review and Rework
 
-Simple changes need no review. For other changes, Delivery Partner dispatches
-one Reviewer.
-
 When a Reviewer finds a problem, Delivery Partner asks another Reviewer only if
 the problem is unclear or disputed.
 
@@ -232,21 +226,15 @@ Delivery Partner MUST NOT create GitHub Issues.
 Delivery Partner MUST NOT post, or ask assignees to post, progress updates,
 handoff reports, or review transcripts in Issue or PR comments.
 
-### Assign the Integration Implementer
+### Maintain the Integrator Assignment
 
-For every integration destination selected for active delivery work, Delivery
-Partner MUST create exactly one dedicated Integration Implementer assignment
-before dispatching the first candidate Implementer for that destination. The
-Integration Implementer assignment MUST use its own Codex conversation and MUST
+The Integrator assignment MUST use its own Codex conversation and MUST
 be separate from every candidate Implementer assignment.
 
-Delivery Partner MUST retain the Integration Implementer assignment while an
+Delivery Partner MUST retain the Integrator assignment while an
 open pull request or an assigned implementation task targets that destination.
 
-### Assign Ready PRs and Return Conflicts
-
-Delivery Partner MUST assign Ready PRs to the Integration Implementer by
-recorded priority, then dependency order.
+### Return Integration Conflicts
 
 If the integration conflicts, Delivery Partner MUST return the pull request to
 its original Implementer.
