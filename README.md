@@ -108,8 +108,7 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [setup-shared-agents-md](./setup-shared-agents-md/SKILL.md) | 为当前 Agent 设置共享的 `AGENTS.md` 指令文件 | Ryuu |
 | [sync-local-skills](./sync-local-skills/SKILL.md) | 默认全量同步和审计本地 skills，也可显式选择一个或多个 skill | Ryuu |
 | [source-code-comments](./source-code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu |
-| [verification-before-completion](./verification-before-completion/SKILL.md) | 在说工作已完成、已修好或检查已通过前，确认已有证据确实支持这句话 | obra/superpowers |
-| [verify-changes](./verify-changes/SKILL.md) | 对一个明确候选改动选择并执行与行为和风险相称的检查，产出候选绑定的证据回执 | Ryuu |
+| [verify-changes](./verify-changes/SKILL.md) | 验证一个明确改动、产物或任务：需要时运行适当检查，并在报告完成、修复或通过前确认结果足以支持该说法 | Ryuu（完成检查改编自 obra/superpowers） |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢

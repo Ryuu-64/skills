@@ -210,9 +210,10 @@ required review pass, and no assigned task or unresolved blocking issue remains.
 
 ### Use Required Capabilities
 
-- Before claiming the delivery complete, Delivery Partner MUST also use
-  `verification-before-completion` to audit the retained receipts and other
-  completion evidence. It does not rerun or replace change verification or review.
+- Before claiming the delivery complete, Delivery Partner MUST use `verify-changes`
+  to inspect the retained verification results and other completion evidence. It
+  reruns checks only when results are missing or out of date and running them is
+  authorized. It does not replace review.
 - If a required capability is unavailable, Delivery Partner MUST NOT reproduce
   its protocol here or claim the work is complete. Delivery Partner MUST report
   the missing dependency and keep delivery incomplete.

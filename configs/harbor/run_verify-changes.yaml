@@ -15,7 +15,6 @@ agents:
       - ./verify-changes
       - ./browser-qa
       - ./diagnose
-      - ./verification-before-completion
     kwargs:
       reasoning_effort: high
       version: 0.147.0
