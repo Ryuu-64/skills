@@ -1,9 +1,9 @@
 ---
-name: preview-file-edits
+name: preview-file-diffs
 description: "Use when the user wants to modify text in a file."
 ---
 
-# Preview File Edits
+# Preview File Diffs
 
 1. Read the current target files. Present each file's proposed edits in a separate unapplied fenced `diff` block that names the file.
 
