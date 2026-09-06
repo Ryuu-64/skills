@@ -10,22 +10,28 @@ metadata:
 # LLM Wiki
 
 维护 llm-wiki 知识仓库。Skill 包独立于它所操作的知识仓库安装和维护。
+如果任务是修改本 Skill，必须在保存其源文件的 Skill 工程中修改，并同步更新相关行为评估
+（eval）；不要在知识仓库中保存工程副本。
 
 本 skill 沿用 OKF v0.2 术语：`bundle` 指 `LLM_WIKI_ROOT` 下的整个知识库，`concept`
 指其中一份非保留 Markdown 知识文档。具体规则以 llm-wiki 本地契约为准。
 
 ## 知识库访问前检查
 
-使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`，并确认：
+使用 llm-wiki 前，从 `~/.agents/AGENTS.md` 读取 `LLM_WIKI_ROOT`。确认该路径前，只能读取全局
+Agent 指令，并用不会改动文件的命令定位知识库；不要读取知识页面、写文件或在候选目录中运行
+Git。
+
+确认：
 
 1. 路径是绝对路径。
-2. 目录同时包含 `AGENTS.md`、`logs/`、`wiki/` 和 `references/`。
+2. 目录同时包含 `logs/`、`wiki/` 和 `references/`。
 3. 后续读取、写入、lint 和 Git 命令都显式以该目录为 workdir。
 
 遇到以下任一情况时，停止操作：
 
 - `~/.agents/AGENTS.md` 中没有 `LLM_WIKI_ROOT`；
-- `LLM_WIKI_ROOT` 指向的目录中没有 `AGENTS.md`、`logs/`、`wiki/` 或 `references/`。
+- `LLM_WIKI_ROOT` 指向的目录中没有 `logs/`、`wiki/` 或 `references/`。
 
 请用户初始化 llm-wiki 或修正 `~/.agents/AGENTS.md`。
 

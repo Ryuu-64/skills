@@ -20,19 +20,6 @@ class LintWikiTest(unittest.TestCase):
         self.root = Path(self.temporary_directory.name)
         for directory in ("logs", "wiki", "references"):
             (self.root / directory).mkdir()
-        (self.root / "AGENTS.md").write_text(
-            textwrap.dedent(
-                """
-                ---
-                type: Agent Instructions
-                title: Agent instructions
-                description: Instructions for the knowledge repository.
-                ---
-                # Agent instructions
-                """
-            ).lstrip(),
-            encoding="utf-8",
-        )
 
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
@@ -59,7 +46,7 @@ class LintWikiTest(unittest.TestCase):
         result = self.run_lint(*arguments, "--json")
         return result, json.loads(result.stdout)
 
-    def test_valid_minimal_page_passes(self) -> None:
+    def test_valid_minimal_page_without_agents_file_passes(self) -> None:
         self.write(
             "wiki/Valid.md",
             """

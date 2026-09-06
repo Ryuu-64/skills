@@ -106,7 +106,7 @@ def parse_args(arguments: list[str]) -> Options:
 
 def resolve_root() -> Path:
     root = Path(os.environ.get("LLM_WIKI_ROOT", os.getcwd())).resolve()
-    markers = ("AGENTS.md", "logs", "wiki", "references")
+    markers = ("logs", "wiki", "references")
     missing = [marker for marker in markers if not (root / marker).exists()]
     if missing:
         raise ValueError(f"LLM_WIKI_ROOT marker missing in {root}: {', '.join(missing)}")
