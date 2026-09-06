@@ -1,21 +1,13 @@
 # Claim Verification
 
-Verify each supplied claim against the available evidence; this does not by
-itself determine whether the whole body of research is sufficient.
+For each claim supplied by the user:
 
-## Required Information
-
-Using the research scope already established, MUST identify:
-
-1. the claim as stated and its original context;
-2. the applicable measure, unit, comparator, and baseline;
-3. the citation and provenance of any supplied evidence.
-
-If missing information prevents the claim's meaning or applicability from being
-determined, MUST narrow the claim or mark it unverified.
-
-## Procedure
-
-1. Split compound sentences into independently verifiable claims.
-2. Separate factual, causal, comparative, predictive, experiential, and recommended statements.
-3. Find evidence that directly supports each claim.
+1. Preserve its original wording and context.
+2. Make its time, version, unit, comparison, and baseline explicit when they
+   affect its meaning.
+3. Split a compound statement into claims that can be checked independently.
+4. Identify whether each part is a factual, causal, comparative, predictive,
+   reported-experience, or recommendation claim.
+5. Find evidence that directly supports or contradicts each part.
+6. If missing information prevents a claim from being understood or applied,
+   narrow it or mark it as not verified.

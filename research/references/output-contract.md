@@ -1,26 +1,22 @@
-# Output Contract
+# Write the Answer
 
-Lead with the answer that matches the user's request.
+Start with the direct answer to the user's final research question.
 
-For a topic overview, briefly define the recognized term, explain where it fits,
-and state a material boundary. Include current status only when relevant and
-verified, and link a small set of direct starting sources.
+Answer only the final research questions. Place each source link near the
+important conclusion it supports. State the time, version, environment, or
+population when those conditions could change the meaning.
 
-For a bounded question, answer from material claims and direct evidence. State
-consequential scope, conflicts, limits, applicability, and whether an unresolved
-gap matters to the user's decision.
+Clearly distinguish verified facts, reported experience, inference,
+recommendations, and uncertainty.
 
-When verifying supplied claims, explain whether the evidence supports each
-claim's bounded wording, supports only a narrower wording, conflicts with it, or
-does not allow verification. Give the reason and identify any claim that blocks
-the stated use.
+For a topic overview, define the established term, explain where it is used, and
+state one important limit.
 
-When judging whether the evidence is sufficient, state whether it supports the
-intended use and explain why. Include only uncertainty, conflicts, applicability
-limits, and gaps that matter to that judgment. Do not require fixed labels or a
-fixed section order.
+When the question asks about the current state, how others work, common
+practice, or best practice, answer each requested part separately.
 
-For every response, distinguish verified fact, reported experience, inference,
-recommendation, and uncertainty. Place source links near the claims they
-support. Use tables only when they materially clarify repeated mappings or
-comparisons.
+When checking a supplied claim, state whether it is supported, partly supported,
+contradicted, or not verified, and explain why.
+
+If missing or conflicting evidence could change the answer, state what is
+missing and limit the conclusion accordingly.

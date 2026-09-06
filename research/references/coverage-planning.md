@@ -1,35 +1,47 @@
-# Coverage Planning
+# Plan and Run the Search
 
-First decide whether broad discovery is needed. When the research scope or
-relevant evidence is unclear,
-discover what matters before focused examination. When the question and
-evidence are already bounded, proceed directly to focused examination. Apply
-the remaining steps proportionally.
+Use more evidence when an incorrect answer could have serious consequences or
+when reliable sources disagree. A long answer or many links do not make the
+research stronger.
 
-## 1. Formulate Research Questions and Claims to Verify
+## 1. Discover and Narrow
 
-A broad question MUST first be divided into clear research subquestions.
-Statements that require verification MUST be stated separately as claims to
-verify. A simple question need not be divided.
+If the initial question or its established terms are unclear, begin with a short
+broad search. Use it to identify:
 
-Define the research questions and claims to verify before searching for and
-evaluating evidence.
+- established terms;
+- closely related questions that could change the original answer;
+- important disagreements and missing definitions.
 
-## 2. Discover Broadly, Then Examine Key Sources Closely
+Add only related questions needed to answer the user's original request. Treat
+other interesting topics as outside the research scope. Before focused search,
+split a broad question into clear subquestions and set the final research scope.
+Leave a simple, clear question whole.
 
-Search across formal and adjacent terms, direct evidence, and counterevidence.
-For engineering-practice or best-practice questions, MUST cover authoritative
-sources, practitioner community discussions, real-world engineering experience,
-and failure evidence. MUST NOT treat discussion volume alone as evidence of
-consensus.
-Treat user-coined wording as a query seed until reliable sources show stable
-use. Start broadly enough to find the relevant directions, disagreements, and
-missing definitions. Then examine the sources most capable of supporting or
-changing the key claims. Do not stop because the first search path produced a
-coherent story.
+If the initial question and its terms are already clear, skip broad discovery
+and begin focused search.
 
-## 3. Stop at the Evidence Boundary
+## 2. Cover the Final Questions
 
-Stop when the key claims have adequate evidence for the bounded answer. If
-material gaps or conflicts remain, investigate them or disclose them and narrow
-the conclusion.
+For questions about the current state, how others work, common practice, or best
+practice, cover:
+
+- the official or stated position;
+- observed practice and independent results;
+- known failures, limits, and evidence against the expected answer;
+- differences caused by time, version, environment, or population.
+
+Search with established terms and closely related terms. Treat wording invented
+by the user only as a starting search term until reliable sources show that
+others use it with the same meaning.
+
+Do not treat repeated claims or discussion volume as proof of consensus. Read
+the sources most likely to support or change the answer. Do not stop after the
+first convincing explanation.
+
+## 3. Stop
+
+Stop when every final question has evidence suitable for the user's intended
+use and new searches only repeat the same findings. If missing evidence or a
+disagreement could change the answer, check the most relevant remaining sources
+before stopping.

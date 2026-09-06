@@ -1,41 +1,41 @@
-# Source Evaluation
+# Evaluate Sources
 
-Evaluate both whether a source is trustworthy and whether it can support the specific claim.
+Use each source only for claims it directly supports.
 
-## Source Verification
+## Check Each Source
 
-1. Before using a source to support a material claim, MUST assess its provenance and fitness for that claim.
-2. Quotations, statistics, benchmark results, and citations MUST be traced to their original context. If they cannot be traced, MUST NOT present them as verified.
-3. When a source is derivative, promotional, incomplete, or contested, SHOULD seek more direct or independent evidence.
-4. Multiple pages that repeat the same study, press release, benchmark, or vendor claim MUST be treated as one evidence chain.
+1. Identify who produced the source, when it was published, which version it
+   covers, what evidence it contains, and how that evidence was obtained.
+2. Open the original page. Trace quotations, statistics, benchmark results, and
+   citations to their original context. If that is not possible, do not present
+   them as verified.
+3. If a page only summarizes another source, advertises a product, omits its
+   method, or is disputed, look for the original source or independent evidence.
+4. Treat pages that repeat the same study, press release, benchmark, or vendor
+   statement as one source, not several.
+5. Prefer a source whose method and version match the question over a newer
+   source with unclear evidence. State the date when current information matters.
 
-## Selecting Sources
+## Match Sources to the Question
 
-SHOULD select sources according to what the research needs to establish:
-
-Treat all local files as reference material. Do not assume that something is
-true or should be followed just because it appears in a local file.
-
-| Information needed | Suitable starting sources | Limits to check |
+| What the research needs to establish | Useful starting sources | What these sources cannot prove alone |
 | --- | --- | --- |
-| Observed effect | Original study, public dataset, benchmark with a transparent method | Limited by the sample, environment, and baseline |
-| Product or project status | Official website, product documentation, release record | Does not independently prove effectiveness or superiority |
-| Engineering practice | Engineering report, incident review, method description | One organization's experience may not generalize |
-| Adoption or market state | Official statistics, transparent survey, reproducible dataset | Sensitive to sampling, definitions, geography, and time window |
-| User experience | Direct reports from practitioners or identifiable communities | Subject to selection bias and context dependence |
-| Limit, failure, or compatibility | Standard, implementation, test, incident, counterevidence | A single case may not establish a general boundary |
-| Current local behavior | Repository, configuration, tests, logs, runtime observation | Applies only to the inspected revision and environment |
+| Current product or project status | Official website, documentation, and release records | Effectiveness, adoption, or superiority |
+| Observed effect | Original study, public dataset, or benchmark with a clear method | Results in other samples, environments, or baselines |
+| How others work or common practice | Transparent surveys, engineering reports, public implementations, and direct practitioner reports | That anecdotes or popular opinions represent a general consensus |
+| Best practice | Standards, authoritative guidance, comparative evidence, and failure reports | That one recommendation works in every environment |
+| Limits, failures, or compatibility | Standards, implementations, tests, incident reports, and counterexamples | That one failure establishes a general rule |
+| Current local behavior | Repository, configuration, tests, logs, and runtime observation | Current external state, common practice, best practice, or general correctness |
 
-## Independence and Citation Chains
+Search snippets, aggregators, AI summaries, rankings, and unattributed lists may
+help find sources, but they are not evidence by themselves.
 
-- Discovery sources MAY be used to locate evidence, but snippets, aggregators, AI summaries, rankings, and unattributed lists MUST NOT be treated as independent evidence.
-- Commercial interests, advocacy positions, and undisclosed methodology MUST be considered when they materially affect interpretation.
-- An older source with an explicit version and inspectable method SHOULD be preferred over a newer source with unclear provenance when it better matches the claim. Its date MUST remain clear when recency affects interpretation.
-
-## Conflict Handling
+## When Sources Disagree
 
 When sources disagree:
 
-1. For a material disagreement, MUST check whether the sources use different definitions, populations, versions, dates, baselines, or methods.
-2. SHOULD prefer the evidence most directly matched to the bounded claim.
-3. MUST NOT average or merge incompatible results.
+1. Check whether they use different definitions, populations, versions, dates,
+   baselines, or methods.
+2. Prefer the evidence that most closely matches the final question and research
+   scope, and explain that choice.
+3. Do not average or combine incompatible results. Explain why they differ.

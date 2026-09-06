@@ -1,25 +1,20 @@
 ---
 name: research
-description: "Use when the user's primary intent is to investigate, verify, compare, or understand a topic or claim. Produce source-traceable findings, state uncertainty, and judge whether the evidence is sufficient for the intended use."
+description: "Use when the user asks to investigate, verify, or compare a question or claim, especially the current external state, how others approach it, common practice, or best practice. Do not use for diagnosing an unknown local failure, auditing repository documentation, or drafting from already settled material."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   source: "Original by Ryuu; research protocol adapted from llm-wiki"
 ---
 
 # Research
 
-Research topics and questions with traceable sources. When the
-evidence is not enough, state the limit instead of overstating the conclusion.
+Every research request MUST search the web. If web access is unavailable or
+fails, state that current external findings could not be verified.
 
-Every research request MUST search the web. MUST open source pages
-and verify that their content supports the key claims in the response. If web
-access is unavailable or fails, state that limitation.
-
-Read the applicable references cumulatively.
+Read the applicable references:
 
 | When | Read |
 | --- | --- |
-| any research request | MUST read [Scope and Research Question](references/research-scope.md) and [Coverage Planning](references/coverage-planning.md) |
-| any research response | MUST read [Output Contract](references/output-contract.md) |
-| selecting or relying on supplied or external sources | MUST additionally read [Source Evaluation](references/source-evaluation.md) |
+| every research request, before searching | MUST read [Define the Research Scope](references/research-scope.md), [Plan and Run the Search](references/coverage-planning.md), and [Evaluate Sources](references/source-evaluation.md) |
+| every research response | MUST read [Write the Answer](references/output-contract.md) |
 | verifying supplied claims, a draft, benchmark, quotation, or source pack | MUST additionally read [Claim Verification](references/claim-verification.md) |
