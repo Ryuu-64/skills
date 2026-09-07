@@ -31,7 +31,7 @@ Choose the type based on what must be true to close the Issue and the size of
 the result, not on the files it changes or the verbs in its title.
 
 Test work that needs its own Issue is normally a Task. A test that fails
-unexpectedly or only sometimes (a flaky test) is normally a Bug.
+unexpectedly or only sometimes is normally a Bug.
 
 ## 4. Set Dependencies
 
@@ -51,24 +51,46 @@ who decides it. Keep the affected Issue blocked until the choice is made.
 
 ### Bug
 
-- Title the behavior that is not working.
-- State the expected behavior, the observed behavior, and the smallest available
-  reproduction or supporting evidence.
+Title the behavior that is not working. Use this minimum body:
+
+```markdown
+## Observed behavior
+<What happens?>
+
+## Expected behavior
+<What should happen?>
+
+## Reproduction or evidence
+<Provide the smallest reproduction or the best available supporting evidence.>
+```
+
 - Do not present a suspected cause as the root cause unless it has been verified.
 
 ### Feature
 
-- Title the capability or result.
-- State who benefits, what result is needed, what currently prevents it, what
-  behavior is required, what is in scope, what is intentionally out of scope,
-  and the acceptance criteria.
+Title the capability or result. Use this minimum body:
+
+```markdown
+## Problem and expected result
+<Who or what is affected? What observable capability should be added?>
+
+## Acceptance criteria
+- [ ] <Observable or verifiable result>
+```
+
 - Describe the result, not just a list of implementation steps.
 
 ### Task
 
-- Title the specific deliverable.
-- State why it is needed, what must be delivered, what is out of scope, any
-  constraints, and how completion will be verified.
+Title the specific deliverable. Use this minimum body:
+
+```markdown
+## Deliverable
+<What must be added, changed, or removed?>
+
+## Verification
+<What test, command, check, or observation proves completion?>
+```
 
 ## 6. Keep Requirements Current
 
