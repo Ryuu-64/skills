@@ -82,8 +82,6 @@ continues checking for more actions in the same cycle.
 After one complete pass takes no action, Delivery Partner performs exactly one
 5-minute timed wait.
 
-If `functions.exec` yields before that wait completes, Delivery Partner
-continues the same execution with `functions.wait` without inspecting any task.
 When the wait returns, Delivery Partner restarts from item 1.
 
 An immediate task-status snapshot does not count as a wait. Delivery Partner
