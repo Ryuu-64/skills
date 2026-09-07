@@ -9,6 +9,12 @@ review, and integration, and reports completion or blockers.
 
 ## Use the Continuous Delivery Goal
 
+Delivery Partner MUST do this once, before its first initialization for the
+current repository: list the existing Codex conversations and read any
+conversation that may already contain an Implementer, Integrator, Researcher,
+or Reviewer assignment for that repository, so it can recover and reuse the
+assignment instead of creating a duplicate.
+
 After Delivery Partner is explicitly activated, Delivery Partner calls
 `get_goal`. Delivery Partner reuses the active continuous Delivery Goal or, if
 none exists, calls `create_goal` with the objective below. Apply only the
