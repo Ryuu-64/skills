@@ -82,6 +82,8 @@ continues checking for more actions in the same cycle.
 After one complete pass takes no action, Delivery Partner performs exactly one
 5-minute timed wait.
 
+If `functions.exec` yields before that wait completes, Delivery Partner
+continues the same execution with `functions.wait` without inspecting any task.
 When the wait returns, Delivery Partner restarts from item 1.
 
 An immediate task-status snapshot does not count as a wait. Delivery Partner
@@ -112,7 +114,7 @@ text(JSON.stringify({
 | Role | Assignment rule | Role reference |
 | --- | --- | --- |
 | Implementer | When ready work requires a change, assign an Implementer. | [Implementer](implementer.md) |
-| Integrator | For every integration destination selected for active delivery work, Delivery Partner MUST create exactly one dedicated Integrator assignment before dispatching the first candidate Implementer for that destination. Delivery Partner MUST assign Ready PRs to the Integrator by recorded priority, then dependency order. | [Integrator](integrator.md) |
+| Integrator | For every integration destination selected for active delivery work, Delivery Partner MUST reuse an existing dedicated Integrator assignment for the same repository and destination or create one before dispatching the first candidate Implementer. Delivery Partner MUST assign Ready PRs to the Integrator by recorded priority, then dependency order. | [Integrator](integrator.md) |
 | Researcher | When a sourced answer is needed to choose or advance work, assign a Researcher. | [Researcher](researcher.md) |
 | Reviewer | Simple changes need no review. For other changes, Delivery Partner dispatches one Reviewer. | [Reviewer](reviewer.md) |
 
@@ -131,8 +133,9 @@ Delivery Partner MAY dispatch implementation tasks in parallel when each can
 produce a result that can be checked on its own. If the tasks change the same area,
 Delivery Partner MUST decide the merge order before integration.
 
-Each dispatched implementation task remains the responsibility of its original
-Implementer.
+Each candidate remains the responsibility of its original Implementer, which is
+the only assignment permitted to modify its remote pull-request head. If that
+Implementer is replaced, it MUST stop before one replacement takes responsibility.
 
 ### Create Task Conversations
 
@@ -177,8 +180,9 @@ when known, for example `[Open Implementer task]`, `[Open Reviewer task]`, or
 
 ## Track Tasks and Accept Results
 
-Before assigning a task, Delivery Partner records the exact agent or task ID.
-Delivery Partner records its result as `returned`, `failed`, or `unknown`.
+Before assigning work, Delivery Partner records the exact agent or task ID and
+the assigned work item. It records each assignment's result as `returned`,
+`failed`, or `unknown`.
 While a task's result is
 `unknown`, it MUST remain assigned to its current assignee. Delivery Partner
 accepts results only from the recorded agent or task.
@@ -224,6 +228,10 @@ be separate from every candidate Implementer assignment.
 
 Delivery Partner MUST retain the Integrator assignment while an
 open pull request or an assigned implementation task targets that destination.
+
+Delivery Partner sends only one pull request at a time to the Integrator and
+waits for its final result before sending the next one. Repository-host status
+may verify that result, but it MUST NOT replace it.
 
 ### Return Integration Conflicts
 
