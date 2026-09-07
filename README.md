@@ -100,7 +100,6 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [preview-file-diffs](./preview-file-diffs/SKILL.md) | 在修改文本文件前预览可审阅 diff，根据反馈修订，并只应用用户明确批准的编辑 | Ryuu |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu |
 | [research](./research/SKILL.md) | 对主题、问题、主张或决策开展来源可追溯的研究，并明确证据边界和不确定性 | Ryuu（研究协议改编自 llm-wiki） |
-| [review-changes](./review-changes/SKILL.md) | 只读审查一个明确候选改动，仅报告本次引入且有证据的重要问题 | Ryuu |
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu |
 | [run-in-app-chatgpt-review](./run-in-app-chatgpt-review/SKILL.md) | 在 Codex 内置浏览器中让 ChatGPT 独立审查软件改动，并修复和复审直至通过 | Ryuu |
 | [setup-shared-agent-runtimes](./setup-shared-agent-runtimes/SKILL.md) | 初始化共享 Agent 运行时目录及其复用规则 | Ryuu |
@@ -108,7 +107,6 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [setup-shared-agents-md](./setup-shared-agents-md/SKILL.md) | 为当前 Agent 设置共享的 `AGENTS.md` 指令文件 | Ryuu |
 | [sync-local-skills](./sync-local-skills/SKILL.md) | 默认全量同步和审计本地 skills，也可显式选择一个或多个 skill | Ryuu |
 | [source-code-comments](./source-code-comments/SKILL.md) | 写、改、审查源码内注释，强调意图、约束、风险和契约 | Ryuu |
-| [verify-changes](./verify-changes/SKILL.md) | 验证一个明确改动、产物或任务：需要时运行适当检查，并在报告完成、修复或通过前确认结果足以支持该说法 | Ryuu（完成检查改编自 obra/superpowers） |
 | [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢

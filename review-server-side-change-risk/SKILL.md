@@ -2,7 +2,7 @@
 name: review-server-side-change-risk
 description: "Use when the user asks for a risk review of a server-side entry point or durable state-changing workflow. Report evidence-backed risks across the required review dimensions."
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   source: "Original by Ryuu"
   tags: "backend, api, review, risk, release"
 ---
@@ -15,7 +15,7 @@ metadata:
 
 Use this skill only when the main question is release-oriented risk review of a server-authoritative entry point or durable state-changing workflow.
 
-- 普通 frontend、docs、library、formatting、type-only 或宽泛 PR quality review 用 `review-changes`；除非服务端入口或状态变更风险是核心问题。
+- 本 skill 不处理普通 frontend、docs、library、formatting、type-only 或宽泛 PR quality review；只有服务端入口或状态变更风险是核心问题时才使用。
 - 已报告真实 bug、偶发失败、事故或性能回归且根因未知时，用 `diagnose`。
 - 用户要求实现功能或修复时，退出本 skill，使用普通实现工作流。
 - 文档体系健康审计用 `docs-audit`；本 skill 只把 runbook、发布说明或 dashboard 当作服务端发布/恢复证据检查。

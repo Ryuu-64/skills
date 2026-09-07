@@ -26,7 +26,6 @@ THREE_STATE_SKILLS = {
     "product-partner",
     "research",
 }
-BARE_REWARDKIT_SKILLS = {"review-changes", "verify-changes"}
 CRITERIA_MODULES = ("skill_eval_criteria",)
 THREE_STATE_MODULES = (
     "skill_eval_criteria",
@@ -56,8 +55,6 @@ def profile_for(case: Path) -> tuple[str, bool, tuple[str, ...], str]:
             THREE_STATE_MODULES,
             "python /opt/skills-eval/skill_eval_three_state.py /tests",
         )
-    if skill in BARE_REWARDKIT_SKILLS:
-        return "rewardkit-codex-bare", include_codex, (), "rewardkit /tests"
     name = "rewardkit-codex" if include_codex else "rewardkit"
     return name, include_codex, CRITERIA_MODULES, "rewardkit /tests"
 

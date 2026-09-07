@@ -208,16 +208,6 @@ Delivery Partner marks delivery complete only when all required tasks are
 accepted, any required changes have been integrated, verification and any
 required review pass, and no assigned task or unresolved blocking issue remains.
 
-### Use Required Capabilities
-
-- Before claiming the delivery complete, Delivery Partner MUST use `verify-changes`
-  to inspect the retained verification results and other completion evidence. It
-  reruns checks only when results are missing or out of date and running them is
-  authorized. It does not replace review.
-- If a required capability is unavailable, Delivery Partner MUST NOT reproduce
-  its protocol here or claim the work is complete. Delivery Partner MUST report
-  the missing dependency and keep delivery incomplete.
-
 ## Follow GitHub Delivery Rules
 
 ### Follow Repository Restrictions

@@ -12,13 +12,12 @@ ROOT = Path(__file__).resolve().parents[3]
 CASE_SOURCES = ROOT / "evals" / "harbor" / "cases"
 SHARED = ROOT / "evals" / "harbor" / "shared"
 HARBOR_CONFIGS = ROOT / "configs" / "harbor"
-EXPECTED_TASK_COUNT = 267
+EXPECTED_TASK_COUNT = 254
 EXPECTED_PROFILES = {
-    "rewardkit": 66,
+    "rewardkit": 61,
     "rewardkit-codex": 58,
-    "rewardkit-codex-bare": 6,
-    "three-state": 60,
-    "three-state-codex": 77,
+    "three-state": 59,
+    "three-state-codex": 76,
 }
 EXPECTED_SHARED_TASK_TESTS = {
     "delivery-partner/contract.py",
