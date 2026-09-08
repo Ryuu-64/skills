@@ -2,7 +2,7 @@
 name: browser-qa
 description: "Use when the user asks to verify a running web application in an isolated real browser. Exercise the requested user flows and report scoped browser evidence."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   author: "Ryuu"
   source: "Original by Ryuu; informed by Anthropic webapp-testing, OpenAI Playwright skills, gstack QA, Addy Osmani browser-testing-with-devtools, and Yutori frontend-visualqa"
   tags: "browser, qa, e2e, evidence, security"
@@ -52,6 +52,15 @@ Record:
 If the target, scenario, identity, or allowed side effects are unclear, narrow
 them before browsing. Do not turn a scoped request into an unsupervised
 whole-site crawl.
+
+The test target is the product page the user asked to verify.
+Do not replace it with a test harness, proxy page, diagnostic page, API console,
+or a page created only for the test.
+Opening one of these substitute pages in a real browser does not produce evidence
+about the product page.
+Report its results only as API or integration evidence.
+If the product page cannot be reached or authenticated, mark the affected browser
+assertions `unknown` and report what prevented the test.
 
 ## Select and Degrade Tools
 
