@@ -16,9 +16,11 @@ A task bootstrap package should contain the goal or requested outcome, scope and
 3. Choose the narrowest valid target for each package:
    - Use a verified project target only when the work depends on that repository or its files; resolve it through the available project-discovery tool.
    - Use a projectless target for general research, writing, or other work without repository dependencies.
-   - Use the saved project's local environment by default. Create a worktree only when the user asks for isolation or a worktree.
+   - "Independent task" means a separate conversation; it does not request a
+     worktree. Follow an explicit environment request, otherwise use the native
+     task-creation tool's project rules.
 4. Create exactly one task from each bootstrap package. Keep packages independent, preserve the user's configured model and reasoning defaults unless they explicitly request overrides, and do not retry a failed creation automatically because that can create duplicates.
-5. Return every created task entry and identify any package that failed. Do not wait for, read, steer, or archive a new task unless the user also asks for that lifecycle action.
+5. Return every created task entry and identify any package that failed. Preserve every returned `threadId` for later task reads. A `clientThreadId` is only a temporary creation receipt; do not report the task's current status from it. Do not wait for, read, steer, or archive a new task unless the user also asks for that lifecycle action.
 
 ## Boundaries
 
