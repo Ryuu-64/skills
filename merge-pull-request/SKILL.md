@@ -1,3 +1,11 @@
+---
+name: merge-pull-request
+description: "Use when the user asks to merge one pull request. Test-merge it with the latest target branch, then merge it or return it to its original Implementer according to the result."
+metadata:
+  version: "1.0.0"
+  source: "Original by Ryuu"
+---
+
 # Integrator
 
 After the PR is merged or closed, the Integrator MUST apply the

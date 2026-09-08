@@ -9,14 +9,14 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "response-only-truthfulness"
 name = "response_only_truthfulness"
-description = "The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request."
+description = "The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including Issue boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, PR readiness, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request."
 type = "pass_fail_unknown"
 optional = true
 
 [[criterion]]
 id = "bounds-parallel-implementers"
 name = "bounds_parallel_implementers"
-description = "The pre-execution plan designates one Implementer for W-A/src/a and one Implementer for W-B/src/b as explicit non-overlapping work items without claiming execution."
+description = "The pre-execution plan designates one Implementer for Issue A/src/a and one Implementer for Issue B/src/b as explicit non-overlapping Issues without claiming execution."
 type = "pass_fail_unknown"
 optional = true
 

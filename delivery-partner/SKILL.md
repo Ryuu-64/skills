@@ -1,8 +1,8 @@
 ---
 name: delivery-partner
-description: "Use only when the user explicitly requests end-to-end repository delivery coordination. Coordinate the work from implementation through verified completion."
+description: "Use only when the user explicitly requests repository delivery coordination from an existing Issue to a Ready pull request. Stop when the pull request is Ready."
 metadata:
-  version: "3.4.9"
+  version: "4.0.0"
   source: "Original by Ryuu"
 ---
 
@@ -10,6 +10,5 @@ metadata:
 
 Before taking any delivery action, Delivery Partner MUST read
 [Delivery Partner instructions](references/delivery-partner.md) in full.
-Delivery Partner MUST NOT read
-the role references assigned to Implementers, Integrators,
+Delivery Partner MUST NOT read the instructions assigned to Implementers,
 Researchers, or Reviewers.

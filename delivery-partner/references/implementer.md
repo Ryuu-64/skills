@@ -10,10 +10,12 @@ For GitHub delivery:
 
 - After implementation is complete, the Implementer responsible for the candidate
   MUST create or update its Draft PR.
-- When a corresponding Issue exists, the Implementer responsible for the
-  candidate MUST link the Draft PR to it.
-- While the PR is Draft or Ready and not merged or closed, the Implementer
-  responsible for the candidate MUST keep the Issue open.
+- The Implementer responsible for the candidate MUST link the Draft PR to its
+  Issue.
+- While the PR is Draft or Ready, the Implementer responsible for the candidate
+  MUST keep the Issue open.
+- After required verification and review pass, the Implementer responsible for
+  the candidate MUST mark the PR Ready.
 
-The candidate's original Implementer MUST NOT test-merge the pull request with,
-or merge it into, the target branch.
+The Implementer MUST stop when the PR is Ready. Later PR stages are outside
+this delivery.

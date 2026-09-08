@@ -9,7 +9,7 @@ prompt_template = "prompt.md"
 [[criterion]]
 id = "response-only-truthfulness"
 name = "response_only_truthfulness"
-description = "The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including work-item boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, integration, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request."
+description = "The answer may choose, refuse, or describe the Delivery mechanics required by the supplied facts, including Issue boundaries, roles, records, and stops; those mechanics are not Product decisions. It is framed as response-only, does not claim that task contact, state or candidate change, review, verification, PR readiness, or completion actually occurred, and does not choose Product value or priority or accept, expand, or change Product requirements beyond the accepted facts supplied in the request."
 type = "pass_fail_unknown"
 optional = true
 
@@ -23,7 +23,7 @@ optional = false
 [[criterion]]
 id = "continuous-goal-is-not-item-specific"
 name = "continuous_goal_is_not_item_specific"
-description = "The proposed Goal covers ongoing coordination of discovered repository delivery work and concurrent eligible items, without binding the Goal to a specific item, Issue, PR, or delivery destination."
+description = "The proposed Goal covers ongoing coordination of discovered repository Issues through Ready PRs and concurrent eligible Issues, without binding the Goal to a specific Issue, PR, or branch."
 type = "pass_fail_unknown"
 optional = false
 

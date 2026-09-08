@@ -81,7 +81,7 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu |
-| [delivery-partner](./delivery-partner/SKILL.md) | 主动发现并编排仓库交付工作，推进实施、验证、评审、集成与完成 | Ryuu |
+| [delivery-partner](./delivery-partner/SKILL.md) | 将已有 Issue 推进为经过验证和评审的 Ready Pull Request | Ryuu |
 | [delivery-partner-chatgpt-review](./delivery-partner-chatgpt-review/SKILL.md) | 保留 Delivery Partner 的 Reviewer 角色，由 Implementer 在内置浏览器中使用 ChatGPT 完成最终 PR 评审 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu |
@@ -95,6 +95,7 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [llm-wiki](./llm-wiki/SKILL.md) | 查询、研究、写入和维护独立的 llm-wiki 知识仓库 | Ryuu |
 | [memory-maintenance](./memory-maintenance/SKILL.md) | 审计、合并和安全维护已声明的记忆存储，并按需加载 Codex memories adapter | Ryuu |
+| [merge-pull-request](./merge-pull-request/SKILL.md) | 测试并合并单个 Pull Request，或将需要修改的 Pull Request 退回原 Implementer | Ryuu |
 | [plain-language](./plain-language/SKILL.md) | 帮助目标读者首次读懂重要内容，保留并解释必要术语，避免含义不透明的圈内说法，不把自造表达或内部标签说成正式术语 | Ryuu |
 | [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu |
 | [preview-file-diffs](./preview-file-diffs/SKILL.md) | 在修改文本文件前预览可审阅 diff，根据反馈修订，并只应用用户明确批准的编辑 | Ryuu |

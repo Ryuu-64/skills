@@ -1,8 +1,8 @@
 ---
 name: delivery-partner-chatgpt-review
-description: "Use only when the user explicitly requests end-to-end repository delivery with ChatGPT as the final reviewer."
+description: "Use only when the user explicitly requests delivery from existing Issues through Ready pull requests, with ChatGPT as the final reviewer."
 metadata:
-  version: "1.2.3"
+  version: "2.0.0"
   source: "Original by Ryuu"
 ---
 
@@ -14,9 +14,9 @@ final-review overrides below.
 
 ## Final Review
 
-1. The final integrated PR always requires the Delivery Partner Reviewer role.
-   Keep that role. The candidate's original Implementer uses its own in-app
-   browser and `$run-in-app-chatgpt-review`.
+1. Before the PR is marked Ready, it always requires the Delivery Partner
+   Reviewer role. Keep that role. The candidate's original Implementer uses its
+   own in-app browser and `$run-in-app-chatgpt-review`.
 2. Do not create another Codex conversation for the Reviewer. The review takes
    place in the Implementer's existing Codex conversation. Accept it only when
    that Implementer reports the PR, the remote head approved by ChatGPT, and the
