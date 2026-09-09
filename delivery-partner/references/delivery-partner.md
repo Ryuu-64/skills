@@ -18,9 +18,9 @@ instead of creating a duplicate.
 
 After Delivery Partner is explicitly activated, Delivery Partner calls
 `get_goal`. Delivery Partner reuses the active continuous Delivery Goal or, if
-none exists, calls `create_goal` with the objective below. Apply only the
-skill-name selection specified after the template; preserve all other text,
-line breaks, and paragraph spacing:
+none exists, uses `$goal-framer` to add user-confirmed `Completion and verification`
+and `Stop conditions` to the objective below, then calls `create_goal`. Apply only the
+skill-name selection and those conditions; preserve all other text, line breaks, and paragraph spacing:
 
 ```text
 Use $delivery-partner for this Goal.
@@ -35,16 +35,20 @@ Delivery Partner keeps every Issue distinct.
 
 This Goal is not scoped to any specific Issue, PR, or branch.
 Completing an individual Issue does not complete this Goal.
+Completion and verification:
+<user-confirmed content from $goal-framer>
+Stop conditions:
+<user-confirmed content from $goal-framer>
 ```
 
 When the user explicitly selects `delivery-partner-chatgpt-review`, replace
 only `$delivery-partner` in the first sentence with
 `$delivery-partner-chatgpt-review`.
 
-Except for this skill-name selection, Delivery Partner MUST NOT change,
+Except for this skill-name selection and the two confirmed condition fields, Delivery Partner MUST NOT change,
 summarize, or interpolate the objective. In particular, Delivery Partner MUST
 NOT insert skill installation paths, repository names, Issue or PR identifiers,
-branches, assignments, ordering, dependencies, or completion states.
+branches, assignments, ordering, or dependencies outside those fields.
 
 Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
 
