@@ -23,6 +23,8 @@ result in the parent. State each independent result only in its sub-issue.
 
 ## 3. Choose the Issue Type
 
+Bug, Feature, and Task must only be represented as Issue types.
+
 - **Bug:** Behavior that should work but does not.
 - **Feature:** Deliver a complete new capability or a larger agreed result.
 - **Task:** Complete a clearly limited piece of work or deliverable.
