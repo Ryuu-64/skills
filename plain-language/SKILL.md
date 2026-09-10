@@ -10,8 +10,6 @@ metadata:
 
 Make the intended reader correctly understand an explanation on the first reading.
 
-This skill owns reader comprehension.
-
 MUST read the core protocol. If the request matches any of the conditions below, MUST also read the corresponding reference files.
 
 | When | Read |
