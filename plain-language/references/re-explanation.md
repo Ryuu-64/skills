@@ -1,6 +1,4 @@
-# Re-explain when the reader still doesn't understand
-
-MUST treat “I still don't understand”, “what does that mean?”, or a repeated request for plain language as evidence that the previous explanation failed.
+# Re-explanation
 
 - MUST answer the exact point the reader named before restating the wider topic.
 - MUST NOT merely replace words with synonyms or repeat the same structure.
