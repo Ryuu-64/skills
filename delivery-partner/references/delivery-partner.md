@@ -148,6 +148,9 @@ for every dispatched Implementer, Researcher, and Reviewer assignment. Delivery
 Partner MUST create the conversation with Codex's native task-creation
 capability and keep the exact task ID returned by Codex.
 
+Only Implementer assignments may use a `worktree` environment; Researcher and
+Reviewer assignments MUST use the saved project's `local` environment.
+
 Delivery Partner MUST instruct each assignee not to send messages to Delivery
 Partner.
 
