@@ -5,8 +5,6 @@ description: "Use when the user asks to create, draft, revise, or organize Issue
 
 # Plan Issues
 
-Turn requested work into one or more Issues.
-
 ## 1. Divide Work into Issues
 
 First identify every result that can be accepted independently. A result is
@@ -99,12 +97,6 @@ Title the specific deliverable. Use this minimum body:
 
 ## 6. Mark the Issue Ready for Implementation
 
-An Issue that is ready for implementation is still a Bug, Feature, or Task.
-Write it using the matching guidance above, then add:
-
-- **Implementation plan:** the concrete changes and relevant constraints.
-
-Integrate this information into one coherent Issue body and keep each fact in
-one place.
-
-Add `ready for implementation` to the Issue's labels.
+Add an **Implementation plan** with the concrete changes and relevant
+constraints to the matching Issue body, then add the
+`ready for implementation` label.
