@@ -51,6 +51,9 @@ who decides it. Keep the affected Issue blocked until the choice is made.
 
 ## 5. Write the Issue
 
+Keep the Issue body limited to information needed to understand and verify the
+result. If information can live elsewhere, link to it instead of copying it.
+
 ### Bug
 
 Title the behavior that is not working. Use this minimum body:
@@ -94,13 +97,7 @@ Title the specific deliverable. Use this minimum body:
 <What test, command, check, or observation proves completion?>
 ```
 
-## 6. Keep Requirements Current
-
-When requirements change, update the Issue body to show the current result and
-constraints. State once that the old decision was replaced, keep earlier
-discussion in comments, and make the parent and sub-issues agree.
-
-## 7. Mark the Issue Ready for Implementation
+## 6. Mark the Issue Ready for Implementation
 
 An Issue that is ready for implementation is still a Bug, Feature, or Task.
 Write it using the matching guidance above, then add:
