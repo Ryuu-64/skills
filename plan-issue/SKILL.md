@@ -7,9 +7,10 @@ description: "Use when the user asks to create, draft, revise, or organize Issue
 
 ## 1. Divide Work into Issues
 
-First identify every result that can be accepted independently. A result is
-independent when it can be accepted while another requested result remains
-incomplete. Create one Issue for each independent result.
+Each leaf Issue (an Issue with no sub-issues) must cover exactly one task that
+delivers one independently acceptable result. Keep the implementation steps
+and verification needed for that result in the same Issue. Split results that
+can be accepted separately into separate leaf Issues.
 
 ## 2. Organize Related Issues
 
