@@ -2,7 +2,7 @@
 name: codex-task
 description: "Use when the user explicitly asks to create or manage user-visible Codex tasks. Resolve the exact task and perform only the requested lifecycle action."
 metadata:
-  version: "1.0.0"
+  version: "1.1.1"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "codex, task, creation, lifecycle, coordination"
@@ -10,39 +10,34 @@ metadata:
 
 # Codex Task
 
-Create or manage user-visible Codex tasks through native task tools. This skill
-owns task identity, creation, and lifecycle actions; it does not redefine goals,
-turn every bootstrap into a handoff, or replace current-session subagents.
+Create or manage user-visible Codex tasks through native task tools.
 
 ## Route by action
 
-1. If the user explicitly asks to create a new top-level task, read
-   [Create](references/create.md).
-2. If the request targets one or more existing tasks, read
-   [Manage](references/manage.md).
-3. For a mixed request, apply both references in the user's stated order. Task
-   creation does not authorize later lifecycle actions, and discovery does not
-   authorize mutation.
-4. Use `goal-framer` only when a new task is too ambiguous to scope safely or
-   the user explicitly requests a goal contract.
-5. Use `handoff` only for genuine continuation context that native history
-   cannot supply. Use a current-session subagent when the result should return
-   to the invoking task.
+For each requested action, read the references whose conditions apply:
 
-## Shared safety
+| Condition | Read |
+| --- | --- |
+| The user explicitly requests a new top-level task | [Create tasks](references/create.md) |
+| Operating on an existing task or confirming a newly created task | [Manage tasks](references/manage.md) |
+| Creating a task or recovering a previous dispatch | [Dispatch record](references/dispatch-record.md) |
 
-- Use native task tools as the authority for identity, state, and receipts. Do
-  not inspect local session files, caches, JSONL traces, or filesystem metadata
-  as substitutes.
-- Require explicit creation intent before creating a task.
-- Require an exact task ID or previously resolved exact handle before any
-  state-changing existing-task action.
-- Perform only the requested action. Do not infer permission to wait, message,
-  fork, rename, pin, archive, or create additional tasks.
-- Never claim creation or mutation unless the native tool returned evidence for
-  that exact action.
+For mixed requests, perform the requested actions in the user's stated order.
 
-## References
+- Use `goal-framer` only when a new task is too ambiguous to scope safely or
+  the user explicitly requests a goal contract.
+- Use `handoff` only for genuine continuation context that native history
+  cannot supply. Use a current-session subagent when the result should return
+  to the invoking task.
 
-- [Create](references/create.md)
-- [Manage](references/manage.md)
+## Scope and authority
+
+- Native task tools establish task identity, current state, and action results.
+  The dispatch record preserves their receipts; it does not replace a current
+  native read. Do not recover identity from private Codex session files, caches,
+  JSONL traces, Git state, or UI automation.
+- A creation request includes saving its receipt and read-only identity
+  confirmation. Other lifecycle actions require the user's requested scope;
+  finding a task does not authorize changing it.
+- A missing task tool ends the affected operation with the evidence gap. Do not
+  install tools, build an API bridge, or create a task or Issue to repair it.

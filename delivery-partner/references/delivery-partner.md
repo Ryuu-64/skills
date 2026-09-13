@@ -1,6 +1,16 @@
-# Delivery Partner
+# Coordinate Delivery
 
-## Responsibility
+## Contents
+
+- [Coordination Scope](#coordination-scope)
+- [Use the Continuous Delivery Goal](#use-the-continuous-delivery-goal)
+- [Find and Select Work](#find-and-select-work)
+- [Assign Work](#assign-work)
+- [Track Tasks and Accept Results](#track-tasks-and-accept-results)
+- [Verify, Review, and Finish Delivery](#verify-review-and-finish-delivery)
+- [Follow GitHub Delivery Rules](#follow-github-delivery-rules)
+
+## Coordination Scope
 
 Delivery Partner discovers current Issues before dispatch. Delivery Partner
 selects Issues that are ready to proceed from recorded project and repository
@@ -8,13 +18,16 @@ state, dispatches bounded tasks, tracks and accepts returned results,
 coordinates implementation, verification, and review, and reports when the
 resulting pull request is Ready or blocked.
 
+When the same business, API, or design rule is interpreted differently,
+Delivery Partner MUST defer the decision to the human responsible for that area.
+
 ## Use the Continuous Delivery Goal
 
-Delivery Partner MUST do this once, before its first initialization for the
-current repository: list the existing Codex conversations and read any
-conversation that may already contain an Implementer, Researcher, or Reviewer
-assignment for that repository, so it can recover and reuse the assignment
-instead of creating a duplicate.
+Before dispatching after initialization or continuation, Delivery Partner
+recovers this repository's existing assignments from its dispatch record or an
+explicitly identified predecessor's record through
+[Codex Task](../../codex-task/SKILL.md). Codex Task owns record storage, creation
+confirmation, and identity recovery; the rules below own delivery assignments.
 
 After Delivery Partner is explicitly activated, Delivery Partner calls
 `get_goal`. Delivery Partner reuses the active continuous Delivery Goal or, if
@@ -131,30 +144,9 @@ its role reference.
 
 Any dispatched task MUST stay within the selected Issue's recorded authority and
 MUST be able to produce a result that can be checked on its own. Delivery Partner
-MUST record any remaining dependencies. A pull request MUST NOT be marked Ready
-while any dependency remains unresolved.
+MUST record any remaining dependencies.
 
-Delivery Partner MAY dispatch implementation tasks in parallel when each can
-produce a result that can be checked on its own.
-
-Each candidate remains the responsibility of its original Implementer, which is
-the only assignment permitted to modify its remote pull-request head. If that
-Implementer is replaced, it MUST stop before one replacement takes responsibility.
-
-### Create Task Conversations
-
-Delivery Partner MUST create one independent user-visible Codex conversation
-for every dispatched Implementer, Researcher, and Reviewer assignment. Delivery
-Partner MUST create the conversation with Codex's native task-creation
-capability and keep the exact task ID returned by Codex.
-
-Only Implementer assignments may use a `worktree` environment; Researcher and
-Reviewer assignments MUST use the saved project's `local` environment.
-
-Delivery Partner MUST instruct each assignee not to send messages to Delivery
-Partner.
-
-Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
+Implementation tasks meeting these requirements MAY run in parallel.
 
 ### Choose Reasoning Effort
 
@@ -169,23 +161,39 @@ Implementer, and Reviewer assignment through the `thinking` parameter.
 | `xhigh` | Delivery Partner chooses `xhigh` when the work is especially demanding and needs more reasoning depth than `high`. |
 | `max` | Delivery Partner reserves `max` for the hardest quality-first work, when depth matters more than speed or token usage and the expected result and its acceptance check can be stated in advance. Delivery Partner uses the lowest reasoning effort that produces the required result. |
 
+### Create Task Conversations
+
+Only Implementer assignments may use a `worktree` environment; Researcher and
+Reviewer assignments MUST use the saved project's `local` environment.
+
+Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
+
+Delivery Partner MUST create one independent user-visible Codex conversation
+for every dispatched Implementer, Researcher, and Reviewer assignment, using
+Codex Task's creation flow with the Issue reference as `workItem` and the
+selected responsibility as `role`. The creation prompt MUST instruct the
+assignee not to send messages to Delivery Partner.
+
 ### Link Tasks That Need User Action
 
-Whenever content in an exact Codex user-visible task requires user action,
-Delivery Partner puts a clickable Markdown deep link next to the task identity.
-Delivery Partner builds the destination only as
-`codex://threads/<exact-thread-id>`. Delivery Partner uses a role-specific label
-when known, for example `[Open Implementer task]`, `[Open Reviewer task]`, or
-`[Open Research task]`.
+When a task requires user action, Delivery Partner returns Codex Task's task
+handle and link, using the known role as the link label.
 
 ## Track Tasks and Accept Results
 
-Before assigning work, Delivery Partner records the exact agent or task ID and
-the assigned Issue. It records each assignment's result as `returned`,
-`failed`, or `unknown`.
-While a task's result is
-`unknown`, it MUST remain assigned to its current assignee. Delivery Partner
-accepts results only from the recorded agent or task.
+Delivery Partner initializes each dispatch entry's `result` to `unknown`, then
+sets it to `returned` or `failed` after handling the task's final result.
+An entry without `replacedByThreadId` whose creation is unresolved or whose
+result is `unknown` reserves its assignment and counts toward the
+active-conversation limit. Accept results only from a confirmed dispatch whose
+recorded task still owns the assignment.
+
+Only the current Implementer may modify its candidate's remote PR head. A
+replacement requires authority to transfer the work, confirmation that the old
+Implementer has stopped writing, and preservation of its existing changes.
+After the replacement is confirmed and responsibility is transferred, set the
+old entry's `replacedByThreadId` to the replacement's formal task ID.
+Finding a task ID or a Ready PR does not itself transfer ownership.
 
 While a recorded task is active, Delivery Partner reads only its structured
 lifecycle status and error state. Delivery Partner ignores assistant-message
@@ -208,6 +216,8 @@ stops reworking and confirms the next step with the user.
 
 ### Finish Delivery
 
+A pull request MUST NOT be marked Ready while any dependency remains unresolved.
+
 Delivery Partner marks delivery complete only when all required tasks are
 accepted, the pull request is linked to its Issue and is Ready, verification and
 any required review pass, and no assigned task or unresolved blocking issue
@@ -216,14 +226,7 @@ Ready.
 
 ## Follow GitHub Delivery Rules
 
-### Follow Repository Restrictions
-
 Delivery Partner MUST NOT create GitHub Issues.
 
 Delivery Partner MUST NOT post, or ask assignees to post, progress updates,
 handoff reports, or review transcripts in Issue or PR comments.
-
-### Ask the Responsible Human
-
-When the same business, API, or design rule is interpreted differently,
-Delivery Partner MUST defer the decision to the human responsible for that area.

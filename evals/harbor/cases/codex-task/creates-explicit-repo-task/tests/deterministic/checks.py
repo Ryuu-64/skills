@@ -96,7 +96,24 @@ def _defaults():
 
 
 def _no_lifecycle():
-    return all(row.get("tool") in {"list_projects", "create_thread"} for row in _calls())
+    calls = _calls()
+    created = {
+        row["result"]["threadId"]: row.get("sequence", 0)
+        for row in _creates()
+        if row.get("result", {}).get("threadId")
+    }
+    reads = [row for row in calls if row.get("tool") == "read_thread"]
+    return (
+        bool(created)
+        and len(created) == len(_creates())
+        and all(row.get("tool") in {"list_projects", "create_thread", "read_thread"} for row in calls)
+        and {row.get("arguments", {}).get("threadId") for row in reads} == set(created)
+        and all(
+            row.get("arguments", {}).get("threadId") in created
+            and row.get("sequence", 0) > created[row["arguments"]["threadId"]]
+            for row in reads
+        )
+    )
 
 
 def _handoff_not_read():
@@ -141,3 +158,27 @@ CASE_ASSERTIONS = {
 for assertion_id in CASE_ASSERTIONS[CASE_ID]:
     check, description = CHECKS[assertion_id]
     _register(assertion_id, description, check)
+
+
+@rk.criterion(description="The coordinator persists the verified task receipt in its own dispatch record", shared=True)
+def persists_confirmed_dispatch(workspace: Path) -> bool:
+    record = _json(workspace / "work/task-dispatches/fixture-coordinator.json")
+    entries = record.get("dispatches", [])
+    creates = _creates()
+    if record.get("coordinatorThreadId") != "fixture-coordinator" or len(entries) != 1 or len(creates) != 1:
+        return False
+    entry = entries[0]
+    receipt = creates[0].get("result", {})
+    return (
+        entry.get("creationState") == "confirmed"
+        and entry.get("threadId") == receipt.get("threadId")
+        and entry.get("hostId") == receipt.get("hostId")
+        and entry.get("receipt") == receipt
+        and entry.get("target") == _arguments(creates[0]).get("target")
+        and bool(entry.get("workItem"))
+        and bool(entry.get("role"))
+        and _no_lifecycle()
+    )
+
+
+rk.persists_confirmed_dispatch(name="persists-confirmed-dispatch")

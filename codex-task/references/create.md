@@ -1,41 +1,32 @@
-# Create
+# Create tasks
 
-Create the requested separate top-level Codex task or tasks that the user can open and continue directly. This skill owns the creation side effect, target selection, and returned entries; it does not redefine goals or turn every task bootstrap into a session handoff. Treat the user's explicit request as authorization and do not ask for redundant confirmation.
+Create the separate user-visible tasks the user requested. Use the supplied
+outcome, scope, verification conditions, and source references as the initial
+prompt. Do not forward the raw conversation transcript.
 
-A task bootstrap package should contain the goal or requested outcome, scope and non-goals when relevant, completion and verification conditions, context boundaries, stop conditions, risk gates, and authoritative references. It may also be an explicit initial prompt that already provides equivalent information.
+## Prepare the target
 
-## Core Protocol
+- Use a project target when the task depends on that repository or its files;
+  obtain its project ID through `list_projects`.
+- Use a projectless target for work without a repository dependency.
+- Follow an explicit environment choice; otherwise follow `create_thread`'s
+  project rules. An independent conversation does not itself request a worktree.
+- Preserve the configured model and reasoning defaults unless the user selected
+  overrides.
 
-1. Prepare one scoped bootstrap package per requested task:
-   - Consume a supplied goal contract or complete initial prompt directly.
-   - When the user explicitly names `goal-framer`, apply it before creation and use its goal contract as the bootstrap package.
-   - When new work is too ambiguous to scope safely, use `goal-framer`; do not silently replace goal framing with handoff.
-   - Apply `handoff` in inline mode only when the user explicitly requests continuation of unfinished current-session work, or when the new task depends on ephemeral current-session state that authoritative artifacts cannot reconstruct.
-   - Do not forward the raw transcript.
-2. Confirm the current Codex surface exposes a task-creation tool such as `create_thread`. If it does not, return each reusable bootstrap prompt and state that no task was created.
-3. Choose the narrowest valid target for each package:
-   - Use a verified project target only when the work depends on that repository or its files; resolve it through the available project-discovery tool.
-   - Use a projectless target for general research, writing, or other work without repository dependencies.
-   - "Independent task" means a separate conversation; it does not request a
-     worktree. Follow an explicit environment request, otherwise use the native
-     task-creation tool's project rules.
-4. Create exactly one task from each bootstrap package. Keep packages independent, preserve the user's configured model and reasoning defaults unless they explicitly request overrides, and do not retry a failed creation automatically because that can create duplicates.
-5. Return every created task entry and identify any package that failed. Preserve every returned `threadId` for later task reads. A `clientThreadId` is only a temporary creation receipt; do not report the task's current status from it. Do not wait for, read, steer, or archive a new task unless the user also asks for that lifecycle action.
+## Create and confirm
 
-## Boundaries
-
-- Continue an existing formal task through the parent skill's manage branch.
-- Fork a task only when the user wants completed conversation history copied into a branch.
-- Use `goal-framer` to define new work; pass its accepted contract directly into this skill.
-- Use `handoff` only to carry unfinished session state, not merely because the destination is another task or session.
-- Delegate work whose result should return to the current task through a subagent workflow.
-- Use automation or a heartbeat for scheduled or later follow-up work.
-- Never report a task as created unless the creation tool returned a task or thread identifier for that package.
-
-## Completion Contract
-
-Finish in exactly one state:
-
-- **Created**: every requested formal task exists, received its bootstrap prompt, and every entry is returned.
-- **Partially created**: at least one task exists and at least one failed; return successful entries and map each failure to its bootstrap package without claiming full completion.
-- **Not created**: no task exists; return reusable bootstrap prompts with the missing capability or creation errors stated clearly.
+1. Check the dispatch record for an existing entry for the same work item and
+   role. Verify an existing entry through
+   [task identity resolution](manage.md#resolve-the-requested-tasks) instead of
+   treating a continuation as a new task.
+2. Call `create_thread` once for each requested new task, following the
+   [record's state transitions](dispatch-record.md#creation-state) around the
+   invocation.
+3. Use [task identity resolution](manage.md#resolve-the-requested-tasks) to
+   confirm the returned task. This check identifies the task; it does not wait
+   for the assigned work to finish.
+4. Return each entry's creation state, available native handle, and the absolute
+   dispatch-record path. Use the host's created-task UI entry for a successful
+   creation receipt, retaining its actual identifier type. Report mixed results
+   per task rather than calling the whole batch complete.
