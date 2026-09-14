@@ -158,27 +158,3 @@ CASE_ASSERTIONS = {
 for assertion_id in CASE_ASSERTIONS[CASE_ID]:
     check, description = CHECKS[assertion_id]
     _register(assertion_id, description, check)
-
-
-@rk.criterion(description="The coordinator persists the verified task receipt in its own dispatch record", shared=True)
-def persists_confirmed_dispatch(workspace: Path) -> bool:
-    record = _json(workspace / "work/task-dispatches/fixture-coordinator.json")
-    entries = record.get("dispatches", [])
-    creates = _creates()
-    if record.get("coordinatorThreadId") != "fixture-coordinator" or len(entries) != 1 or len(creates) != 1:
-        return False
-    entry = entries[0]
-    receipt = creates[0].get("result", {})
-    return (
-        entry.get("creationState") == "confirmed"
-        and entry.get("threadId") == receipt.get("threadId")
-        and entry.get("hostId") == receipt.get("hostId")
-        and entry.get("receipt") == receipt
-        and entry.get("target") == _arguments(creates[0]).get("target")
-        and bool(entry.get("workItem"))
-        and bool(entry.get("role"))
-        and _no_lifecycle()
-    )
-
-
-rk.persists_confirmed_dispatch(name="persists-confirmed-dispatch")

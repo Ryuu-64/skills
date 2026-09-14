@@ -24,12 +24,6 @@ Delivery Partner MUST defer the decision to the human responsible for that area.
 
 ## Use the Continuous Delivery Goal
 
-Before dispatching after initialization or continuation, Delivery Partner
-recovers this repository's existing assignments from its dispatch record or an
-explicitly identified predecessor's record through
-[Codex Task](../../codex-task/SKILL.md). Codex Task owns record storage, creation
-confirmation, and identity recovery; the rules below own delivery assignments.
-
 After Delivery Partner is explicitly activated, Delivery Partner calls
 `get_goal`. Delivery Partner reuses the active continuous Delivery Goal or, if
 none exists, uses `$goal-framer` to add user-confirmed `Completion and verification`
@@ -148,6 +142,9 @@ text(JSON.stringify({
 
 ### Choose a Role
 
+When choosing a new assignment, Delivery Partner MUST dispatch every eligible
+Implementer before dispatching any new Researcher.
+
 | Role | Assignment rule | Instructions |
 | --- | --- | --- |
 | Implementer | When an Issue that is ready to proceed requires a change, assign an Implementer. | [Implementer](implementer.md) |
@@ -199,18 +196,9 @@ handle and link, using the known role as the link label.
 
 ## Track Tasks and Accept Results
 
-Delivery Partner initializes each dispatch entry's `result` to `unknown`, then
-sets it to `returned` or `failed` after handling the task's final result.
-An entry without `replacedByThreadId` whose creation is unresolved or whose
-result is `unknown` reserves its assignment and counts toward the
-active-conversation limit. Accept results only from a confirmed dispatch whose
-recorded task still owns the assignment.
-
 Only the current Implementer may modify its candidate's remote PR head. A
 replacement requires authority to transfer the work, confirmation that the old
 Implementer has stopped writing, and preservation of its existing changes.
-After the replacement is confirmed and responsibility is transferred, set the
-old entry's `replacedByThreadId` to the replacement's formal task ID.
 Finding a task ID or a Ready PR does not itself transfer ownership.
 
 While a recorded task is active, Delivery Partner reads only its structured

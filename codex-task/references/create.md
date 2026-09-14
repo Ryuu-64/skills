@@ -16,17 +16,10 @@ prompt. Do not forward the raw conversation transcript.
 
 ## Create and confirm
 
-1. Check the dispatch record for an existing entry for the same work item and
-   role. Verify an existing entry through
-   [task identity resolution](manage.md#resolve-the-requested-tasks) instead of
-   treating a continuation as a new task.
-2. Call `create_thread` once for each requested new task, following the
-   [record's state transitions](dispatch-record.md#creation-state) around the
-   invocation.
-3. Use [task identity resolution](manage.md#resolve-the-requested-tasks) to
+1. Call `create_thread` once for each requested new task.
+2. Use [task identity resolution](manage.md#resolve-the-requested-tasks) to
    confirm the returned task. This check identifies the task; it does not wait
    for the assigned work to finish.
-4. Return each entry's creation state, available native handle, and the absolute
-   dispatch-record path. Use the host's created-task UI entry for a successful
-   creation receipt, retaining its actual identifier type. Report mixed results
-   per task rather than calling the whole batch complete.
+3. Return each entry's available native handle. Use the host's created-task UI
+   entry for a successful creation receipt, retaining its actual identifier type.
+   Report mixed results per task rather than calling the whole batch complete.
