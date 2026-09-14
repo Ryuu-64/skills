@@ -53,6 +53,8 @@ who decides it. Keep the affected Issue blocked until the choice is made.
 Keep the Issue body limited to information needed to understand and verify the
 result. If information can live elsewhere, link to it instead of copying it.
 
+When writing an Issue, MUST use `plain-language` from the start.
+
 ### Bug
 
 Title the behavior that is not working. Use this minimum body:
