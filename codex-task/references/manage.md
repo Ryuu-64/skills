@@ -4,36 +4,9 @@ Locate the requested tasks, then perform the requested lifecycle action.
 
 ## Resolve the requested tasks
 
-1. Use supplied formal IDs and host handles directly. Preserve an explicitly
-   supplied set for read-only status or monitoring instead of choosing one
-   member.
-2. Without a formal ID, follow a native creation-status or receipt-resolution
-   operation if one is exposed. Otherwise inspect `list_threads` once for the
-   requested title and project. Use only parameters exposed by that tool: a
-   recent-list window does not imply that older tasks are absent.
-3. If the target is missing from that window and the original coordinator is
-   identified, read it with `read_thread`, including available creation outputs.
-   Follow its history cursors to locate the requested dispatch's formal ID. Use an
-   activity field such as `agentThreadId` only when actually returned. Stop when
-   the requested IDs are recovered, no next page remains, or the tool cannot
-   return history content. Limit this recovery to the requested work items.
-4. If still unresolved, use title search, task-list pagination, or archived-task
-   listing only through a currently exposed native operation. Do not pass a
-   history cursor to `list_threads` or invent a search parameter. Rechecking an
-   unchanged recent window is not another recovery path.
-5. Read each candidate by its formal `threadId` and available `hostId`. For a
-   created or recovered candidate, compare its project and task content with
-   the requested work. A title, shared `cwd`, recency, or status alone does not
-   identify the task. Missing content leaves that match unverified; it does not
-   prevent reporting metadata for an exact ID supplied by the user.
-6. Return **Ambiguous** with the candidate differences if more than one task
-   fits. A request to "read the likely one, then modify it" remains ambiguous
-   as a whole. Each state-changing action needs one resolved exact target.
-7. Return **Unavailable** if identity or the requested native operation remains
-   inaccessible. For missing identities, list the work item, title, project,
-   and receipt already known, and request the missing original task links
-   together in the current conversation. State whether the gap was an absent
-   list entry, exhausted history, empty history content, or a missing operation.
+If native task lookup cannot find the target conversation, search
+`$CODEX_HOME/.codex-global-state.json`. Before changing a task, resolve one exact
+target; if multiple candidates remain, ask the user to choose.
 
 ## Perform the requested action
 
