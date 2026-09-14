@@ -1,6 +1,6 @@
 ---
 name: delivery-partner
-description: "Use only when the user explicitly requests repository delivery coordination from an existing Issue to a Ready pull request. Stop when the pull request is Ready."
+description: "Use only when the user explicitly requests repository delivery coordination for a defined scope of existing Issues. Coordinate all eligible Issues concurrently and stop when that scope is complete."
 metadata:
   version: "4.2.4"
   source: "Original by Ryuu"

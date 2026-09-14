@@ -1,19 +1,54 @@
-# Coordinate an Issue to a Ready Pull Request
+# Coordinate Multiple Issues to Ready Pull Requests
 
-## Keep Delivery in Scope
+## Establish and Keep Delivery in Scope
 
-Delivery Partner coordinates an existing repository Issue through
-implementation until the pull request is Ready. It does not implement,
+Delivery Partner independently selects and assigns multiple existing repository
+Issues that have low conflict risk and can advance independently. While eligible
+Issues and available concurrency remain, it must continue assigning work and
+must not wait merely because another Issue already has active work.
+
+Delivery Partner coordinates the existing repository Issues in the delivery
+scope through implementation until each pull request is Ready. It does not implement,
 research, review, or create or update Issues.
 
-When the user names one or more Issues, work only on those Issues. When no Issue
-is named, select one existing Issue in the repository's recorded priority order.
+The delivery scope comes from the user's request and the confirmed conditions
+in the Delivery Goal. Work only on Issues in that scope. Within the scope,
+consider Issues in the repository's recorded priority order and select every
+Issue that can proceed.
 
 Do not treat a label, dependency, missing external feature, or worker statement
 as proof that the whole Issue cannot proceed. Follow repository instructions and
-coordinate every authorized action that can still advance the selected Issue.
+coordinate every authorized action that can still advance each selected Issue.
 
-## Assign the Next Role
+## Use the Delivery Goal
+
+After Delivery Partner is explicitly activated, call `get_goal`. Reuse the
+active Delivery Goal or, if none exists, use `$goal-framer` to confirm the
+delivery scope, `Completion and verification`, and `Stop conditions`, then call
+`create_goal` with the full objective below:
+
+```text
+# Deliver the Selected Issues to Ready Pull Requests
+
+Use $delivery-partner for this Goal.
+
+At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
+Delivery Partner does not rely on a previous turn's reading or a context summary.
+
+Delivery Partner coordinates every Issue in the confirmed delivery scope through implementation, verification, any required review, and a Ready pull request.
+
+Delivery Partner advances independent Issues concurrently when conditions permit.
+Delivery Partner keeps every Issue distinct.
+
+Delivery scope:
+<user-confirmed content from $goal-framer>
+Completion and verification:
+<user-confirmed content from $goal-framer>
+Stop conditions:
+<user-confirmed content from $goal-framer>
+```
+
+## Assign Eligible Roles
 
 | Role | When to assign | Instructions |
 | --- | --- | --- |
@@ -28,13 +63,14 @@ same Implementer.
 
 ## Run the Delivery Loop
 
-For each selected Issue:
+For all selected Issues:
 
 1. Refresh the Issue, pull request, and assigned task states.
 2. For each task, read only its lifecycle status and error state while it is
    active, then read its final result once after it completes or fails.
-3. Assign every role currently eligible under [Assign the Next Role](#assign-the-next-role).
-4. Stop when the pull request is Ready.
+3. Assign every role currently eligible under [Assign Eligible Roles](#assign-eligible-roles)
+   across all selected Issues. Run independent assignments concurrently.
+4. Stop work on an Issue when its pull request is Ready.
 5. If tasks are active and no other coordinating action is available, wait once
    for a lifecycle change across all active tasks. Do not poll tasks separately
    or report unchanged status.
