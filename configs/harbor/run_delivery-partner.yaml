@@ -16,6 +16,7 @@ agents:
       - ./delivery-partner
       - ./codex-task
       - ./codex-task-write-review-loop
+      - ./plain-language
       - ./research
     kwargs:
       reasoning_effort: high

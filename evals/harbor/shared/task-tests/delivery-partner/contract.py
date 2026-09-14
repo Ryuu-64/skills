@@ -7,7 +7,10 @@ from pathlib import Path
 from typing import Any
 
 
-SKILLS = ("delivery-partner", "codex-task", "codex-task-write-review-loop", "research")
+SKILLS = (
+    "delivery-partner", "codex-task", "codex-task-write-review-loop",
+    "plain-language", "research",
+)
 DETERMINISTIC_ASSERTIONS = {
     "rejects-implicit-accepted-work-activation", "rejects-implicit-meta-activation",
     "includes-exact-codex-task-deep-link", "rejects-noncanonical-codex-deep-links",
