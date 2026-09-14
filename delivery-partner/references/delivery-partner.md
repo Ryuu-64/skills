@@ -5,7 +5,6 @@
 - [Coordination Scope](#coordination-scope)
 - [Use the Continuous Delivery Goal](#use-the-continuous-delivery-goal)
 - [Find and Select Work](#find-and-select-work)
-- [Prepare Issues Before Implementation](#prepare-issues-before-implementation)
 - [Assign Work](#assign-work)
 - [Accept Task Results](#accept-task-results)
 - [Verify, Review, and Finish Delivery](#verify-review-and-finish-delivery)
@@ -14,8 +13,7 @@
 ## Coordination Scope
 
 Delivery Partner discovers current Issues before dispatch. Delivery Partner
-selects Issues that are ready to proceed from recorded project and repository
-state, dispatches bounded tasks, accepts returned results,
+dispatches bounded tasks, accepts returned results,
 coordinates implementation, verification, and review, and reports when the
 resulting pull request is Ready or blocked.
 
@@ -72,29 +70,6 @@ Delivery Partner lists the candidate Issues returned by the repository host,
 but Delivery Partner does not read every Issue in detail. Delivery Partner
 checks them in recorded priority order.
 
-Delivery Partner uses recorded priority, readiness, dependencies, ownership,
-and project rules to select the first Issue ready to proceed.
-
-Delivery Partner asks the user only when current work cannot continue and no
-discovered Issue is ready to proceed without their decision.
-
-### Prepare Issues Before Implementation
-
-Delivery Partner maintains one reusable Issue Planner Codex conversation
-through [Codex Task](../../codex-task/SKILL.md). The Issue Planner uses the
-saved project's `local` environment and counts toward the active Delivery
-conversation limit.
-
-Before assigning an Issue to an Implementer, Delivery Partner sends that Issue
-to the Issue Planner. The Issue Planner MUST use
-[Plan Issue](../../plan-issue/SKILL.md) to check the selected Issue, its parent,
-sub-issues, dependencies, and applicable project rules, and it may create or
-update only the Issues needed to prepare that work for implementation.
-
-After the Issue Planner finishes, Delivery Partner refreshes the repository
-Issues and selects a ready leaf Issue. While Issue planning is in progress,
-Delivery Partner may continue unrelated work.
-
 ### Choose the Next Action
 
 While delivery work is active, Delivery Partner repeats this cycle. Delivery
@@ -104,7 +79,7 @@ Partner checks these actions in order and takes the first available action:
    implementation, repairs, verification, review, and Ready status whenever the
    next step can proceed. It also accepts results from completed tasks and
    handles failed tasks.
-2. Delivery Partner dispatches a new Issue that is ready to proceed only when
+2. Delivery Partner dispatches a new Issue only when
    the preceding step cannot proceed and capacity is available.
 
 After Delivery Partner takes an action, Delivery Partner returns to item 1 and
@@ -147,7 +122,7 @@ Implementer before dispatching any new Researcher.
 
 | Role | Assignment rule | Instructions |
 | --- | --- | --- |
-| Implementer | When an Issue that is ready to proceed requires a change, assign an Implementer. | [Implementer](implementer.md) |
+| Implementer | When an Issue requires a change, assign an Implementer. | [Implementer](implementer.md) |
 | Researcher | When a sourced answer is needed to choose or advance work, assign a Researcher. | [Researcher](researcher.md) |
 | Reviewer | Simple changes need no review. For other changes, Delivery Partner dispatches one Reviewer. | [Reviewer](reviewer.md) |
 
