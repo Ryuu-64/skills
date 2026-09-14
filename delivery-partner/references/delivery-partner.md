@@ -27,8 +27,8 @@ For each selected Issue:
 4. If the Implementer asks for one exact missing fact, assign one Researcher and
    return the answer to the same Implementer.
 5. If the Implementer or Researcher identifies Issue work required by repository
-   rules, assign one Issue Planner using `$plan-issue`, then return the result to
-   the same Implementer.
+   rules, assign one Issue Planner, then return the result to the same
+   Implementer.
 6. After implementation and verification, assign a Reviewer only when review is
    required. If the user explicitly excludes review, do not assign one unless a
    higher-priority repository instruction requires it.
@@ -46,7 +46,7 @@ external action and stop the current run.
 | --- | --- | --- |
 | Implementer | The selected Issue requires a change. | [Implementer](implementer.md) |
 | Researcher | The Implementer identifies one exact factual question that prevents further implementation. | [Researcher](researcher.md) |
-| Issue Planner | Repository rules require one exact Issue creation or update. | [Plan Issue](../../plan-issue/SKILL.md) |
+| Issue Planner | Repository rules require one exact Issue creation or update. | [Issue Planner](issue-planner.md) |
 | Reviewer | Review is required for one completed candidate. | [Reviewer](reviewer.md) |
 
 Each assignment must name the selected Issue, the role's exact responsibility,
