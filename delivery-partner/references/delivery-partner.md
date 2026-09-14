@@ -5,6 +5,7 @@
 - [Coordination Scope](#coordination-scope)
 - [Use the Continuous Delivery Goal](#use-the-continuous-delivery-goal)
 - [Find and Select Work](#find-and-select-work)
+- [Prepare Issues Before Implementation](#prepare-issues-before-implementation)
 - [Assign Work](#assign-work)
 - [Track Tasks and Accept Results](#track-tasks-and-accept-results)
 - [Verify, Review, and Finish Delivery](#verify-review-and-finish-delivery)
@@ -82,6 +83,23 @@ and project rules to select the first Issue ready to proceed.
 
 Delivery Partner asks the user only when current work cannot continue and no
 discovered Issue is ready to proceed without their decision.
+
+### Prepare Issues Before Implementation
+
+Delivery Partner maintains one reusable Issue Planner Codex conversation
+through [Codex Task](../../codex-task/SKILL.md). The Issue Planner uses the
+saved project's `local` environment and counts toward the active Delivery
+conversation limit.
+
+Before assigning an Issue to an Implementer, Delivery Partner sends that Issue
+to the Issue Planner. The Issue Planner MUST use
+[Plan Issue](../../plan-issue/SKILL.md) to check the selected Issue, its parent,
+sub-issues, dependencies, and applicable project rules, and it may create or
+update only the Issues needed to prepare that work for implementation.
+
+After the Issue Planner finishes, Delivery Partner refreshes the repository
+Issues and selects a ready leaf Issue. While Issue planning is in progress,
+Delivery Partner may continue unrelated work.
 
 ### Choose the Next Action
 
