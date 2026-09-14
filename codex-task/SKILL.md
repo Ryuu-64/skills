@@ -2,7 +2,7 @@
 name: codex-task
 description: "Use when the user explicitly asks to create or manage user-visible Codex tasks. Resolve the exact task and perform only the requested lifecycle action."
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   author: "Ryuu"
   source: "Original by Ryuu"
   tags: "codex, task, creation, lifecycle, coordination"
@@ -34,8 +34,7 @@ For mixed requests, perform the requested actions in the user's stated order.
 
 - Native task tools establish task identity, current state, and action results.
   The dispatch record preserves their receipts; it does not replace a current
-  native read. Do not recover identity from private Codex session files, caches,
-  JSONL traces, Git state, or UI automation.
+  native read.
 - A creation request includes saving its receipt and read-only identity
   confirmation. Other lifecycle actions require the user's requested scope;
   finding a task does not authorize changing it.

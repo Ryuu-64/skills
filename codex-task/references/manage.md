@@ -22,15 +22,24 @@ Locate the requested tasks, then perform the requested lifecycle action.
    listing only through a currently exposed native operation. Do not pass a
    history cursor to `list_threads` or invent a search parameter. Rechecking an
    unchanged recent window is not another recovery path.
-5. Read each candidate by its formal `threadId` and available `hostId`. For a
+5. After those native paths are exhausted, a local Codex state file is an
+   authorized fallback only when the saved dispatch has an exact
+   `clientThreadId` and the user explicitly permits reading local Codex task
+   state. On Codex Desktop for Windows, search only that complete receipt in
+   `%USERPROFILE%\.codex\.codex-global-state.json`. When the persisted mapping
+   associates it with a
+   `thread-client-id-v1:local%3A<formal-thread-id>` entry, decode the formal ID
+   and treat it as a candidate. Do not enumerate unrelated task records or use
+   this file as evidence of current task state.
+6. Read each candidate by its formal `threadId` and available `hostId`. For a
    created or recovered candidate, compare its project and task content with
    the requested work. A title, shared `cwd`, recency, or status alone does not
    identify the task. Missing content leaves that match unverified; it does not
    prevent reporting metadata for an exact ID supplied by the user.
-6. Return **Ambiguous** with the candidate differences if more than one task
+7. Return **Ambiguous** with the candidate differences if more than one task
    fits. A request to "read the likely one, then modify it" remains ambiguous
    as a whole. Each state-changing action needs one resolved exact target.
-7. Return **Unavailable** if identity or the requested native operation remains
+8. Return **Unavailable** if identity or the requested native operation remains
    inaccessible. For missing identities, list the work item, title, project,
    and receipt already known, and request the missing original task links
    together in the current conversation. State whether the gap was an absent
