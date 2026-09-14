@@ -158,6 +158,8 @@ Reviewer assignments MUST use the saved project's `local` environment.
 
 Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
 
+Delivery Partner MUST NOT use subagents for any part of this workflow.
+
 Delivery Partner MUST create one independent user-visible Codex conversation
 for every dispatched Implementer, Researcher, and Reviewer assignment, using
 Codex Task's creation flow with the Issue reference as `workItem` and the
