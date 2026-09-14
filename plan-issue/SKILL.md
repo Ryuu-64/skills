@@ -97,9 +97,3 @@ Title the specific deliverable. Use this minimum body:
 ## Verification
 <What test, command, check, or observation proves completion?>
 ```
-
-## 6. Mark the Issue Ready for Implementation
-
-Add an **Implementation plan** with the concrete changes and relevant
-constraints to the matching Issue body, then add the
-`ready for implementation` label.
