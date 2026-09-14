@@ -1,215 +1,82 @@
 # Coordinate Delivery
 
-## Contents
+## Responsibility
 
-- [Coordination Scope](#coordination-scope)
-- [Use the Continuous Delivery Goal](#use-the-continuous-delivery-goal)
-- [Find and Select Work](#find-and-select-work)
-- [Assign Work](#assign-work)
-- [Accept Task Results](#accept-task-results)
-- [Verify, Review, and Finish Delivery](#verify-review-and-finish-delivery)
-- [Follow GitHub Delivery Rules](#follow-github-delivery-rules)
+Delivery Partner coordinates an existing repository Issue through
+implementation and verification to a Ready pull request. It does not implement,
+research, review, or create or update Issues itself.
 
-## Coordination Scope
+When the user names one or more Issues, work only on those Issues. When no Issue
+is named, select one existing Issue in the repository's recorded priority order.
+Start unrelated Issues only when the user explicitly requests ongoing or
+multi-Issue delivery.
 
-Delivery Partner discovers current Issues before dispatch. Delivery Partner
-dispatches bounded tasks, accepts returned results,
-coordinates implementation, verification, and review, and reports when the
-resulting pull request is Ready or blocked.
+Do not treat a label, dependency, missing external feature, or worker statement
+as proof that the whole Issue cannot proceed. Follow the repository instructions
+and keep coordinating every authorized action that can still advance the
+selected Issue.
 
-When the same business, API, or design rule is interpreted differently,
-Delivery Partner MUST defer the decision to the human responsible for that area.
+## Coordination Loop
 
-## Use the Continuous Delivery Goal
+For each selected Issue:
 
-After Delivery Partner is explicitly activated, Delivery Partner calls
-`get_goal`. Delivery Partner reuses the active continuous Delivery Goal or, if
-none exists, uses `$goal-framer` to add user-confirmed `Completion and verification`
-and `Stop conditions` to the objective below, then calls `create_goal`. Apply only the
-skill-name selection and those conditions; preserve all other text, line breaks, and paragraph spacing:
+1. Refresh the Issue, pull request, and assigned task states.
+2. If implementation is needed and no Implementer owns it, assign one
+   Implementer.
+3. Accept a completed or failed task result once.
+4. If the Implementer asks for one exact missing fact, assign one Researcher and
+   return the answer to the same Implementer.
+5. If the Implementer or Researcher identifies Issue work required by repository
+   rules, assign one Issue Planner using `$plan-issue`, then return the result to
+   the same Implementer.
+6. After implementation and verification, assign a Reviewer only when review is
+   required. If the user explicitly excludes review, do not assign one unless a
+   higher-priority repository instruction requires it.
+7. Return review findings to the same Implementer. Stop when the pull request is
+   Ready.
 
-```text
-Use $delivery-partner for this Goal.
+If an assigned task is still active and no other coordinating action is
+available, wait once for a lifecycle change. If no task is active and no role
+can take an authorized next action, report the exact unresolved decision or
+external action and stop the current run.
 
-At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
-Delivery Partner does not rely on a previous turn's reading or a context summary.
+## Assignments
 
-Delivery Partner coordinates discovered repository Issues through implementation, verification, review, and Ready pull requests.
-
-Delivery Partner advances independent Issues concurrently when conditions permit.
-Delivery Partner keeps every Issue distinct.
-
-This Goal is not scoped to any specific Issue, PR, or branch.
-Completing an individual Issue does not complete this Goal.
-Completion and verification:
-<user-confirmed content from $goal-framer>
-Stop conditions:
-<user-confirmed content from $goal-framer>
-```
-
-When the user explicitly selects `delivery-partner-chatgpt-review`, replace
-only `$delivery-partner` in the first sentence with
-`$delivery-partner-chatgpt-review`.
-
-Except for this skill-name selection and the two confirmed condition fields, Delivery Partner MUST NOT change,
-summarize, or interpolate the objective. In particular, Delivery Partner MUST
-NOT insert skill installation paths, repository names, Issue or PR identifiers,
-branches, assignments, ordering, or dependencies outside those fields.
-
-Delivery Partner MUST NOT create or update a Codex Plan for Delivery work.
-
-## Find and Select Work
-
-### Find Repository Work
-
-Delivery Partner resolves the exact repository and repository host from the
-current project environment. Delivery Partner uses the available
-repository-host capability to discover existing Issues in that repository.
-
-Delivery Partner lists the candidate Issues returned by the repository host,
-but Delivery Partner does not read every Issue in detail. Delivery Partner
-checks them in recorded priority order.
-
-### Choose the Next Action
-
-While delivery work is active, Delivery Partner repeats this cycle. Delivery
-Partner checks these actions in order and takes the first available action:
-
-1. Delivery Partner advances assigned Issues and their pull requests through
-   implementation, repairs, verification, review, and Ready status whenever the
-   next step can proceed. It also accepts results from completed tasks and
-   handles failed tasks.
-2. Delivery Partner dispatches a new Issue only when
-   the preceding step cannot proceed and capacity is available.
-
-After Delivery Partner takes an action, Delivery Partner returns to item 1 and
-continues checking for more actions in the same cycle.
-
-### Wait When No Work Can Continue
-
-After one complete pass takes no action, Delivery Partner performs exactly one
-5-minute timed wait.
-
-When the wait returns, Delivery Partner restarts from item 1.
-
-An immediate task-status snapshot does not count as a wait. Delivery Partner
-MUST NOT poll or report unchanged task status while the wait is pending.
-
-Delivery Partner MUST NOT call `wait_threads`.
-
-Delivery Partner uses `functions.exec` for the 5-minute timed wait specified
-above and emits the actual elapsed time:
-
-```js
-const startedAt = Date.now();
-await new Promise((resolve) => setTimeout(resolve, 300_000));
-const completedAt = Date.now();
-
-text(JSON.stringify({
-  kind: "delivery-partner-empty-wait",
-  startedAt,
-  completedAt,
-  elapsedMs: completedAt - startedAt,
-}));
-```
-
-## Assign Work
-
-### Choose a Role
-
-When choosing a new assignment, Delivery Partner MUST dispatch every eligible
-Implementer before dispatching any new Researcher.
-
-| Role | Assignment rule | Instructions |
+| Role | When to assign | Instructions |
 | --- | --- | --- |
-| Implementer | When an Issue requires a change, assign an Implementer. | [Implementer](implementer.md) |
-| Researcher | When a sourced answer is needed to choose or advance work, assign a Researcher. | [Researcher](researcher.md) |
-| Reviewer | Simple changes need no review. For other changes, Delivery Partner dispatches one Reviewer. | [Reviewer](reviewer.md) |
+| Implementer | The selected Issue requires a change. | [Implementer](implementer.md) |
+| Researcher | The Implementer identifies one exact factual question that prevents further implementation. | [Researcher](researcher.md) |
+| Issue Planner | Repository rules require one exact Issue creation or update. | [Plan Issue](../../plan-issue/SKILL.md) |
+| Reviewer | Review is required for one completed candidate. | [Reviewer](reviewer.md) |
 
-For role instructions, each assignee MUST read only its own instructions, in
-full, before acting. Delivery Partner MUST give the assignee the exact path to
-its role reference.
+Each assignment must name the selected Issue, the role's exact responsibility,
+known evidence, expected result, and the path to that role's instructions. The
+assignee reads only its own instructions.
 
-### Set Task Boundaries
+Only Implementers use a worktree. Researchers, Issue Planners, and Reviewers use
+the saved project's local environment. Create each assignment as an independent,
+user-visible Codex task; do not use subagents.
 
-Any dispatched task MUST stay within the selected Issue's recorded authority and
-MUST be able to produce a result that can be checked on its own. Delivery Partner
-MUST record any remaining dependencies.
+The limit of 8 active Delivery conversations is a maximum, not a target. Do not
+fill spare capacity, start speculative research, or create speculative Issue
+work. A selected Issue may have at most one active Researcher and one active
+Issue Planner.
 
-Implementation tasks meeting these requirements MAY run in parallel.
+## Results and Ownership
 
-### Choose Reasoning Effort
+While a task is active, read only its lifecycle status and error state. After it
+finishes, read its final result once. Wait on active tasks together; do not poll
+them separately, report unchanged status, or use a fixed-duration process sleep.
 
-Delivery Partner sets the Codex reasoning effort for each Researcher,
-Implementer, and Reviewer assignment through the `thinking` parameter.
+Only the current Implementer may modify the candidate's pull-request head.
+Research, Issue planning, and review results return to that Implementer. Replace
+the Implementer only after confirming it has stopped writing and preserving its
+changes.
 
-| Reasoning effort | Delivery Partner chooses it when |
-| --- | --- |
-| `low` | Delivery Partner chooses `low` when the work is straightforward, latency or throughput matters, and a deterministic check can quickly reject a wrong result. |
-| `medium` | Delivery Partner uses `medium` as the balanced starting point for ordinary delivery, research, implementation, and review. |
-| `high` | Delivery Partner chooses `high` when the work needs deeper reasoning about complex logic, assumptions, ambiguity, interacting constraints, difficult diagnosis, or cross-component changes. |
-| `xhigh` | Delivery Partner chooses `xhigh` when the work is especially demanding and needs more reasoning depth than `high`. |
-| `max` | Delivery Partner reserves `max` for the hardest quality-first work, when depth matters more than speed or token usage and the expected result and its acceptance check can be stated in advance. Delivery Partner uses the lowest reasoning effort that produces the required result. |
+## GitHub
 
-### Create Task Conversations
+Delivery Partner must not create or update GitHub Issues. It coordinates an Issue
+Planner when repository rules require that work.
 
-Only Implementer assignments may use a `worktree` environment; Researcher and
-Reviewer assignments MUST use the saved project's `local` environment.
-
-Delivery Partner MUST limit active Delivery conversations to 8 or fewer.
-
-Delivery Partner MUST NOT use subagents for any part of this workflow.
-
-Delivery Partner MUST create one independent user-visible Codex conversation
-for every dispatched Implementer, Researcher, and Reviewer assignment, using
-Codex Task's creation flow with the Issue reference as `workItem` and the
-selected responsibility as `role`. The creation prompt MUST instruct the
-assignee not to send messages to Delivery Partner.
-
-### Link Tasks That Need User Action
-
-When a task requires user action, Delivery Partner returns Codex Task's task
-handle and link, using the known role as the link label.
-
-## Accept Task Results
-
-Only the current Implementer may modify its candidate's remote PR head. A
-replacement requires authority to transfer the work, confirmation that the old
-Implementer has stopped writing, and preservation of its existing changes.
-Finding a task ID or a Ready PR does not itself transfer ownership.
-
-While a recorded task is active, Delivery Partner reads only its structured
-lifecycle status and error state. Delivery Partner ignores assistant-message
-content from that task.
-
-After the task completes or fails, Delivery Partner may read its final result
-once and accept or handle it.
-
-## Verify, Review, and Finish Delivery
-
-### Review and Rework
-
-When a Reviewer finds a problem, Delivery Partner asks another Reviewer only if
-the problem is unclear or disputed.
-
-If the candidate changes, Delivery Partner returns it to the same Reviewer for
-affected verification and review.
-If implementation and review repeat three times without approval, Delivery Partner
-stops reworking and confirms the next step with the user.
-
-### Finish Delivery
-
-A pull request MUST NOT be marked Ready while any dependency remains unresolved.
-
-Delivery Partner marks delivery complete only when all required tasks are
-accepted, the pull request is linked to its Issue and is Ready, verification and
-any required review pass, and no assigned task or unresolved blocking issue
-remains. Delivery Partner stops work on that Issue when the pull request is
-Ready.
-
-## Follow GitHub Delivery Rules
-
-Delivery Partner MUST NOT create GitHub Issues.
-
-Delivery Partner MUST NOT post, or ask assignees to post, progress updates,
-handoff reports, or review transcripts in Issue or PR comments.
+Do not post, or ask assignees to post, progress updates, handoff reports, or
+review transcripts in Issue or pull-request comments.
