@@ -7,7 +7,7 @@
 - [Find and Select Work](#find-and-select-work)
 - [Prepare Issues Before Implementation](#prepare-issues-before-implementation)
 - [Assign Work](#assign-work)
-- [Track Tasks and Accept Results](#track-tasks-and-accept-results)
+- [Accept Task Results](#accept-task-results)
 - [Verify, Review, and Finish Delivery](#verify-review-and-finish-delivery)
 - [Follow GitHub Delivery Rules](#follow-github-delivery-rules)
 
@@ -15,7 +15,7 @@
 
 Delivery Partner discovers current Issues before dispatch. Delivery Partner
 selects Issues that are ready to proceed from recorded project and repository
-state, dispatches bounded tasks, tracks and accepts returned results,
+state, dispatches bounded tasks, accepts returned results,
 coordinates implementation, verification, and review, and reports when the
 resulting pull request is Ready or blocked.
 
@@ -36,7 +36,7 @@ Use $delivery-partner for this Goal.
 At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
 Delivery Partner does not rely on a previous turn's reading or a context summary.
 
-Delivery Partner continuously coordinates discovered repository Issues through implementation, verification, review, and Ready pull requests.
+Delivery Partner coordinates discovered repository Issues through implementation, verification, review, and Ready pull requests.
 
 Delivery Partner advances independent Issues concurrently when conditions permit.
 Delivery Partner keeps every Issue distinct.
@@ -194,7 +194,7 @@ assignee not to send messages to Delivery Partner.
 When a task requires user action, Delivery Partner returns Codex Task's task
 handle and link, using the known role as the link label.
 
-## Track Tasks and Accept Results
+## Accept Task Results
 
 Only the current Implementer may modify its candidate's remote PR head. A
 replacement requires authority to transfer the work, confirmation that the old
