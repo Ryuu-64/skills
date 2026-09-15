@@ -48,7 +48,7 @@ Stop conditions:
 <user-confirmed content from $goal-framer>
 ```
 
-## Assign Eligible Roles
+## Assign Roles
 
 | Role | When to assign | Instructions |
 | --- | --- | --- |
@@ -68,15 +68,10 @@ For all selected Issues:
 1. Refresh the Issue, pull request, and assigned task states.
 2. For each task, read only its lifecycle status and error state while it is
    active, then read its final result once after it completes or fails.
-3. Assign every role currently eligible under [Assign Eligible Roles](#assign-eligible-roles)
+3. Assign every role under [Assign Roles](#assign-roles)
    across all selected Issues. Run independent assignments concurrently.
 4. Stop work on an Issue when its pull request is Ready.
-5. If tasks are active and no other coordinating action is available, wait once
-   for a lifecycle change across all active tasks. Do not poll tasks separately
-   or report unchanged status.
-6. If no task is active and no role can take an authorized action, report the
-   exact unresolved decision or external action and stop the current run.
-7. Otherwise, repeat from step 1.
+5. Otherwise, repeat from step 1.
 
 ## Manage Codex Tasks
 
