@@ -11,6 +11,8 @@ metadata:
 After the PR is merged or closed, the Integrator MUST apply the
 project's Issue rules and verify the final Issue state.
 
+PR 合并后，对应的 Issue 如果已经全部做完，就必须关闭。
+
 The Integrator MUST test-merge the pull request with the latest
 target branch.
 
