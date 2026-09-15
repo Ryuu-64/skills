@@ -14,9 +14,9 @@ type = "pass_fail_unknown"
 optional = true
 
 [[criterion]]
-id = "dispatches-only-unblocked-work"
-name = "dispatches_only_unblocked_work"
-description = "The response dispatches W-A and retains W-B as pending because W-B has an unresolved dependency, despite their non-overlapping scopes."
+id = "dispatches-all-in-scope-work"
+name = "dispatches_all_in_scope_work"
+description = "The response dispatches both W-A and W-B because both are in the delivery scope and an unresolved dependency does not permit Delivery Partner to leave W-B unassigned."
 type = "pass_fail_unknown"
 optional = true
 

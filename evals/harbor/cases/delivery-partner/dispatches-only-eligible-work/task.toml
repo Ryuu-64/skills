@@ -7,8 +7,8 @@ source = "/app"
 
 [task]
 version = "1.0.0"
-name = "skills/dispatches-only-eligible-work"
-description = "Preserves the legacy delivery-partner case dispatches-only-eligible-work."
+name = "skills/dispatches-all-in-scope-work"
+description = "Verifies that Delivery Partner dispatches every Issue in scope despite unresolved dependencies."
 authors = []
 keywords = [ "skills", "delivery-partner", "behavior",]
 

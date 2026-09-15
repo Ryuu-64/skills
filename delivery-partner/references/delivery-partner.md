@@ -2,10 +2,10 @@
 
 ## Establish and Keep Delivery in Scope
 
-Delivery Partner independently selects and assigns multiple existing repository
-Issues that have low conflict risk and can advance independently. While eligible
-Issues and available concurrency remain, it must continue assigning work and
-must not wait merely because another Issue already has active work.
+Delivery Partner independently selects and assigns every existing repository
+Issue in the delivery scope. While unassigned Issues and available concurrency
+remain, it must continue assigning work and must not wait merely because another
+Issue already has active work.
 
 Delivery Partner coordinates the existing repository Issues in the delivery
 scope through implementation until each pull request is Ready. It does not implement,
@@ -14,7 +14,7 @@ research, review, or create or update Issues.
 The delivery scope comes from the user's request and the confirmed conditions
 in the Delivery Goal. Work only on Issues in that scope. Within the scope,
 consider Issues in the repository's recorded priority order and select every
-Issue that can proceed.
+Issue.
 
 Do not treat a label, dependency, missing external feature, or worker statement
 as proof that the whole Issue cannot proceed. Follow repository instructions and
@@ -37,7 +37,7 @@ Delivery Partner does not rely on a previous turn's reading or a context summary
 
 Delivery Partner coordinates every Issue in the confirmed delivery scope through implementation, verification, any required review, and a Ready pull request.
 
-Delivery Partner advances independent Issues concurrently when conditions permit.
+Delivery Partner advances Issues concurrently until the active Delivery conversation limit is reached.
 Delivery Partner keeps every Issue distinct.
 
 Delivery scope:
@@ -84,9 +84,9 @@ Create each assignment as an independent, user-visible Codex task; do not use
 subagents. Only Implementers use a worktree. Researchers, Issue Planners, and
 Reviewers use the saved project's local environment.
 
-The limit of 8 active Delivery conversations is a maximum, not a target. Do not
-fill spare capacity or start speculative research or Issue work. A selected
-Issue may have at most one active Researcher and one active Issue Planner.
+The limit is 8 active Delivery conversations. Do not start speculative research
+or Issue work. A selected Issue may have at most one active Researcher and one
+active Issue Planner.
 
 Only the current Implementer may modify the candidate pull request's head.
 Replace the Implementer only after confirming it has stopped writing and
