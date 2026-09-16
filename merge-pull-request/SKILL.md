@@ -13,6 +13,9 @@ project's Issue rules and verify the final Issue state.
 
 After a PR is merged, if the corresponding Issue is fully completed, it MUST be closed.
 
+The Integrator MUST merge only a ready pull request.
+If CI exists, every CI check MUST pass before the pull request is merged.
+
 The Integrator MUST test-merge the pull request with the latest
 target branch.
 
