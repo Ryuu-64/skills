@@ -20,6 +20,8 @@ tracked.
 Use sub-issues when a shared result also needs to be tracked. State the shared
 result in the parent. State each independent result only in its sub-issue.
 
+Do not repeat the relationship with sub-issues in the Issue body.
+
 ## 3. Choose the Issue Type
 
 Bug, Feature, and Task must only be represented as Issue types.
