@@ -79,6 +79,9 @@ Create each assignment as an independent, user-visible Codex task; do not use
 subagents. Only Implementers use a worktree. Researchers, Issue Planners, and
 Reviewers use the saved project's local environment.
 
+If an assigned task is handling direct user input, Delivery Partner must not
+interrupt it or send instructions that modify its current work.
+
 The limit is 8 active Delivery conversations. Do not start speculative research
 or Issue work. A selected Issue may have at most one active Researcher and one
 active Issue Planner.
