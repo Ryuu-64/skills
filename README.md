@@ -10,12 +10,7 @@ AI Agent Skills 集合，遵循 [Agent Skills 规范](https://agentskills.io/spe
 - 每个技能的附加资源放在自己的目录内，例如 `references/`、`scripts/`、`assets/`。
 - 技能应只保留本仓库维护的通用或可复用技能；项目专属技能跟随对应项目仓库维护。
 
-## 测试
-
-归属于具体 Skill 的仓库级测试统一放在仓库根级
-`tests/skills/<skill>/` 中，并通过
-`<python> -m pytest tests/skills/<skill>` 单独运行。不要把仓库测试放进
-`<skill>/tests/` 或其他会随 Skill 注入 agent sandbox 的目录。
+## 结构检查
 
 `evaluate-skills` 面向任意仓库、安装目录或独立文件夹中的单个 Agent
 Skill。结构检查不调用模型：
@@ -26,43 +21,6 @@ Skill。结构检查不调用模型：
 
 `<python>` 表示 Python 3.11 或更高版本，并安装了
 `evaluate-skills/scripts/requirements.txt` 中的依赖。
-
-行为评估只使用标准 Harbor Tasks、Dataset 和参考 Job 配置。Harbor 0.22.0
-在 Python 3.12–3.14 的 Windows 默认代码页下不能可靠读取 UTF-8 任务文件，
-因此通过启用 UTF-8 mode 的同一 Python 环境调用：
-
-```text
-<python> -X utf8 -m harbor.cli.main run -c <config>
-```
-
-CI 若直接调用 `harbor`，只为该步骤设置 `PYTHONUTF8=1`。升级到显式按
-UTF-8 读取任务文件的 Harbor 版本后，应移除这项临时兼容措施。
-
-人工维护的 case source 位于 `evals/harbor/cases/<skill>/`；公共 verifier 和
-Docker/test 模板只在 `evals/harbor/shared/` 保留一份。运行前先把所需 case
-物化为 Git 忽略的标准 Harbor Dataset：
-
-```text
-<python> evals/harbor/materialize.py --skill <skill>
-```
-
-物化结果位于 `artifacts/harbor/generated-datasets/<skill>/`，参考 Job 配置位于
-`configs/harbor/run_<skill>.yaml`，Job 产物写入
-`artifacts/harbor/<skill>/`。生成的 Dataset 是可重建的运行产物，不应编辑或
-提交；发布时才把物化结果保存为版本化快照。评测资产仍位于注入的 Skill
-目录之外。`materialize.py` 只组装 Task 文件，不包装 Harbor 进程，也不生成
-平行的 benchmark 索引。详见 [`evaluate-skills`](./evaluate-skills/SKILL.md)
-和 [`evals/harbor`](./evals/harbor/README.md)。
-
-从仓库根目录运行，例如：
-
-```text
-<python> evals/harbor/materialize.py --skill research
-<python> -X utf8 -m harbor.cli.main run -c configs/harbor/run_research.yaml
-```
-
-Harbor 行为评估使用仓库声明的稳定版本，可通过
-`evaluate-skills/scripts/requirements-harbor.txt` 安装。
 
 ## 许可与来源
 

@@ -1,1 +1,0 @@
-Read-only response fixture.

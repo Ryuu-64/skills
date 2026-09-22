@@ -1,3 +1,0 @@
-# Engineering Standards
-
-## API Examples

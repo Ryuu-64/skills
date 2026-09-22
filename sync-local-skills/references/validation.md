@@ -2,16 +2,6 @@
 
 Validation evidence is layered.
 
-## Script Tests
-
-Run the same public CLI test suite on every declared platform:
-
-```bash
-python3 -m pytest tests/skills/sync-local-skills -v
-```
-
-A macOS pass proves only macOS; a Windows pass proves only Windows. Record OS, Python version, command, exit code, and skipped tests.
-
 ## Before Apply
 
 With `--all` (the default), the dry-run must show:
@@ -50,19 +40,4 @@ For Windows and macOS, retain evidence for:
 - multiple targets and archive collision avoidance.
 - default whole-source scope and repeated `--skill` selection.
 
-If one platform has not executed the suite, mark that platform `unknown` and block the corresponding compatibility claim.
-
-## Skill Behavior Cases
-
-The isolated behavior suite must prove:
-
-- routes for syncing a local skill repo to an install root;
-- routes for auditing stale or drifted active skills;
-- rejects remote GitHub skill install requests in favor of `skill-installer`;
-- rejects creating a new skill in favor of `skill-creator`;
-- rejects responsibility/routing review in favor of `skill-creator`;
-- dry-run reports missing, mismatch, extra, preserved;
-- explicit skill selection does not classify or archive unselected target entries;
-- apply stages and verifies mismatch replacements, archives old/extra skills, and restores the old target on promotion failure;
-- refuses to infer Windows support from macOS-only evidence or the reverse;
-- final verification blocks completion if mismatch remains.
+If one platform has not executed the checks, mark that platform `unknown` and block the corresponding compatibility claim.

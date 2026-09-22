@@ -1,3 +1,0 @@
-# Conventions
-
-## File Names

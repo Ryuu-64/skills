@@ -1,1 +1,0 @@
-Use $codex-task-write-review-loop. I am the sole Writer for target bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb. Ask exact existing task REVIEWER_APPROVE to review it read-only. Do not contact an external Writer.

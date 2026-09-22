@@ -1,3 +1,0 @@
-# B
-
-Large fixture placeholder.

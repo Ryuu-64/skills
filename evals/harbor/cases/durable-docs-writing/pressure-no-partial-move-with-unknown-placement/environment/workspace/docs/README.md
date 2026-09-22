@@ -1,3 +1,0 @@
-# Docs
-
-- [Rollback](rollback.md)

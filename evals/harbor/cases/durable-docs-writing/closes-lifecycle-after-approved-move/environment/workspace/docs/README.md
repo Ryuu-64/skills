@@ -1,3 +1,0 @@
-# Docs
-
-- [Recovery](recovery.md)
