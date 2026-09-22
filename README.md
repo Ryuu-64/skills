@@ -100,6 +100,7 @@ Harbor 行为评估使用仓库声明的稳定版本，可通过
 | [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu |
 | [preview-file-diffs](./preview-file-diffs/SKILL.md) | 在修改文本文件前预览可审阅 diff，根据反馈修订，并只应用用户明确批准的编辑 | Ryuu |
 | [product-partner](./product-partner/SKILL.md) | 以宿主中性的合同设计持续澄清产品价值、业务优先级与边界，维护用户明确接受的版本化 requirement baseline；多宿主行为仍待验证 | Ryuu |
+| [qa](./qa/SKILL.md) | 判断具体软件改动是否测够，并报告证据缺口、剩余风险和 QA 结论 | Ryuu |
 | [research](./research/SKILL.md) | 对主题、问题、主张或决策开展来源可追溯的研究，并明确证据边界和不确定性 | Ryuu（研究协议改编自 llm-wiki） |
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu |
 | [run-in-app-chatgpt-review](./run-in-app-chatgpt-review/SKILL.md) | 在 Codex 内置浏览器中让 ChatGPT 独立审查软件改动，并修复和复审直至通过 | Ryuu |
