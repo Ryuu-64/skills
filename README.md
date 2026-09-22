@@ -37,7 +37,7 @@ Skill。结构检查不调用模型：
 | [article-writing](./article-writing/SKILL.md) | 起草、改写和审稿文章、博客、电子通讯、观点文和长篇公开写作 | Ryuu |
 | [browser-qa](./browser-qa/SKILL.md) | 在隔离真实浏览器中执行有界 Web 场景，并输出逐断言、逐能力的运行证据 | Ryuu |
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu |
-| [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务，以唯一 Writer 和只读 Reviewer 完成有界写审修复闭环 | Ryuu |
+| [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务 | Ryuu |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu |
 | [delivery-partner](./delivery-partner/SKILL.md) | 将已有 Issue 推进为经过验证和评审的 Ready Pull Request | Ryuu |
 | [delivery-partner-chatgpt-review](./delivery-partner-chatgpt-review/SKILL.md) | 保留 Delivery Partner 的 Reviewer 角色，由 Implementer 在内置浏览器中使用 ChatGPT 完成最终 PR 评审 | Ryuu（原创） |
@@ -45,7 +45,7 @@ Skill。结构检查不调用模型：
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu |
 | [durable-context-placement](./durable-context-placement/SKILL.md) | 在 repo docs 与 Codex memories 之间定位持久上下文、判断 owner 和落点，并编排授权写回 | Ryuu |
 | [durable-docs-writing](./durable-docs-writing/SKILL.md) | 将稳定结论写入已知的 repo doc 或 Codex memory | Ryuu |
-| [evaluate-skills](./evaluate-skills/SKILL.md) | 对任意仓库、安装目录或独立文件夹中的 Agent Skill 做只读、证据绑定的结构与行为评估 | Ryuu |
+| [evaluate-skills](./evaluate-skills/SKILL.md) | 对任意仓库、安装目录或独立文件夹中的 Agent Skill 做只读、证据绑定的结构评估 | Ryuu |
 | [finish-development-branch](./finish-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格安全条件的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
 | [goal-framer](./goal-framer/SKILL.md) | 将模糊请求整理为包含范围、非目标、完成条件、验证方式和停止条件的目标合约 | Ryuu |
 | [grill](./grill/SKILL.md) | 审讯方案并收敛关键决策；默认逐个推进，可小批量处理互不阻塞的低风险决策 | mattpocock/skills |

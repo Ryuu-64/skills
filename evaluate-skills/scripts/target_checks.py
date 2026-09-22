@@ -19,7 +19,6 @@ def failure(target: Path, code: str, message: str) -> dict[str, Any]:
         "platform": platform_receipt(),
         "errors": [{"code": code, "message": message}],
         "warnings": [],
-        "behavior": {"status": "not_run"},
     }
 
 
@@ -58,8 +57,4 @@ def target_check_report(skill_path: Path) -> dict[str, Any]:
         "platform": platform_receipt(),
         "errors": errors,
         "warnings": validation["warnings"],
-        "behavior": {
-            "status": "not_run",
-            "note": "structure validation is not behavior evidence",
-        },
     }
