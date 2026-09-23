@@ -9,9 +9,6 @@ metadata:
 
 # LLM Wiki
 
-维护 llm-wiki 知识仓库。Skill 包独立于它所操作的知识仓库安装和维护。
-如果任务是修改本 Skill，必须在保存其源文件的 Skill 工程中修改；不要在知识仓库中保存工程副本。
-
 本 skill 沿用 OKF v0.2 术语：`bundle` 指 `LLM_WIKI_ROOT` 下的整个知识库，`concept`
 指其中一份非保留 Markdown 知识文档。具体规则以 llm-wiki 本地契约为准。
 
