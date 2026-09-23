@@ -83,7 +83,7 @@ Title the capability or result. Use this minimum body:
 <Who or what is affected? What observable capability should be added?>
 
 ## Acceptance criteria
-- [ ] <Observable or verifiable result>
+- <Observable or verifiable result>
 ```
 
 - Describe the result, not just a list of implementation steps.
