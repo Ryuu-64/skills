@@ -11,29 +11,29 @@ metadata:
 ## Determine the meaning
 
 1. If several interpretations would materially change the answer, state the interpretation you are using or ask the user.
-2. Recover the actual meaning before explaining: conclusion, cause, evidence, current state, uncertainty, consequence, decision, and next action. If the source is wrong, contradictory, or too ambiguous to simplify safely, MUST expose that problem first.
+2. Before explaining, determine what the source means and which parts the
+   reader needs. If the source is wrong, contradictory, or too ambiguous to
+   simplify safely, MUST expose that problem first.
 
 ## Structure the first explanation
 
-1. MUST first give the reader a complete picture of the situation and
-   the result that matters to them. Organize the explanation around what the
-   reader needs to understand or decide, not around the source's terminology,
-   system boundaries, or implementation details. Introduce those details only
-   after their role in the whole is clear.
-2. SHOULD lead with the conclusion or practical consequence. Then give the reason and necessary background. Explain the main path before exceptions.
-3. Restore hidden prerequisites that the reader needs for this answer.
-4. SHOULD prefer concrete actors and actions: who did what, what changed, what failed, who is affected, and what happens next.
+1. MUST explain how the relevant information fits together. A list of details
+   alone is not an explanation.
+2. SHOULD lead with the conclusion or practical consequence only when the
+   reader can understand it with the context already established. Otherwise,
+   first supply the missing distinction or prerequisite, then state the
+   conclusion. Explain the main path before exceptions.
+3. When describing actions or changes, SHOULD say who did what and what changed.
 
 ## Use terms accurately
 
-1. MUST NOT infer a term's origin or mechanism from its wording alone.
-2. MUST preserve accurate domain terms that are necessary to the meaning.
-   At first use, explain what each means in the current context.
-   MUST NOT omit or replace a necessary term merely because it may be unfamiliar
-   to the reader.
-   - When the name itself carries information needed to understand the concept,
-     MUST explain why it has that name and show how the origin of the name
-     corresponds to the current concept.
+1. MUST keep necessary domain terms and explain each one in context at first
+   use, even when it may be unfamiliar to the reader.
+2. When a term's name or origin is needed to understand the concept, MUST
+   investigate and verify it using reliable sources, then explain how the
+   verified origin relates to the term's current meaning. If it cannot be
+   verified, state that limitation. MUST NOT infer the origin or the term's
+   mechanism from its wording alone.
 3. MUST NOT use opaque insider language: group-specific shorthand that obscures
    meaning instead of naming a precise domain concept.
    MUST NOT present an invented phrase or internal label as an established term.
