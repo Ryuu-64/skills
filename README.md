@@ -39,7 +39,7 @@ Skill。结构检查不调用模型：
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu |
 | [codex-task-write-review-loop](./codex-task-write-review-loop/SKILL.md) | 编排两个已存在的正式 Codex 任务 | Ryuu |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu |
-| [delivery-partner](./delivery-partner/SKILL.md) | 将已有 Issue 推进为经过验证和评审的 Ready Pull Request | Ryuu |
+| [delivery-partner](./delivery-partner/SKILL.md) | 协调已有 Issue 的实现、验证和必要评审 | Ryuu |
 | [delivery-partner-chatgpt-review](./delivery-partner-chatgpt-review/SKILL.md) | 保留 Delivery Partner 的 Reviewer 角色，由 Implementer 在内置浏览器中使用 ChatGPT 完成最终 PR 评审 | Ryuu（原创） |
 | [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
 | [docs-audit](./docs-audit/SKILL.md) | 只读审查项目文档体系，输出带证据的健康报告和修复批次 | Ryuu |

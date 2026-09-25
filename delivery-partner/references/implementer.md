@@ -17,9 +17,10 @@ Do not create or update repository Issues.
 
 For GitHub delivery:
 
-- After implementation is complete, the Implementer responsible for the candidate
-  pushes the branch, opens or updates the pull request, links it to the Issue,
-  and hands Delivery Partner the Issue, pull request, head SHA, verification
-  evidence, and remaining dependencies.
-- The Implementer does not mark the pull request Ready unless Delivery Partner
-  requests that action after required review and verification have passed.
+- The Implementer responsible for the candidate pushes the branch, opens or
+  updates the pull request, and links it to the Issue.
+- Keep incomplete pull requests Draft.
+- Mark pull requests Ready for review after implementation and verification.
+- Return pull requests to Draft when changes are required.
+- Give Delivery Partner the Issue, pull request, head SHA, verification evidence,
+  and remaining dependencies.

@@ -1,4 +1,4 @@
-# Coordinate Multiple Issues to Ready Pull Requests
+# Coordinate Multiple Issues
 
 ## Establish and Keep Delivery in Scope
 
@@ -8,8 +8,7 @@ remain, it must continue assigning work and must not wait merely because another
 Issue already has active work.
 
 Delivery Partner coordinates the existing repository Issues in the delivery
-scope through implementation until each pull request is Ready. It does not implement,
-research, review, or create or update Issues.
+scope. It does not implement, research, review, or create or update Issues.
 
 The delivery scope comes from the user's request and the confirmed conditions
 in the Delivery Goal. Work only on Issues in that scope. Within the scope,
@@ -28,14 +27,14 @@ delivery scope, `Completion and verification`, and `Stop conditions`, then call
 `create_goal` with the full objective below:
 
 ```text
-# Deliver the Selected Issues to Ready Pull Requests
+# Deliver the Selected Issues
 
 Use $delivery-partner for this Goal.
 
 At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
 Delivery Partner does not rely on a previous turn's reading or a context summary.
 
-Delivery Partner coordinates every Issue in the confirmed delivery scope through implementation, verification, any required review, and a Ready pull request.
+Delivery Partner runs this Skill's delivery loop for every Issue in the confirmed delivery scope.
 
 Delivery Partner advances Issues concurrently until the active Delivery conversation limit is reached.
 Delivery Partner keeps every Issue distinct.
@@ -54,7 +53,7 @@ Stop conditions:
 | --- | --- | --- |
 | Implementer | The selected Issue requires a change and no active Implementer owns the candidate. | [Implementer](implementer.md) |
 | Researcher | The Implementer identifies one exact factual question that prevents further implementation. | [Researcher](researcher.md) |
-| Reviewer | Implementation and verification are complete, and review is required. If the user excludes review, assign a Reviewer only when a higher-priority repository instruction requires it. | [Reviewer](reviewer.md) |
+| Reviewer | The pull request is Ready for review, and review is required. | [Reviewer](reviewer.md) |
 
 Each assignment must name the selected Issue. The assignee reads only its own
 role instructions. Return Researcher and Reviewer results to the same
@@ -69,7 +68,8 @@ For all selected Issues:
    active, then read its final result once after it completes or fails.
 3. Assign every role under [Assign Roles](#assign-roles)
    across all selected Issues. Run independent assignments concurrently.
-4. Stop work on an Issue when its pull request is Ready.
+4. Stop work on an Issue when its pull request is Ready for review and any
+   required review has passed.
 5. Otherwise, repeat from step 1.
 
 ## Manage Codex Tasks
