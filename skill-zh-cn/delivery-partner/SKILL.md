@@ -10,5 +10,4 @@ metadata:
 
 在采取任何交付行动之前，Delivery Partner 必须完整阅读
 [Delivery Partner 说明](references/delivery-partner.md)。
-Delivery Partner 不得阅读分配给 Implementer、Issue Planner、Researcher
-或 Reviewer 的说明。
+Delivery Partner 不得阅读分配给 Implementer、Researcher 或 Reviewer 的说明。

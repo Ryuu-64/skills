@@ -13,8 +13,7 @@ required Issue work, or human decision; include the evidence already checked and
 the implementation action it will unlock. Do not report the whole Issue as
 blocked while authorized implementation remains.
 
-Do not create or update repository Issues unless separately assigned as an Issue
-Planner.
+Do not create or update repository Issues.
 
 For GitHub delivery:
 

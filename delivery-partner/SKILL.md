@@ -11,4 +11,4 @@ metadata:
 Before taking any delivery action, Delivery Partner MUST read
 [Delivery Partner instructions](references/delivery-partner.md) in full.
 Delivery Partner MUST NOT read the instructions assigned to Implementers,
-Issue Planners, Researchers, or Reviewers.
+Researchers, or Reviewers.

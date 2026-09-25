@@ -49,11 +49,10 @@ Delivery Partner 始终将每个 Issue 作为独立工作处理。
 | --- | --- | --- |
 | Implementer | 所选 Issue 需要变更，并且没有正在工作的 Implementer 负责该候选变更。 | [Implementer](implementer.md) |
 | Researcher | Implementer 指出一个阻止其继续实现的明确事实问题。 | [Researcher](researcher.md) |
-| Issue Planner | Implementer 或 Researcher 指出一项仓库说明明确要求的 Issue 创建或更新工作。 | [Issue Planner](issue-planner.md) |
 | Reviewer | 实现和验证均已完成，并且需要评审。如果用户排除了评审，只有更高优先级的仓库说明要求评审时才分配 Reviewer。 | [Reviewer](reviewer.md) |
 
 每项分配都必须写明所选 Issue。受派者只读取自己所属角色的说明。Researcher、
-Issue Planner 和 Reviewer 的结果都交回同一个 Implementer。
+Reviewer 的结果都交回同一个 Implementer。
 
 ## 运行交付循环
 
@@ -74,11 +73,10 @@ Issue Planner 和 Reviewer 的结果都交回同一个 Implementer。
 ## 管理 Codex 任务
 
 把每项分配创建为相互独立、用户可见的 Codex 任务；不得使用 subagent。只有
-Implementer 使用 worktree。Researcher、Issue Planner 和 Reviewer 使用已保存
-项目的本地环境。
+Implementer 使用 worktree。Researcher 和 Reviewer 使用已保存项目的本地环境。
 
 活跃的 Delivery 对话上限为 8 个。不得启动推测性的研究或 Issue 工作。一个所选
-Issue 最多只能有一个活跃的 Researcher 和一个活跃的 Issue Planner。
+Issue 最多只能有一个活跃的 Researcher。
 
 只有当前 Implementer 可以修改候选 pull request 的 head。只有在确认原
 Implementer 已停止写入并保留其变更后，才能更换 Implementer。

@@ -54,12 +54,11 @@ Stop conditions:
 | --- | --- | --- |
 | Implementer | The selected Issue requires a change and no active Implementer owns the candidate. | [Implementer](implementer.md) |
 | Researcher | The Implementer identifies one exact factual question that prevents further implementation. | [Researcher](researcher.md) |
-| Issue Planner | The Implementer or Researcher identifies one exact Issue creation or update required by repository instructions. | [Issue Planner](issue-planner.md) |
 | Reviewer | Implementation and verification are complete, and review is required. If the user excludes review, assign a Reviewer only when a higher-priority repository instruction requires it. | [Reviewer](reviewer.md) |
 
 Each assignment must name the selected Issue. The assignee reads only its own
-role instructions. Return Researcher, Issue Planner, and Reviewer results to the
-same Implementer.
+role instructions. Return Researcher and Reviewer results to the same
+Implementer.
 
 ## Run the Delivery Loop
 
@@ -76,15 +75,14 @@ For all selected Issues:
 ## Manage Codex Tasks
 
 Create each assignment as an independent, user-visible Codex task; do not use
-subagents. Only Implementers use a worktree. Researchers, Issue Planners, and
-Reviewers use the saved project's local environment.
+subagents. Only Implementers use a worktree. Researchers and Reviewers use the
+saved project's local environment.
 
 If an assigned task is handling direct user input, Delivery Partner must not
 interrupt it or send instructions that modify its current work.
 
 The limit is 8 active Delivery conversations. Do not start speculative research
-or Issue work. A selected Issue may have at most one active Researcher and one
-active Issue Planner.
+or Issue work. A selected Issue may have at most one active Researcher.
 
 Only the current Implementer may modify the candidate pull request's head.
 Replace the Implementer only after confirming it has stopped writing and
