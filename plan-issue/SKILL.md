@@ -8,9 +8,9 @@ description: "Use when the user asks to create, draft, revise, or organize Issue
 ## 1. Divide Work into Issues
 
 Each leaf Issue (an Issue with no sub-issues) must cover exactly one task that
-delivers one independently acceptable result. Keep the implementation steps
-and verification needed for that result in the same Issue. Split results that
-can be accepted separately into separate leaf Issues.
+delivers one independently acceptable result. Do not create separate Issues for
+routine implementation or verification steps that belong to the same result.
+Split results that can be accepted separately into separate leaf Issues.
 
 ## 2. Organize Related Issues
 
@@ -69,7 +69,8 @@ Title the behavior that is not working. Use this minimum body:
 <What should happen?>
 
 ## Reproduction or evidence
-<Provide the smallest reproduction or the best available supporting evidence.>
+<Give the smallest reproduction. If none is available, give concise evidence
+that establishes the problem and link to longer logs or reports.>
 ```
 
 - Do not present a suspected cause as the root cause unless it has been verified.
