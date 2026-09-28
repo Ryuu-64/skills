@@ -68,6 +68,8 @@ For all selected Issues:
    active, then read its final result once after it completes or fails.
 3. Assign every role under [Assign Roles](#assign-roles)
    across all selected Issues. Run independent assignments concurrently.
+   Do not dispatch a task when its expected modification targets overlap with
+   those of an active task.
 4. Stop work on an Issue when its pull request is Ready for review and any
    required review has passed.
 5. Otherwise, repeat from step 1.
