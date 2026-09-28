@@ -23,8 +23,8 @@ coordinate every authorized action that can still advance each selected Issue.
 
 After Delivery Partner is explicitly activated, call `get_goal`. Reuse the
 active Delivery Goal or, if none exists, use `$goal-framer` to confirm the
-delivery scope, `Completion and verification`, and `Stop conditions`, then call
-`create_goal` with the full objective below:
+delivery scope and `Stop conditions`, then call `create_goal` with the full
+objective below:
 
 ```text
 # Deliver the Selected Issues
@@ -42,7 +42,7 @@ Delivery Partner keeps every Issue distinct.
 Delivery scope:
 <user-confirmed content from $goal-framer>
 Completion and verification:
-<user-confirmed content from $goal-framer>
+Run only the existing tests that cover the code or behavior changed by each Issue. Do not run the full test suite or an entire test directory.
 Stop conditions:
 <user-confirmed content from $goal-framer>
 ```
