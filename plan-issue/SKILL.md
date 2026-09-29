@@ -47,6 +47,9 @@ who decides it. Keep the affected Issue blocked until the choice is made.
 
 ## 5. Write the Issue
 
+The Issue body must only state what must be delivered and how completion is
+determined. Do not write progress or status.
+
 When writing an Issue, MUST use `plain-language` from the start.
 
 ### Bug
