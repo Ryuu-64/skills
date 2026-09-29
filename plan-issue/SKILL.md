@@ -42,18 +42,10 @@ Add a `blocked by` dependency only when the current Issue cannot satisfy its
 acceptance criteria until the other Issue is complete. Attach it to the smallest
 affected Issue; do not block a parent solely because one sub-issue is blocked.
 
-For cross-service work, state what the consumer can do now and what it must wait
-for the provider to complete. An accepted API contract can unblock consumer
-implementation; integration still waits for the provider to deploy it. Do not
-let both Issues require the other Issue to close first.
-
 If implementation depends on a product choice, state what must be decided and
 who decides it. Keep the affected Issue blocked until the choice is made.
 
 ## 5. Write the Issue
-
-Keep the Issue body limited to information needed to understand and verify the
-result. If information can live elsewhere, link to it instead of copying it.
 
 When writing an Issue, MUST use `plain-language` from the start.
 
