@@ -1,20 +1,20 @@
 ---
-name: delivery-partner-chatgpt-review
+name: deliver-issues-chatgpt-review
 description: "Use only when the user explicitly requests delivery from existing Issues with ChatGPT as the final reviewer."
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
   source: "Original by Ryuu"
 ---
 
-# Delivery Partner ChatGPT Review
+# Deliver Issues with ChatGPT Review
 
-Before taking any delivery action, Delivery Partner MUST read
-`delivery-partner/SKILL.md` in full and follow it unchanged except for the
+Before taking any delivery action, Coordinator MUST read
+`deliver-issues/SKILL.md` in full and follow it unchanged except for the
 final-review overrides below.
 
 ## Final Review
 
-1. Every candidate requires the Delivery Partner Reviewer role. Keep that role.
+1. Every candidate requires the Reviewer role defined by `deliver-issues`. Keep that role.
    The candidate's original Implementer uses its own in-app browser and
    `$run-in-app-chatgpt-review`.
 2. Do not create another Codex conversation for the Reviewer. The review takes

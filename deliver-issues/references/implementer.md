@@ -31,5 +31,5 @@ Do not create or update repository Issues.
 - Keep incomplete pull requests Draft.
 - Mark pull requests Ready for review after implementation and verification.
 - Return pull requests to Draft when changes are required.
-- Give Delivery Partner the Issue, pull request, head SHA, verification evidence,
+- Give Coordinator the Issue, pull request, head SHA, verification evidence,
   and remaining dependencies.

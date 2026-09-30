@@ -1,14 +1,14 @@
 ---
-name: delivery-partner
+name: deliver-issues
 description: "Use only when the user explicitly requests repository delivery coordination for a defined scope of existing Issues. Coordinate all Issues in that scope concurrently and stop when that scope is complete."
 metadata:
-  version: "4.2.4"
+  version: "5.0.0"
   source: "Original by Ryuu"
 ---
 
-# Delivery Partner
+# Deliver Issues
 
-Before taking any delivery action, Delivery Partner MUST read
-[Delivery Partner instructions](references/delivery-partner.md) in full.
-Delivery Partner MUST NOT read the instructions assigned to Implementers,
+Before taking any delivery action, Coordinator MUST read
+[Coordinator instructions](references/coordinator.md) in full.
+Coordinator MUST NOT read the instructions assigned to Implementers,
 Researchers, or Reviewers.

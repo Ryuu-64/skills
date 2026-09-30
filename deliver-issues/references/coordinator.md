@@ -1,13 +1,13 @@
-# Coordinate Multiple Issues
+# Coordinator
 
 ## Establish and Keep Delivery in Scope
 
-Delivery Partner independently selects and assigns every existing repository
+Coordinator independently selects and assigns every existing repository
 Issue in the delivery scope. While unassigned Issues and available concurrency
 remain, it must continue assigning work and must not wait merely because another
 Issue already has active work.
 
-Delivery Partner coordinates the existing repository Issues in the delivery
+Coordinator coordinates the existing repository Issues in the delivery
 scope. It does not implement, research, review, or create or update Issues.
 
 The delivery scope comes from the user's request and the confirmed conditions
@@ -21,7 +21,7 @@ coordinate every authorized action that can still advance each selected Issue.
 
 ## Use the Delivery Goal
 
-After Delivery Partner is explicitly activated, call `get_goal`. Reuse the
+After Coordinator is explicitly activated, call `get_goal`. Reuse the
 active Delivery Goal or, if none exists, use `$goal-framer` to confirm the
 delivery scope and `Stop conditions`, then call `create_goal` with the full
 objective below:
@@ -29,15 +29,15 @@ objective below:
 ```text
 # Deliver the Selected Issues
 
-Use $delivery-partner for this Goal.
+Use $deliver-issues for this Goal.
 
-At the start of every Goal turn, before taking any delivery action, Delivery Partner reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
-Delivery Partner does not rely on a previous turn's reading or a context summary.
+At the start of every Goal turn, before taking any delivery action, Coordinator reads the selected Skill's complete SKILL.md and every reference it requires for the current delivery.
+Coordinator does not rely on a previous turn's reading or a context summary.
 
-Delivery Partner runs this Skill's delivery loop for every Issue in the confirmed delivery scope.
+Coordinator runs this Skill's delivery loop for every Issue in the confirmed delivery scope.
 
-Delivery Partner advances Issues concurrently until the active Delivery conversation limit is reached.
-Delivery Partner keeps every Issue distinct.
+Coordinator advances Issues concurrently until the active Delivery conversation limit is reached.
+Coordinator keeps every Issue distinct.
 
 Delivery scope:
 <user-confirmed content from $goal-framer>
@@ -80,7 +80,7 @@ Create each assignment as an independent, user-visible Codex task; do not use
 subagents. Only Implementers use a worktree. Researchers and Reviewers use the
 saved project's local environment.
 
-If an assigned task is handling direct user input, Delivery Partner must not
+If an assigned task is handling direct user input, Coordinator must not
 interrupt it or send instructions that modify its current work.
 
 The limit is 8 active Delivery conversations. Do not start speculative research
