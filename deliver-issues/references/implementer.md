@@ -29,6 +29,7 @@ Do not create or update repository Issues.
   `Related to OWNER/REPOSITORY#123` across repositories; do not use closing
   keywords.
 - Keep incomplete pull requests Draft.
+- Implementer MUST run only the smallest set of tests needed to verify its changes.
 - Mark pull requests Ready for review after implementation and verification.
 - Return pull requests to Draft when changes are required.
 - Give Coordinator the Issue, pull request, head SHA, verification evidence,
