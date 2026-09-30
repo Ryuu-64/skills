@@ -35,7 +35,6 @@ Coordinator does not rely on a previous turn's reading or a context summary.
 Coordinator runs this Skill's delivery loop for every Issue in the confirmed delivery scope.
 
 Coordinator advances Issues concurrently until the active Delivery conversation limit is reached.
-Coordinator keeps every Issue distinct.
 
 Delivery scope:
 <user-confirmed content from $goal-framer>
@@ -71,8 +70,7 @@ For all selected Issues:
 ## Manage Codex Tasks
 
 Create each assignment as an independent, user-visible Codex task; do not use
-subagents. Only Implementers use a worktree. Reviewers use the saved project's
-local environment.
+subagents. Only Implementers use a worktree.
 
 If an assigned task is handling direct user input, Coordinator must not
 interrupt it or send instructions that modify its current work.
