@@ -34,8 +34,6 @@ Coordinator does not rely on a previous turn's reading or a context summary.
 
 Coordinator runs this Skill's delivery loop for every Issue in the confirmed delivery scope.
 
-Coordinator advances Issues concurrently until the active Delivery conversation limit is reached.
-
 Delivery scope:
 <user-confirmed content from $goal-framer>
 Stop conditions:
@@ -49,8 +47,13 @@ Stop conditions:
 | Implementer | The selected Issue requires a change and no active Implementer owns the candidate. | [Implementer](implementer.md) |
 | Reviewer | The pull request is Ready for review. | [Reviewer](reviewer.md) |
 
-Each assignment must name the selected Issue. The assignee reads only its own
-role instructions. Return Reviewer results to the same Implementer.
+Each assignment must name the selected Issue.
+
+Reviewer assignments must also name the pull request and head SHA.
+
+The assignee reads only its own role instructions.
+
+Return Reviewer results to the same Implementer.
 
 ## Run the Delivery Loop
 
@@ -59,12 +62,12 @@ For all selected Issues:
 1. Refresh the Issue, pull request, and assigned task states.
 2. For each task, read only its lifecycle status and error state while it is
    active, then read its final result once after it completes or fails.
-3. Assign every role under [Assign Roles](#assign-roles)
-   across all selected Issues. Run independent assignments concurrently.
+3. For each selected Issue, assign each role only when its condition in
+   [Assign Roles](#assign-roles) is met. Run independent assignments concurrently.
    Do not dispatch a task when its expected modification targets overlap with
    those of an active task.
-4. Stop work on an Issue when its pull request is Ready for review and its
-   review has passed.
+4. Stop work on an Issue when the Reviewer has approved its pull request's
+   current head SHA.
 5. Otherwise, repeat from step 1.
 
 ## Manage Codex Tasks
@@ -75,7 +78,7 @@ subagents. Only Implementers use a worktree.
 If an assigned task is handling direct user input, Coordinator must not
 interrupt it or send instructions that modify its current work.
 
-The limit is 8 active Delivery conversations.
+At most 8 Implementer or Reviewer Codex tasks may be active at once.
 
 Only the current Implementer may modify the candidate pull request's head.
 Replace the Implementer only after confirming it has stopped writing and

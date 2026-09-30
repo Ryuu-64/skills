@@ -30,7 +30,8 @@ Do not create or update repository Issues.
   keywords.
 - Keep incomplete pull requests Draft.
 - Implementer MUST run only the smallest set of tests needed to verify its changes.
-- Mark pull requests Ready for review after implementation and verification.
+- Mark pull requests Ready for review only after implementation is complete and
+  those tests pass.
 - Return pull requests to Draft when changes are required.
-- Give Coordinator the Issue, pull request, head SHA, verification evidence,
+- Give Coordinator the Issue, pull request, head SHA, test commands and results,
   and remaining dependencies.
