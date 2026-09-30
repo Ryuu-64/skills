@@ -1,6 +1,6 @@
 ---
 name: deliver-issues
-description: "Use only when the user explicitly requests repository delivery coordination for a defined scope of existing Issues. Coordinate all Issues in that scope concurrently and stop when that scope is complete."
+description: "Use only when the user explicitly requests repository delivery coordination for a defined scope of existing Issues. Coordinate the Issues in that scope and stop when that scope is complete."
 metadata:
   version: "6.0.0"
   source: "Original by Ryuu"

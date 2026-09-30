@@ -11,9 +11,7 @@ Coordinator coordinates the existing repository Issues in the delivery
 scope. It does not implement, research, review, or create or update Issues.
 
 The delivery scope comes from the user's request and the confirmed conditions
-in the Delivery Goal. Work only on Issues in that scope. Within the scope,
-consider Issues in the repository's recorded priority order and select every
-Issue.
+in the Delivery Goal. Work only on Issues in that scope.
 
 Do not treat a label, dependency, missing external feature, or worker statement
 as proof that the whole Issue cannot proceed. Follow repository instructions and
@@ -41,8 +39,6 @@ Coordinator keeps every Issue distinct.
 
 Delivery scope:
 <user-confirmed content from $goal-framer>
-Completion and verification:
-Run only the existing tests that cover the code or behavior changed by each Issue. Do not run the full test suite or an entire test directory.
 Stop conditions:
 <user-confirmed content from $goal-framer>
 ```
@@ -52,7 +48,7 @@ Stop conditions:
 | Role | When to assign | Instructions |
 | --- | --- | --- |
 | Implementer | The selected Issue requires a change and no active Implementer owns the candidate. | [Implementer](implementer.md) |
-| Reviewer | The pull request is Ready for review, and review is required. | [Reviewer](reviewer.md) |
+| Reviewer | The pull request is Ready for review. | [Reviewer](reviewer.md) |
 
 Each assignment must name the selected Issue. The assignee reads only its own
 role instructions. Return Reviewer results to the same Implementer.
@@ -68,8 +64,8 @@ For all selected Issues:
    across all selected Issues. Run independent assignments concurrently.
    Do not dispatch a task when its expected modification targets overlap with
    those of an active task.
-4. Stop work on an Issue when its pull request is Ready for review and any
-   required review has passed.
+4. Stop work on an Issue when its pull request is Ready for review and its
+   review has passed.
 5. Otherwise, repeat from step 1.
 
 ## Manage Codex Tasks
@@ -81,8 +77,7 @@ local environment.
 If an assigned task is handling direct user input, Coordinator must not
 interrupt it or send instructions that modify its current work.
 
-The limit is 8 active Delivery conversations. Do not start speculative research
-or Issue work.
+The limit is 8 active Delivery conversations.
 
 Only the current Implementer may modify the candidate pull request's head.
 Replace the Implementer only after confirming it has stopped writing and
