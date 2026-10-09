@@ -51,6 +51,7 @@ The Issue body must only state what must be delivered and how completion is
 determined. Do not write progress or status.
 
 When writing an Issue, MUST use `plain-language` from the start.
+Write the Issue title, section headings, and body in the language the user uses.
 
 ### Bug
 
