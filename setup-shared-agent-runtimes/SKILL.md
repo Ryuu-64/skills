@@ -1,6 +1,6 @@
 ---
 name: setup-shared-agent-runtimes
-description: "Use only when the user explicitly asks to initialize shared agent runtime storage and its reuse guidance. Create the shared directory and record the required instructions."
+description: "Use when a required runtime cannot be found."
 metadata:
   version: "2.0.0"
   source: "Original"
