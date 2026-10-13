@@ -1,6 +1,6 @@
 ---
 name: setup-shared-agent-runtimes
-description: "Use when a required runtime cannot be found."
+description: "Use before downloading or installing a runtime. First check the shared runtimes for a compatible runtime."
 metadata:
   version: "2.0.0"
   source: "Original"
