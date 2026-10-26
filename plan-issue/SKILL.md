@@ -52,6 +52,7 @@ determined. Do not write progress or status.
 
 When writing an Issue, MUST use `plain-language` from the start.
 Write the Issue title, section headings, and body in the language the user uses.
+Use plain lists for acceptance criteria; do not use checkboxes.
 
 ### Bug
 
