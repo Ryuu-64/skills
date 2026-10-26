@@ -2,7 +2,7 @@
 name: plain-language
 description: "Use when the user needs an explanation or text made easier to understand. Make the intended reader understand the important meaning on the first reading."
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
   source: "Original by Ryuu; behavior cases distilled from sanitized user conversations"
 ---
 
@@ -37,6 +37,9 @@ metadata:
 3. MUST NOT use opaque insider language: group-specific shorthand that obscures
    meaning instead of naming a precise domain concept.
    MUST NOT present an invented phrase or internal label as an established term.
+
+When writing or revising text for readers unfamiliar with a domain term, read
+[Terms in context](references/terms-in-context.md) for a worked example.
 
 ## When the first explanation fails
 
