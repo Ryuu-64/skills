@@ -55,7 +55,7 @@ Skill。结构检查不调用模型：
 | [memory-maintenance](./memory-maintenance/SKILL.md) | 审计、合并和安全维护已声明的记忆存储，并按需加载 Codex memories adapter | Ryuu |
 | [merge-pull-request](./merge-pull-request/SKILL.md) | 测试并合并单个 Pull Request，或将需要修改的 Pull Request 退回原 Implementer | Ryuu |
 | [mvp-scope](./mvp-scope/SKILL.md) | 为已选定的产品或功能方向确定最小端到端首版 | Ryuu |
-| [observe-and-prove](./observe-and-prove/SKILL.md) | 跑起来看真实结果而不是读代码猜；界面、命令行输出、报表和文档都适用，改后用完整改前改后截图和红框标出差异 | Ryuu |
+| [observe-and-prove](./observe-and-prove/SKILL.md) | 实机检查页面和屏幕；截图完整、不裁剪；有改前改后图片时，左改前、右改后拼成对比图，用红框标出差异 | Ryuu |
 | [plain-language](./plain-language/SKILL.md) | 帮助目标读者首次读懂重要内容，保留并解释必要术语，避免含义不透明的圈内说法，不把自造表达或内部标签说成正式术语 | Ryuu |
 | [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu |
 | [preview-file-diffs](./preview-file-diffs/SKILL.md) | 在修改文本文件前预览可审阅 diff，根据反馈修订，并只应用用户明确批准的编辑 | Ryuu |
