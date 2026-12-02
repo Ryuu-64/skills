@@ -18,7 +18,7 @@ Use this skill only when the main question is release-oriented risk review of a 
 - 本 skill 不处理普通 frontend、docs、library、formatting、type-only 或宽泛 PR quality review；只有服务端入口或状态变更风险是核心问题时才使用。
 - 已报告真实 bug、偶发失败、事故或性能回归且根因未知时，用 `diagnose`。
 - 用户要求实现功能或修复时，退出本 skill，使用普通实现工作流。
-- 文档体系健康审计用 `docs-audit`；本 skill 只把 runbook、发布说明或 dashboard 当作服务端发布/恢复证据检查。
+- 将 runbook、发布说明和 dashboard 用于核查服务端发布和恢复证据。
 
 ## Review Flow
 

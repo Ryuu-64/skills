@@ -28,7 +28,7 @@ metadata:
 
 - 用户未明确要求持久化，且 native history 或 inline 足够时，不创建文件。
 - 用户明确要求 portable 文件，或目标无法访问 native history 且 inline 不足时，创建新的临时 Markdown；写前确认目标不存在，避免覆盖。
-- 用户明确要求把 handoff 持久化到项目中时，先确认 owner、目标位置和生命周期。任一项不明确，先路由到 `durable-context-placement`；落点解决前不写项目文件。
+- 用户明确要求把 handoff 持久化到项目中时，先确认 owner、目标位置和生命周期。三项都明确后才写入项目文件。
 - 项目内 handoff 必须明确标为 transient continuation record，而不是 canonical project truth，并记录 owner、更新时间以及 archive、expiry 或 deletion 条件；正文只链接 authoritative PRD、plan、ADR、issue、commit、diff 或任务记录。
 - 遵循项目已经确认的临时记录或 archive 约定，不假定存在通用的 planning、handoff 或 docs 目录。稳定结论应回到其事实 owner，不由本 skill 改写为长期项目文档。
 
@@ -44,7 +44,6 @@ metadata:
 - 从目标合约或明确初始 prompt 创建正式 Codex task：使用 `codex-task`。
 - 用户把新工作的 bootstrap 称为 handoff，不会改变上述边界；明确没有续接关系时不激活本 skill。
 - 继续或读取已有 Codex task：使用 native task history 和 `codex-task`。
-- 项目持久化的 owner、落点或生命周期不明确：先使用 `durable-context-placement`。
 - 把结果带回当前会话的并行执行：使用平台 subagent / delegation 能力。
 - 只有需要传递当前未完成工作的现场状态时，才使用本 skill。
 

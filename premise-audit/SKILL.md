@@ -25,7 +25,7 @@ metadata:
 - 已观察到真实故障而根因未知：用 `diagnose`。
 - 已确认问题与候选集合，只需要取舍和推荐：用 `grill`。
 - 只需解释局部代码在系统中的位置：用 `zoom-out`。
-- 只需选择稳定结论的 owner 或落点：用 `durable-context-placement`。
+- 只需选择稳定结论的 owner 或落点。
 - 低风险、可逆、因果链已有充分证据的普通执行；若用户仍明确请求审计，输出 `not-applicable` 并说明证据。
 
 ## 默认协议
@@ -66,5 +66,4 @@ Route: <next owner or none>
 - `grill` 从一个有效决策点出发，比较候选和取舍；本 skill 先判断这个决策点、目标或机制是否值得成立。
 - `diagnose` 从一个已观察故障出发，证明根因；本 skill 可以发现“故障叙述可能框错”，但不替代重现、假设和 probe。
 - `zoom-out` 只提供代码关系证据；它可为本 skill 的前提提供输入，不评价前提本身。
-- `durable-context-placement` 只为稳定结论选择权威 owner 和落点；本 skill 不沉淀正文。
-- 长期产品价值、优先级或 accepted requirement revision 由 `product-partner` 决定；本 skill 只交出可复核的冲击证据。
+- 把可复核的影响证据交给负责产品价值、优先级或已接受需求的决策方。
