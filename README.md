@@ -49,7 +49,6 @@ Skill。结构检查不调用模型：
 | [observe-and-prove](./observe-and-prove/SKILL.md) | 实机检查页面和屏幕；截图完整、不裁剪；有改前改后图片时，左改前、右改后拼成对比图，用红框标出差异 | Ryuu |
 | [plain-language](./plain-language/SKILL.md) | 帮助目标读者首次读懂重要内容，保留并解释必要术语，避免含义不透明的圈内说法，不把自造表达或内部标签说成正式术语 | Ryuu |
 | [plan-issue](./plan-issue/SKILL.md) | 创建、起草、修订和组织 Issue，并明确类型、层级和验收条件 | Ryuu |
-| [premise-audit](./premise-audit/SKILL.md) | 审查问题定义、既有机制与关键前提是否有证据支撑 | Ryuu |
 | [research](./research/SKILL.md) | 对主题、问题、主张或决策开展来源可追溯的研究，并明确证据边界和不确定性 | Ryuu（研究协议改编自 llm-wiki） |
 | [review-server-side-change-risk](./review-server-side-change-risk/SKILL.md) | 以精简入口和渐进细则审查服务端入口与状态变更的九维业务、安全、数据、发布与证据风险 | Ryuu |
 | [shared-agent-runtimes](./shared-agent-runtimes/SKILL.md) | 查找、验证和复用共享运行时，并按需配置共享目录 | Ryuu |
