@@ -4,14 +4,14 @@ description: "Use when implementation is complete and the user needs to safely f
 metadata:
   version: "0.1.0"
   author: "Ryuu"
-  source: "Adapted from obra/superpowers (MIT); Codex lifecycle and reclamation protocol by Ryuu"
+  source: "Adapted from obra/superpowers (MIT); reclamation protocol by Ryuu"
 ---
 
 # Finish Development Branch
 
-Finish one development branch without treating nearby worktrees, branches, or Codex tasks as disposable. The default path is: verify the result, let the user choose integration, perform only that choice, then clean up only the workspace this workflow can prove it owns.
+Finish one development branch without treating nearby worktrees, branches, or tasks as disposable. The default path is: verify the result, let the user choose integration, perform only that choice, then clean up only the workspace this workflow can prove it owns.
 
-The Git procedures require Git 2.39 or newer and currently have macOS evidence only. Task-aware historical reclamation additionally requires native Codex task tools that expose an explicit task-to-worktree binding.
+The Git procedures require Git 2.39 or newer and currently have macOS evidence only. For historical reclamation of a task-managed worktree, use its workspace manager to verify the task-to-worktree binding and task state.
 
 ## Current Branch Protocol
 
@@ -20,7 +20,7 @@ The Git procedures require Git 2.39 or newer and currently have macOS evidence o
 3. Resolve the intended base branch from the approved plan, the user, or a verified upstream. If the target is uncertain, ask; never assume `main`.
 4. Present the user with only the applicable choices:
    - merge locally into the confirmed base branch;
-   - push the current branch and create a pull request;
+   - push the current branch, or push a detached HEAD to a new branch, and create a pull request using the repository host’s tools;
    - keep the branch and worktree unchanged.
 5. Execute only the chosen option. A discard path requires an explicit request plus a typed `discard` confirmation that names the branch, commits, and worktree path.
 6. Re-verify the merged result before treating a local merge as successful. A failed merge verification keeps the branch and worktree in place.
@@ -31,20 +31,24 @@ Before any worktree removal, identify its owner:
 
 - A normal checkout has no linked worktree to remove.
 - A manually created project-local worktree under `.worktrees/` or `worktrees/` may be removed only after the selected local-merge or confirmed-discard path, while clean, and only with `git worktree remove` without `--force`.
-- A host- or Codex-managed worktree is externally managed. Use a native workspace-exit/cleanup capability when one exists; otherwise leave it in place.
+- A host-managed worktree is externally managed. Use the host’s workspace-exit or cleanup capability when available. Otherwise leave the worktree in place.
 - A detached worktree is externally managed and stays in place unless the user explicitly requests historical reclamation and it passes every gate in [reclamation](references/reclamation.md).
 
 Never use `rm`, `git worktree remove --force`, `git worktree prune`, `git clean`, `git gc`, `reset`, branch deletion outside the selected current-branch action, or remote-ref deletion as a substitute for this gate.
 
+## Uncommitted Files During Branch Cleanup
+
+If a worktree has modified or untracked files, or Git refuses to remove it for that reason, pause cleanup. Run `git -C <worktree-path> status --porcelain -uall` and show the affected paths. Ask the user whether to commit, move, or delete the files. Carry out their choice, then recheck the worktree and the selected integration or discard conditions before resuming cleanup.
+
 ## Explicit Historical Reclamation
 
-Only when the user explicitly asks to audit, dry-run, reclaim, or clean up stale linked Git/Codex worktrees, read [reclamation](references/reclamation.md) in full.
+Only when the user explicitly asks to audit, dry-run, reclaim, or clean up stale linked Git worktrees, read [reclamation](references/reclamation.md) in full.
 
-That protocol is separate from finishing the current branch. It starts read-only, requires an exact reviewed candidate manifest, revalidates each item immediately before removal, and never infers Codex task inactivity from Git state, a shared `cwd`, or local session files.
+That protocol is separate from finishing the current branch. It starts read-only, requires an exact reviewed candidate manifest, revalidates each item immediately before removal, and requires evidence of task inactivity from the workspace manager for task-managed worktrees.
 
-## Codex Task Boundary
+## Task Lifecycle
 
-Worktree cleanup does not authorize task lifecycle mutations. Use `codex-task` and native Codex tools for an exact task only when the user separately asks to archive, resume, message, or otherwise alter it. A task being archived is not evidence that its worktree is safe to remove; a merged commit is not evidence that its task is inactive.
+Change a linked task only when the user separately requests that action and identifies the task. Check worktree safety and task state against their own evidence.
 
 ## Report
 

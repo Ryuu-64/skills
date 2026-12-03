@@ -4,7 +4,7 @@ description: "Use when a real bug, failure, or performance regression has an unk
 compatibility: "Requires codebase access and local execution"
 metadata:
   version: "1.1.0"
-  source: "Adapted from mattpocock/skills (MIT)"
+  source: "Original by Ryuu"
   tags: "debugging, diagnosis, performance, troubleshooting"
 ---
 

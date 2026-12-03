@@ -28,7 +28,7 @@ Skill。结构检查不调用模型：
 
 本仓库包含由 Ryuu64 编写和维护的技能，也包含改编自 [mattpocock/skills](https://github.com/mattpocock/skills) 与 [obra/superpowers](https://github.com/obra/superpowers) 的技能。
 
-本仓库的改编主要包括：中文翻译、Agent Skills spec 合规 frontmatter、结构整理，以及针对 Codex 工作流的措辞调整。上游来源或借鉴关系会在相应技能的 `SKILL.md` frontmatter 中标注。
+本仓库的改编主要包括：中文翻译、Agent Skills spec 合规 frontmatter、结构整理，以及针对 Codex 工作流的措辞调整。上游来源或借鉴关系见技能列表或相应技能的 `SKILL.md` frontmatter。
 
 ## 技能列表
 
@@ -37,12 +37,12 @@ Skill。结构检查不调用模型：
 | [browser-qa](./browser-qa/SKILL.md) | 在隔离真实浏览器中执行有界 Web 场景，并输出逐断言、逐能力的运行证据 | Ryuu |
 | [codex-task](./codex-task/SKILL.md) | 创建新的正式 Codex 任务，或安全查找和管理已有任务 | Ryuu |
 | [conventional-commits](./conventional-commits/SKILL.md) | 按 Conventional Commits v1.0.0 创建、修改、审查或建议 git commit message | Ryuu |
-| [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | mattpocock/skills |
+| [diagnose](./diagnose/SKILL.md) | 以复现、假设、验证为主线的严谨诊断流程 | Ryuu |
 | [evaluate-skills](./evaluate-skills/SKILL.md) | 对任意仓库、安装目录或独立文件夹中的 Agent Skill 做只读、证据绑定的结构评估 | Ryuu |
 | [explain-foreign-text](./explain-foreign-text/SKILL.md) | 在用户明确要求时解释外语文本的含义、措辞和相关背景 | Ryuu |
 | [finish-development-branch](./finish-development-branch/SKILL.md) | 安全完成开发分支；按需审计和回收满足严格安全条件的历史 linked worktree | Ryuu（基于 obra/superpowers 改编） |
 | [goal-framer](./goal-framer/SKILL.md) | 将模糊请求整理为包含范围、非目标、完成条件、验证方式和停止条件的目标合约 | Ryuu |
-| [grill](./grill/SKILL.md) | 审讯方案并收敛关键决策；默认逐个推进，可小批量处理互不阻塞的低风险决策 | mattpocock/skills |
+| [grilling](./grilling/SKILL.md) | 按依赖关系分轮追问方案或决策，每轮提出当前可回答的问题与推荐答案 | [mattpocock/skills](https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/productivity/grilling) |
 | [handoff](./handoff/SKILL.md) | 将当前对话压缩为可继续执行的交接材料 | mattpocock/skills |
 | [improve-codebase-architecture](./improve-codebase-architecture/SKILL.md) | 从架构和可维护性角度寻找重构机会 | mattpocock/skills |
 | [llm-wiki](./llm-wiki/SKILL.md) | 查询、研究、写入和维护独立的 llm-wiki 知识仓库 | Ryuu |
@@ -57,7 +57,6 @@ Skill。结构检查不调用模型：
 | [shared-agents-md](./shared-agents-md/SKILL.md) | 查阅、维护共享 `AGENTS.md`，并按需将 Agent 接入共享指令 | Ryuu |
 | [sync-local-skills](./sync-local-skills/SKILL.md) | 默认全量同步和审计本地 skills，也可显式选择一个或多个 skill | Ryuu |
 | [unity-editor-profiling](./unity-editor-profiling/SKILL.md) | 分析 Windows 上 Unity Editor 的帧耗时、C# 调用、内存分配、对象保留和卡顿 | Ryuu |
-| [zoom-out](./zoom-out/SKILL.md) | 拉高视角理解模块在整体系统中的位置 | mattpocock/skills |
 
 ## 致谢
 
