@@ -54,6 +54,7 @@ Skill。结构检查不调用模型：
 | [shared-agent-runtimes](./shared-agent-runtimes/SKILL.md) | 查找、验证和复用共享运行时，并按需配置共享目录 | Ryuu |
 | [shared-agent-skills](./shared-agent-skills/SKILL.md) | 查找和检查共享 skill 的安装位置，并按需迁移用户 skill | Ryuu |
 | [shared-agents-md](./shared-agents-md/SKILL.md) | 查阅、维护共享 `AGENTS.md`，并按需将 Agent 接入共享指令 | Ryuu |
+| [shared-unity-worktree](./shared-unity-worktree/SKILL.md) | 记录本机 Unity 工程中各 worktree 的对话占用，优先复用空闲 worktree，并在任务完成后自动释放 | Ryuu |
 | [swarm-it](./swarm-it/SKILL.md) | 仅手动触发，为每条任务新建独立、用户可见的正式对话，由各对话创建并执行自己的 Goal | Ryuu |
 | [sync-local-skills](./sync-local-skills/SKILL.md) | 默认全量同步和审计本地 skills，也可显式选择一个或多个 skill | Ryuu |
 | [unity-editor-profiling](./unity-editor-profiling/SKILL.md) | 分析 Windows 上 Unity Editor 的帧耗时、C# 调用、内存分配、对象保留和卡顿 | Ryuu |
