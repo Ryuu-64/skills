@@ -1,6 +1,6 @@
 ---
 name: shared-unity-worktree
-description: "Record which conversation is using each worktree in local Unity projects, prefer reusing idle worktrees to avoid repeated checkouts, and automatically release them for reuse by later conversations when the task is complete."
+description: "Use when working in a local Unity project. Record which conversation is using each worktree, prefer reusing idle worktrees to avoid repeated checkouts, and automatically release them for reuse by later conversations when the task is complete."
 ---
 
 # Shared Unity Worktree
